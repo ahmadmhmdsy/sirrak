@@ -56,4 +56,7 @@ android {
 dependencies {
     implementation(project(":core:runtime"))
     implementation(libs.kotlinx.coroutines.android)
+    // hourglass-char (arabic-char-chat-28m): guard rules/meta ship as JSON strings inside the GGUF.
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
 }

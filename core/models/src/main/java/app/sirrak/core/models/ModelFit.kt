@@ -226,6 +226,9 @@ class ModelFitEngine(
         val DEFAULT_ARCHITECTURES = setOf(
             "llama", "qwen2", "qwen3", "qwen3moe", "lfm2", "smollm", "smollm3", "phi3", "gemma3",
             "gemma2", "mistral", "deepseek2", "command-r", "minicpm3", "olmo2", "granite", "cohere2",
+            // arabic-char-chat-28m: not a llama.cpp arch; LlamaCppEngine routes it to the Kotlin
+            // decoder in engine/llamacpp/.../hourglass (docs/37-arabic-char-chat-28m.md).
+            "hourglass-char",
         )
     }
 }

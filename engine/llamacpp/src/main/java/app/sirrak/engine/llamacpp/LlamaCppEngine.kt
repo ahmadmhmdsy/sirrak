@@ -15,10 +15,13 @@ import app.sirrak.core.runtime.ModelFacts
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SamplingMode
 import app.sirrak.core.runtime.TemplateChoice
+import app.sirrak.engine.llamacpp.hourglass.HourglassChat
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +71,16 @@ class LlamaCppEngine(
     @Volatile
     private var handle: Long = 0L
 
+    /**
+     * arabic-char-chat-28m (`hourglass-char`): llama.cpp has no such architecture, so these files run
+     * on the pure-Kotlin decoder in the hourglass package instead of a native handle.
+     */
+    @Volatile
+    private var hourglass: HourglassChat? = null
+
+    @Volatile
+    private var hourglassStop = false
+
     /** M9: true only when the loaded projector actually reports vision support. */
     @Volatile
     private var visionReady: Boolean = false
@@ -99,6 +112,7 @@ class LlamaCppEngine(
         loadMutex.withLock {
             val previous = handle
             handle = 0L
+            hourglass = null
             facts = null
             visionReady = false
             visionMarker = ""
@@ -108,6 +122,10 @@ class LlamaCppEngine(
                 }
             }
             _status.value = EngineStatus.Loading(model.displayName)
+            if (HourglassChat.isHourglass(File(model.path))) {
+                loadHourglass(model)
+                return@withLock
+            }
             val loaded = withContext(Dispatchers.Default) {
                 runCatching {
                     LlamaNative.nativeLoadModel(model.path, contextTokens, model.visionProjectorPath)
@@ -139,6 +157,7 @@ class LlamaCppEngine(
     fun unload() {
         val previous = handle
         handle = 0L
+        hourglass = null
         facts = null
         visionReady = false
         visionMarker = ""
@@ -155,6 +174,7 @@ class LlamaCppEngine(
     }
 
     override fun stop() {
+        hourglassStop = true
         val active = handle
         if (active != 0L) LlamaNative.nativeRequestStop(active)
     }
@@ -173,6 +193,7 @@ class LlamaCppEngine(
         history: List<ChatTurn> = emptyList(),
         choice: TemplateChoice = TemplateChoice.ModelDefault,
     ): String? {
+        hourglass?.let { return it.promptText(lastExchange(history), prompt) }
         val session = handle
         if (session == 0L) return null
         val rendered = runCatching {
@@ -211,6 +232,11 @@ class LlamaCppEngine(
         image: ImageInput?,
         options: GenerationOptions,
     ): Flow<EngineChunk> = channelFlow {
+        val hg = hourglass
+        if (hg != null) {
+            hourglassGeneration(hg, prompt, history)
+            return@channelFlow
+        }
         val session = handle
         if (session == 0L) {
             trySend(EngineChunk.Failed(EngineReasons.NO_MODEL))
@@ -272,6 +298,94 @@ class LlamaCppEngine(
         }
         awaitClose { stop() }
     }
+
+    private suspend fun loadHourglass(model: InstalledModel) {
+        val loaded = withContext(Dispatchers.Default) {
+            runCatching { HourglassChat.load(File(model.path)) }
+                .onFailure { Log.e(TAG, "hourglass load failed", it) }.getOrNull()
+        }
+        if (loaded == null) {
+            _status.value = EngineStatus.Failed(EngineReasons.LOAD_FAILED)
+            return
+        }
+        hourglass = loaded
+        facts = ModelFacts(
+            architecture = "hourglass-char",
+            nCtxTrain = loaded.model.contextLength,
+            nParams = HOURGLASS_PARAMS,
+            nVocab = loaded.model.vocabSize,
+            eosTokenId = loaded.model.eos,
+        )
+        Log.i(TAG, "hourglass loaded: guard=" + (loaded.guard != null) + " defaults=" + loaded.defaults)
+        _status.value = EngineStatus.Ready(model.displayName)
+    }
+
+    /** Last finished user/assistant pair; the model was trained with at most one turn of context. */
+    private fun lastExchange(history: List<ChatTurn>): Pair<String, String>? {
+        for (i in history.size - 1 downTo 1) {
+            if (history[i].role == Role.ASSISTANT && history[i - 1].role == Role.USER) {
+                return history[i - 1].text to history[i].text
+            }
+        }
+        return null
+    }
+
+    /**
+     * Guard first, then the char model. Sampling comes from the GGUF (the evaluated decode), not from
+     * the app's llama.cpp sliders, because values tuned for BPE models do not transfer to a char
+     * model. `adb shell setprop debug.sirrak.hg_cfg 0` switches cfg off (about 2x faster).
+     */
+    private suspend fun ProducerScope<EngineChunk>.hourglassGeneration(
+        hg: HourglassChat,
+        prompt: String,
+        history: List<ChatTurn>,
+    ) {
+        hourglassStop = false
+        launch(Dispatchers.Default) {
+            try {
+                val hit = hg.guard?.check(prompt)
+                if (hit != null) {
+                    Log.i(TAG, "hourglass guard: " + hit.category)
+                    trySend(EngineChunk.Delta(hit.reply))
+                    trySend(EngineChunk.Completed(emptyList()))
+                    return@launch
+                }
+                val cfg = systemProperty("debug.sirrak.hg_cfg")?.toFloatOrNull() ?: hg.defaults.cfg
+                val text = hg.promptText(lastExchange(history), prompt)
+                var started = false
+                val r = hg.model.generate(text, hg.defaults.copy(cfg = cfg)) { piece ->
+                    if (started || piece.isNotBlank()) {
+                        started = true
+                        trySend(EngineChunk.Delta(piece))
+                    }
+                    !hourglassStop
+                }
+                val msPerChar = if (r.genChars > 0) r.genMs / r.genChars else 0.0
+                Log.i(
+                    TAG,
+                    "hourglass gen: cfg=" + cfg + " prompt=" + r.promptChars + " chars, prefill=" +
+                        "%.0f".format(r.prefillMs) + " ms, gen=" + r.genChars + " chars in " +
+                        "%.0f".format(r.genMs) + " ms = " + "%.1f".format(msPerChar) + " ms/char",
+                )
+                if (r.genChars == 0 && !hourglassStop) {
+                    trySend(EngineChunk.Failed(EngineReasons.NO_OUTPUT))
+                } else {
+                    trySend(EngineChunk.Completed(emptyList()))
+                }
+            } catch (t: Throwable) {
+                Log.e(TAG, "hourglass generation failed", t)
+                trySend(EngineChunk.Failed(EngineReasons.GENERATION_FAILED))
+            } finally {
+                close()
+            }
+        }
+        awaitClose { hourglassStop = true }
+    }
+
+    private fun systemProperty(key: String): String? = runCatching {
+        Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+            .invoke(null, key) as String
+    }.getOrNull()?.takeIf { it.isNotBlank() }
 
     private fun defaultOptions(): GenerationOptions = GenerationOptions(
         params = GenerationParams(
@@ -365,5 +479,8 @@ class LlamaCppEngine(
         /** Only used if nativeVisionMarker() ever fails; matches libmtmd's default marker. */
         private const val FALLBACK_MEDIA_MARKER = "<__media__>"
         private const val TAG = "SirrakEngine"
+
+        /** arabic-char-chat-28m parameter count (model card). */
+        private const val HOURGLASS_PARAMS = 28_200_000L
     }
 }
