@@ -237,7 +237,12 @@ class FileConversationLibraryTest {
         val library = library()
         val created = library.create()
         library.saved(created.id, "سؤال")
-        File(tmp.root, "conversations/${created.id}.json").writeText("{ broken")
+        val transcript = File(tmp.root, "conversations/${created.id}.json")
+        transcript.writeText("{ broken")
+        // C1-O1's index signature is the transcript count plus the newest mtime in milliseconds, so
+        // a write landing in the same millisecond as the last save is legal but invisible to it.
+        // Make the corruption strictly newer, the same idiom as the signature-cache test below.
+        transcript.setLastModified(transcript.lastModified() + 5_000L)
 
         val recovered = library()
 
