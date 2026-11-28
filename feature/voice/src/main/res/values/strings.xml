@@ -34,6 +34,7 @@
     <string name="dictation_stop">إيقاف</string>
     <string name="dictation_cancel">إلغاء التسجيل</string>
     <string name="dictation_dismiss">إغلاق</string>
+    <string name="dictation_open_settings">فتح الإعدادات</string>
 
     <string name="dictation_permission_title">إذن الميكروفون</string>
     <string name="dictation_permission_message">يحتاج الإملاء إلى الميكروفون لتحويل كلامك إلى نص. يبقى الصوت على جهازك ولا يُرسل إلى أي خادم.</string>
@@ -42,7 +43,7 @@
 
     <string name="dictation_reason_no_model">استورد نموذج إملاء أولًا من الإعدادات.</string>
     <string name="dictation_reason_engine_load">تعذّر تحميل محرّك الإملاء. تحقّق من ملفات النموذج.</string>
-    <string name="dictation_reason_no_permission">الإملاء يحتاج إلى إذن الميكروفون.</string>
+    <string name="dictation_reason_no_permission">إذن الميكروفون مغلق. يمكنك تفعيله من إعدادات التطبيق.</string>
     <string name="dictation_reason_recorder_unavailable">الميكروفون غير متاح على هذا الجهاز.</string>
     <string name="dictation_reason_recording_failed">تعذّر التقاط الصوت.</string>
     <string name="dictation_reason_too_short">التسجيل قصير جدًا؛ تحدّث ثم أوقف التسجيل.</string>

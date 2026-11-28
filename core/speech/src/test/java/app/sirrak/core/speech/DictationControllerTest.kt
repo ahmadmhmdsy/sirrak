@@ -32,6 +32,10 @@ class DictationControllerTest {
         var cancelled = false
         var stopCalls = 0
         override val isRecording: Boolean get() = started
+
+        // Test-controlled meter: the controller must forward it and zero it on every terminal path.
+        override val level = MutableStateFlow(0f)
+
         override fun start(): Boolean {
             started = startResult
             return startResult
@@ -245,6 +249,55 @@ class DictationControllerTest {
 
         assertEquals(DictationState.Failed(SpeechReasons.NO_PERMISSION), dictation.state.value)
         assertTrue(!recorder.started)
+    }
+
+    @Test
+    fun `level forwards the recorder reading and resets on cancel`() {
+        val recorder = FakeRecorder()
+        val dictation = controller(recorder = recorder)
+
+        recorder.level.value = 0.6f
+        assertEquals(0.6f, dictation.level.value)
+
+        dictation.start()
+        recorder.level.value = 0.9f
+        assertEquals(0.9f, dictation.level.value)
+
+        dictation.cancel()
+
+        assertEquals(0f, dictation.level.value)
+    }
+
+    @Test
+    fun `level resets when a recording stops and when a start fails`() = runBlocking {
+        val recorder = FakeRecorder(nextRecording = null)
+        val dictation = controller(recorder = recorder)
+
+        dictation.start()
+        recorder.level.value = 0.5f
+        dictation.stopAndTranscribe()
+        assertEquals(0f, dictation.level.value)
+
+        val failing = FakeRecorder(startResult = false)
+        val other = controller(recorder = failing)
+        failing.level.value = 0.4f
+        other.start()
+        assertEquals(0f, other.level.value)
+    }
+
+    @Test
+    fun `level clamps stray readings and keeps zero on permission denial`() {
+        val recorder = FakeRecorder()
+        val dictation = controller(recorder = recorder)
+
+        recorder.level.value = 4f
+        assertEquals(1f, dictation.level.value)
+        recorder.level.value = -1f
+        assertEquals(0f, dictation.level.value)
+
+        recorder.level.value = 0.7f
+        dictation.onPermissionDenied()
+        assertEquals(0f, dictation.level.value)
     }
 
     @Test

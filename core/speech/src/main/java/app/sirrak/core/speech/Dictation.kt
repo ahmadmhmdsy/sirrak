@@ -50,6 +50,14 @@ data class RecordedAudio(val wav: ByteArray, val durationMs: Long)
  */
 interface AudioRecorder {
     val isRecording: Boolean
+
+    /**
+     * Live input amplitude for the decorative dictation meter: 0f..1f, 0f whenever idle. The capture
+     * side publishes at most ~20 times a second (never per sample) and smooths the value, so a UI can
+     * collect it directly; implementations reset it to 0f on stop, cancel and start failure.
+     */
+    val level: StateFlow<Float>
+
     fun start(): Boolean
     fun stop(): RecordedAudio?
     fun cancel()
@@ -81,6 +89,22 @@ class DictationController(
     private val _transcript = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val transcript: SharedFlow<String> = _transcript.asSharedFlow()
 
+    private val _level = MutableStateFlow(0f)
+
+    /**
+     * Live input level forwarded from the recorder, 0f..1f. It is zeroed on stop, cancel and every
+     * failure so a meter can never outlive the recording it belongs to.
+     */
+    val level: StateFlow<Float> = _level.asStateFlow()
+
+    init {
+        scope.launch {
+            recorder.level.collect { reading ->
+                _level.value = if (reading.isFinite()) reading.coerceIn(0f, 1f) else 0f
+            }
+        }
+    }
+
     /** Starts recording. Returns false (with a typed state) when there is no model or no recorder. */
     fun start(): Boolean {
         if (_state.value is DictationState.Recording) return false
@@ -88,6 +112,8 @@ class DictationController(
             fail(SpeechReasons.NO_MODEL)
             return false
         }
+        // A new turn always starts silent, whatever the last one ended at.
+        _level.value = 0f
         if (!recorder.start()) {
             fail(SpeechReasons.RECORDER_UNAVAILABLE)
             return false
@@ -106,6 +132,7 @@ class DictationController(
     suspend fun stopAndTranscribe() {
         if (_state.value !is DictationState.Recording) return
         val recorded = recorder.stop()
+        _level.value = 0f
         if (recorded == null) {
             fail(SpeechReasons.RECORDING_FAILED)
             return
@@ -149,6 +176,7 @@ class DictationController(
 
     fun cancel() {
         if (_state.value is DictationState.Recording) recorder.cancel()
+        _level.value = 0f
         _state.value = DictationState.Idle
     }
 
@@ -161,6 +189,8 @@ class DictationController(
     }
 
     private fun fail(reason: String) {
+        // Any failure ends the turn: the meter drops to zero with the state.
+        _level.value = 0f
         _state.value = DictationState.Failed(reason)
     }
 }

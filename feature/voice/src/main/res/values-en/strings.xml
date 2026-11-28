@@ -34,6 +34,7 @@
     <string name="dictation_stop">Stop</string>
     <string name="dictation_cancel">Cancel recording</string>
     <string name="dictation_dismiss">Dismiss</string>
+    <string name="dictation_open_settings">Open settings</string>
 
     <string name="dictation_permission_title">Microphone permission</string>
     <string name="dictation_permission_message">Dictation needs the microphone to turn your speech into text. Audio stays on your device and is never sent to a server.</string>
@@ -42,7 +43,7 @@
 
     <string name="dictation_reason_no_model">Import a dictation model first in Settings.</string>
     <string name="dictation_reason_engine_load">The speech engine could not load. Check the model files.</string>
-    <string name="dictation_reason_no_permission">Dictation needs microphone permission.</string>
+    <string name="dictation_reason_no_permission">Microphone permission is off. You can enable it in the app settings.</string>
     <string name="dictation_reason_recorder_unavailable">The microphone is not available on this device.</string>
     <string name="dictation_reason_recording_failed">Audio capture failed.</string>
     <string name="dictation_reason_too_short">The recording is too short; speak, then stop.</string>
