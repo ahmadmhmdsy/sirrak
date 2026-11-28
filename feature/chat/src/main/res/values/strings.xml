@@ -13,6 +13,7 @@
     <string name="empty_promise">مساعدك الخاص،\nيعمل على جهازك ولا يغادره.</string>
     <string name="empty_privacy">لا حساب. لا سحابة. لا تتبّع.</string>
     <string name="suggestions_title">جرّب أن تسأل</string>
+    <string name="suggestions_hint">أسئلة عربية جاهزة؛ الإجابة تتبع لغة سؤالك.</string>
     <string name="sources_label">مصادر</string>
     <string name="error_engine">النموذج غير متاح الآن. أعد المحاولة أو بدّل المحرّك.</string>
     <string name="error_no_model">احصل على نموذج من المكتبة أولًا، ثم أعد المحاولة.</string>

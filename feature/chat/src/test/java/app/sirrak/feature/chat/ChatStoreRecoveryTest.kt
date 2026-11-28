@@ -199,4 +199,35 @@ class ChatStoreRecoveryTest {
             conversation.turns,
         )
     }
+
+    @Test
+    fun `a wrong-language answer is flagged only while it is the last turn`() = runBlocking {
+        val engine = ScriptedEngine(
+            listOf(
+                listOf(
+                    EngineChunk.Delta("This answer is in English with plenty of Latin letters."),
+                    EngineChunk.Completed(emptyList()),
+                ),
+                listOf(
+                    EngineChunk.Delta("هذا جواب عربي واضح."),
+                    EngineChunk.Completed(emptyList()),
+                ),
+            ),
+        )
+        val store = ChatStore(engine, FakeContent())
+
+        store.send("كيف حالك اليوم؟", this)
+        store.awaitIdle()
+        assertTrue(
+            "an English answer to an Arabic question must be flagged",
+            store.answerLanguageMismatch(),
+        )
+
+        store.send("سؤال عربي آخر الآن؟", this)
+        store.awaitIdle()
+        assertFalse(
+            "an older mismatch must not be flagged once a later Arabic answer is last",
+            store.answerLanguageMismatch(),
+        )
+    }
 }

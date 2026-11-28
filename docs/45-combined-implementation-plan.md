@@ -102,7 +102,7 @@ Startup trace on the arm64 phone (graph build, model warm, media index), then: a
 | Milestone | State | Started | Closed | Evidence root |
 |---|---|---|---|---|
 | M0 plan | **APPROVED/PUBLISHED (28 Nov)** | 28 Nov | 28 Nov | this file |
-| M1 1.1.2 | **NEXT** | — | — | build/ux-audit/fix-verify/runs/ (new run) |
+| M1 1.1.2 | **SHIPPED TO EMULATOR (named device gaps)** | 28 Nov | 28 Nov | `build/ux-audit/fix-verify/runs/m1-112/`; signed 16 release (SHA-256 B45E21…8D23) |
 | M2 1.2.0 | pending M1 | — | — | new 1.2.0 run |
 | M3a 1.3.0 | pending M2 | — | — | new 1.3.0 run |
 | M3b 1.3.0 phone | pending phone | — | — | phone run |

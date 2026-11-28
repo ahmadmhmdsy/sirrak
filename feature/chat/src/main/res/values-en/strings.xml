@@ -13,6 +13,7 @@
     <string name="empty_promise">Your own assistant,\nkept on your device.</string>
     <string name="empty_privacy">No account. No cloud. No tracking.</string>
     <string name="suggestions_title">Try asking</string>
+    <string name="suggestions_hint">Arabic starter questions — the answer follows your question\'s language.</string>
     <string name="sources_label">Sources</string>
     <string name="error_engine">The model is not available right now. Retry or switch engines.</string>
     <string name="error_no_model">Get a model from the library first, then try again.</string>

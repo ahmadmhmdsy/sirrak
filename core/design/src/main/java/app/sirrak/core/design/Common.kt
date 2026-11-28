@@ -87,6 +87,11 @@ fun EmptyConversation(
     promise: String,
     privacy: String,
     suggestionsTitle: String,
+    /**
+     * A5: one line under the deck title saying what the deck is — Arabic starter questions whose
+     * answers follow the question's language. Null keeps the deck unlabelled.
+     */
+    suggestionsHint: String? = null,
     modifier: Modifier = Modifier,
     footer: (@Composable () -> Unit)? = null,
     suggestions: (@Composable () -> Unit)? = null,
@@ -119,8 +124,16 @@ fun EmptyConversation(
                 text = suggestionsTitle,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(start = 2.dp, bottom = if (compact) 6.dp else 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 2.dp),
             )
+            if (!suggestionsHint.isNullOrBlank()) {
+                Text(
+                    text = suggestionsHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = 2.dp, bottom = if (compact) 6.dp else 8.dp),
+                )
+            }
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),

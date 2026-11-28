@@ -5,6 +5,24 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.1.2] - 2026-11-28
+
+The approved Tier A patch from the tiered backlog ([docs/40](docs/40-issue-backlog-by-tier.md) §1, ruling [docs/41](docs/41-tier-a-solutions-council.md)): small honesty fixes that make the model decision and the Arabic promise legible. No new features, no model changes.
+
+### Fixed
+
+- **The language-mismatch notice appears once, under the newest answer.** It used to be rendered under every answer in a loaded transcript, so reopening a long chat could show it many times; it now belongs to the last answer only and is announced as a live region.
+- **The tight-fit download confirmation names both costs:** «حجم التنزيل … ويحتاج عند التشغيل إلى نحو … ميغابايت من الذاكرة، بما فيها السياق الافتراضي؛ قد يوقفه النظام أثناء المحادثة. هل تريد التنزيل؟»
+- **Won't-run explains itself with numbers** — what the model needs against what is actually available — and suggests the smaller model.
+- **Fit verdicts state their freshness:** «الحالة محسوبة من الذاكرة المتاحة الآن.» so a snapshot of free memory does not read as a permanent property.
+- **The catalogue card states the two numbers the decision needs:** download size and run-time memory footprint, next to the existing verdict.
+- **The Arabic starter deck is labelled:** the deck now says the questions are Arabic and that the answer follows the question's language (AR «أسئلة عربية جاهزة؛ الإجابة تتبع لغة سؤالك.» / EN "Arabic starter questions — the answer follows your question's language.").
+
+### Changed
+
+- **Version 1.1.2** (versionCode 16), built from the 1.1.1 tree plus this patch; signed minified release build, installed and checked on emulator-5556.
+- Verification add-on (test-only): a fake conversation library that refuses writes now proves the save-failure banner/retry/export contract in unit tests; no product behaviour changed.
+
 ## [1.1.1] - 2026-11-27
 
 The UX-fix round from the 1.1.0 front-end audit: every P0 and every P1 the audit filed against the
