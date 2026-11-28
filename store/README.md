@@ -44,36 +44,26 @@ manifest, and every launch document). Fixing it found and fixed two real launch 
 and English short descriptions were 84/89 characters (limit 80) and the English What's new was 545
 (limit 500).
 
-## Artifacts (final `1.0.0-rc2` build, 24 Nov 2026)
+## Artifacts (1.2.0 release, 28 Nov 2026)
 
-These remain the last **signed** artifacts; no `1.1.0` release has been cut because this checkout has no
-release keystore (`keystore.properties` / `keystore/` are absent). The validated `1.1.0` candidate is the
-debug-signed universal APK recorded under the next heading.
+The signing key is present on the release machine (`keystore.properties` + `keystore/sirrak-release.jks`,
+both git-ignored), so each release below is a real signed, minified R8 build.
 
-| Artifact | Path | Size | SHA-256 |
-| --- | --- | --- | --- |
-| Signed release APK (libre, F-Droid/self-hosted) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 145,712,378 B (138.96 MiB) | `0B53BD7157CA9CC1A2D9DE42ADD44FE46F58D42C908ABB0E7E40E32B23693182` |
-| Signed release AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 64,938,759 B (61.93 MiB) | `BCB25473BEFF23E2EE3AC5E45C570A6C97C92B4A8331FAC70DF5A266C9997FCC` |
+| Version | Artifact | Path | Size | SHA-256 |
+| --- | --- | --- | --- | --- |
+| **1.2.0** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 146,253,005 B (139.48 MiB) | `06F22124CDBCE4BB3E068D08BF0A170FC91C2C8273F4C26EFA38D4B57D21265A` |
+| 1.1.2 | Signed release APK (libre) | same path at that build | 146,215,949 B (139.44 MiB) | `B45E210C6F73097CE831A9F5222EC484996B348CA1B15AC925169067A5738D23` |
+| 1.0.0-rc2 (legacy) | Signed release AAB (play), not rebuilt since | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 64,938,759 B (61.93 MiB) | `BCB25473BEFF23E2EE3AC5E45C570A6C97C92B4A8331FAC70DF5A266C9997FCC` |
 
 Signing certificate (local release key, not F-Droid's): certificate SHA-256
 `4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806`, 4,096-bit RSA, valid
-10,000 days, alias `sirrak`. `keystore.properties` and `keystore/` are git-ignored; a checkout
-without them builds an unsigned release, which is what F-Droid wants. **Every rebuild changes these
-hashes** — `scripts/release-check.ps1` prints and records fresh ones, re-record them here before
-attaching a release to a store or F-Droid MR.
+10,000 days, alias `sirrak`. A checkout without the key builds an unsigned release, which is what
+F-Droid wants. **Every rebuild changes these hashes** — `scripts/release-check.ps1` prints and records
+fresh ones, re-record them here before attaching a release to a store or F-Droid MR.
 
-## Candidate `1.1.0` build (25 Nov 2026)
-
-| Artifact | Path | Size | SHA-256 |
-| --- | --- | --- | --- |
-| Debug-signed universal APK (validated candidate) | `app/build/outputs/apk/libre/debug/app-libre-debug.apk` | 223,217,333 B (212.9 MiB) | `4CD65A603A32E829032DBAB5FD390F73FA201FA15F97CEAA75F3E9F4568D539A` |
-
-The candidate is `versionName 1.1.0` / `versionCode 14`, built with
-`:app:assembleLibreDebug -PsirrakArm64Debug=true` so both `arm64-v8a` and `x86_64` carry all seven native
-libraries (including `libsirrak_llm.so`). It is signed with the standard Android **debug** key, not the
-project release certificate above, so it is suitable for device testing only — a store or F-Droid
-submission still needs the signed release rebuild. Screenshots in `screenshots/` and the UI baseline in
-`../scripts/ui-baseline/` were recaptured from this APK; provenance in `screenshots/README.md`.
+The 1.2.0 *play* AAB is not attached: the emulator-verified release is the libre APK (FD-16), and the
+play flavour differs only in its `BuildConfig.STORE` value. Screenshots in `screenshots/` and the UI
+baseline in `../scripts/ui-baseline/` predate 1.2.0; provenance notes live in `screenshots/README.md`.
 
 ## Still needed before publishing
 

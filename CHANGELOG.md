@@ -29,6 +29,7 @@ The 28M feature train: the approved Tier B state-integrity set ([docs/42](docs/4
 
 ### Fixed
 
+- Snackbar sentences in the Library follow the in-app language; the English «Another download is running» sentence no longer leaks into the Arabic UI.
 - Cancel stays available while a download verifies.
 - A download whose source reported no size says «الحجم غير معروف بعد» and shows real bytes instead of an invented 0 %, in the screen and in the notification.
 - A download stopped by the app closing says so and offers to continue where it left off.
