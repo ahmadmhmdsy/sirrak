@@ -1,7 +1,6 @@
-1.2.0 — honesty and speed.
-- Downloads: cancel while verifying; clear states when size is unknown or the app closed; one resume when a parked download meets Wi-Fi (screen open only).
-- Reopened answers keep stopped/truncated markers and citation numbers.
-- Chat drafts per conversation, export from the menu, a next step for every failure.
-- Lazier Library lists, smoother search and streaming.
-- Native English copy, headings, larger touch targets.
-- 28M models import manually. Emulator-verified.
+1.3.0 — more control.
+- Chat: import an exported backup from the chat menu as a new conversation; an invalid file is explained, never a crash.
+- Edit any question and resend: the answer and later turns are replaced after a clear warning; earlier context stays.
+- Dictation: a live input meter, and a denied microphone offers "Open settings".
+- Downloads show real speed and time left, and invent no time when unknown.
+- Download percentages keep Latin digits in Arabic. Emulator-verified.

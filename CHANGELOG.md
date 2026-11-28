@@ -5,6 +5,30 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.3.0] - 2026-11-29
+
+The M3a slice of the no-phone 1.3.0 program ([docs/45](docs/45-combined-implementation-plan.md) §M3a, ruled in [docs/43](docs/43-tier-c-solutions-council.md) §7): exported transcripts can come back, a question can be corrected and re-sent, dictation shows its input level and offers a way out of a denied microphone, and a running download says how fast it is going and how long it will take. The D1-measured startup program (M3b) stays parked until an arm64 phone run exists (FD-16); D3's device-aware recommendation stays parked with it.
+
+### Added
+
+- **Import a conversation.** History → options → «استيراد محادثة» restores a JSON backup exported from the chat menu as a new conversation: the backup's turns, timestamps and state markers come back, the file is size-capped, and an invalid, oversized or empty file is refused with a sentence instead of a crash. Importing the same file twice leaves two conversations; nothing is overwritten.
+- **Edit a question and resend it.** Every question in the transcript carries «تحرير وإعادة الإرسال»: the answer and everything after the edited question are replaced, and the edited question is sent again from the earlier context. The dialog states what is replaced before the tap. A question with attachments is refused with a reason instead of losing its files silently.
+- **Dictation signal and an exit door.** While recording, the strip shows a live input-level bar (decorative, not announced on every tick). If the microphone permission is denied, the failure strip now offers «فتح الإعدادات» straight to the app's settings page, next to Dismiss.
+- **Download speed and ETA.** The active Downloads row, the chip below the Library header and the foreground notification show the measured speed (MB/s, kB/s or B/s) and the estimated remaining time; when the size or the speed is unknown, no time is invented and only the real bytes are shown.
+
+### Changed
+
+- **Backup JSON now carries answer state.** Exported transcripts include the stopped, truncated, cited-retrieved and citation-number fields, so a restored answer shows the same markers it had before export. Old backups still decode (absent fields mean false), and the schema version is unchanged.
+
+### Fixed
+
+- **Percentages in the download surfaces keep Latin digits** in the Arabic UI: the row, the chip and the notification no longer render Arabic-Indic digits next to the new Latin-digit speed line (the % signs are ASCII, and the value still truncates so a running transfer never reads 100%).
+- **A flaky library test is deterministic:** the corrupt-transcript test now makes its corruption newer than the cached index signature's millisecond, matching the sibling cache test instead of racing it.
+
+### Release
+
+- **Version 1.3.0 (versionCode 18)**, signed minified libre build, arm64 + x86_64, built and verified on the API 36 emulator (FD-16: emulator-verified, no arm64 phone run; the phone-only rows in [docs/44](docs/44-tier-d-e-solutions-council.md) §5 stay open). 1.2.0 (versionCode 17) remains the previous release.
+
 ## [1.2.0] - 2026-11-28
 
 The 28M feature train: the approved Tier B state-integrity set ([docs/42](docs/42-tier-b-solutions-council.md) §7), the 1.2.0 slice of the Tier C audit ([docs/43](docs/43-tier-c-solutions-council.md) §7) and one small model that imports by hand, tracked milestone by milestone in [docs/45](docs/45-combined-implementation-plan.md). Tier C's native English rewrite ships here; its restore-before-edit-and-resend and the D1-measured startup program stay in 1.3.0 by decision. Tier A stays frozen at 1.1.2.
