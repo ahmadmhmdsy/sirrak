@@ -13,6 +13,7 @@ scripts, so changing a rule is a data edit.
 | `store-graphics.ps1` | Chrome or Edge | regenerates the 512×512 icon and 1024×500 feature graphic from `store/graphics/brand.json` |
 | `build-site.ps1` | files only | regenerates the committed bilingual site (`website/dist/`) from `website/site.json`, `website/content/` and `store/graphics/brand.json` |
 | `validate-site.ps1` | files only | 225 structural checks over the generated site: pages, copy parity, SEO (canonical/hreflang/JSON-LD/sitemap/robots/llms.txt), a11y, brand and committed-output drift |
+| `check-copy.ps1` | files only | Android UI copy: no unused resources, no absolute network/privacy claim, AR/EN name parity |
 | `validate-repo.ps1` | authenticated `gh` + network | the published GitHub facts: description/topics/homepage/license, Pages, secret scanning, branch protection, release assets and digests, live URLs |
 
 ## `ui-regression.ps1` — screenshot regression smoke test
@@ -126,6 +127,31 @@ and every live URL returning 200. Read-only; needs an authenticated `gh` CLI.
 ```powershell
 pwsh -File scripts/validate-repo.ps1              # includes the live Pages URLs
 pwsh -File scripts/validate-repo.ps1 -SkipLive    # repository + release only
+```
+
+## `check-copy.ps1` — Android copy lint
+
+Three checks over the Android UI copy (`src/main/res/values*/**/*.xml`), all offline and
+dependency-free:
+
+1. **Unused resources** — every `<string>`, `<plurals>` and `<string-array>` must be referenced
+   from Kotlin/Java (`R.string.*`), from an XML layout/manifest (`@string/...`), or from a JSON data
+   contract that names a resource (the catalogue's `descriptionKey`).
+2. **Absolute network/privacy claims** — the banned phrases (`zero-network`, `no network`,
+   `without a byte leaving`, `never phones home`, `only network request`, «الطلب الشبكي الوحيد»,
+   «دون إرسال») fail unless the same resource carries the honest three-endpoint wording or the
+   factual "No network calls are recorded" empty state. The allowlist and the reason for each entry
+   live at the top of the script.
+3. **AR/EN name parity** — every module with a `values-en/` directory must declare exactly the same
+   resource names in `values/` (Arabic default) and `values-en/`.
+
+Scope is Android UI copy only: the store listing, public documents and the website are covered by
+`validate-store.ps1`, `validate-site.ps1` and the C7 docs pass. Deliberately not wired into Gradle
+(C5-O1), like the other pre-release commands here.
+
+```powershell
+pwsh -File scripts/check-copy.ps1          # human summary, exit 1 on failure
+pwsh -File scripts/check-copy.ps1 -Json    # machine-readable result
 ```
 
 ## Why these are not in GitHub CI

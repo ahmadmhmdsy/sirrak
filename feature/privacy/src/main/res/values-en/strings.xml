@@ -14,7 +14,7 @@
     <string name="privacy_security">Security disclosure</string>
     <string name="privacy_not_published">Not published yet</string>
     <string name="privacy_open">Open</string>
-    <string name="privacy_note">No telemetry, analytics or ads. The app contacts the network only when you start something: downloading a model, searching Hugging Face and opening a repository, or probing a GGUF header. Everything on this page is logged on your device and can be cleared.</string>
+    <string name="privacy_note">No telemetry, analytics or ads. The app contacts the network only when you start something: downloading a model, searching Hugging Face or opening a repository, or probing a GGUF header. Everything on this page is logged on your device and can be cleared.</string>
 
     <string name="privacy_audit_title">Network</string>
     <string name="privacy_audit_declared">Declared endpoints</string>
@@ -34,7 +34,7 @@
     <string name="privacy_endpoint_hf_probe_purpose">Read a capped byte range (at most 12 MB) of the GGUF header of the model you inspect</string>
     <string name="privacy_endpoint_hf_probe_when">Only when you tap probe on a model file before downloading it</string>
     <string name="privacy_endpoint_unknown_purpose">Undescribed purpose</string>
-    <string name="privacy_endpoint_unknown_when">Unspecified usage time</string>
+    <string name="privacy_endpoint_unknown_when">Usage time not specified</string>
 
     <string name="privacy_reports_title">AI output reports</string>
     <string name="privacy_reports_note">Reports are saved on your device only. Nothing is sent automatically; sharing is a step you choose.</string>

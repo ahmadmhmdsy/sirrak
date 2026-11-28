@@ -227,6 +227,8 @@
     <string name="engine_vision_note">ملحق الرؤية ملف mmproj منفصل عن النموذج. أضفه ليقرأ النموذج الصور؛ تُفحص قدرته قبل الحفظ.</string>
 
     <string name="about_channel">قناة التوزيع</string>
+    <string name="about_channel_libre">F-Droid</string>
+    <string name="about_channel_play">Google Play</string>
 
     <!-- P3.4 background model download notification -->
     <string name="download_notification_channel">تنزيلات النماذج</string>
@@ -350,7 +352,6 @@
     <string name="engine_passport_title">جواز النموذج</string>
     <string name="engine_passport_ready_note">هذه حقائق النموذج المحمّل من ملفه وترويسة GGUF، لا تقديرات.</string>
     <string name="engine_passport_no_model_body">لا ملف نموذج محمّل على هذا الجهاز بعد. تنزيل نموذج يتطلب Wi-Fi (أو موافقتك على بيانات الجوال)، ويُخزَّن داخل مساحة التطبيق الخاصة.</string>
-    <string name="engine_passport_failed_body">فشل تحميل النموذج. أعد المحاولة، أو افتح المكتبة لاختيار نموذج أخف.</string>
     <string name="engine_retry">أعد المحاولة</string>
     <string name="engine_passport_loading_body">يجري تحميل النموذج في الذاكرة…</string>
     <string name="engine_chip_unloaded_body">النموذج محدَّد لكنه غير محمّل. حمّله للبدء.</string>

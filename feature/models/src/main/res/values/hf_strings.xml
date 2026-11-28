@@ -18,8 +18,6 @@
     <string name="hf_search_more_failed">تعذّر تحميل المزيد من النتائج.</string>
     <string name="hf_search_debounce_note">يبحث تلقائيًا بعد توقّفك عن الكتابة.</string>
     <string name="hf_search_source_note">النتائج من Hugging Face، مرتّبة حسب عدد التنزيلات.</string>
-    <string name="hf_search_downloads">تنزيل</string>
-    <string name="hf_search_likes">إعجاب</string>
     <string name="hf_search_row_meta">%1$s تنزيل · %2$s إعجاب</string>
     <string name="hf_search_gated_badge">يتطلب حساب Hugging Face</string>
     <string name="hf_search_open">فتح ملفات النموذج</string>
@@ -37,7 +35,6 @@
     <string name="hf_repo_files_title">ملفات GGUF</string>
     <string name="hf_repo_files_empty">لا يوجد ملف GGUF في هذا المستودع.</string>
     <string name="hf_repo_select_hint">اختر ملفًا لعرض تقدير التشغيل وتنزيله.</string>
-    <string name="hf_repo_from_hub_note">بيانات يعلنها ناشر النموذج، وليست قياسًا على جهازك.</string>
     <string name="hf_repo_hub_context">السياق من Hugging Face</string>
     <string name="hf_repo_hub_architecture">المعمارية من Hugging Face</string>
     <string name="hf_repo_licence">الرخصة</string>
@@ -51,7 +48,6 @@
     <string name="hf_repo_token_note">يبقى الرمز في الذاكرة لهذه الجلسة فقط، ولا يُحفَظ على الجهاز.</string>
     <string name="hf_repo_token_label">رمز الوصول</string>
     <string name="hf_repo_token_save">استخدام الرمز</string>
-    <string name="hf_repo_token_active">الرمز محفوظ في الذاكرة لهذه الجلسة.</string>
     <string name="hf_repo_token_clear">مسح الرمز من الذاكرة</string>
 
     <!-- Capped header probe -->

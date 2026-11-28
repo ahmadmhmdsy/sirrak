@@ -29,8 +29,11 @@ import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -106,14 +109,18 @@ fun ChatScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val suggestions = remember(store) { store.suggestions }
-    var input by rememberSaveable { mutableStateOf("") }
+    // C3-O1: the composer text belongs to the conversation, so the store owns it, not the screen.
+    // Switching conversations restores each draft, and a configuration change no longer loses it
+    // (drafts are memory-only, exactly like the transcript's unsaved turns).
+    val input = store.draft
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showConversationMenu by remember { mutableStateOf(false) }
     // M10: a dictated transcript arrives as a request, not as a second owner of the text field. It
     // appends to whatever is already typed (one space between), so dictating mid-sentence does not
     // replace the draft.
     LaunchedEffect(composerTextRequests) {
         composerTextRequests?.requests?.collect { text ->
-            input = if (input.isBlank()) text else input.trimEnd() + " " + text
+            store.updateDraft(if (input.isBlank()) text else input.trimEnd() + " " + text)
         }
     }
     // M7 attachment surfaces. The seed holds the clipboard text captured when the user tapped the
@@ -183,18 +190,26 @@ fun ChatScreen(
     val exportUser = stringResource(R.string.export_user_label)
     val exportAssistant = stringResource(R.string.brand_wordmark)
     val shareTitle = stringResource(R.string.share_title)
-    fun exportTranscript() {
+    fun exportTranscript(asJson: Boolean = false) {
         val conversation = store.exportSnapshot() ?: return
         val title = ConversationTitles.display(conversation.title, conversation.turns, fallbackTitle)
-        val body = ConversationExport.markdown(conversation, title, exportUser, exportAssistant)
-        val fileName = ConversationFiles.fileNameFor(title, conversation.id, "md")
-        val saved = ConversationFiles.saveToDownloads(context, fileName, ConversationFiles.MIME_MARKDOWN, body)
+        // C3-O1.6: the conversation menu offers both formats, through the same helpers as the
+        // history-row menu, so there is exactly one exporter and no duplicated logic.
+        val body = if (asJson) {
+            ConversationExport.json(conversation)
+        } else {
+            ConversationExport.markdown(conversation, title, exportUser, exportAssistant)
+        }
+        val extension = if (asJson) "json" else "md"
+        val mimeType = if (asJson) ConversationFiles.MIME_JSON else ConversationFiles.MIME_MARKDOWN
+        val fileName = ConversationFiles.fileNameFor(title, conversation.id, extension)
+        val saved = ConversationFiles.saveToDownloads(context, fileName, mimeType, body)
         Toast.makeText(
             context,
             if (saved) R.string.export_saved else R.string.export_failed,
             Toast.LENGTH_SHORT,
         ).show()
-        if (!saved) ConversationFiles.share(context, shareTitle, title, body, ConversationFiles.MIME_MARKDOWN)
+        if (!saved) ConversationFiles.share(context, shareTitle, title, body, mimeType)
     }
 
     if (showHistory) {
@@ -266,6 +281,36 @@ fun ChatScreen(
                         contentDescription = stringResource(R.string.action_new_chat),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                // C3-O1.6: export belongs to the conversation, so it is in the conversation header
+                // too, not only in the history row's menu (the same export helpers serve both).
+                Box {
+                    IconButton(onClick = { showConversationMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = stringResource(R.string.action_more),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showConversationMenu,
+                        onDismissRequest = { showConversationMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.export_markdown)) },
+                            onClick = {
+                                showConversationMenu = false
+                                exportTranscript()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.export_json)) },
+                            onClick = {
+                                showConversationMenu = false
+                                exportTranscript(asJson = true)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -546,7 +591,7 @@ fun ChatScreen(
                                         // shortened instead of being a dead end.
                                         if (copy.action == EngineFailureRemedy.TRIM_QUESTION) {
                                             TextButton(
-                                                onClick = { store.retakeLastQuestion()?.let { input = it } },
+                                                onClick = { store.retakeLastQuestion()?.let { store.updateDraft(it) } },
                                             ) {
                                                 Text(stringResource(R.string.action_trim_question))
                                             }
@@ -677,7 +722,7 @@ fun ChatScreen(
         if (!store.streaming && store.pendingAttachments.any { it.kind == AttachmentKind.IMAGE }) {
             ImagePromptSuggestionRow(
                 suggestions = ImagePromptSuggestion.entries,
-                onSelect = { input = it },
+                onSelect = { store.updateDraft(it) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 2.dp),
@@ -690,16 +735,16 @@ fun ChatScreen(
 
         ChatComposer(
             value = input,
-            onValueChange = { input = it },
+            onValueChange = { store.updateDraft(it) },
             placeholder = stringResource(R.string.chat_placeholder),
             sendDescription = stringResource(R.string.action_send),
             stopDescription = stringResource(R.string.action_stop),
             streaming = store.streaming,
             onSend = {
-                val text = input
-                if (text.isNotBlank() || store.pendingAttachments.isNotEmpty()) {
-                    input = ""
-                    store.send(text, scope)
+                // The store clears the draft as part of a real send (and only when it is what was
+                // sent), so a suggestion card cannot wipe unrelated half-written text.
+                if (input.isNotBlank() || store.pendingAttachments.isNotEmpty()) {
+                    store.send(input, scope)
                 }
             },
             onStop = { store.stop() },

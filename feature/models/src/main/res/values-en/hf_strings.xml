@@ -18,8 +18,6 @@
     <string name="hf_search_more_failed">Could not load more results.</string>
     <string name="hf_search_debounce_note">Searches automatically once you stop typing.</string>
     <string name="hf_search_source_note">Results from Hugging Face, ordered by download count.</string>
-    <string name="hf_search_downloads">downloads</string>
-    <string name="hf_search_likes">likes</string>
     <string name="hf_search_row_meta">%1$s downloads · %2$s likes</string>
     <string name="hf_search_gated_badge">Needs a Hugging Face account</string>
     <string name="hf_search_open">Open model files</string>
@@ -37,7 +35,6 @@
     <string name="hf_repo_files_title">GGUF files</string>
     <string name="hf_repo_files_empty">This repository has no GGUF file.</string>
     <string name="hf_repo_select_hint">Pick a file to see the fit estimate and download it.</string>
-    <string name="hf_repo_from_hub_note">Declared by the model publisher, not measured on your device.</string>
     <string name="hf_repo_hub_context">Context from Hugging Face</string>
     <string name="hf_repo_hub_architecture">Architecture from Hugging Face</string>
     <string name="hf_repo_licence">Licence</string>
@@ -51,7 +48,6 @@
     <string name="hf_repo_token_note">The token stays in memory for this session only and is never saved on the device.</string>
     <string name="hf_repo_token_label">Access token</string>
     <string name="hf_repo_token_save">Use this token</string>
-    <string name="hf_repo_token_active">The token is held in memory for this session.</string>
     <string name="hf_repo_token_clear">Clear the token from memory</string>
 
     <!-- Capped header probe -->
@@ -61,7 +57,7 @@
     <string name="hf_probe_metered_title">Probe using mobile data?</string>
     <string name="hf_probe_metered_body">The probe downloads up to 12 MB over mobile data. You can wait for Wi-Fi or continue now.</string>
     <string name="hf_probe_failure_network">Could not probe the file. Check your connection and try again.</string>
-    <string name="hf_probe_failure_range">The server does not support partial reads. You can download the file and try later.</string>
+    <string name="hf_probe_failure_range">The server does not support partial reads. You can still download the file and try it later.</string>
     <string name="hf_probe_failure_malformed">These bytes are not a valid GGUF header. The file may be incomplete.</string>
     <string name="hf_probe_failure_gated">The file is gated; enter a Hugging Face token, then try again.</string>
     <string name="hf_probe_failure_generic">Could not read the file header. Try again.</string>
@@ -69,8 +65,8 @@
     <string name="hf_probe_complete">The header was read completely.</string>
     <string name="hf_probe_partial">Partial read within the 12 MB cap; some fields are unavailable.</string>
     <string name="hf_probe_bytes">Read %1$s</string>
-    <string name="hf_probe_ranged_note">A Range request was used, so only one slice was fetched.</string>
-    <string name="hf_probe_full_note">The server answered with the file from the start (200) instead of a range (206); not an error, but the server read is not bounded.</string>
+    <string name="hf_probe_ranged_note">Only one part of the file was read.</string>
+    <string name="hf_probe_full_note">The server sent the file from the start instead of the requested part. This is not an error, but more was read from the server than intended.</string>
 
     <string name="hf_meta_title">File header</string>
     <string name="hf_meta_architecture">Architecture</string>
@@ -118,7 +114,7 @@
     <string name="hf_fit_tight_body">The model may run, but free memory is close to the limit and the system may stop it. The download itself is unaffected.</string>
     <string name="hf_fit_tight_accept">Download anyway</string>
     <string name="hf_fit_tight_cancel">Cancel</string>
-    <string name="hf_download_notice_queued">Added to downloads. Follow the progress on the downloads page.</string>
+    <string name="hf_download_notice_queued">Added to downloads. Follow its progress on the downloads page.</string>
     <string name="hf_download_notice_started">The download started over mobile data.</string>
     <string name="hf_download_notice_duplicate">This file is already in the download list.</string>
     <string name="hf_download_notice_installed">This file is already installed.</string>

@@ -81,7 +81,16 @@ fun EngineModelChip(
     ModelChip(
         label = label,
         status = engineStatusLabel(status),
-        onClick = { open = true },
+        // C3-O1.4: with no model selected the chip is the model shopping trip itself, not a sheet
+        // that asks for a second tap to reach the same Library. Every other state opens the doorway
+        // sheet (retry after failure, the loaded model's passport).
+        onClick = {
+            if (status is EngineStatus.Unloaded && selected == null) {
+                navigator.select("library")
+            } else {
+                open = true
+            }
+        },
     )
     if (open) {
         ModelDoorwaySheet(

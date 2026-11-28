@@ -27,7 +27,6 @@
     <string name="models_action_resume">متابعة</string>
     <string name="models_action_cancel">إلغاء</string>
     <string name="models_action_retry">إعادة المحاولة</string>
-    <string name="models_download_queued">في الانتظار…</string>
     <string name="models_download_verifying">جارٍ التحقق…</string>
     <string name="models_download_speed">%1$s/ث</string>
     <string name="models_download_percent">%1$d%%</string>
@@ -51,7 +50,6 @@
     </plurals>
     <string name="models_delete_dialog_title">حذف النموذج؟</string>
     <string name="models_delete_dialog_body">تُحذف أوزان النموذج من هذا الجهاز. تبقى محادثاتك كما هي.</string>
-    <string name="models_licence_title">الترخيص</string>
     <string name="models_licence_accept_title">قبول الترخيص</string>
     <string name="models_licence_accept_body">يتطلب %1$s قبول ترخيص %2$s قبل التنزيل.</string>
     <string name="models_licence_accept_action">أوافق وأتابع</string>
@@ -116,7 +114,6 @@
     <string name="onboarding_metered_confirm">تنزيل على بيانات الجوال</string>
     <string name="onboarding_next">التالي</string>
     <string name="onboarding_back">رجوع</string>
-    <string name="onboarding_start">ابدأ</string>
     <string name="onboarding_step_counter">%1$d من %2$d</string>
     <string name="onboarding_finish">ابدأ المحادثة</string>
     <string name="onboarding_model_installed">تم تثبيت النموذج.</string>
@@ -132,7 +129,6 @@
     <string name="onboarding_smoke_retry">إعادة الاختبار</string>
     <string name="onboarding_smoke_retry_arabic">أعد المحاولة بالعربية</string>
     <string name="onboarding_smoke_forced_prompt">%1$s\nأجب بالعربية الفصحى فقط، ولا تستخدم الإنجليزية.</string>
-    <string name="onboarding_storage_tight">المساحة الحرة ضيقة لهذا النموذج؛ يمكنك اختيار نموذج أصغر.</string>
     <string name="catalogue_qwen05b">نموذج صغير للتعلم والتجربة: سريع، لكن جودة العربية محدودة — للتجربة لا للإجابات الدقيقة.</string>
   <string name="catalogue_lfm25_350m">أصغر نموذج في الكتالوج: 219 ميغابايت ويعمل على هواتف بذاكرة 2 جيجابايت. إجابات قصيرة، ومستواه في العربية أقل من النماذج الأكبر.</string>
     <string name="catalogue_qwen15b">أجود إجابات عربية في الكتالوج، ويحتاج ذاكرة 6 جيجابايت فأكثر.</string>
