@@ -51,6 +51,14 @@ data class ChatTurn(
     val text: String,
     val attachments: List<Attachment> = emptyList(),
     val citations: List<Citation> = emptyList(),
+    /** B2: the user stopped this answer; the partial text is real and keeps its marker on reopen. */
+    val stopped: Boolean = false,
+    /** B3: the answer ended at the model's token ceiling, not at an ending. */
+    val truncated: Boolean = false,
+    /** B3: the model cited nothing, so [citations] is the retrieved set rather than a cited set. */
+    val citationsRetrieved: Boolean = false,
+    /** Pillar P1-10: the source number each citation was written as, aligned with [citations]. */
+    val citationNumbers: List<Int> = emptyList(),
 )
 
 data class SourceRef(val title: String, val note: String? = null)

@@ -3,6 +3,7 @@ package app.sirrak
 import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentKind
 import app.sirrak.core.runtime.ChatTurn
+import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.Conversation
 import app.sirrak.core.runtime.ConversationStore
 import app.sirrak.core.runtime.Role
@@ -303,6 +304,74 @@ class FileConversationLibraryTest {
         assertEquals("t" + (ConversationStore.MAX_TURNS + 20), loaded.turns.last().text)
     }
 
+    // ---- B2/B3 persistence and the C1-O1 index cache ----------------------------------------
+
+    @Test
+    fun `turn flags and citation numbers round-trip through save and find`() {
+        val library = library()
+        val created = library.create()
+        val citation = Citation("d1", "ch1", "ملف.pdf", 2, "مقتطف")
+        val savedTurns = listOf(
+            ChatTurn(Role.USER, "سؤال"),
+            ChatTurn(
+                role = Role.ASSISTANT,
+                text = "جواب",
+                citations = listOf(citation),
+                stopped = true,
+                truncated = true,
+                citationsRetrieved = true,
+                citationNumbers = listOf(2, 1),
+            ),
+        )
+        assertTrue(library.save(created.copy(turns = savedTurns)))
+
+        val answer = library().find(created.id)!!.turns.last()
+        assertTrue("the partial marker must round-trip", answer.stopped)
+        assertTrue("the truncation marker must round-trip", answer.truncated)
+        assertTrue("the retrieved-set label must round-trip", answer.citationsRetrieved)
+        assertEquals(listOf(2, 1), answer.citationNumbers)
+        assertEquals("ملف.pdf", answer.citations.single().documentName)
+    }
+
+    @Test
+    fun `old transcripts without the new flags decode with defaults`() {
+        val conversations = File(tmp.root, "conversations")
+        conversations.mkdirs()
+        File(conversations, "c-old.json").writeText(
+            """{"schemaVersion":1,"id":"c-old","createdAt":1,"updatedAt":2,"turns":[{"role":"USER","text":"سؤال"},{"role":"ASSISTANT","text":"جواب"}]}""",
+        )
+
+        val found = library().find("c-old")!!
+        val answer = found.turns.last()
+        assertEquals("جواب", answer.text)
+        assertFalse(answer.stopped)
+        assertFalse(answer.truncated)
+        assertFalse(answer.citationsRetrieved)
+        assertTrue(answer.citationNumbers.isEmpty())
+    }
+
+    @Test
+    fun `the index caches summaries by transcript signature and rebuilds when a transcript changes`() {
+        val library = library()
+        val created = library.create()
+        now = 2_000L
+        library.saved(created.id, "سؤال", "جواب")
+
+        val index = File(tmp.root, "conversations/index.json").readText()
+        assertTrue("the index must record its transcript count", index.contains("\"transcriptCount\""))
+        assertTrue("the index must record the newest transcript mtime", index.contains("\"newestMtime\""))
+        // The same files on a fresh instance: the cached summaries answer the list.
+        assertEquals("جواب", library().list().single().preview)
+
+        // A transcript changed behind the index's back: the files win and the list is rebuilt.
+        val transcript = File(tmp.root, "conversations/${created.id}.json")
+        transcript.writeText(transcript.readText().replace("جواب", "جواب محدَّث"))
+        transcript.setLastModified(transcript.lastModified() + 5_000L)
+
+        val rebuilt = library()
+        assertEquals("جواب محدَّث", rebuilt.list().single().preview)
+        assertEquals("جواب محدَّث", rebuilt.find(created.id)!!.turns.last().text)
+    }
     // ---- attachments (M7) -------------------------------------------------------------------
 
     @Test
