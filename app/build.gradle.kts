@@ -24,8 +24,8 @@ android {
         applicationId = "app.sirrak"
         minSdk = 28
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.1.2"
+        versionCode = 17
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // The engine ships x86_64 (emulator) and arm64-v8a (phone). Nothing else is built or
@@ -165,5 +165,8 @@ dependencies {
     // pinned to 1.7.6. No existing dependency or BOM version changes: the compose runtime of the app
     // itself stays whatever the BOM resolves, and these artifacts only join the test APK.
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.7.6")
-    androidTestImplementation("androidx.compose.ui:ui-test-manifest:1.7.6")
+    // B6-O3: the test host activity must live in the *target app* manifest, not in the test APK -
+    // otherwise createComposeRule resolves ComponentActivity into app.sirrak.test's process and
+    // Instrumentation.startActivitySync fails with "resolved to different process".
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.7.6")
 }
