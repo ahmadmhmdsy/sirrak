@@ -2,10 +2,9 @@ package app.sirrak.feature.privacy
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import app.sirrak.core.design.SirrakFormat
 import app.sirrak.core.privacy.AiReportReason
 import app.sirrak.core.runtime.NetworkEndpoint
-import java.text.DateFormat
-import java.util.Date
 import java.util.Locale
 
 /**
@@ -46,5 +45,6 @@ internal fun formatBytes(bytes: Long): String = when {
     else -> String.format(Locale.US, "%.1f MiB", bytes / (1024.0 * 1024.0))
 }
 
-internal fun formatTimestamp(epochMs: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(epochMs))
+// C5-O1: the ledger timestamp is the shared formatter's short date+time — the platform's
+// locale-aware pattern, but ASCII digits even in an Arabic locale (SirrakFormat policy).
+internal fun formatTimestamp(epochMs: Long): String = SirrakFormat.shortTimestamp(epochMs)
