@@ -163,13 +163,37 @@ class FileConversationLibrary(
         initialized = true
         conversationsDir.mkdirs()
         val index = readIndexLocked()
-        rebuildFromTranscriptsLocked()
+        // C1-O1: the index caches the list summaries; decoding every transcript on every cold start
+        // is what made a long history slow. The cache is trusted only while its signature - the
+        // transcript count and the newest transcript mtime - matches the files on disk. Any change,
+        // or an index written before the signature existed, rebuilds from the transcripts, which
+        // stay the source of truth.
+        val signature = transcriptSignatureLocked()
+        if (index != null && index.transcriptCount == signature.first && index.newestMtime == signature.second) {
+            applyIndexLocked(index)
+        } else {
+            rebuildFromTranscriptsLocked()
+        }
         migrateLegacyLocked()
         // An existing index is authoritative about the active id, including an explicit "none".
         // Only a missing/corrupt index falls back to opening the newest conversation.
         val fallbackActive = if (index == null) sortedEntriesLocked().firstOrNull()?.id else null
         active = index?.activeId?.takeIf { entries.containsKey(it) } ?: fallbackActive
         persistIndexLocked()
+    }
+
+    /** Loads the cached summaries after [ensureLoadedLocked] matched the index to the files. */
+    private fun applyIndexLocked(index: IndexDto) {
+        entries.clear()
+        index.conversations.forEach { entries[it.id] = it }
+    }
+
+    /** Count and newest mtime of the transcript files; an index is valid only for this signature. */
+    private fun transcriptSignatureLocked(): Pair<Int, Long> {
+        val files = conversationsDir.listFiles { file ->
+            file.isFile && file.extension == "json" && file.name != INDEX_FILE
+        } ?: return 0 to 0L
+        return files.size to (files.maxOfOrNull { it.lastModified() } ?: 0L)
     }
 
     /** Rebuilds the in-memory index from the transcript files; the files are the source of truth. */
@@ -284,6 +308,10 @@ class FileConversationLibrary(
                     text = turn.text,
                     attachments = JsonArray(attachmentsToJson(turn.attachments)),
                     citations = JsonArray(citationsToJson(turn.citations)),
+                    stopped = turn.stopped,
+                    truncated = turn.truncated,
+                    citationsRetrieved = turn.citationsRetrieved,
+                    citationNumbers = turn.citationNumbers,
                 )
             },
         )
@@ -291,9 +319,12 @@ class FileConversationLibrary(
     }
 
     private fun persistIndexLocked() {
+        val signature = transcriptSignatureLocked()
         val dto = IndexDto(
             activeId = active,
             conversations = sortedEntriesLocked(),
+            transcriptCount = signature.first,
+            newestMtime = signature.second,
         )
         writeAtomicallyLocked(indexFile, json.encodeToString(dto))
     }
@@ -471,6 +502,10 @@ class FileConversationLibrary(
         val schemaVersion: Int = SCHEMA_VERSION,
         val activeId: String? = null,
         val conversations: List<EntryDto> = emptyList(),
+        /** C1-O1 cache signature: how many transcripts the index was built from, -1 when absent. */
+        val transcriptCount: Int = -1,
+        /** C1-O1 cache signature: newest transcript mtime the index was built from, -1 when absent. */
+        val newestMtime: Long = -1L,
     )
 
     @Serializable
@@ -518,13 +553,30 @@ class FileConversationLibrary(
         val attachments: JsonElement? = null,
         /** Raw JSON citation list, same tolerant-read rule as attachments. */
         val citations: JsonElement? = null,
+        /** B2: the answer is a partial the user stopped; kept so a reopen shows the same marker. */
+        val stopped: Boolean = false,
+        /** B3: the answer ended at the token ceiling rather than at an ending. */
+        val truncated: Boolean = false,
+        /** B3: the model cited nothing, so the citations are the retrieved set. */
+        val citationsRetrieved: Boolean = false,
+        /** P1-10: the source number each citation was written as, aligned with the citation list. */
+        val citationNumbers: List<Int> = emptyList(),
     ) {
         fun toTurn(
             attachments: List<Attachment> = emptyList(),
             citations: List<Citation> = emptyList(),
         ): ChatTurn? = when (role) {
             Role.USER.name -> ChatTurn(Role.USER, text, attachments, citations)
-            Role.ASSISTANT.name -> ChatTurn(Role.ASSISTANT, text, attachments, citations)
+            Role.ASSISTANT.name -> ChatTurn(
+                role = Role.ASSISTANT,
+                text = text,
+                attachments = attachments,
+                citations = citations,
+                stopped = stopped,
+                truncated = truncated,
+                citationsRetrieved = citationsRetrieved,
+                citationNumbers = citationNumbers,
+            )
             else -> null
         }
     }
@@ -543,7 +595,7 @@ class FileConversationLibrary(
         internal const val INDEX_FILE = "index.json"
         internal const val LEGACY_FILE = "conversation.json"
         internal const val MIGRATED_FILE = "conversation.json.migrated"
-        private const val SCHEMA_VERSION = 1
+        private const val SCHEMA_VERSION = 2
         private const val PREVIEW_LENGTH = 96
         private const val TAG = "SirrakConversations"
         private val WHITESPACE = Regex("\\s+")

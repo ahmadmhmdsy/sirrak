@@ -336,6 +336,12 @@ class ChatStore(
                 sources = emptyList(),
                 failed = false,
                 citations = turn.citations,
+                // B2/B3: a persisted partial, truncation notice and citation numbering come back
+                // exactly as they were shown before the app closed.
+                stopped = turn.stopped,
+                truncated = turn.truncated,
+                citationsRetrieved = turn.citationsRetrieved,
+                citationNumbers = turn.citationNumbers,
             )
         }
     }
@@ -1048,7 +1054,15 @@ class ChatStore(
             if (!item.streaming && !item.failed && !item.waitingForModel &&
                 item.text.isNotBlank() && (includeStopped || !item.stopped)
             ) {
-                ChatTurn(Role.ASSISTANT, item.text, citations = item.citations)
+                ChatTurn(
+                    role = Role.ASSISTANT,
+                    text = item.text,
+                    citations = item.citations,
+                    stopped = item.stopped,
+                    truncated = item.truncated,
+                    citationsRetrieved = item.citationsRetrieved,
+                    citationNumbers = item.citationNumbers,
+                )
             } else {
                 null
             }

@@ -1,6 +1,7 @@
 package app.sirrak.feature.chat
 
 import app.sirrak.core.runtime.ChatTurn
+import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.ConversationStore
 import app.sirrak.core.runtime.DemoReply
@@ -63,6 +64,25 @@ class ChatStoreRecoveryTest {
         }
         override fun clear() {
             turns = emptyList()
+        }
+    }
+
+    /** Emits one delta and then waits, so the test can stop the store mid-answer. */
+    private class PausingEngine : InferenceEngine {
+        override val id = "pausing"
+        override val displayName = "Pausing"
+        override val status = MutableStateFlow<EngineStatus>(EngineStatus.Ready("Qwen"))
+        private val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val firstDelta = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+        override fun stream(prompt: String, history: List<ChatTurn>): Flow<EngineChunk> = flow {
+            emit(EngineChunk.Delta("جزء"))
+            firstDelta.complete(Unit)
+            gate.await()
+        }
+
+        override fun stop() {
+            gate.complete(Unit)
         }
     }
 
@@ -229,5 +249,80 @@ class ChatStoreRecoveryTest {
             "an older mismatch must not be flagged once a later Arabic answer is last",
             store.answerLanguageMismatch(),
         )
+    }
+
+    // ---- B2/B3: flags survive persistence and restore ---------------------------------------
+
+    @Test
+    fun `a reopened answer restores its partial, truncation and citation flags`() {
+        val citation = Citation(
+            documentId = "d1",
+            chunkId = "ch1",
+            documentName = "ملف.pdf",
+            page = 2,
+            snippet = "مقتطف",
+        )
+        val conversation = FakeConversation(
+            listOf(
+                ChatTurn(Role.USER, "سؤال"),
+                ChatTurn(
+                    role = Role.ASSISTANT,
+                    text = "جواب",
+                    citations = listOf(citation),
+                    stopped = true,
+                    truncated = true,
+                    citationsRetrieved = true,
+                    citationNumbers = listOf(2, 1),
+                ),
+            ),
+        )
+        val engine = ScriptedEngine(listOf(listOf(EngineChunk.Completed(emptyList()))))
+
+        val store = ChatStore(engine, FakeContent(), conversation = conversation)
+
+        val answer = store.items.last() as ChatStore.Item.Assistant
+        assertTrue("the partial marker must survive restore", answer.stopped)
+        assertTrue("the truncation marker must survive restore", answer.truncated)
+        assertTrue("the retrieved-set label must survive restore", answer.citationsRetrieved)
+        assertEquals(listOf(2, 1), answer.citationNumbers)
+        assertEquals(listOf("ملف.pdf"), answer.citations.map { it.documentName })
+    }
+
+    @Test
+    fun `a stopped partial is persisted with its marker`() = runBlocking {
+        val conversation = FakeConversation()
+        val engine = PausingEngine()
+        val store = ChatStore(engine, FakeContent(), conversation = conversation)
+
+        store.send("سؤال", this)
+        engine.firstDelta.await()
+        store.stop()
+        store.awaitIdle()
+
+        val saved = conversation.turns.last()
+        assertTrue("a stopped partial must persist its marker", saved.stopped)
+        assertFalse(saved.truncated)
+        assertEquals("جزء", saved.text)
+    }
+
+    @Test
+    fun `a truncated answer is persisted with its truncation marker`() = runBlocking {
+        val conversation = FakeConversation()
+        val engine = ScriptedEngine(
+            listOf(
+                listOf(
+                    EngineChunk.Delta("جزء أول"),
+                    EngineChunk.Completed(emptyList(), EngineStats(generatedTokens = 8)),
+                ),
+            ),
+        )
+
+        val store = ChatStore(engine, FakeContent(), conversation = conversation, generationSettings = smallCeiling())
+        store.send("سؤال", this)
+        store.awaitIdle()
+
+        val saved = conversation.turns.last()
+        assertTrue("a cut-off answer must persist its truncation marker", saved.truncated)
+        assertFalse(saved.stopped)
     }
 }
