@@ -3,6 +3,7 @@ package app.sirrak.core.runtime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -212,6 +213,17 @@ object ConversationExport {
                                 }
                             }
                         }
+                        // P1-09/P1-11/P1-10: the answer's own state rides in the backup, so a
+                        // restored transcript shows the same partial/truncated/cited answer it
+                        // showed before export instead of silently claiming a clean finish.
+                        if (turn.stopped) put("stopped", true)
+                        if (turn.truncated) put("truncated", true)
+                        if (turn.citationsRetrieved) put("citationsRetrieved", true)
+                        if (turn.citationNumbers.isNotEmpty()) {
+                            putJsonArray("citationNumbers") {
+                                turn.citationNumbers.forEach { add(it) }
+                            }
+                        }
                     }
                 }
             }
@@ -276,9 +288,37 @@ object ConversationExport {
                     )
                 } ?: emptyList()
             } ?: emptyList()
+            // Absent flags mean false: a backup written before the flags were exported is a
+            // clean transcript, and the defaults keep the old files readable.
+            val stopped = turn["stopped"]?.jsonPrimitive?.booleanOrNull == true
+            val truncated = turn["truncated"]?.jsonPrimitive?.booleanOrNull == true
+            val citationsRetrieved = turn["citationsRetrieved"]?.jsonPrimitive?.booleanOrNull == true
+            val citationNumbers = turn["citationNumbers"]?.let { element ->
+                runCatching { element.jsonArray }.getOrNull()?.mapNotNull { number ->
+                    number.jsonPrimitive.contentOrNull?.toIntOrNull()
+                }
+            } ?: emptyList()
             when (role) {
-                Role.USER.name -> ChatTurn(Role.USER, text, attachments, citations)
-                Role.ASSISTANT.name -> ChatTurn(Role.ASSISTANT, text, attachments, citations)
+                Role.USER.name -> ChatTurn(
+                    Role.USER,
+                    text,
+                    attachments,
+                    citations,
+                    stopped,
+                    truncated,
+                    citationsRetrieved,
+                    citationNumbers,
+                )
+                Role.ASSISTANT.name -> ChatTurn(
+                    Role.ASSISTANT,
+                    text,
+                    attachments,
+                    citations,
+                    stopped,
+                    truncated,
+                    citationsRetrieved,
+                    citationNumbers,
+                )
                 else -> null
             }
         }

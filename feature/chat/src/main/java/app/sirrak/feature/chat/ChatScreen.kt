@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.outlined.AttachFile
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreVert
@@ -37,6 +38,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -174,6 +176,10 @@ fun ChatScreen(
             imageAttachError = ImageAttachError.REJECTED
         }
     }
+    // 3.2: the question being edited and the typed reason an edit action could not run. Both are
+    // screen state: the store owns the transcript, the screen owns the dialog and its localised copy.
+    var editTarget by remember { mutableStateOf<ChatStore.Item.User?>(null) }
+    var editRefusal by remember { mutableStateOf<EditResendRejection?>(null) }
     // Momentary copy confirmation; resets itself so no snackbar host has to be plumbed in.
     var copiedAnswerId by remember { mutableStateOf<Long?>(null) }
     val clipboard = LocalClipboardManager.current
@@ -384,6 +390,32 @@ fun ChatScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(top = 4.dp),
+                                        )
+                                    }
+                                }
+                                // 3.2: a question can be corrected; the answer and everything after
+                                // it are replaced, so the action sits on the question, not the answer.
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End,
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            val refusal = when {
+                                                store.streaming -> EditResendRejection.BUSY
+                                                item.attachments.isNotEmpty() ->
+                                                    EditResendRejection.ATTACHMENTS
+                                                else -> null
+                                            }
+                                            if (refusal == null) editTarget = item else editRefusal = refusal
+                                        },
+                                        modifier = Modifier.size(48.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Edit,
+                                            contentDescription = stringResource(R.string.action_edit_resend),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     }
                                 }
@@ -877,6 +909,93 @@ fun ChatScreen(
             },
         )
     }
+
+    // 3.2: the edit dialog and the refusal sentence an edit can produce. The chat surface has no
+    // snackbar host, so a refusal uses the same dialog pattern as the attach errors.
+    editTarget?.let { target ->
+        EditResendDialog(
+            target = target,
+            onDismiss = { editTarget = null },
+            onSave = { text ->
+                when (val result = store.editAndResend(target.id, text, scope)) {
+                    EditResendResult.Sent -> {
+                        editTarget = null
+                        editRefusal = null
+                    }
+                    is EditResendResult.Rejected -> {
+                        editTarget = null
+                        editRefusal = result.reason
+                    }
+                }
+            },
+        )
+    }
+    editRefusal?.let { reason ->
+        AlertDialog(
+            onDismissRequest = { editRefusal = null },
+            title = { Text(stringResource(R.string.action_edit_resend)) },
+            text = { Text(stringResource(reason.sentence())) },
+            confirmButton = {
+                TextButton(onClick = { editRefusal = null }) {
+                    Text(stringResource(R.string.action_close))
+                }
+            },
+        )
+    }
+}
+
+/**
+ * 3.2: corrects one question. Save is unavailable for a blank question (the store refuses it as
+ * well); the warning states that the answer and everything after it are replaced, so the
+ * destructive half is visible before the tap.
+ */
+@Composable
+private fun EditResendDialog(
+    target: ChatStore.Item.User,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var value by remember(target.id) { mutableStateOf(target.text) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.edit_resend_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 6,
+                    placeholder = { Text(stringResource(R.string.edit_resend_hint)) },
+                )
+                Text(
+                    text = stringResource(R.string.edit_resend_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(value) }, enabled = value.isNotBlank()) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+/** 3.2: one localised sentence per refused edit; every value has a row so none is a dead tap. */
+private fun EditResendRejection.sentence(): Int = when (this) {
+    EditResendRejection.BUSY -> R.string.edit_resend_busy
+    EditResendRejection.BLANK -> R.string.edit_resend_blank
+    EditResendRejection.NOT_FOUND -> R.string.edit_resend_failed
+    EditResendRejection.ATTACHMENTS -> R.string.edit_resend_attachments
 }
 
 /**

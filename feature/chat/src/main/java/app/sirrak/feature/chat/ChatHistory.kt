@@ -1,6 +1,8 @@
 package app.sirrak.feature.chat
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +63,7 @@ import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.GenerationOverrides
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SEARCH_DEBOUNCE_MS = 250L
@@ -86,6 +90,53 @@ fun ConversationHistory(
     var configuring by remember { mutableStateOf<ConversationSummary?>(null) }
     // P1-13: a row whose transcript cannot be read must say why and offer a way out.
     var openFailure by remember { mutableStateOf<OpenFailure?>(null) }
+
+    // 3.1: the history overflow menu, the picked-file read and a typed refusal line. Reading and
+    // decoding happen off the main thread; the launcher only hands over the document grant.
+    var historyMenuOpen by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var importFailure by remember { mutableStateOf<ConversationImportRejection?>(null) }
+    val importScope = rememberCoroutineScope()
+    val importPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        // A cancelled picker is not a refusal: nothing was chosen, so nothing is said.
+        if (uri == null) return@rememberLauncherForActivityResult
+        importing = true
+        importFailure = null
+        importScope.launch {
+            when (val parsed = ConversationImport.load(context, uri)) {
+                is ConversationImport.Parsed.Loaded -> when (
+                    val result = store.importConversation(parsed.conversation)
+                ) {
+                    is ConversationImportResult.Imported -> {
+                        importing = false
+                        revision++
+                        // The import is already durable; report how many turns arrived, then open
+                        // the new conversation so the user lands in what they restored.
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.history_import_done, result.messageCount),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        if (store.openConversation(result.conversationId)) {
+                            onOpened()
+                        } else {
+                            importFailure = ConversationImportRejection.BUSY
+                        }
+                    }
+                    is ConversationImportResult.Rejected -> {
+                        importing = false
+                        importFailure = result.reason
+                    }
+                }
+                is ConversationImport.Parsed.Rejected -> {
+                    importing = false
+                    importFailure = parsed.reason
+                }
+            }
+        }
+    }
 
     // C1-O1: a search reads every transcript, so it runs off the main thread and waits for a short
     // pause in typing instead of firing on every keystroke. The list still reloads immediately when
@@ -150,6 +201,33 @@ fun ConversationHistory(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // 3.1: importing a backup is a library-wide action, not a row action, so it lives in the
+            // header overflow menu rather than in one conversation's menu.
+            Box {
+                IconButton(
+                    onClick = { historyMenuOpen = true },
+                    enabled = !importing,
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MoreVert,
+                        contentDescription = stringResource(R.string.history_tools),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(
+                    expanded = historyMenuOpen,
+                    onDismissRequest = { historyMenuOpen = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.history_import_conversation)) },
+                        onClick = {
+                            historyMenuOpen = false
+                            importFailure = null
+                            importPicker.launch(ConversationImport.MIME_TYPES)
+                        },
+                    )
+                }
+            }
         }
 
         OutlinedTextField(
@@ -202,6 +280,37 @@ fun ConversationHistory(
                     TextButton(onClick = { openFailure = null }) {
                         Text(stringResource(R.string.action_close))
                     }
+                }
+            }
+        }
+
+        // 3.1: the import is a short wait, and its refusal is a sentence with a way to dismiss it;
+        // neither hides the list or turns a bad file into a crash.
+        if (importing) {
+            Text(
+                text = stringResource(R.string.history_importing),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp)
+                    .statusLiveRegion(),
+            )
+        }
+        importFailure?.let { reason ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = stringResource(reason.importSentence()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.statusLiveRegion(),
+                )
+                TextButton(onClick = { importFailure = null }) {
+                    Text(stringResource(R.string.action_close))
                 }
             }
         }
@@ -549,4 +658,17 @@ private fun DeleteConversationDialog(onDismiss: () -> Unit, onConfirm: () -> Uni
             }
         },
     )
+}
+
+/**
+ * 3.1: one localised sentence per import refusal. Every value has a row so a new reason cannot ship
+ * as a silent tap; the wording says what happened (and, where there is one, the next step).
+ */
+private fun ConversationImportRejection.importSentence(): Int = when (this) {
+    ConversationImportRejection.TOO_LARGE -> R.string.history_import_too_large
+    ConversationImportRejection.UNREADABLE -> R.string.history_import_unreadable
+    ConversationImportRejection.EMPTY -> R.string.history_import_empty
+    ConversationImportRejection.NO_LIBRARY -> R.string.history_import_unavailable
+    ConversationImportRejection.BUSY -> R.string.history_import_busy
+    ConversationImportRejection.SAVE_FAILED -> R.string.history_import_failed
 }

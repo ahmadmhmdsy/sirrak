@@ -159,4 +159,26 @@
     <string name="citations_retrieved_label">مقاطع مُسترجَعة (لم يُشر إليها النص)</string>
     <string name="history_open_failed">تعذّر فتح هذه المحادثة؛ قد يكون ملفها تالفًا. يمكنك حذفها.</string>
     <string name="history_open_busy">انتظر اكتمال الإجابة الحالية ثم افتح المحادثة.</string>
+    <!-- 1.3.0 M3a (3.1): transcript import. The file is user-supplied, so every refusal is a
+         sentence with the reason, never a crash. -->
+    <string name="history_tools">خيارات المحادثات</string>
+    <string name="history_import_conversation">استيراد محادثة</string>
+    <string name="history_importing">جارٍ قراءة الملف واستيراده…</string>
+    <string name="history_import_done">استُوردت المحادثة: %1$d رسالة.</string>
+    <string name="history_import_too_large">الملف أكبر من ٥ ميجابايت؛ لم يُستورد.</string>
+    <string name="history_import_unreadable">تعذّرت قراءة هذا الملف؛ ليس نسخة احتياطية صالحة من سِرِّك.</string>
+    <string name="history_import_empty">لا تحتوي هذه النسخة على رسائل لاستيرادها.</string>
+    <string name="history_import_unavailable">يحتاج الاستيراد إلى مكتبة المحادثات؛ وهي غير متاحة هنا.</string>
+    <string name="history_import_busy">انتظر اكتمال الإجابة الحالية ثم استورد المحادثة.</string>
+    <string name="history_import_failed">تعذّر حفظ المحادثة المستوردة على هذا الجهاز.</string>
+    <!-- 1.3.0 M3a (3.2): edit-and-resend. The warning is part of the dialog because the action
+         replaces the answer and everything after it. -->
+    <string name="action_edit_resend">تحرير وإعادة الإرسال</string>
+    <string name="edit_resend_title">تحرير السؤال</string>
+    <string name="edit_resend_hint">نص السؤال</string>
+    <string name="edit_resend_warning">ستُستبدل الإجابة الحالية وكل ما بعدها، ثم يُرسَل السؤال المعدّل.</string>
+    <string name="edit_resend_busy">انتظر اكتمال الإجابة الحالية ثم حرّر السؤال.</string>
+    <string name="edit_resend_attachments">لا يمكن تحرير سؤال يحمل مرفقات؛ أعد كتابته سؤالًا جديدًا مع مرفقاته.</string>
+    <string name="edit_resend_failed">تعذّر تحرير هذا السؤال؛ قد تكون المحادثة تغيّرت.</string>
+    <string name="edit_resend_blank">لا يمكن أن يكون السؤال فارغًا.</string>
 </resources>
