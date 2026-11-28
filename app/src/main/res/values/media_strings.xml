@@ -6,7 +6,7 @@
 -->
 <resources>
     <string name="media_title">الوسائط</string>
-    <string name="media_intro">مستندات وصور ومقاطع صوتية محفوظة على هذا الجهاز. التفريغ النصي يجري على الجهاز وحده، ولا يُرسل شيء إلى أي خدمة.</string>
+    <string name="media_intro">مستندات وصور ومقاطع صوتية محفوظة على هذا الجهاز. التفريغ النصي يجري على الجهاز وحده، ولا يغادر الصوت الهاتف.</string>
     <string name="media_empty">لا توجد وسائط بعد. استورد ملفًا من الأزرار أدناه.</string>
 
     <string name="media_import_document">استيراد مستند</string>
@@ -26,10 +26,10 @@
     <string name="media_policy_retention">الاحتفاظ الافتراضي</string>
     <string name="media_retention_keep">احفظ</string>
     <string name="media_retention_once">مؤقت</string>
-    <string name="media_policy_access">وصول الوكيل الافتراضي</string>
+    <string name="media_policy_access">وصول المساعد الافتراضي</string>
     <string name="media_access_granted">مسموح</string>
     <string name="media_access_denied">ممنوع</string>
-    <string name="media_policy_note">تُطبَّق هذه القيم على أي استيراد لا يُتخذ له قرار صريح، وتظهر في ورقة القرار. لا يمكن منح الوكيل قراءة عنصر مؤقت أو صورة.</string>
+    <string name="media_policy_note">تُطبَّق هذه القيم على أي استيراد لا يُتخذ له قرار صريح، وتظهر في ورقة القرار. لا يمكن منح المساعد قراءة عنصر مؤقت أو صورة.</string>
 
     <string name="media_section_documents">المستندات</string>
     <string name="media_section_images">الصور</string>
@@ -37,19 +37,19 @@
     <string name="media_documents_empty">لا مستندات بعد.</string>
     <string name="media_images_empty">لا صور بعد.</string>
     <string name="media_audio_empty">لا مقاطع صوتية بعد.</string>
-    <string name="media_image_no_index_note">الصور تُحفظ للعرض فقط في هذا الإصدار: لا يفهرسها الوكيل، لذلك يبقى مفتاح الوصول معطّلًا.</string>
+    <string name="media_image_no_index_note">الصور تُحفظ للعرض فقط في هذا الإصدار: لا يفهرسها المساعد، لذلك يبقى مفتاح الوصول معطّلًا.</string>
 
-    <string name="media_access_toggle">قراءة الوكيل لـ «%1$s»</string>
+    <string name="media_access_toggle">قراءة المساعد لـ «%1$s»</string>
     <string name="media_delete">حذف «%1$s»</string>
     <string name="media_delete_title">حذف العنصر؟</string>
     <string name="media_delete_body">سيُحذف «%1$s» من هذا الجهاز، ولا يمكن التراجع عن ذلك.</string>
     <string name="media_delete_confirm">حذف</string>
     <string name="media_delete_cancel">إلغاء</string>
 
-    <string name="media_state_once">مؤقت · يُحذف مع المحادثة ولا يُفهرس</string>
-    <string name="media_state_indexed">مفهرس · يقرؤه الوكيل</string>
-    <string name="media_state_not_indexed">غير مفهرس · لا يقرؤه الوكيل</string>
-    <string name="media_state_image_only">صورة محفوظة · لا يفهرسها الوكيل</string>
+    <string name="media_state_once">مؤقت · يُحذف عند إغلاق التطبيق ولا يُفهرس</string>
+    <string name="media_state_indexed">مفهرس · يقرؤه المساعد</string>
+    <string name="media_state_not_indexed">غير مفهرس · لا يقرؤه المساعد</string>
+    <string name="media_state_image_only">صورة محفوظة · لا يفهرسها المساعد</string>
     <string name="media_document_status">%1$s · %2$s</string>
     <string name="media_image_status">%1$s · %2$s</string>
     <string name="media_audio_status">%1$s · %2$s · %3$s</string>
@@ -71,8 +71,8 @@
     <string name="media_kind_audio">صوت</string>
     <string name="media_sheet_body">اختر ما يحدث لهذا الملف. كل شيء محلي: لا رفع إلى أي خدمة سحابية.</string>
     <string name="media_sheet_default">الافتراضي المحفوظ: %1$s</string>
-    <string name="media_sheet_keep">احفظه ليقرأه الوكيل</string>
-    <string name="media_sheet_once">مؤقت: يُحذف مع المحادثة ولا يُفهرس</string>
+    <string name="media_sheet_keep">احفظه ليقرأه المساعد</string>
+    <string name="media_sheet_once">مؤقت: يُحذف عند إغلاق التطبيق ولا يُفهرس</string>
     <string name="media_default_keep_access">احفظ · %1$s</string>
     <string name="media_default_once">مؤقت · لا يُفهرس</string>
 

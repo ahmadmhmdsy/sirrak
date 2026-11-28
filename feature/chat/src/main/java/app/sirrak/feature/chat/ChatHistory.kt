@@ -42,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenTitle
+import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.ConversationTitles
@@ -75,6 +78,8 @@ fun ConversationHistory(
     var renaming by remember { mutableStateOf<ConversationSummary?>(null) }
     var deleting by remember { mutableStateOf<ConversationSummary?>(null) }
     var configuring by remember { mutableStateOf<ConversationSummary?>(null) }
+    // P1-13: a row whose transcript cannot be read must say why and offer a way out.
+    var openFailure by remember { mutableStateOf<OpenFailure?>(null) }
 
     val summaries = remember(revision, query, store.conversationId) {
         if (query.isBlank()) store.conversations() else store.searchConversations(query)
@@ -83,6 +88,7 @@ fun ConversationHistory(
     val exportUser = stringResource(R.string.export_user_label)
     val exportAssistant = stringResource(R.string.brand_wordmark)
     val shareTitle = stringResource(R.string.share_title)
+    val searchDescription = stringResource(R.string.history_search_description)
 
     fun export(summary: ConversationSummary, asJson: Boolean) {
         val conversation = store.loadConversation(summary.id) ?: return
@@ -139,7 +145,9 @@ fun ConversationHistory(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 4.dp),
+                .padding(horizontal = 20.dp, vertical = 4.dp)
+                // P1-20: the placeholder disappears on typing and is not a name; give the field one.
+                .semantics { contentDescription = searchDescription },
             placeholder = { Text(stringResource(R.string.history_search)) },
             leadingIcon = {
                 Icon(
@@ -150,6 +158,40 @@ fun ConversationHistory(
             },
             shape = RoundedCornerShape(14.dp),
         )
+
+        openFailure?.let { failure ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (failure.busy) R.string.history_open_busy else R.string.history_open_failed,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.statusLiveRegion(),
+                )
+                Row {
+                    if (!failure.busy) {
+                        TextButton(
+                            onClick = {
+                                // Deleting is the escape from a corrupt transcript; the normal
+                                // confirmation dialog still owns the destructive decision.
+                                summaries.firstOrNull { it.id == failure.id }?.let { deleting = it }
+                                openFailure = null
+                            },
+                        ) {
+                            Text(stringResource(R.string.action_delete))
+                        }
+                    }
+                    TextButton(onClick = { openFailure = null }) {
+                        Text(stringResource(R.string.action_close))
+                    }
+                }
+            }
+        }
 
         if (summaries.isEmpty()) {
             Column(
@@ -179,7 +221,13 @@ fun ConversationHistory(
                         active = summary.id == store.conversationId,
                         fallbackTitle = fallbackTitle,
                         onOpen = {
-                            if (store.openConversation(summary.id)) onOpened()
+                            // P1-13: a dead tap is a bug; report the reason and keep an exit door.
+                            if (store.openConversation(summary.id)) {
+                                openFailure = null
+                                onOpened()
+                            } else {
+                                openFailure = OpenFailure(summary.id, busy = store.streaming)
+                            }
                         },
                         onConfigure = { configuring = summary },
                         onRename = { renaming = summary },
@@ -231,6 +279,9 @@ fun ConversationHistory(
     }
 }
 
+/** P1-13: why tapping a history row did not open it; [busy] is a wait, not a corruption. */
+private data class OpenFailure(val id: String, val busy: Boolean)
+
 @Composable
 private fun ConversationRow(
     summary: ConversationSummary,
@@ -269,7 +320,9 @@ private fun ConversationRow(
                 // first strong character so an English title keeps its punctuation on the left.
                 style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Content),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                // P1-22: at 200 % text scale a single-line title becomes an ellipsis stub; let it
+                // wrap to two lines (the row grows, nothing is clipped).
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (summary.preview.isNotBlank()) {
@@ -278,7 +331,8 @@ private fun ConversationRow(
                     text = summary.preview,
                     style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    // P1-22: wrap the preview too; one clipped line is unreadable at 200 %.
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

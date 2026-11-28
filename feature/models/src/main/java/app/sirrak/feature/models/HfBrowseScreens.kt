@@ -276,7 +276,10 @@ fun HfRepoPage(
     }
 
     PageScaffold(
-        title = session.repoId,
+        // P1-01: the page title is the repository's name, not the raw "owner/name" id: the id wrapped
+        // to three display-serif lines and pushed the back control away from the title it belongs to.
+        // The full id is still shown verbatim in the repo card below, where it identifies the source.
+        title = repoTitle(session.repoId),
         onBack = onBack,
         backContentDescription = stringResource(R.string.hf_back),
     ) {
@@ -329,6 +332,29 @@ fun HfRepoPage(
                     downloadsPageAvailable = downloadsPageAvailable,
                     onOpenDownloads = onOpenDownloads,
                     onRequestTightConfirm = { showTightConfirm = true },
+                )
+            }
+            // P1-03: a probe that answered 401/403 used to offer only "retry", which cannot work
+            // without a token. The token card is the fixing action, and saving retries the probe
+            // immediately so the reader sees the real result rather than a second tap.
+            if (session.phase == HfRepoPhase.LOADED && isGatedProbeFailure(session.probeFailure)) {
+                Spacer(Modifier.height(16.dp))
+                HfTokenCard(
+                    draft = tokenDraft,
+                    onDraftChange = { tokenDraft = it },
+                    saved = savedToken,
+                    onSave = {
+                        onSaveToken(tokenDraft.trim())
+                        scope.launch { session.probeSelected() }
+                    },
+                    onClear = {
+                        tokenDraft = ""
+                        onSaveToken(null)
+                    },
+                    retry = {
+                        onSaveToken(tokenDraft.trim())
+                        scope.launch { session.probeSelected() }
+                    },
                 )
             }
             Spacer(Modifier.height(24.dp))
@@ -917,6 +943,16 @@ private fun sizeLabel(bytes: Long): String = if (bytes > 0L) {
 
 @Composable
 private fun optionalSize(bytes: Long): String = if (bytes > 0L) GgufFile.formatSize(bytes) else maybeMissing()
+
+/** P1-01: the repo name alone fits one page-title line; the full owner/name id stays in the card. */
+private fun repoTitle(repoId: String): String =
+    repoId.substringAfterLast('/').takeIf { it.isNotBlank() } ?: repoId
+
+/** P1-03: a 401/403 probe and a gated file list mean the same thing - the token is what is missing. */
+private fun isGatedProbeFailure(code: String?): Boolean =
+    code == HfCodes.GATED ||
+        code == GgufProbeCodes.httpStatus(401) ||
+        code == GgufProbeCodes.httpStatus(403)
 
 @Composable
 private fun probeFailureRes(code: String?): Int = when {

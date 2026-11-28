@@ -1,7 +1,17 @@
 package app.sirrak
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import app.sirrak.core.models.AndroidDeviceProbe
 import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.EnqueueResult
@@ -114,6 +124,9 @@ class HfPlugin : Plugin {
         scope.page(
             PageContribution(PageIds.HF_REPO, labelRes = R.string.hf_repo_title) { argument ->
                 val repoId = argument.orEmpty()
+                // P1-23: this page starts transfers through the same bridge as the Library, so it
+                // asks for POST_NOTIFICATIONS at the same point of need. Denial is non-fatal.
+                val requestNotifications = rememberDownloadNotificationRequest()
                 val session = remember(repoId) {
                     cachedRepo?.takeIf { it.first == repoId }?.second
                         ?: HfRepoSession(
@@ -124,8 +137,14 @@ class HfPlugin : Plugin {
                             policy = access,
                             tokenProvider = { tokenStore.token.value },
                             capacity = { deviceProbe.capacity() },
-                            enqueue = { entry -> enqueueThroughBridge(bridge, entry) },
-                            start = { id, allowMetered -> bridge.start(id, allowMetered) },
+                            // The token is memory-only and belongs to this page's token store; the
+                            // bridge keeps it beside the queued row so a gated file can start at all
+                            // (P1-02). It is never written to the queue file.
+                            enqueue = { entry -> enqueueThroughBridge(bridge, entry, tokenStore.token.value) },
+                            start = { id, allowMetered ->
+                                requestNotifications()
+                                bridge.start(id, allowMetered)
+                            },
                         ).also { cachedRepo = repoId to it }
                 }
                 HfRepoPage(
@@ -148,8 +167,12 @@ class HfPlugin : Plugin {
      * starts bytes itself on Wi-Fi - [DownloadBridge.enqueue] pumps the queue, which is the whole
      * point of handing it a synthetic entry instead of driving the downloader.
      */
-    private fun enqueueThroughBridge(bridge: DownloadBridge, entry: CatalogueEntry): HfEnqueueOutcome =
-        when (bridge.enqueue(entry)) {
+    private fun enqueueThroughBridge(
+        bridge: DownloadBridge,
+        entry: CatalogueEntry,
+        authorization: String?,
+    ): HfEnqueueOutcome =
+        when (bridge.enqueue(entry, authorization)) {
             is EnqueueResult.Added -> HfEnqueueOutcome.ADDED
             is EnqueueResult.Duplicate -> HfEnqueueOutcome.DUPLICATE
             is EnqueueResult.AlreadyInstalled -> HfEnqueueOutcome.INSTALLED
@@ -165,5 +188,29 @@ class HfPlugin : Plugin {
 
         /** The capped GGUF header probe (at most 12 MB, Wi-Fi first, audited per request). */
         const val ENDPOINT_PROBE = "hf_probe"
+    }
+}
+
+/**
+ * P1-23: asks once for POST_NOTIFICATIONS when a Hugging Face page is about to start a transfer,
+ * exactly as the Library does for a curated row. A denial is non-fatal: the transfer still runs and
+ * the Library's in-app progress chip remains the fallback indicator.
+ */
+@Composable
+private fun rememberDownloadNotificationRequest(): () -> Unit {
+    val context = LocalContext.current
+    var asked by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    return remember(context, launcher) {
+        {
+            if (!asked) {
+                asked = true
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            }
+        }
     }
 }

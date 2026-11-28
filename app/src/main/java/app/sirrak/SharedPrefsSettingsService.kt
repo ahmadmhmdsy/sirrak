@@ -6,6 +6,7 @@ import app.sirrak.core.design.FontScales
 import app.sirrak.core.design.ThemePacks
 import app.sirrak.core.runtime.AppConfig
 import app.sirrak.core.runtime.AppLanguage
+import app.sirrak.core.runtime.ResponseLanguage
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,13 @@ class SharedPrefsSettingsService(
     private val _modelAdvanced = MutableStateFlow(prefs.getBoolean(KEY_MODEL_ADVANCED, false))
     override val modelAdvanced: StateFlow<Boolean> = _modelAdvanced.asStateFlow()
 
+    // P1-17: AUTO is the shipped behaviour; the stored id only steers answers once the prompt build
+    // consumes it. Unknown/removed ids resolve to AUTO, so opening the app never crashes on this key.
+    private val _responseLanguage = MutableStateFlow(
+        ResponseLanguage.fromId(prefs.getString(KEY_RESPONSE_LANGUAGE, null)),
+    )
+    override val responseLanguage: StateFlow<ResponseLanguage> = _responseLanguage.asStateFlow()
+
     override fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME, mode.name.lowercase()).apply()
         _themeMode.value = mode
@@ -84,6 +92,11 @@ class SharedPrefsSettingsService(
         _modelAdvanced.value = enabled
     }
 
+    override fun setResponseLanguage(language: ResponseLanguage) {
+        prefs.edit().putString(KEY_RESPONSE_LANGUAGE, language.id).apply()
+        _responseLanguage.value = language
+    }
+
     override fun setSystemPrompt(prompt: String?) {
         val normalized = prompt?.trim()?.takeIf { it.isNotBlank() }
         prefs.edit().apply {
@@ -107,5 +120,8 @@ class SharedPrefsSettingsService(
         const val KEY_LANGUAGE = "language"
         const val KEY_SYSTEM_PROMPT = "system_prompt"
         const val KEY_MODEL_ADVANCED = "model_advanced"
+
+        /** P1-17: "auto" | "ar" | "en"; absent means auto (the shipped behaviour). */
+        const val KEY_RESPONSE_LANGUAGE = "response_language"
     }
 }

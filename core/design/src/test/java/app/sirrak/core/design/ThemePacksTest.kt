@@ -59,6 +59,8 @@ class ThemePacksTest {
                     val min = when (pair.tier) {
                         ContrastTier.BODY -> 4.5
                         ContrastTier.UI -> 3.0
+                        // P1-21: decorative pairs keep a liveness floor instead of the UI floor.
+                        ContrastTier.DECORATIVE -> 1.1
                     }
                     val ratio = Contrast.ratio(pair.foreground, pair.background)
                     if (ratio < min) {
@@ -68,6 +70,26 @@ class ThemePacksTest {
             }
         }
         assertTrue("WCAG failures:\n${failures.joinToString("\n")}", failures.isEmpty())
+    }
+
+    @Test
+    fun defaultPackPaintsSecondaryTextAndBoundariesAtAa() {
+        // P1-21: 1.1.0 painted onSurfaceVariant on surfaceContainerHigh at 4.39:1 (the active
+        // history row, the NEUTRAL pill) and outline on surfaceContainerLow at 2.82:1. The pair is
+        // now in the gate and the palette is fixed; this test names the exact device finding.
+        val p = ThemePacks.default.light
+        val secondaryOnTonal = Contrast.ratio(p.onSurfaceVariant, p.surfaceContainerHigh)
+        assertTrue("P1-21 onSurfaceVariant/surfaceContainerHigh = %.2f".format(secondaryOnTonal), secondaryOnTonal >= 4.5)
+        val outlineOnTonal = Contrast.ratio(p.outline, p.surfaceContainerLow)
+        assertTrue("P1-21 outline/surfaceContainerLow = %.2f".format(outlineOnTonal), outlineOnTonal >= 3.0)
+        assertTrue(
+            "P1-21 the pair must be inside the gate, not only true today",
+            ThemePacks.default.contrastPairs(dark = false).any { it.label == "onSurfaceVariant/surfaceContainerHigh" },
+        )
+        assertTrue(
+            "P1-21 outline must be gated on the tonal ladder",
+            ThemePacks.default.contrastPairs(dark = false).any { it.label == "outline/surfaceContainerLow" },
+        )
     }
 
     @Test
@@ -97,7 +119,8 @@ class ThemePacksTest {
         assertEquals(Color(0xFF1F6F6B).value, light.secondary.value)
         assertEquals(Color(0xFF6F561A).value, light.tertiary.value)
         assertEquals(Color(0xFFA63A2E).value, light.error.value)
-        assertEquals(Color(0xFF8A8F93).value, light.outline.value)
+        // P1-21: darkened from 0xFF8A8F93 to clear the 3:1 UI floor on the tonal ladder.
+        assertEquals(Color(0xFF767C81).value, light.outline.value)
         assertEquals(Color(0xFFE6DFCE).value, light.surfaceContainerHigh.value)
         assertEquals(Color(0xFFD8E2F0).value, light.primaryContainer.value)
 

@@ -72,8 +72,14 @@ data class ThemePalette(
     val hairline: Long,
 )
 
-/** WCAG tier a pair is gated at: body text needs 4.5:1, meaningful UI 3:1. Decorative tokens are not gated. */
-enum class ContrastTier { BODY, UI }
+/**
+ * WCAG tier a pair is gated at: body text needs 4.5:1, meaningful UI (control boundaries, state
+ * indicators) 3:1. [DECORATIVE] covers tokens the design deliberately keeps quiet (hairline
+ * dividers, outlineVariant separators): WCAG 1.4.11 exempts purely decorative boundaries, so they
+ * are not held to 3:1 — the floor catches only the real regression of a token that has become
+ * indistinguishable from its ground (1.1:1), meaning the token is broken or equal to the surface.
+ */
+enum class ContrastTier { BODY, UI, DECORATIVE }
 
 data class ContrastPair(
     val label: String,
@@ -108,8 +114,11 @@ object Contrast {
 /**
  * The pairs the app actually paints and therefore promises: body text, containers, actions, outlines.
  * This list is production code so the M4 test (and any future debug assertion) iterates it, and new
- * packs/roles are covered automatically. Decorative tokens (girihLine, brass, hairline, swatches) are
- * intentionally absent: they never carry information on their own.
+ * packs/roles are covered automatically. The 1.1.1 audit (P1-21) found that secondary text on the
+ * highest containers and outline on the tonal ladder were painted but ungated — the default pack
+ * painted body text at 4.39:1 and outline boundaries at 2.82:1. Both are now in the list, and the
+ * quietest tokens (outlineVariant, hairline) are present at [ContrastTier.DECORATIVE] so a broken
+ * token cannot ship silently. girihLine, brass and swatches stay absent: they are ornament only.
  */
 fun ThemePack.contrastPairs(dark: Boolean): List<ContrastPair> {
     val p = if (dark) this.dark else light
@@ -130,17 +139,36 @@ fun ThemePack.contrastPairs(dark: Boolean): List<ContrastPair> {
         ContrastPair("onError/error", p.onError, p.error, ContrastTier.BODY),
         ContrastPair("onErrorContainer/errorContainer", p.onErrorContainer, p.errorContainer, ContrastTier.BODY),
         ContrastPair("brassText/surface", p.brassText, p.surface, ContrastTier.BODY),
+        // P1-21: the app paints secondary text on the two highest containers (active history row,
+        // NEUTRAL status pill, transcribing strip). Missing from the gate; the default pack failed
+        // at 4.39:1, the corrected palette reaches 4.62:1 on the darkest ground.
+        ContrastPair("onSurfaceVariant/surfaceContainerHigh", p.onSurfaceVariant, p.surfaceContainerHigh, ContrastTier.BODY),
+        ContrastPair("onSurfaceVariant/surfaceContainerHighest", p.onSurfaceVariant, p.surfaceContainerHighest, ContrastTier.BODY),
+        ContrastPair("onSurface/surfaceContainerHigh", p.onSurface, p.surfaceContainerHigh, ContrastTier.BODY),
+        ContrastPair("onSurface/surfaceContainerHighest", p.onSurface, p.surfaceContainerHighest, ContrastTier.BODY),
+        ContrastPair("inverseOnSurface/inverseSurface", p.inverseOnSurface, p.inverseSurface, ContrastTier.BODY),
         ContrastPair("primary/background", p.primary, p.background, ContrastTier.UI),
         ContrastPair("secondary/background", p.secondary, p.background, ContrastTier.UI),
         ContrastPair("error/background", p.error, p.background, ContrastTier.UI),
         ContrastPair("outline/surface", p.outline, p.surface, ContrastTier.UI),
+        // P1-21: outline is also a control boundary on the tonal ladder (segmented buttons,
+        // pickers, chips), so it must reach 3:1 on those grounds, not only on plain surface.
+        ContrastPair("outline/background", p.outline, p.background, ContrastTier.UI),
+        ContrastPair("outline/surfaceContainerLow", p.outline, p.surfaceContainerLow, ContrastTier.UI),
+        ContrastPair("outline/surfaceContainerHigh", p.outline, p.surfaceContainerHigh, ContrastTier.UI),
+        // P1-21: quiet separators, gated at the liveness floor rather than 3:1 (see ContrastTier).
+        ContrastPair("outlineVariant/surface", p.outlineVariant, p.surface, ContrastTier.DECORATIVE),
+        ContrastPair("outlineVariant/surfaceContainerLow", p.outlineVariant, p.surfaceContainerLow, ContrastTier.DECORATIVE),
+        ContrastPair("hairline/surface", p.hairline, p.surface, ContrastTier.DECORATIVE),
+        ContrastPair("hairline/surfaceContainerLow", p.hairline, p.surfaceContainerLow, ContrastTier.DECORATIVE),
     )
 }
 
 /**
  * The registry. Order is the order the picker shows: the default first, then the alternatives.
  *
- * The default pack is pinned to the M1–M3 hexes and must never drift.
+ * The default pack keeps the M1–M3 hexes except for the two roles the 1.1.1 AA audit corrected
+ * (P1-21: onSurfaceVariant and outline are darker; the pinned test documents those two values).
  */
 object ThemePacks {
     const val DEFAULT_ID = "girih_ink"
@@ -620,7 +648,9 @@ private val GirihInkPack = ThemePack(
         surface = 0xFFFDFAF3,
         onSurface = 0xFF1B2430,
         surfaceVariant = 0xFFEDE7D8,
-        onSurfaceVariant = 0xFF5C6672,
+        // P1-21: darkened from 0xFF5C6672 (4.39:1 on surfaceContainerHigh, AA fail) to 4.62:1 on the
+    // darkest painted ground (surfaceContainerHighest) and 5.04:1 on surfaceContainerHigh.
+    onSurfaceVariant = 0xFF535D69,
         surfaceContainerLowest = 0xFFF7F3EA,
         surfaceContainerLow = 0xFFF3EEE2,
         surfaceContainer = 0xFFEDE7D8,
@@ -639,7 +669,9 @@ private val GirihInkPack = ThemePack(
         onTertiary = 0xFFF7F3EA,
         tertiaryContainer = 0xFFEFE2C2,
         onTertiaryContainer = 0xFF3F300B,
-        outline = 0xFF8A8F93,
+        // P1-21: darkened from 0xFF8A8F93 (2.82:1 on surfaceContainerLow) to reach the 3:1 UI floor on
+    // the tonal ladder: 3.18:1 on surfaceContainerHigh, 3.65:1 on surfaceContainerLow.
+    outline = 0xFF767C81,
         outlineVariant = 0xFFD6D0C2,
         error = 0xFFA63A2E,
         onError = 0xFFF7F3EA,

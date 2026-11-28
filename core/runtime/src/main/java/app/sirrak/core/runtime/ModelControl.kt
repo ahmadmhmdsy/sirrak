@@ -77,6 +77,39 @@ enum class PromptSource { RESOURCE, APP_DEFAULT, GLOBAL, MODEL, CONVERSATION }
 
 data class ResolvedPrompt(val text: String, val source: PromptSource)
 
+/**
+ * P1-17: the system-prompt rule an explicit «response language» choice appends. AUTO appends
+ * nothing — the shipped app.json rule ("answer in the language of the user's last message") stays
+ * authoritative — so selecting AUTO can never change generated output. ARABIC/ENGLISH add exactly
+ * one last line in the chosen language; it goes last so it wins over the earlier language sentences
+ * (P0-8: the Arabic rule is the final line, never a silent replacement of the shipped rule).
+ */
+object ResponseLanguagePrompt {
+    /** Last-line rule for [ResponseLanguage.ARABIC]; one short sentence, no prompt bloat. */
+    const val ARABIC_RULE = "أجب بالعربية فقط في هذا الرد، مهما كانت لغة السؤال."
+
+    /** Last-line rule for [ResponseLanguage.ENGLISH]. */
+    const val ENGLISH_RULE = "Answer only in English in this reply, whatever language the question is in."
+
+    /** The rule for [language], or null when [language] must leave the prompt untouched. */
+    fun ruleFor(language: ResponseLanguage): String? = when (language) {
+        ResponseLanguage.AUTO -> null
+        ResponseLanguage.ARABIC -> ARABIC_RULE
+        ResponseLanguage.ENGLISH -> ENGLISH_RULE
+    }
+
+    /**
+     * Appends [ruleFor] to [prompt] as its last line. A prompt that already ends with the rule is
+     * returned unchanged, so calling this twice can never duplicate the instruction.
+     */
+    fun appendTo(prompt: String, language: ResponseLanguage): String {
+        val rule = ruleFor(language) ?: return prompt
+        val base = prompt.trimEnd()
+        if (base.endsWith(rule)) return base
+        return if (base.isEmpty()) rule else base + "\n" + rule
+    }
+}
+
 data class ResolvedTemplate(
     val choice: TemplateChoice,
     val source: TemplateSource,
@@ -348,12 +381,20 @@ object ModelControlResolver {
         global: String?,
         appDefault: String,
         resourceFallback: String,
-    ): ResolvedPrompt = when {
-        !conversation.isNullOrBlank() -> ResolvedPrompt(conversation.trim(), PromptSource.CONVERSATION)
-        !perModel.isNullOrBlank() -> ResolvedPrompt(perModel.trim(), PromptSource.MODEL)
-        !global.isNullOrBlank() -> ResolvedPrompt(global.trim(), PromptSource.GLOBAL)
-        appDefault.isNotBlank() -> ResolvedPrompt(appDefault.trim(), PromptSource.APP_DEFAULT)
-        else -> ResolvedPrompt(resourceFallback, PromptSource.RESOURCE)
+        /** P1-17: AUTO (the default) keeps every existing call site and precedence test unchanged. */
+        responseLanguage: ResponseLanguage = ResponseLanguage.AUTO,
+    ): ResolvedPrompt {
+        val resolved = when {
+            !conversation.isNullOrBlank() -> ResolvedPrompt(conversation.trim(), PromptSource.CONVERSATION)
+            !perModel.isNullOrBlank() -> ResolvedPrompt(perModel.trim(), PromptSource.MODEL)
+            !global.isNullOrBlank() -> ResolvedPrompt(global.trim(), PromptSource.GLOBAL)
+            appDefault.isNotBlank() -> ResolvedPrompt(appDefault.trim(), PromptSource.APP_DEFAULT)
+            else -> ResolvedPrompt(resourceFallback, PromptSource.RESOURCE)
+        }
+        return ResolvedPrompt(
+            ResponseLanguagePrompt.appendTo(resolved.text, responseLanguage),
+            resolved.source,
+        )
     }
 
     fun resolveTemplate(choice: TemplateChoice, hasModelTemplate: Boolean): ResolvedTemplate = when (choice) {

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +50,7 @@ import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
 import app.sirrak.core.design.SettingsVerticalSpacer
+import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.ConsentRules
 import app.sirrak.core.models.DeviceProfile
@@ -479,6 +481,7 @@ private fun DownloadStatusRow(
                     text = stringResource(R.string.models_action_pause),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.statusLiveRegion(),
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = onResume) {
@@ -494,6 +497,7 @@ private fun DownloadStatusRow(
                     text = stringResource(R.string.models_download_verifying),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.statusLiveRegion(),
                 )
             }
             DownloadPhase.FAILED -> {
@@ -501,6 +505,7 @@ private fun DownloadStatusRow(
                     text = reasonText(progress.reason),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.statusLiveRegion(),
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = onRetry) {
@@ -565,7 +570,7 @@ private fun StorageManagerCard(
         SettingsKeyValueRow(stringResource(R.string.models_storage_models_used), GgufFile.formatSize(modelsBytes))
         SettingsRow(
             label = stringResource(R.string.models_storage_orphans),
-            value = orphanCount?.let { stringResource(R.string.models_storage_orphans_done, it) },
+            value = orphanCount?.let { pluralStringResource(R.plurals.models_storage_orphans_done, it, it) },
             onClick = onCleanOrphans,
         )
     }

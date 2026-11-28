@@ -2,6 +2,8 @@ package app.sirrak
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import android.util.Log
 import app.sirrak.core.runtime.AppConfig
 import app.sirrak.core.runtime.AttachmentStore
@@ -53,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 /**
  * The composition manifest: the one place that names feature plugins, plus the one place that picks
@@ -209,6 +212,20 @@ object AppComposition {
         )
         downloadBridge.load { problems ->
             if (problems.isNotEmpty()) Log.w(TAG, "download queue problems: $problems")
+        }
+        // P1-04: a row parked because the link was metered ("waiting for Wi-Fi") has no screen to
+        // poke it; the system callback is the only signal that the unmetered link returned. The
+        // bridge decides whether anything may start, so this cannot bypass the consent rule.
+        val connectivity =
+            application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        val downloadNetworkCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                downloadScope.launch { downloadBridge.onNetworkAvailable() }
+            }
+        }
+        runCatching { connectivity?.registerDefaultNetworkCallback(downloadNetworkCallback) }
+        context.registerEffect("host:download-connectivity") {
+            runCatching { connectivity?.unregisterNetworkCallback(downloadNetworkCallback) }
         }
         context.provideService(
             DownloadBridge::class.java,
@@ -368,8 +385,12 @@ private class ModelDownloaderPort(
 ) : DownloadPort {
     override val progress: StateFlow<DownloadProgress?> get() = downloader.progress
     override val unmetered: Boolean get() = policy.isUnmetered()
-    override fun start(entry: CatalogueEntry, allowMetered: Boolean) =
-        downloader.start(entry, allowMetered = allowMetered)
+    override fun start(entry: CatalogueEntry, allowMetered: Boolean, authorization: String) =
+        downloader.start(
+            entry,
+            authorization = authorization.takeIf { it.isNotBlank() },
+            allowMetered = allowMetered,
+        )
     override fun pause() = downloader.pause()
     override fun resume() = downloader.resume()
     override fun cancel() = downloader.cancel()

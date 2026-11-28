@@ -26,8 +26,8 @@ whether a model fits this phone.
   text, chunks and embedding vectors.
 - **Media** — images, audio clips and their on-device Whisper transcripts that you add to the Library's
   Media segment. Audio is transcribed on the phone and the recording is never uploaded. Each item is kept
-  or used once according to your choice; a once-only item is never indexed and is deleted when its session
-  ends.
+  or used once according to your choice; a once-only item is never indexed and is deleted when the app
+  closes (1.1.0 does not yet tie media to a conversation).
 - **Models** — GGUF model files you download or import, and any projector file paired with them.
 - **Settings** — theme, language, text size, engine tuning, prompts and the offline-only switch.
 - **Dictation audio** — held in memory or a temporary file only while a transcription runs, never uploaded;
@@ -56,8 +56,9 @@ public Hugging Face model index, and reading a capped byte range of a GGUF heade
 - A **header probe** asks for at most 12 MB of the header of the single GGUF file you inspect, using ranged
   reads, not the whole model. Its authorization token is dropped when the transfer moves to the download
   host.
-- None of them carries chat text, prompt, document, media, report, contact, location, device identifier,
-  advertising identifier or account credential. The network layer still reveals your IP address to Hugging
+- Apart from the optional Hugging Face token you type (sent only in an `Authorization` header for a gated
+  download or probe), none of them carries chat text, prompt, document, media, report, contact, location,
+  device identifier, advertising identifier or account credential. The network layer still reveals your IP address to Hugging
   Face, as any HTTPS request does, and its servers may log it with the time and the file or query requested.
 - Hugging Face serves the file under its own terms and privacy policy. That logging and those terms are
   Hugging Face's, not Sirrak's.
@@ -92,7 +93,7 @@ and only for the item you selected.
 - Delete a chat, document, media item or model from inside the app. Deleting a model removes its file from
   app-private storage.
 - Media items are kept or used once according to your choice; a once-only item is never indexed and is
-  deleted when its session ends.
+  deleted when the app closes (1.1.0 does not yet tie media to a conversation).
 - A Hugging Face token is discarded when the app process ends; it is never persisted.
 - The network log and the report queue each have a clear action and a fixed cap (50 entries, 50 reports).
 - Exports and shared reports leave only through the Android chooser you invoke.

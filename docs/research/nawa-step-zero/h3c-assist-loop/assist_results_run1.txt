@@ -1,0 +1,33 @@
+RSS start vmhwm_kb=142628 vmrss_kb=142756
+CONFIG model=/data/local/tmp/model.gguf wav_dir=/data/local/tmp/assist_in questions=[h3-01, h3-03, h3-16] max_tokens=80
+ASR_MODEL_LOADED load_ms=2756
+RSS after_asr_load vmhwm_kb=457308 vmrss_kb=363456
+ASR id=h3-01 audio_s=6.30 ms=1609 rtf=0.255 text=[ما هي درجات الحرارة المتوقع تفيب اغداد خلال فصل الشتاء]
+ASR id=h3-03 audio_s=5.08 ms=1362 rtf=0.268 text=[كم مدتوا انجازي تجديد جوازي السفر في الوقت الحالي]
+ASR id=h3-16 audio_s=3.91 ms=1074 rtf=0.275 text=[أبغى وصفت للدول مت العراقي بس أسهل]
+ASR_RELEASED
+RETRIEVE id=h3-01 exp=doc0 top=doc0 HIT title=[الطقس في بغداد خلال الشتاء] scores=[doc0=1.323; doc3=1.198; doc1=0.000]
+CONTEXT id=h3-01 text=[بغداد في الشتاء: يكون الطقس في بغداد خلال فصل الشتاء باردًا ورطبًا، وتتراوح درجات الحرارة بين خمس وعشر درجات مئوية في النهار، وقد تنخفض إلى الصفر أو أقل في الليل. تهطل الأمطار بشكل متقطع بين تشرين الثاني وشباط، وتزداد الرطوبة بسبب قرب المدينة من نهر دجلة، فيتشكل الضباب في الصباح الباكر. ينصح السكان بارتداء ملابس ثقيلة وطبقات متعددة، خاصة عند الخروج في ساعات الليل. نادرًا ما تتساقط الثلوج في بغداد، لكن الصقيع قد يظهر في الضواحي. الرياح الشمالية الغربية الباردة تزيد الإحساس بالبرودة، ويُفضّل تدفئة المنازل جيدًا وتجنب السفر الطويل في ساعات الضباب الكثيف.]
+RETRIEVE id=h3-03 exp=doc2 top=doc2 HIT title=[تجديد جواز السفر العراقي] scores=[doc2=0.760; doc0=0.189; doc1=0.000]
+CONTEXT id=h3-03 text=[تجديد جواز السفر العراقي: يتقدم المواطن بطلب التجديد إلكترونيًا عبر بوابة مديرية الجوازات في وزارة الداخلية، ثم يحصل على موعد لمراجعة مركز إصدار الجوازات. المطلوب: الجواز القديم، البطاقة الوطنية أو شهادة الجنسية، صورتان شخصيتان حديثتان بخلفية بيضاء، ودفع رسوم التجديد. مدة الإنجاز عادة بين أسبوعين إلى أربعة أسابيع، وقد تتأخر في مواسم الذروة. يُنصح بالتحقق من تاريخ انتهاء الجواز قبل السفر بستة أشهر، لأن بعض الدول ترفض الدخول إذا كانت صلاحية الجواز أقل من ستة أشهر. يمكن تتبع حالة الطلب عبر الموقع الرسمي أو الرسائل النصية.]
+RETRIEVE id=h3-16 exp=doc1 top=doc7 MISS title=[سعر صرف الدينار العراقي] scores=[doc7=0.416; doc2=0.380; doc0=0.000]
+CONTEXT id=h3-16 text=[سعر صرف الدينار العراقي: يتحدد سعر الصرف الرسمي للدولار من قبل البنك المركزي العراقي، ويقترب السعر في السوق الموازية من السعر الرسمي مع فارق بسيط يزداد في أوقات الأزمات. تؤثر سياسات البنك المركزي وعائدات النفط والطلب على الدولار في استقرار السعر، وتفرض منافذ البيع الرسمية ضوابط على شراء الدولار للأفراد والشركات. يتابع التجار والمواطنون السعر اليومي عبر القنوات الرسمية قبل تنفيذ التحويلات المالية.]
+LLM_MODEL_LOADED load_ms=1632
+RSS after_llm_load vmhwm_kb=1374160 vmrss_kb=1374160
+LLM id=h3-01 ms=50444 chars=71 answer=[الحرارة تتفاوت بين خمس درجات مئوية في النهار وعشر درجات مئوية في الليل.]
+LLM id=h3-03 ms=46061 chars=42 answer=[الإنجاز عادة بين أسبوعين إلى أربعة أسابيع.]
+LLM id=h3-16 ms=52584 chars=236 answer=[الدينار العراقي هو العملة الرسمية في العراق، ويتحدد سعره من قبل البنك المركزي العراقي. يتأثر سعر الصرف بعوامل مثل السياسات البنكية، عائدات النفط، وطلب الدولار. يتابع التجار والمواطنون السعر اليومي عبر القنوات الرسمية قبل تنفيذ التحويلات]
+LLM_RELEASED
+PIPER_PHONEMIZE_INIT rc=22050
+TTS_MODEL_LOADED load_ms=2098 sample_rate=22050
+RSS after_tts_load vmhwm_kb=1419992 vmrss_kb=228460
+TTS id=h3-01 chars=71 audio_s=6.85 gen_ms=1985 rtf=0.290 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-01.wav
+TTS_NOTE id=h3-01 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS id=h3-03 chars=42 audio_s=4.50 gen_ms=1512 rtf=0.336 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-03.wav
+TTS_NOTE id=h3-03 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS id=h3-16 chars=236 audio_s=23.41 gen_ms=6873 rtf=0.294 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-16.wav
+TTS_NOTE id=h3-16 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS_RELEASED
+ASSIST_STATS n=3 questions=h3-01,h3-03,h3-16 asr_load_ms=2756 asr_ms=4045 asr_audio_s=15.29 retrieval_ms=61 llm_load_ms=1632 llm_ms=149089 tts_load_ms=2098 tts_ms=10370 tts_audio_s=34.76 e2e_ms=170798 peak_rss_mb=1386.7
+RSS after_all vmhwm_kb=1419992 vmrss_kb=220360
+ASSIST_DONE

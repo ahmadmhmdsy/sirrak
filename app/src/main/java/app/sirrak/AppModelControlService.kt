@@ -195,6 +195,7 @@ class AppModelControlService(
             global = settings.systemPrompt.value,
             appDefault = config.engine.systemPrompt,
             resourceFallback = fallbackPrompt,
+            responseLanguage = settings.responseLanguage.value,
         )
 
     override fun options(): GenerationOptions = GenerationOptions(

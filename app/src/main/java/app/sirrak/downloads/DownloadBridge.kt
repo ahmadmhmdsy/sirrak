@@ -29,11 +29,40 @@ import kotlinx.coroutines.launch
 interface DownloadPort {
     val progress: StateFlow<DownloadProgress?>
     val unmetered: Boolean
-    fun start(entry: CatalogueEntry, allowMetered: Boolean)
+
+    /**
+     * Starts one transfer. [authorization] is the Hugging Face token for a gated repository; it is
+     * memory-only and flowing it here is what makes a gated download work at all (P1-02) - before,
+     * the token stopped at the browse page and the transfer answered 401.
+     */
+    fun start(entry: CatalogueEntry, allowMetered: Boolean, authorization: String = "")
     fun pause()
     fun resume()
     fun cancel()
     fun clear()
+}
+
+/**
+ * P1-14: what a start attempt actually did. The screen decides from this answer instead of a network
+ * snapshot taken when the consent dialog opened, so the metered question is decided by the transfer
+ * that is about to run. [Started] also says which link it really uses, so the UI can state the truth
+ * ("started on Wi-Fi", "started on mobile data with your permission") instead of promising a
+ * one-shot decision it cannot keep.
+ */
+sealed interface StartOutcome {
+    data class Started(val onMeteredNetwork: Boolean) : StartOutcome
+
+    /** The connection is metered and no consent is held: the row stays QUEUED and the UI must ask. */
+    data class MeteredNeedsConsent(val task: DownloadTask) : StartOutcome
+
+    /** Another row is transferring; the user needs to wait, not to retry blindly. */
+    data class Busy(val task: DownloadTask) : StartOutcome
+
+    /** The row is not queued any more (paused, cancelled, already started by the pump). */
+    data class NotQueued(val task: DownloadTask?) : StartOutcome
+
+    /** The port refused or the queue write failed; the row now carries its stable failure code. */
+    data class Failed(val task: DownloadTask?) : StartOutcome
 }
 
 /**
@@ -71,6 +100,20 @@ class DownloadBridge(
 
     private val queue = DownloadQueue(store, clock)
     private val lock = Any()
+
+    /**
+     * Gated-repository tokens for queued rows, keyed by task id. Deliberately memory-only: docs/31
+     * forbids persisting secrets, and a lost token after process death degrades honestly (the next
+     * attempt answers 401 and the row names "token required", P1-02/P1-03).
+     */
+    private val tokens = mutableMapOf<String, String>()
+
+    /**
+     * P1-16: the codes the last [load] could not restore (corrupt snapshot, unreadable store, skipped
+     * rows). A flow rather than only the callback keeps the warning row visible across recomposition
+     * and process start; it clears only when the user clears the list or a later load is clean.
+     */
+    private val mutableRestoreProblems = MutableStateFlow<List<String>>(emptyList())
     private val mutableTasks = MutableStateFlow<List<DownloadTask>>(emptyList())
     private val tasksFlow = mutableTasks.asStateFlow()
 
@@ -113,8 +156,15 @@ class DownloadBridge(
                 .forEach { runCatching { queue.pause(it.id) } }
             codes
         }
+        mutableRestoreProblems.value = codes
         problems(codes)
     }
+
+    /**
+     * P1-16: non-empty when the saved list could not be read or some rows were skipped. The Downloads
+     * segment renders one warning row (files on disk are unaffected) with a clear action.
+     */
+    fun restoreProblems(): StateFlow<List<String>> = mutableRestoreProblems
 
     /**
      * Adds [entry] as one visible row and persists it before returning. The task id is the catalogue
@@ -129,10 +179,10 @@ class DownloadBridge(
      * On a successful add the bridge pumps: on Wi-Fi the transfer starts without another tap, on a
      * metered connection the row stays QUEUED so the UI can ask for consent first.
      */
-    fun enqueue(entry: CatalogueEntry): EnqueueResult {
+    fun enqueue(entry: CatalogueEntry, authorization: String? = null): EnqueueResult {
         val result = mutate {
             val now = clock()
-            queue.enqueue(
+            val added = queue.enqueue(
                 DownloadTask(
                     id = entry.id,
                     entryId = entry.id,
@@ -144,10 +194,33 @@ class DownloadBridge(
                     updatedAt = now,
                 ),
             )
+            // Attach the token even when the row already exists: a retry after a 401 may be the first
+            // time the user supplied one. Rows are keyed by entry id, so this cannot cross files.
+            if (!authorization.isNullOrBlank()) tokens[entry.id] = authorization
+            added
         }
         if (result is EnqueueResult.Added) pump()
         return result
     }
+
+    /**
+     * P0-4: the one call a host surface makes when it has already asked the metered question.
+     * [allowMetered] is the user's answer, not a guess: on an unmetered network the row starts on its
+     * own, on a metered one it starts only when [allowMetered] is true. A declined answer leaves the
+     * row QUEUED (visible, honest) instead of failing or retrying silently.
+     */
+    fun requestDownload(
+        entry: CatalogueEntry,
+        allowMetered: Boolean,
+        authorization: String? = null,
+    ): EnqueueResult {
+        val result = enqueue(entry, authorization)
+        if (result is EnqueueResult.Added && allowMetered) start(entry.id, allowMetered = true)
+        return result
+    }
+
+    /** Whether the transfer policy would ask the user before starting: the host's consent gate. */
+    fun metered(): Boolean = !port.unmetered
 
     /**
      * Starts one QUEUED task after an explicit user action. [allowMetered] is that consent: without
@@ -158,20 +231,43 @@ class DownloadBridge(
      * store that fails while the row is handed over, is recorded as an IO failure so the row never
      * sits ACTIVE with no transfer behind it.
      */
-    fun start(id: String, allowMetered: Boolean): Boolean {
-        val entry = mutate {
-            if (!port.unmetered && !allowMetered) return false
-            if (queue.active() != null) return false
-            val task = queue.tasks().firstOrNull { it.id == id } ?: return false
-            if (!startInQueue(id)) return false
-            entryFor(task)
+    fun start(id: String, allowMetered: Boolean): Boolean =
+        startWithOutcome(id, allowMetered) is StartOutcome.Started
+
+    /**
+     * P1-14: the decision is taken at the transfer, from the port's current policy, not from the UI's
+     * earlier network snapshot. A metered connection without consent refuses the start and leaves the
+     * row QUEUED, so the screen can re-ask with the real state; a row that is running elsewhere or no
+     * longer queued is named instead of failing silently.
+     */
+    fun startWithOutcome(id: String, allowMetered: Boolean): StartOutcome {
+        var token: String? = null
+        var entry: CatalogueEntry? = null
+        val decision = mutate {
+            val task = queue.tasks().firstOrNull { it.id == id }
+                ?: return@mutate StartOutcome.NotQueued(null)
+            if (queue.active() != null) return@mutate StartOutcome.Busy(task)
+            if (task.phase != DownloadTaskPhase.QUEUED) return@mutate StartOutcome.NotQueued(task)
+            if (!port.unmetered && !allowMetered) {
+                return@mutate StartOutcome.MeteredNeedsConsent(task)
+            }
+            if (!startInQueue(id)) return@mutate StartOutcome.NotQueued(task)
+            token = tokens[id]
+            entry = entryFor(task)
+            StartOutcome.Started(onMeteredNetwork = !port.unmetered)
         }
-        val started = runCatching { port.start(entry, allowMetered) }
+        if (decision !is StartOutcome.Started) return decision
+        val resolved = entry
+        if (resolved == null) {
+            mutate { queue.fail(id, DownloadReasons.IO) }
+            return StartOutcome.Failed(mutate { queue.tasks().firstOrNull { it.id == id } })
+        }
+        val started = runCatching { port.start(resolved, allowMetered, token.orEmpty()) }
         if (started.isFailure) {
             mutate { queue.fail(id, DownloadReasons.IO) }
-            return false
+            return StartOutcome.Failed(mutate { queue.tasks().firstOrNull { it.id == id } })
         }
-        return true
+        return decision
     }
 
     /**
@@ -187,6 +283,34 @@ class DownloadBridge(
             queue.tasks().firstOrNull { it.phase == DownloadTaskPhase.QUEUED } ?: return
         }
         start(next.id, allowMetered = false)
+    }
+
+    /**
+     * P1-16: the user's "clear list" on the restore warning. Drops the unreadable rows and writes an
+     * empty snapshot; false when the store refuses, and the warning stays visible because the next
+     * restart would otherwise resurrect the same rows.
+     */
+    fun clearRestoreProblems(): Boolean = runCatching {
+        mutate {
+            queue.reset()
+            tokens.clear()
+            mutableRestoreProblems.value = emptyList()
+        }
+    }.isSuccess
+
+    /**
+     * P1-04: the system said an unmetered network is back (registerNetworkCallback in the host). A
+     * row that failed only because it was started on mobile data is re-queued and pumped; every other
+     * failure keeps its row and waits for the user, so a broken URL is not retried behind their back.
+     */
+    fun onNetworkAvailable() {
+        val notUnmetered = mutate {
+            queue.tasks()
+                .filter { it.phase == DownloadTaskPhase.FAILED && it.errorCode == DownloadReasons.NOT_UNMETERED }
+                .map { it.id }
+        }
+        notUnmetered.forEach { runCatching { mutate { queue.retry(it) } } }
+        pump()
     }
 
     /** Pauses a running task (or parks a queued one) and keeps its bytes for a later resume. */
@@ -209,6 +333,7 @@ class DownloadBridge(
         val cancelled = mutate {
             val wasActive = queue.active()?.id == id
             val ok = queue.cancel(id)
+            if (ok) tokens.remove(id)
             if (ok && wasActive) port.cancel()
             ok
         }
@@ -228,6 +353,7 @@ class DownloadBridge(
         val removed = mutate {
             val wasActive = queue.active()?.id == id
             val ok = queue.remove(id)
+            if (ok) tokens.remove(id)
             if (ok && wasActive) port.cancel()
             ok
         }
@@ -244,7 +370,11 @@ class DownloadBridge(
      * fail. The freed slot is pumped, so a queued download can continue on Wi-Fi.
      */
     fun markInstalled(id: String): Boolean {
-        val installed = mutate { queue.install(id) }
+        val installed = mutate {
+            val ok = queue.install(id)
+            if (ok) tokens.remove(id)
+            ok
+        }
         if (installed) pump()
         return installed
     }
@@ -256,6 +386,11 @@ class DownloadBridge(
      * of the queue walking through every download failing.
      */
     fun markFailed(id: String, code: String): Boolean = mutate { queue.fail(id, code) }
+
+    /** The row for [entryId], so app-side callers can show the same honest failure code the queue keeps. */
+    fun task(entryId: String): DownloadTask? = mutate {
+        queue.tasks().firstOrNull { it.entryId == entryId }
+    }
 
     private fun onProgress(progress: DownloadProgress) {
         mutate { handleProgress(progress) }
@@ -283,7 +418,16 @@ class DownloadBridge(
                 DownloadTaskPhase.ACTIVE,
                 DownloadTaskPhase.VERIFYING,
                 DownloadTaskPhase.QUEUED,
-            )?.let { queue.fail(it.id, progress.reason ?: DownloadReasons.IO) }
+            )?.let {
+                // P1-15: the downloader reports the bytes actually left on disk. A verification
+                // failure deleted the .part file, so the row must show 0% and the retry must be
+                // described as a restart from zero, not as a completion stuck at ~100%.
+                queue.fail(
+                    it.id,
+                    progress.reason ?: DownloadReasons.IO,
+                    downloadedBytes = progress.bytesDownloaded,
+                )
+            }
 
             // INSTALLED is the coordinator's signal; it imports the file and reports back through
             // markInstalled/markFailed. IDLE is also not a row: a user cancel is an action that calls

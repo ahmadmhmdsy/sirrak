@@ -56,7 +56,22 @@ object DownloadReasons {
     const val NOT_UNMETERED = "not_unmetered"
     const val STORAGE_LOW = "storage_low"
     const val NETWORK = "network"
+
+    /** A non-2xx answer with no narrower meaning; [http] picks the specific code when it can. */
     const val HTTP = "http"
+
+    /** 401/403: the file is gated or private, so the missing or stale token is the real reason. */
+    const val HTTP_AUTH = "http_auth"
+
+    /** 404/410: the resolver has no such file (deleted, renamed or a bad repository path). */
+    const val HTTP_NOT_FOUND = "http_not_found"
+
+    /** 408/429: the server is timing out or rate-limiting, so "wait, then retry" is the fix. */
+    const val HTTP_RATE_LIMITED = "http_rate_limited"
+
+    /** 5xx: the server failed, not the connection; retrying later is the honest advice. */
+    const val HTTP_SERVER = "http_server"
+
     const val CHECKSUM = "checksum"
     const val IO = "io"
     const val CANCELLED = "cancelled"
@@ -64,6 +79,18 @@ object DownloadReasons {
     const val RANGE_UNSUPPORTED = "range_unsupported"
     /** PRV-2: the user switched the app to offline-only; no download may start. */
     const val OFFLINE_MODE = "offline_mode"
+
+    /**
+     * The narrowest stable code for an HTTP status. "Download failed: network" was a lie when the
+     * server actually answered 401/404/429 (P0-7): the row must name what the server said.
+     */
+    fun http(status: Int): String = when (status) {
+        401, 403 -> HTTP_AUTH
+        404, 410 -> HTTP_NOT_FOUND
+        408, 429 -> HTTP_RATE_LIMITED
+        in 500..599 -> HTTP_SERVER
+        else -> HTTP
+    }
 }
 
 /** Whether the current connection is acceptable for a large download (ONB-3 Wi-Fi-only default). */
@@ -101,6 +128,16 @@ data class TransportResponse(
 interface DownloadTransport {
     suspend fun open(url: String, offset: Long, authorization: String? = null): TransportResponse?
 }
+
+/**
+ * A non-2xx answer from the download server. Extending [IOException] keeps every existing transport
+ * and test fake source-compatible, while the status lets the downloader report the real reason instead
+ * of collapsing every answer into "network" (P0-7).
+ */
+class DownloadHttpException(
+    val status: Int,
+    val url: String,
+) : IOException("HTTP $status for $url")
 
 /**
  * MOD-1/MOD-2 downloader: one download at a time, resumable through a .part file, SHA-256 verified
@@ -342,6 +379,16 @@ class ModelDownloader(
                 break
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (answer: DownloadHttpException) {
+                // The server answered: a bare "network" retry would hide what it said. 5xx is worth
+                // retrying; every other status will answer the same way, so the row names it at once.
+                if (answer.status >= 500 && attempt < maxAttempts) {
+                    offset = part.length()
+                    delay(retryDelayMs)
+                    continue
+                }
+                fail(request, DownloadReasons.http(answer.status), id)
+                return@withContext
             } catch (error: IOException) {
                 if (attempt >= maxAttempts) {
                     fail(request, DownloadReasons.NETWORK, id)
@@ -428,12 +475,43 @@ class ModelDownloader(
 
     private fun partFile(request: Request): File {
         val suffix = if (request.projector != null) PROJECTOR_SUFFIX else MODEL_SUFFIX
-        return File(stagingDir, request.entry.id + suffix + PART_SUFFIX)
+        return File(stagingDir, stagingName(request.entry.id) + suffix + PART_SUFFIX)
     }
 
     private fun finalFile(request: Request): File {
         val suffix = if (request.projector != null) PROJECTOR_SUFFIX else MODEL_SUFFIX
-        return File(stagingDir, request.entry.id + suffix)
+        return File(stagingDir, stagingName(request.entry.id) + suffix)
+    }
+
+    /**
+     * The on-disk stem for [id]. Curated ids are already filename-safe and are returned unchanged, so
+     * their existing .part files resume exactly where they were. A synthetic entry is not safe: the HF
+     * browser builds an id like "hf:<owner>/<repo>:<file>", and a slash in
+     * File(stagingDir, id + ".gguf.part") points at a directory that does not exist, so every HF
+     * transfer died as a retried IOException writing zero bytes (P0-7). Unsafe characters become '_'
+     * and a short hash of the original id keeps two ids that sanitise alike from sharing one resume
+     * file (and therefore from corrupting each other's bytes).
+     */
+    private fun stagingName(id: String): String {
+        val safe = id.map { char ->
+            when {
+                char in 'a'..'z' || char in 'A'..'Z' || char in '0'..'9' -> char
+                char == '.' || char == '_' || char == '-' -> char
+                else -> '_'
+            }
+        }.joinToString("")
+        val stem = safe.trim('.').ifEmpty { "entry" }
+        return if (stem == id) stem else stem + "-" + idStableHash(id)
+    }
+
+    /** FNV-1a 32-bit: stable across processes and JDKs, unlike any hashCode shortcut. */
+    private fun idStableHash(id: String): String {
+        var hash = -2128831035 // 0x811c9dc5
+        for (char in id) {
+            hash = hash xor char.code
+            hash *= 16777619
+        }
+        return hash.toUInt().toString(16).padStart(8, '0')
     }
 
     companion object {

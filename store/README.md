@@ -77,8 +77,8 @@ submission still needs the signed release rebuild. Screenshots in `screenshots/`
 
 ## Still needed before publishing
 
-- Host `PRIVACY.md` and `SECURITY.md` and fill `privacy.policyUrl` / `privacy.securityUrl` in
-  `app/src/main/assets/config/app.json` (the UI truthfully says "not published yet" today).
+- Confirm the published `PRIVACY.md` / `SECURITY.md` links still open in both languages — they are
+  already filled in `app/src/main/assets/config/app.json` and shown live in Settings → Privacy.
 - Choose the source repository URL and fill every `TODO-` in `fdroid/metadata/app.sirrak.yml`.
 - Register the Play upload key and run closed testing; upload `store/graphics/*.png` and the eight
   screenshots from `store/screenshots/` with the listing copy.

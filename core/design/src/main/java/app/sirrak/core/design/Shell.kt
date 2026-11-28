@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.Destination
@@ -93,6 +94,8 @@ fun SirrakShell(
                                         text = stringResource(destination.labelRes),
                                         style = MaterialTheme.typography.labelMedium,
                                         maxLines = 1,
+                                        // P1-22: a nav label at 200 % must ellipsise, not clip.
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                                 colors = NavigationBarItemDefaults.colors(

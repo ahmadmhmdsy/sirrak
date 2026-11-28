@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Arrangement
 fun PromptMeter(
     budget: TokenBudget,
     speed: Float?,
-    streaming: Boolean,
     modifier: Modifier = Modifier,
 ) {
     if (budget.estimatedTokens <= 0 && speed == null) return
@@ -51,7 +50,7 @@ fun PromptMeter(
                 },
                 modifier = Modifier.weight(1f),
             )
-            if (!streaming && speed != null && speed > 0f) {
+            if (speed != null && speed > 0f) {
                 Text(
                     text = stringResource(R.string.meter_speed, formatSpeed(speed)),
                     style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
@@ -70,5 +69,5 @@ fun PromptMeter(
 }
 
 /** Below ten tokens per second a whole number would read as "0" or lie; keep one decimal. */
-private fun formatSpeed(speed: Float): String =
+internal fun formatSpeed(speed: Float): String =
     if (speed >= 10f) speed.roundToInt().toString() else String.format(Locale.US, "%.1f", speed)

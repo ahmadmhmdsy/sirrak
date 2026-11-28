@@ -44,7 +44,8 @@ fun SettingsSection(
             text = title,
             style = if (emphasis) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
             color = if (emphasis) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+            // a11y P2 A11Y-11: a group title is a heading, so TalkBack can jump between groups.
+            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).headingSemantics(),
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -150,13 +151,18 @@ fun SettingsChoiceRow(
                         activeBorderColor = MaterialTheme.colorScheme.primary,
                         inactiveContainerColor = Color.Transparent,
                         inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        // a11y P2 A11Y-08: the inactive boundary is a 3:1 control edge (WCAG 1.4.11),
+                        // not a decorative separator; outlineVariant painted it at 1.33:1.
+                        inactiveBorderColor = MaterialTheme.colorScheme.outline,
                     ),
                 ) {
                     Text(
                         text = option,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
+                        // P1-22: a one-option-per-segment label at 200 % ellipsises inside its
+                        // segment instead of being clipped mid-glyph.
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.sirrak.core.rag.CitationParser
 import app.sirrak.core.rag.ExtractionSource
 import app.sirrak.core.rag.RagDocument
 import app.sirrak.core.rag.RagImportRejection
@@ -32,6 +31,7 @@ import app.sirrak.core.runtime.ConversationStore
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.EngineChunk
 import app.sirrak.core.runtime.EngineReasons
+import app.sirrak.core.runtime.EngineStats
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.GenerationOptions
 import app.sirrak.core.runtime.GenerationOverrides
@@ -49,7 +49,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Conversation state holder. Knows nothing about Compose screens, Android or a concrete engine: it
@@ -135,7 +137,44 @@ class ChatStore(
              * ungrounded answers and on failed turns.
              */
             val citations: List<Citation> = emptyList(),
+            /**
+             * P0-2: this turn is waiting for the model to finish loading. It is a state, not a
+             * failure: the store keeps watching [InferenceEngine.status] and runs the same turn as
+             * soon as the model becomes ready, so "loading" never reads as "no model".
+             */
+            val waitingForModel: Boolean = false,
+            /**
+             * P1-09: the user stopped this answer before the engine finished. The text is a partial
+             * answer: it is shown as stopped, never persisted as a complete turn, and offers
+             * continue/retry instead of the finished-answer actions.
+             */
+            val stopped: Boolean = false,
+            /**
+             * P1-11: the engine stopped at the model's token ceiling with no stop marker, so the
+             * answer is cut off by the limit rather than finished. The text is kept as a real answer
+             * and [continueStopped] resumes it; the reader is told instead of trusting an ending.
+             */
+            val truncated: Boolean = false,
+            /** P1-10: the source number each citation was written as ([n]), aligned with [citations]. */
+            val citationNumbers: List<Int> = emptyList(),
+            /** P1-10: the model cited nothing; [citations] is the retrieved set, labelled as such. */
+            val citationsRetrieved: Boolean = false,
         ) : Item
+    }
+
+    /** P0-6: the legible-wait stages of one turn, derived from this store's own stream events. */
+    enum class Stage {
+        /** P0-2: the model is loading; the queued turn starts when it is ready. */
+        LOADING_MODEL,
+
+        /** Grounded retrieval is running before the model is asked anything. */
+        RETRIEVING,
+
+        /** The request has started but the first token has not arrived yet (prefill). */
+        PREPARING,
+
+        /** Tokens are arriving (generation). */
+        WRITING,
     }
 
     val items = mutableStateListOf<Item>()
@@ -219,6 +258,45 @@ class ChatStore(
     var lastCompletionTokens by mutableStateOf<Int?>(null)
         private set
 
+    /** P0-5: the last save attempt failed; the transcript on screen is not on disk yet. */
+    var saveFailure by mutableStateOf(false)
+        private set
+
+    /** P0-6: what the current turn is doing, for the wait line; null when nothing is in flight. */
+    var stage by mutableStateOf<Stage?>(null)
+        private set
+
+    /** Wall clock when [stage] began, so the wait line can count seconds instead of guessing. */
+    var stageSince by mutableStateOf(0L)
+        private set
+
+    /** Wall clock when the whole turn began (queueing included); 0 when idle. */
+    var turnStartedAt by mutableStateOf(0L)
+        private set
+
+    /** Wall clock when the first token arrived; null before it. */
+    var firstTokenAt by mutableStateOf<Long?>(null)
+        private set
+
+    /** Tokens decoded so far in the current answer, for the live speed while it streams. */
+    var liveTokens by mutableStateOf(0)
+        private set
+
+    /** P0-6: the engine's measured prefill time of the last answer, for a realistic wait estimate. */
+    var lastPrefillMs by mutableStateOf(0.0)
+        private set
+
+    /** P1-08: the answer a regenerate replaced, kept in memory until a replacement settles. */
+    private var regenerateUndo: RegenerateUndo? = null
+
+    /** P1-08: whether the replaced answer can be put back in place of the current one. */
+    var canUndoRegenerate by mutableStateOf(false)
+        private set
+
+    /** P1-12: the restored conversation ends with a question whose answer never finished. */
+    var interruptedTurn by mutableStateOf(false)
+        private set
+
     /** Persisted shape of the conversation on screen, so every library save is a copy, not a guess. */
     private var current: Conversation? = null
 
@@ -238,6 +316,8 @@ class ChatStore(
             restoreOrCreateConversation()
         } else {
             conversation?.load()?.forEach(::restore)
+            // P1-12: the single-transcript seam has the same interrupted-turn risk as the library.
+            detectInterruptedTurn()
         }
         observeRag()
         refreshBudget()
@@ -447,20 +527,48 @@ class ChatStore(
     fun send(rawPrompt: String, callerScope: CoroutineScope) {
         val prompt = rawPrompt.trim()
         if (streaming) return
+        // P1-08/P1-12: a new question ends both the undo window and any interrupted-turn offer.
+        clearRegenerateUndo()
+        interruptedTurn = false
         val snapshot = pending.toList()
         if (prompt.isEmpty() && snapshot.isEmpty()) return
         val history = history()
-        items += Item.User(nextId++, prompt, snapshot)
+        val question = Item.User(nextId++, prompt, snapshot)
+        items += question
         pending.clear()
         // Persist the question before generation starts: a process kill mid-answer must not lose it.
         persist()
-        // A missing model is a first-class state, not an empty answer: fail the turn immediately
-        // and say why, so the UI can point at Settings instead of stalling.
-        if (engine.status.value !is EngineStatus.Ready) {
-            items += failedTurn(NO_MODEL)
+        dispatch(question, history, callerScope)
+    }
+
+    /** Grounding needs a question of its own and an explicit document scope; otherwise plain chat. */
+    private fun grounded(question: String, attachments: List<Attachment>): Boolean =
+        rag != null && question.isNotBlank() && scopedDocuments.isNotEmpty()
+
+    /**
+     * P0-2: one place that decides what "the model is not ready" means, instead of conflating every
+     * non-ready state into "no model". Unloaded and load-failed are errors with their own reason;
+     * *loading* is a state: the turn waits for the model and no retry is offered while it waits.
+     */
+    private fun dispatch(user: Item.User, history: List<ChatTurn>, callerScope: CoroutineScope) {
+        when (val status = engine.status.value) {
+            is EngineStatus.Ready -> respond(user, history, callerScope)
+            is EngineStatus.Loading -> awaitModel(user, history, callerScope)
+            is EngineStatus.Unloaded -> items += failedTurn(NO_MODEL)
+            is EngineStatus.Failed -> items += failedTurn(LOAD_FAILED)
+        }
+    }
+
+    /** Starts one answer for [user]: budget pre-flight, vision gate, grounding fork, generation. */
+    private fun respond(user: Item.User, history: List<ChatTurn>, callerScope: CoroutineScope) {
+        val images = user.attachments.filter { it.kind == AttachmentKind.IMAGE }
+        // P0-3: refuse the turn before it becomes a blank answer. The engine would otherwise drop the
+        // prompt (or all history) and return nothing; a typed, actionable failure is better.
+        if (!promptFits(AttachmentPrompt.compose(user.text, user.attachments))) {
+            items += failedTurn(PROMPT_TOO_LONG)
+            persist()
             return
         }
-        val images = snapshot.filter { it.kind == AttachmentKind.IMAGE }
         // An image the loaded model cannot see must fail the turn, never be dropped silently.
         if (images.isNotEmpty() && !attachmentGate.isEnabled(AttachmentKind.IMAGE)) {
             items += failedTurn(EngineReasons.VISION_UNAVAILABLE)
@@ -469,11 +577,17 @@ class ChatStore(
         // M9: an image turn answers about the image itself, so document grounding only applies to
         // text-only turns; mixing retrieved text into a "what is in this picture" request confuses
         // small VLMs more than it helps (multi-modal RAG is v1.1).
-        if (grounded(prompt, snapshot) && images.isEmpty()) {
-            generateGrounded(prompt, snapshot, history, scopedDocuments.toList(), appScope ?: callerScope)
+        if (grounded(user.text, user.attachments) && images.isEmpty()) {
+            generateGrounded(
+                question = user.text,
+                attachments = user.attachments,
+                history = history,
+                scope = scopedDocuments.toList(),
+                callerScope = appScope ?: callerScope,
+            )
         } else {
             generate(
-                prompt = AttachmentPrompt.compose(prompt, snapshot),
+                prompt = AttachmentPrompt.compose(user.text, user.attachments),
                 history = history,
                 scope = appScope ?: callerScope,
                 imageAttachments = images,
@@ -481,45 +595,86 @@ class ChatStore(
         }
     }
 
-    /** Grounding needs a question of its own and an explicit document scope; otherwise plain chat. */
-    private fun grounded(question: String, attachments: List<Attachment>): Boolean =
-        rag != null && question.isNotBlank() && scopedDocuments.isNotEmpty()
+    /**
+     * P0-3 pre-flight: the engine drops the oldest turns it cannot fit, so only the irreducible part
+     * is checked here — the question with its attachment block plus the system prompt. If even that
+     * leaves no room for an answer, the turn fails with a typed, actionable reason.
+     */
+    private fun promptFits(prompt: String): Boolean {
+        val options = requestOptions()
+        val systemTokens = options.systemPrompt?.takeIf { it.isNotBlank() }
+            ?.let { TokenEstimate.tokens(it) + TokenEstimate.MESSAGE_OVERHEAD } ?: 0
+        val estimated = TokenEstimate.tokens(prompt) + TokenEstimate.MESSAGE_OVERHEAD + systemTokens
+        val promptBudget = ChatBudget.compute(
+            turns = emptyList(),
+            systemPrompt = options.systemPrompt,
+            contextTokens = contextTokens,
+            maxAnswerTokens = options.params.maxTokens,
+        ).promptBudget
+        // A window that leaves no room for any prompt is a refusal, not a pass: without that, an
+        // over-long question would go to the engine and come back as a blank answer again.
+        return promptBudget > 0 && estimated <= promptBudget
+    }
+
+    /**
+     * P0-2: the model is loading. The queued turn is marked as waiting (not failed) and starts as
+     * soon as the engine settles; a load failure turns it into a typed error with a reason instead of
+     * claiming the user never chose a model.
+     */
+    private fun awaitModel(user: Item.User, history: List<ChatTurn>, callerScope: CoroutineScope) {
+        val assistantId = nextId++
+        items += Item.Assistant(
+            id = assistantId,
+            text = "",
+            streaming = false,
+            sources = emptyList(),
+            failed = false,
+            waitingForModel = true,
+        )
+        streaming = true
+        turnStartedAt = clock()
+        beginStage(Stage.LOADING_MODEL)
+        val waitingScope = appScope ?: callerScope
+        job = waitingScope.launch {
+            try {
+                val settled = engine.status.first { it !is EngineStatus.Loading }
+                items.removeAll { it.id == assistantId }
+                endStage()
+                streaming = false
+                when (settled) {
+                    is EngineStatus.Ready -> respond(user, history, waitingScope)
+                    is EngineStatus.Failed -> {
+                        items += failedTurn(LOAD_FAILED)
+                        persist()
+                    }
+                    else -> {
+                        items += failedTurn(NO_MODEL)
+                        persist()
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                items.removeAll { it.id == assistantId }
+                endStage()
+                resetTurnTiming()
+                streaming = false
+                persist()
+                throw cancelled
+            }
+        }
+    }
 
     fun retry(callerScope: CoroutineScope) {
         if (streaming) return
         val lastUser = items.lastOrNull { it is Item.User } as? Item.User ?: return
         val lastAssistant = items.lastOrNull() as? Item.Assistant
+        // history() never contains a failed or stopped answer, so only the question is dropped here.
         val history = history().dropLast(1)
         if (lastAssistant != null) {
             items.remove(lastAssistant)
             // The failed/stopped answer was never saved; writing now also drops it from disk.
             persist()
         }
-        if (engine.status.value !is EngineStatus.Ready) {
-            items += failedTurn(NO_MODEL)
-            return
-        }
-        val images = lastUser.attachments.filter { it.kind == AttachmentKind.IMAGE }
-        if (images.isNotEmpty() && !attachmentGate.isEnabled(AttachmentKind.IMAGE)) {
-            items += failedTurn(EngineReasons.VISION_UNAVAILABLE)
-            return
-        }
-        if (grounded(lastUser.text, lastUser.attachments) && images.isEmpty()) {
-            generateGrounded(
-                question = lastUser.text,
-                attachments = lastUser.attachments,
-                history = history,
-                scope = scopedDocuments.toList(),
-                callerScope = appScope ?: callerScope,
-            )
-        } else {
-            generate(
-                prompt = AttachmentPrompt.compose(lastUser.text, lastUser.attachments),
-                history = history,
-                scope = appScope ?: callerScope,
-                imageAttachments = images,
-            )
-        }
+        dispatch(lastUser, history, callerScope)
     }
 
     /**
@@ -531,38 +686,109 @@ class ChatStore(
         if (streaming) return
         val lastUser = items.lastOrNull { it is Item.User } as? Item.User ?: return
         val lastAssistant = items.lastOrNull() as? Item.Assistant ?: return
-        if (lastAssistant.streaming || lastAssistant.failed || lastAssistant.text.isBlank()) return
+        // A stopped partial is resumed by continueStopped; a failed turn by retry.
+        if (lastAssistant.streaming || lastAssistant.failed || lastAssistant.stopped ||
+            lastAssistant.text.isBlank()
+        ) {
+            return
+        }
         // history() contains the answer being replaced; the question travels as the prompt, exactly
         // as it did on the first send, so both last entries are dropped and nothing is asked twice.
         val history = history().dropLast(2)
+        // P1-08: keep the answer being replaced until a replacement actually exists; if the new
+        // stream fails or is stopped, undoRegenerate() puts it back exactly where it was.
+        regenerateUndo = RegenerateUndo(lastAssistant, items.indexOf(lastAssistant))
+        canUndoRegenerate = true
         items.remove(lastAssistant)
         // A rejected answer must not survive a process kill mid-stream: drop it from disk now.
         persist()
+        dispatch(lastUser, history, callerScope)
+    }
+
+    /**
+     * P1-09: resumes a stopped partial answer. The partial text becomes the model's own last turn and
+     * the continuation streams into the same bubble, so the reader ends with one coherent answer
+     * instead of two.
+     */
+    fun continueStopped(callerScope: CoroutineScope) {
+        if (streaming) return
+        val last = items.lastOrNull() as? Item.Assistant ?: return
+        // P1-09 partial and P1-11 length-capped answers both continue from where they stopped.
+        if ((!last.stopped && !last.truncated) || last.text.isBlank()) return
         if (engine.status.value !is EngineStatus.Ready) {
-            items += failedTurn(NO_MODEL)
+            items += failedTurn(
+                if (engine.status.value is EngineStatus.Unloaded) NO_MODEL else LOAD_FAILED,
+            )
             return
         }
-        val images = lastUser.attachments.filter { it.kind == AttachmentKind.IMAGE }
-        if (images.isNotEmpty() && !attachmentGate.isEnabled(AttachmentKind.IMAGE)) {
-            items += failedTurn(EngineReasons.VISION_UNAVAILABLE)
+        // The partial answer travels as the assistant's own last turn: the model continues from it.
+        val history = rendered(items.mapNotNull { turnOf(it, includeStopped = true) })
+        items.remove(last)
+        generate(
+            prompt = CONTINUATION_PROMPT,
+            history = history,
+            scope = appScope ?: callerScope,
+            seedText = last.text,
+        )
+    }
+
+    /**
+     * P0-8: "the app answers an Arabic question in English" is a failure of the app's promise, so it
+     * is detected, not left to the reader to notice. Script ratio is a cheap, conservative proxy.
+     */
+    fun answerLanguageMismatch(): Boolean {
+        val last = items.lastOrNull() as? Item.Assistant ?: return false
+        if (last.streaming || last.failed || last.stopped || last.waitingForModel) return false
+        if (last.text.isBlank() || scopedDocuments.isNotEmpty()) return false
+        val question = items.lastOrNull { it is Item.User } as? Item.User ?: return false
+        if (question.attachments.isNotEmpty()) return false
+        val (questionArabic, questionLatin) = scripts(question.text)
+        if (questionArabic < 4 || questionArabic <= questionLatin) return false
+        val (answerArabic, answerLatin) = scripts(last.text)
+        return answerLatin >= 20 && answerArabic * 4 < answerLatin
+    }
+
+    /**
+     * P0-8: re-asks the last question with the instruction that worked on the device ("أجب بالعربية
+     * فقط.") appended to the prompt, replacing the wrong-language answer instead of stacking a second
+     * one under it.
+     */
+    fun regenerateInArabic(callerScope: CoroutineScope) {
+        if (streaming) return
+        val lastUser = items.lastOrNull { it is Item.User } as? Item.User ?: return
+        val lastAssistant = items.lastOrNull() as? Item.Assistant ?: return
+        if (lastAssistant.streaming || lastAssistant.failed || lastAssistant.stopped ||
+            lastAssistant.waitingForModel || lastAssistant.text.isBlank()
+        ) {
             return
         }
-        if (grounded(lastUser.text, lastUser.attachments) && images.isEmpty()) {
-            generateGrounded(
-                question = lastUser.text,
-                attachments = lastUser.attachments,
-                history = history,
-                scope = scopedDocuments.toList(),
-                callerScope = appScope ?: callerScope,
-            )
-        } else {
-            generate(
-                prompt = AttachmentPrompt.compose(lastUser.text, lastUser.attachments),
-                history = history,
-                scope = appScope ?: callerScope,
-                imageAttachments = images,
-            )
+        if (lastUser.attachments.isNotEmpty() || scopedDocuments.isNotEmpty()) return
+        // history() still holds the answer being replaced; the question travels as the prompt.
+        val history = history().dropLast(2)
+        // P0-8 acts as a regenerate: the wrong-language answer stays recoverable until the retry settles.
+        regenerateUndo = RegenerateUndo(lastAssistant, items.indexOf(lastAssistant))
+        canUndoRegenerate = true
+        items.remove(lastAssistant)
+        persist()
+        generate(
+            prompt = lastUser.text + "\n\n" + ARABIC_ONLY_PROMPT,
+            history = history,
+            scope = appScope ?: callerScope,
+        )
+    }
+
+    /** Arabic vs Latin letter counts; enough to tell "Arabic question, English answer" apart. */
+    private fun scripts(text: String): Pair<Int, Int> {
+        var arabic = 0
+        var latin = 0
+        for (ch in text) {
+            when (ch.code) {
+                in 0x0600..0x06FF, in 0x0750..0x077F, in 0x08A0..0x08FF,
+                in 0xFB50..0xFDFF, in 0xFE70..0xFEFF -> arabic++
+                in 0x0041..0x005A, in 0x0061..0x007A, in 0x00C0..0x024F -> latin++
+            }
         }
+        return arabic to latin
     }
 
     fun stop() {
@@ -572,16 +798,23 @@ class ChatStore(
         val lastAssistant = items.lastOrNull() as? Item.Assistant
         if (lastAssistant != null) {
             update(lastAssistant.id) {
-                if (it.text.isBlank()) {
-                    // Stopping before the first token is a user choice, not an engine failure.
-                    it.copy(streaming = false, failed = true, failureReason = STOPPED)
-                } else {
-                    // Keep whatever arrived: a partial answer is still an answer, not an error.
-                    it.copy(streaming = false)
+                when {
+                    // Stopping before the model even started is a user choice, not an engine failure.
+                    it.waitingForModel || it.text.isBlank() -> it.copy(
+                        streaming = false,
+                        waitingForModel = false,
+                        failed = true,
+                        failureReason = STOPPED,
+                    )
+                    // P1-09: a non-blank partial is marked as stopped, not as a finished answer. It is
+                    // shown as incomplete and offers continue/retry instead of copy/regenerate.
+                    else -> it.copy(streaming = false, stopped = true)
                 }
             }
         }
         streaming = false
+        endStage()
+        resetTurnTiming()
         persist()
     }
 
@@ -701,6 +934,10 @@ class ChatStore(
         scopedDocuments.clear()
         scopedDocuments.addAll(conversation.documentIds)
         refreshBudget()
+        // P1-08: an answer replaced in another conversation must not resurface through undo here.
+        clearRegenerateUndo()
+        // P1-12: a saved conversation that ends with a question lost its answer to process death.
+        detectInterruptedTurn()
     }
 
     /**
@@ -748,13 +985,20 @@ class ChatStore(
 
     /**
      * Recomputes the prompt meter from what the next request would actually send: user turns are
-     * measured with their attachment block, because that text occupies the window too. Queued (unsent)
-     * attachments are deliberately ignored: they are not part of the request yet.
+     * measured with their attachment block, because that text occupies the window too.
+     *
+     * P0-3/ATT-01: queued (unsent) attachments are measured as well. They *are* the next request, so
+     * leaving them out let a large shared-text paste look harmless while it could not fit the window.
      */
     private fun refreshBudget() {
         val options = requestOptions()
+        val queued = if (pending.isEmpty()) {
+            emptyList()
+        } else {
+            rendered(listOf(ChatTurn(Role.USER, "", pending.toList())))
+        }
         val budget = ChatBudget.compute(
-            turns = rendered(persistedTurns()),
+            turns = rendered(persistedTurns()) + queued,
             systemPrompt = options.systemPrompt,
             contextTokens = contextTokens,
             maxAnswerTokens = options.params.maxTokens,
@@ -793,11 +1037,17 @@ class ChatStore(
         }
     }
 
-    /** One item as a durable turn; null for an answer that is still streaming or never completed. */
-    private fun turnOf(item: Item): ChatTurn? = when (item) {
+    /**
+     * One item as a durable turn; null for an answer that is still streaming, waiting, failed or
+     * stopped. [includeStopped] exists only for P1-09's continue action, which needs the partial
+     * answer as the model's own last turn.
+     */
+    private fun turnOf(item: Item, includeStopped: Boolean = false): ChatTurn? = when (item) {
         is Item.User -> ChatTurn(Role.USER, item.text, item.attachments)
         is Item.Assistant ->
-            if (!item.streaming && !item.failed && item.text.isNotBlank()) {
+            if (!item.streaming && !item.failed && !item.waitingForModel &&
+                item.text.isNotBlank() && (includeStopped || !item.stopped)
+            ) {
                 ChatTurn(Role.ASSISTANT, item.text, citations = item.citations)
             } else {
                 null
@@ -820,7 +1070,7 @@ class ChatStore(
         if (appScope == null) {
             // Tests and previews: synchronous, so a fake store can be asserted immediately.
             synchronized(persistLock) {
-                store.save(turns)
+                saveFailure = runCatching { store.save(turns) }.isFailure
                 requestedSave++
                 writtenSave = requestedSave
             }
@@ -830,7 +1080,8 @@ class ChatStore(
         appScope.launch(Dispatchers.IO) {
             synchronized(persistLock) {
                 if (version <= writtenSave) return@synchronized
-                runCatching { store.save(turns) }
+                // P0-5: a failed write must not be swallowed; the banner retries or exports.
+                saveFailure = runCatching { store.save(turns) }.isFailure
                 writtenSave = version
             }
         }
@@ -842,7 +1093,10 @@ class ChatStore(
      * transcript; only the engine view ([history]) renders it. An attachment-only turn (blank prompt)
      * is kept because the attachment is the question.
      */
-    private fun persistedTurns(): List<ChatTurn> = items.mapNotNull(::turnOf)
+    private fun persistedTurns(): List<ChatTurn> = items
+        // P1-09: a stopped partial is real text the user chose to keep; losing it on reopen would be
+        // worse than reopening it without the "partial" marker (the turn model has no such field).
+        .mapNotNull { turnOf(it, includeStopped = true) }
         .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
         .takeLast(ConversationStore.MAX_TURNS)
 
@@ -860,7 +1114,7 @@ class ChatStore(
         current = snapshot
         if (appScope == null) {
             synchronized(persistLock) {
-                runCatching { library.save(snapshot) }
+                saveFailure = !runCatching { library.save(snapshot) }.getOrDefault(false)
                 requestedSave++
                 writtenSave = requestedSave
             }
@@ -870,22 +1124,61 @@ class ChatStore(
         appScope.launch(Dispatchers.IO) {
             synchronized(persistLock) {
                 if (version <= writtenSave) return@synchronized
-                runCatching { library.save(snapshot) }
+                // P0-5: the save result is no longer discarded. The transcript stays on screen, and
+                // the banner offers retry/export until one of them succeeds.
+                saveFailure = !runCatching { library.save(snapshot) }.getOrDefault(false)
                 writtenSave = version
             }
         }
+    }
+
+    /** P0-5: retries the failed write without touching the transcript (the banner's action). */
+    fun retrySave() {
+        persist()
+        refreshBudget()
+    }
+
+    /** P0-5 escape hatch: the transcript as it should be exported, even when saving to disk fails. */
+    fun exportSnapshot(): Conversation? {
+        val base = current ?: return null
+        return base.copy(turns = persistedTurns(), documentIds = scopedDocuments.toList())
+    }
+
+    /**
+     * P0-3 remedy ("trim"): takes a question that did not fit back out of the transcript and returns
+     * its text so the composer can be refilled and the question shortened. Null when the last turn is
+     * not an over-long failure.
+     */
+    fun retakeLastQuestion(): String? {
+        if (streaming) return null
+        val assistant = items.lastOrNull() as? Item.Assistant ?: return null
+        if (!assistant.failed || assistant.failureReason != PROMPT_TOO_LONG) return null
+        val userIndex = items.indexOfLast { it is Item.User }
+        if (userIndex < 0) return null
+        val question = items[userIndex] as Item.User
+        // The attachments were part of the rejected turn; queue them again so a shortened question
+        // still travels with what the user attached.
+        pending.addAll(question.attachments)
+        items.remove(assistant)
+        items.remove(question)
+        persist()
+        return question.text
     }
 
     private fun generate(
         prompt: String,
         history: List<ChatTurn>,
         scope: CoroutineScope,
-        citationsFor: ((answer: String) -> List<Citation>)? = null,
+        citationsFor: ((answer: String) -> AnswerCitations)? = null,
         imageAttachments: List<Attachment> = emptyList(),
+        /** P1-09 continue: the partial answer the new tokens continue inside the same bubble. */
+        seedText: String = "",
     ) {
         val assistantId = nextId++
-        items += Item.Assistant(assistantId, text = "", streaming = true, sources = emptyList(), failed = false)
+        items += Item.Assistant(assistantId, text = seedText, streaming = true, sources = emptyList(), failed = false)
         streaming = true
+        beginTurn()
+        beginStage(Stage.PREPARING)
         job = scope.launch {
             // Image bytes are read and prepared off the main thread; a failure fails the turn with a
             // stable reason instead of asking the model about an image it never received.
@@ -895,6 +1188,8 @@ class ChatStore(
                     it.copy(streaming = false, failed = true, failureReason = EngineReasons.VISION_IMAGE_FAILED)
                 }
                 streaming = false
+                endStage()
+                resetTurnTiming()
                 persist()
                 return@launch
             }
@@ -940,6 +1235,8 @@ class ChatStore(
     ) {
         val assistantId = nextId++
         items += Item.Assistant(assistantId, text = "", streaming = true, sources = emptyList(), failed = false)
+        beginTurn()
+        beginStage(Stage.RETRIEVING)
         streaming = true
         job = callerScope.launch {
             val hits = try {
@@ -966,31 +1263,48 @@ class ChatStore(
             } else {
                 attachmentBlock + "\n\n" + numbered.prompt
             }
-            val citationsFor: (String) -> List<Citation> = { answer ->
-                val cited = CitationParser.parse(answer, numbered.sources).map { citation ->
-                    Citation(
-                        documentId = citation.documentId,
-                        chunkId = citation.chunkId,
-                        documentName = citation.documentName,
-                        page = citation.page,
-                        snippet = citation.snippet,
+            // P1-10: keep the number each cited source was written as, so a chip can show the same
+            // [n] the prose uses. Only what the model cited is kept: a hallucinated [9] still cannot
+            // create a citation.
+            val citationsFor: (String) -> AnswerCitations = { answer ->
+                val byNumber = numbered.sources.associateBy { it.number }
+                val citations = ArrayList<Citation>()
+                val numbers = ArrayList<Int>()
+                val seen = HashSet<String>()
+                for (match in CITATION_MARKER.findAll(answer)) {
+                    val number = match.groupValues[1].toIntOrNull() ?: continue
+                    val source = byNumber[number] ?: continue
+                    if (!seen.add(source.chunkId)) continue
+                    citations += Citation(
+                        documentId = source.documentId,
+                        chunkId = source.chunkId,
+                        documentName = source.documentName,
+                        page = source.page,
+                        snippet = source.snippet,
                     )
+                    numbers += number
+                    if (citations.size >= MAX_CITATIONS) break
                 }
-                // Small quantized models frequently answer the question correctly but drop the
-                // inline [n] markers. The numbered sources are still the provenance the answer was
-                // grounded on, so surface them (with the real page and excerpt) instead of an answer
-                // that appears to have no source at all. When the model does cite, only what it
-                // cited is kept: a hallucinated [9] still cannot create a citation.
-                cited.ifEmpty {
-                    numbered.sources.map { source ->
-                        Citation(
-                            documentId = source.documentId,
-                            chunkId = source.chunkId,
-                            documentName = source.documentName,
-                            page = source.page,
-                            snippet = source.snippet,
-                        )
-                    }
+                // Small quantized models frequently answer correctly but drop the inline [n] markers.
+                // The numbered sources are still the provenance the answer was grounded on, so surface
+                // them (with the real page and excerpt) instead of an answer with no source at all —
+                // labelled as retrieved, not cited, so the label never promises more than it has.
+                if (citations.isEmpty()) {
+                    AnswerCitations(
+                        citations = numbered.sources.map { source ->
+                            Citation(
+                                documentId = source.documentId,
+                                chunkId = source.chunkId,
+                                documentName = source.documentName,
+                                page = source.page,
+                                snippet = source.snippet,
+                            )
+                        },
+                        numbers = numbered.sources.map { it.number },
+                        retrieved = true,
+                    )
+                } else {
+                    AnswerCitations(citations, numbers, retrieved = false)
                 }
             }
             streamInto(assistantId, prompt, history, citationsFor)
@@ -1002,7 +1316,7 @@ class ChatStore(
         assistantId: Long,
         prompt: String,
         history: List<ChatTurn>,
-        citationsFor: ((answer: String) -> List<Citation>)?,
+        citationsFor: ((answer: String) -> AnswerCitations)?,
         images: List<ImageInput> = emptyList(),
     ) {
         val startedAt = clock()
@@ -1012,47 +1326,55 @@ class ChatStore(
             } else {
                 engine.streamWithImages(prompt, history, images, requestOptions())
             }
+            beginStage(Stage.PREPARING)
             chunks.collect { chunk ->
                 when (chunk) {
-                    is EngineChunk.Delta -> update(assistantId) { it.copy(text = it.text + chunk.text) }
+                    is EngineChunk.Delta -> {
+                        // P0-6: the first token ends the silent wait; the stage line switches to
+                        // "writing" and the live speed starts counting from here, not from the send.
+                        if (firstTokenAt == null) {
+                            firstTokenAt = clock()
+                            beginStage(Stage.WRITING)
+                        }
+                        update(assistantId) { it.copy(text = it.text + chunk.text) }
+                        liveTokens = TokenEstimate.tokens(
+                            (items.firstOrNull { it.id == assistantId } as? Item.Assistant)?.text.orEmpty(),
+                        )
+                    }
                     is EngineChunk.Completed -> {
                         val finished = (items.firstOrNull { it.id == assistantId } as? Item.Assistant)?.text.orEmpty()
-                        update(assistantId) {
-                            it.copy(
-                                streaming = false,
-                                sources = chunk.sources,
-                                citations = citationsFor?.invoke(finished).orEmpty(),
-                            )
-                        }
-                        streaming = false
-                        recordSpeed(finished, startedAt)
-                        persist()
+                        // P0-6: the engine's own STATS (generation-only tok/s) wins over our estimate.
+                        settle(assistantId, finished, chunk.sources, citationsFor, startedAt, chunk.stats)
                     }
                     is EngineChunk.Failed -> {
                         update(assistantId) {
                             it.copy(streaming = false, failed = true, failureReason = chunk.reason)
                         }
                         streaming = false
+                        endStage()
+                        resetTurnTiming()
                         persist()
                     }
                 }
             }
             if (streaming) {
                 val finished = (items.firstOrNull { it.id == assistantId } as? Item.Assistant)?.text.orEmpty()
-                update(assistantId) {
-                    it.copy(
-                        streaming = false,
-                        citations = citationsFor?.invoke(finished).orEmpty(),
-                    )
-                }
-                streaming = false
-                recordSpeed(finished, startedAt)
-                persist()
+                settle(assistantId, finished, emptyList(), citationsFor, startedAt)
             }
         } catch (cancelled: CancellationException) {
-            // A stop() already clears this; a scope cancellation must not leave a stale caret.
-            update(assistantId) { it.copy(streaming = false) }
+            // A stop() already settled this turn; only a scope cancellation has to do it here. A blank
+            // turn that is neither failed nor stopped is impossible (P0-3 invariant), so it becomes a
+            // typed failure instead of an empty bubble.
+            update(assistantId) { item ->
+                if (item.text.isBlank() && !item.failed && !item.stopped && !item.waitingForModel) {
+                    item.copy(streaming = false, failed = true, failureReason = NO_OUTPUT)
+                } else {
+                    item.copy(streaming = false)
+                }
+            }
             streaming = false
+            endStage()
+            resetTurnTiming()
             persist()
             throw cancelled
         } finally {
@@ -1060,24 +1382,195 @@ class ChatStore(
         }
     }
 
-    /** Honest approximation: tokens estimated from the text, wall time from the request start. */
+    /**
+     * Settles one answer: empty output becomes a typed failure, never a blank finished turn.
+     * [stats] is the engine's own per-request telemetry when it measures it (P0-6).
+     */
+    private fun settle(
+        assistantId: Long,
+        text: String,
+        sources: List<SourceRef>,
+        citationsFor: ((answer: String) -> AnswerCitations)?,
+        startedAt: Long,
+        stats: EngineStats? = null,
+    ) {
+        if (stats != null) lastPrefillMs = stats.prefillMs
+        if (text.isBlank()) {
+            // P0-3: the engine can complete without a single token (an over-long prompt used to do
+            // this silently). That is a failure with a reason, not an empty answer with no action.
+            update(assistantId) {
+                it.copy(streaming = false, failed = true, failureReason = NO_OUTPUT)
+            }
+        } else {
+            val provenance = citationsFor?.invoke(text) ?: AnswerCitations()
+            // P1-11: a completion with no stop marker that spent the whole token ceiling was cut off
+            // by the limit, not finished; the reader is told and continue is offered.
+            val maxTokens = requestOptions().params.maxTokens
+            val truncated = stats != null && maxTokens > 0 &&
+                stats.generatedTokens >= maxTokens && !stats.stopped && !stats.stopSequenceMatched
+            update(assistantId) {
+                it.copy(
+                    streaming = false,
+                    sources = sources,
+                    citations = provenance.citations,
+                    citationNumbers = provenance.numbers,
+                    citationsRetrieved = provenance.retrieved,
+                    truncated = truncated,
+                )
+            }
+            // P1-08: a replacement answer is final now, so the undo window closes.
+            clearRegenerateUndo()
+            if (stats != null && stats.tokensPerSecond > 0.0) {
+                // P0-6: report the engine's measured generation speed, the same number as its STATS
+                // line; the estimate stays only for engines that measure nothing.
+                lastCompletionTokens = stats.generatedTokens.takeIf { it > 0 }
+                    ?: TokenEstimate.tokens(text)
+                lastSpeed = stats.tokensPerSecond.toFloat()
+            } else {
+                recordSpeed(text, startedAt)
+            }
+        }
+        streaming = false
+        endStage()
+        resetTurnTiming()
+        persist()
+    }
+
+    /**
+     * P0-6: generation-only speed. The engine's tok/s measures generation, so prefill time is excluded
+     * here too; the old number divided the whole request (including a ~27 s prefill) and read ~3x low.
+     */
     private fun recordSpeed(text: String, startedAt: Long) {
-        val duration = (clock() - startedAt).coerceAtLeast(0L)
-        lastCompletionTokens = TokenEstimate.tokens(text)
+        val generationStart = firstTokenAt ?: startedAt
+        val duration = (clock() - generationStart).coerceAtLeast(0L)
+        lastCompletionTokens = liveTokens.takeIf { it > 0 } ?: TokenEstimate.tokens(text)
         lastSpeed = GenerationSpeed.tokensPerSecond(text, duration)
+    }
+
+    /** Starts the clock for one turn; the wait line's elapsed counts from here. */
+    private fun beginTurn() {
+        turnStartedAt = clock()
+        firstTokenAt = null
+        liveTokens = 0
+    }
+
+    /** Clears the live timing of a turn that is no longer running. */
+    private fun resetTurnTiming() {
+        turnStartedAt = 0L
+        firstTokenAt = null
+        liveTokens = 0
+    }
+
+    private fun beginStage(next: Stage) {
+        stage = next
+        stageSince = clock()
+    }
+
+    private fun endStage() {
+        stage = null
+    }
+
+    /** P0-6: live generation speed while a stream runs; the settled number comes from [recordSpeed]. */
+    fun liveSpeed(): Float? {
+        val start = firstTokenAt ?: return null
+        val elapsed = (clock() - start).coerceAtLeast(1L)
+        if (liveTokens <= 0) return null
+        return liveTokens * 1_000f / elapsed
+    }
+
+    /** P0-6: rough seconds left, from the last answer's length and the current generation speed. */
+    fun etaSeconds(): Int? {
+        val speed = liveSpeed() ?: return null
+        if (speed <= 0.05f) return null
+        val expected = (lastCompletionTokens ?: DEFAULT_EXPECTED_TOKENS)
+            .coerceAtLeast(liveTokens + 1)
+        return ((expected - liveTokens) / speed).roundToInt().coerceAtLeast(0)
     }
 
     private fun update(id: Long, transform: (Item.Assistant) -> Item.Assistant) {
         val index = items.indexOfFirst { it.id == id }
         if (index >= 0) {
             val current = items[index] as? Item.Assistant ?: return
-            items[index] = transform(current)
+            val next = transform(current)
+            // P0-3 invariant: once a turn has settled it can never be blank and non-failed. A path
+            // that forgets to set a reason would otherwise leave a dead empty bubble with no action.
+            items[index] = if (!next.streaming && !next.failed && !next.stopped &&
+                !next.waitingForModel && next.text.isBlank()
+            ) {
+                next.copy(failed = true, failureReason = NO_OUTPUT)
+            } else {
+                next
+            }
         }
     }
+
+    /**
+     * P1-08: puts the answer a regenerate replaced back in place, removing the failed/stopped/blank
+     * replacement first. No-op while a stream runs (the replacement is still the answer on screen).
+     */
+    fun undoRegenerate() {
+        if (streaming) return
+        val undo = regenerateUndo ?: return
+        val tail = items.lastOrNull() as? Item.Assistant
+        if (tail != null && !tail.streaming &&
+            (tail.failed || tail.stopped || tail.waitingForModel || tail.text.isBlank())
+        ) {
+            items.remove(tail)
+        }
+        val index = undo.index.coerceIn(0, items.size)
+        items.add(index, undo.item)
+        clearRegenerateUndo()
+        persist()
+    }
+
+    /**
+     * P1-12: the saved conversation ends with a question and no answer (the process died mid-answer).
+     * Re-runs that question instead of leaving a transcript that looks answered but is not.
+     */
+    fun retryInterrupted(callerScope: CoroutineScope) {
+        if (streaming) return
+        val lastUser = items.lastOrNull() as? Item.User
+        interruptedTurn = false
+        if (lastUser == null) return
+        // history() holds the question itself; drop it so it travels as the prompt, not twice.
+        dispatch(lastUser, history().dropLast(1), callerScope)
+    }
+
+    /** P1-12: a restored transcript that ends on a question lost its answer before it was saved. */
+    private fun detectInterruptedTurn() {
+        interruptedTurn = items.lastOrNull() is Item.User
+    }
+
+    private fun clearRegenerateUndo() {
+        regenerateUndo = null
+        canUndoRegenerate = false
+    }
+
+    /** P1-08: the replaced answer and the slot it occupied, for an in-place restore. */
+    private data class RegenerateUndo(val item: Item.Assistant, val index: Int)
 
     companion object {
         /** Prompt-meter reserve when no request is in flight. */
         private const val DEFAULT_ANSWER_RESERVE = 512
+
+        /** P1-10: the [n] marker the prompt asked the model to use; same shape as the RAG parser. */
+        private val CITATION_MARKER = Regex("\\[([0-9]{1,2})]")
+
+        /** P1-10: the same per-answer citation ceiling the RAG parser applies. */
+        private const val MAX_CITATIONS = 8
+
+        /** P0-6: expected answer length when nothing longer has been measured yet. */
+        private const val DEFAULT_EXPECTED_TOKENS = 96
+
+        /**
+         * P1-09: model-facing instruction for "continue" (not UI copy). The partial answer travels
+         * as the assistant's own last turn, so the model writes only the continuation.
+         */
+        private const val CONTINUATION_PROMPT =
+            "Continue the previous answer exactly where it stopped. Do not repeat the text already written; write only the continuation."
+
+        /** P0-8: model-facing Arabic-only instruction (device-proven: this wording flips the answer). */
+        private const val ARABIC_ONLY_PROMPT = "أجب بالعربية فقط."
 
         /** Estimated prefill ceiling of the numbered-source block (see [RagLimits]). */
         private val RAG_CONTEXT_TOKENS: Int =
@@ -1087,6 +1580,18 @@ class ChatStore(
 
         /** Engine had no loaded model when the user sent a message. */
         const val NO_MODEL = EngineReasons.NO_MODEL
+
+        /**
+         * P0-3: the question (with its attachments) cannot fit the model's context window even after
+         * history is dropped. The engine emits this typed reason too; the value is shared with it.
+         */
+        const val PROMPT_TOO_LONG = EngineReasons.PROMPT_TOO_LONG
+
+        /** The engine could not build/tokenize the prompt for this model's template. */
+        const val PROMPT_FORMAT_FAILED = EngineReasons.PROMPT_FORMAT_FAILED
+
+        /** The model failed to load; distinct from "no model chosen at all". */
+        const val LOAD_FAILED = EngineReasons.LOAD_FAILED
 
         /** Generation produced no text before stopping/failing. */
         const val NO_OUTPUT = EngineReasons.NO_OUTPUT

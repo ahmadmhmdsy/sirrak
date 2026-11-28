@@ -72,10 +72,23 @@ class FontScalesTest {
     }
 
     @Test
-    fun `applying a preset multiplies only the platform font scale`() {
+    fun `applying a preset multiplies the platform scale and caps the product at 200 percent`() {
         assertEquals(1f, FontScales.default.applyTo(1f), 0f)
         assertEquals(1.495f, FontScales.byId("large").applyTo(1.3f), 0.0001f)
         assertEquals(0.7225f, FontScales.byId("small").applyTo(0.85f), 0.0001f)
-        assertEquals(2.6f, FontScales.byId("largest").applyTo(2f), 0.0001f)
+        // P1-22: 1.3 x 2.0 would be 2.6, against single-line rows and a height-capped composer.
+        assertEquals(FontScale.MAX_EFFECTIVE_SCALE, FontScales.byId("largest").applyTo(2f), 0.0001f)
+        assertEquals(2f, FontScale.MAX_EFFECTIVE_SCALE, 0f)
+    }
+
+    @Test
+    fun `the composed scale never exceeds the verified maximum`() {
+        for (scale in FontScales.all) {
+            for (platform in listOf(0.85f, 1f, 1.3f, 1.5f, 2f, 3f)) {
+                val composed = scale.applyTo(platform)
+                assertTrue("${scale.id} x $platform = $composed", composed <= FontScale.MAX_EFFECTIVE_SCALE + 0.0001f)
+                assertTrue("${scale.id} x $platform > 0", composed > 0f)
+            }
+        }
     }
 }

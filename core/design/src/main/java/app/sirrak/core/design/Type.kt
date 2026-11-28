@@ -58,7 +58,10 @@ val SirrakTypography = Typography(
     bodySmall = style(12, 18, FontWeight.Normal, PlexArabicFamily),
     labelLarge = style(14, 20, FontWeight.SemiBold, PlexArabicFamily),
     labelMedium = style(12, 16, FontWeight.SemiBold, PlexArabicFamily),
-    labelSmall = style(11, 16, FontWeight.Medium, PlexArabicFamily, letterSpacing = 0.3),
+    // I18N-03: no letter spacing in an Arabic family — the script is cursive and the extra 0.3 sp
+    // widened the joins on 11 sp metadata; Latin strings in this role are short labels and read
+    // cleanly without it too.
+    labelSmall = style(11, 16, FontWeight.Medium, PlexArabicFamily),
 )
 
 /** Reading style for assistant prose: larger, airier, serif. */

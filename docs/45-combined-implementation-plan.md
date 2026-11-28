@@ -1,0 +1,110 @@
+# 45 — Combined implementation plan (all tiers, approved scope)
+
+**Created:** 28 Nov 2026 · **Approved by:** the founder (28 Nov 22:27 +03:00: "approve, create/update the plan/milestone") · **Owner:** the Lead · **Language:** English
+
+**Governance.** All tier decisions are recorded and in force: FD-1..FD-6 (docs/41), FD-7..FD-9 (docs/42), FD-10..FD-14 (docs/43), FD-15..FD-19 (docs/44). This plan is the single plan required by FD-4/FD-6/FD-14: the work is done in full, in the order below, with one approval of this document (given) and no further per-item approvals. **1.1.1 stays frozen.** The emulator (emulator-5556) is the verification device (FD-16). No arm64/phone claim is made; phone-only rows stay open in the matrix.
+
+## 1. Milestones
+
+| Milestone | Contents | Version | Entry criteria | Exit criteria (evidence) |
+|---|---|---|---|---|
+| **M0 — Plan** | This document + milestone tracker | — | All tiers approved | Founder approves this plan (done 22:27) |
+| **M1 — 1.1.2 (Tier A)** | A1 newest-only mismatch gate + statusLiveRegion + store test; A3 (a) both-number copy, (b) freshness caption, (c) card footprint line; A5 label-only caption; B1 verification add-on (unit test + fault-injected device leg, no product change) | versionCode 16, versionName 1.1.2 | M0 | Signed minified APK built and installed on emulator-5556; targeted Tier A evidence green (mismatch repro; TIGHT dialog + WONT_RUN row + card line AR/EN at font scale 1.0 and 1.3; both empty states); B1 banner/retry/export leg green; CHANGELOG 1.1.2; tag; docs/36 §9.1 closed |
+| **M2 — 1.2.0 (Tier B + C slice + D + 28M)** | B2/B3 transcript persistence; B4 downloader auto-resume; B5 five honesty fixes; B6-O3 hardening test; C1-O1 startup quick wins; C3-O1 cheap IA; C5-O1 copy system + native EN pass; C6-O1 a11y round; C7 claims/docs + listing refresh; 28M manual import (FD-18); D2 release mechanics | versionCode 17, versionName 1.2.0 | M1 shipped | All units below implemented and tested (unit + emulator legs); full clean-install journey green (install → onboarding → curated download → 28M import → chat/stop → reopen → library/export); Tier B + C evidence matrix green; claims/docs corrected; signed minified APK 17; CHANGELOG + tag; listing refresh and data-safety answers matched; **fallback:** if the journey fails, ship 1.1.2 only and hold 1.2.0 (no re-plan) |
+| **M3a — 1.3.0 (no-phone items)** | C3-O2 import/restore of exported transcripts first, then edit-and-resend; dictation meter/permission-denial route; download speed/ETA (if D1 still wants it); D3-O2 device-aware recommendation | versionCode 18 | M2 shipped | Units implemented and tested on emulator; evidence rows green |
+| **M3b — 1.3.0 (phone-gated)** | C1-O2 measured startup program: phone startup trace, async graph, lazy/deferred model load, media index off-main, benchmark harness | merges into M3a release or a later 1.3.1 | M2 shipped **and** an arm64 phone run exists (FD-13/FD-16) | Startup trace before/after on the phone; no regression on the emulator matrix; C1 kill criteria clear |
+
+**Rule:** M3b never blocks M3a; if no phone appears, M3a ships and M3b stays scheduled.
+
+## 2. Work breakdown (ordered, with dependencies)
+
+### M1 — 1.1.2 (small, safe, first)
+
+| # | Unit | Files / scopes | Tests / evidence |
+|---|---|---|---|
+| 1.1 | **A1** mismatch notice only on the newest assistant turn, plus statusLiveRegion | feature/chat/.../ChatScreen.kt (455-467 region), ChatStore mismatch helper reuse | ChatStore unit test (old turns cannot show the notice); device repro with two prompts (one mismatch, one not) |
+| 1.2 | **A3(a)** TIGHT dialog body shows both the download size and the run-time RAM; WONT_RUN body shows needed vs available | app/LibraryScreen.kt (TIGHT dialog 406-431, WONT_RUN card), app res strings AR/EN | Emulator: TIGHT dialog + WONT_RUN row screenshots AR/EN, font scale 1.0 and 1.3 |
+| 1.3 | **A3(b)** freshness caption under the fit numbers; **A3(c)** card footprint line «التنزيل %1$s · التشغيل نحو %2$d م.ب» (omit when size unknown) | app/LibraryScreen.kt card + strings | Emulator: catalogue card screenshots both locales |
+| 1.4 | **A5** caption under «جرّب أن تسأل» / "Try asking"; EmptyConversation gains nullable suggestionsHint; deck stays asset-driven | core/design/Common.kt, feature/chat/ChatScreen.kt, feature/chat + app strings AR/EN | Emulator: both empty states; unit: suggestion deck unchanged |
+| 1.5 | **B1 verification add-on** | app test: fake ConversationLibrary failing save; device: chmod fault leg | Unit: saveFailure set, retry clears, export works; device screenshots |
+| 1.6 | **Release 1.1.2** | app/build.gradle.kts (16/1.1.2), CHANGELOG.md, docs/36 §9.1 | Signed minified APK + mapping; badging check; tag |
+
+### M2 — 1.2.0 (dependency order; do not reorder items 2.1-2.2)
+
+| # | Unit | Files / scopes | Tests / evidence | Depends on |
+|---|---|---|---|---|
+| 2.1 | **B2/B3 transcript persistence** + **C1-O1 index cache** (one step — same file): ChatTurn/TurnDto gain defaulted stopped, truncated, citationsRetrieved, citationNumbers; schemaVersion 2; turnOf/restore map them; history() still excludes stopped; index cached with mtime/count validation, rebuild on mismatch | core/runtime/Contracts.kt; app/FileConversationLibrary.kt; feature/chat/ChatStore.kt; app res (none) | Round-trip tests (old file → defaults; new file → flags/numbers); reopen device legs (stopped marker + continue; truncated notice; 2,1,3 numbers preserved); index-cache tests (hit, mismatch rebuild, corrupt file skipped) | M1 |
+| 2.2 | **B4** lifecycle-gated auto-resume + **B5** five honesty fixes + **B6-O3** hardening test: verifying-row cancel; unknown-size state (no fake 0 %); interrupted-by-close label; engine reason mapping table + remedy; blocked-fit remedy action; back-press/cancel UI test | core/models/Downloads.kt; feature/models/OnboardingScreen.kt; app/LibraryScreen.kt; app/Panels.kt; new engine-reason mapping; app + feature res strings AR/EN; design test | Wi-Fi-return leg (foreground only); five-state device script (verifying, unknown size, process-death row, engine failure, blocked card) AR/EN; engine mapping unit test | 2.1 (strings/state overlap) |
+| 2.3 | **C1-O1 remainder:** history search debounce/off-main; Lazy Library sections; markdown re-parse throttle during streaming; queue persistence coalescing; model warm after first frame | feature/chat/ChatHistory.kt; app/LibraryScreen.kt; core/design/Markdown.kt; app/downloads/DownloadBridge.kt + core/models/DownloadQueue.kt; app/LlamaCppPlugin.kt; tests | Search result equality; markdown final-text equality; queue phase-change always persisted, tick loss bounded; cold-start trace on emulator with 30+ conversations | 2.1 |
+| 2.4 | **C3-O1 cheap IA:** draft per conversation; lazy "+" (create on first send, prune empties); library row date from updatedAt; chip direct-to-Library when no model; attach sheet hides/labels unavailable kinds; export from conversation menu | feature/chat/ChatStore.kt + ChatScreen.kt + ChatHistory.kt; app/Panels.kt; feature/chat/AttachmentUi.kt; res strings AR/EN | Unit: draft move/drop, lazy create, row date format; device: drafts, "+", dates, chip, attach sheet, export | 2.1 (store touch) |
+| 2.5 | **C5-O1 copy system:** number/percent/byte/timestamp helper (Latin digits, locale-aware separators); copy lint (unused strings, absolute-claim ban); channel label mapping (libre/play → localized names); remove unused action_mic strings if confirmed; native EN rewrite | new core/design format helper; feature/privacy/PrivacyFormat.kt; app/AboutPlugin.kt; app/feature res strings AR/EN; app test (lint) | Lint test green; AR/EN screenshots of About channel + privacy ledger timestamps; native-reader review of EN resources | 2.2 (strings settle), parallel with 2.3 |
+| 2.6 | **C6-O1 a11y:** headingSemantics on remaining Library/History section headers; citation chips 48 dp touch target (32 dp visual); digits via C5 | app/LibraryScreen.kt; feature/chat/ChatHistory.kt; feature/chat/RagUi.kt | Accessibility-tree dump: headings present; chip node ≥48 dp; contrast gate already green | 2.5 (number helper) |
+| 2.7 | **C7 claims/docs:** metadata absolute replaced by the three user-initiated endpoints and what each sends; documents note; PRODUCT.md alignment; README/PRIVACY alignment | metadata/app.sirrak.yml; store/listing/**; PRODUCT.md; README.md; PRIVACY.md | Docs review vs network log; no absolute claim left | — |
+| 2.8 | **28M manual import (FD-18):** no catalogue entry; ensure the hourglass runtime and fit-gate entry are in the 1.2.0 build; honest model card remains on HF; import path evidence | (existing tree, verify only) | Emulator: signed release build, import 28M, chat/stop/guard | 2.2 |
+| 2.9 | **Release 1.2.0:** bump 17/1.2.0; CHANGELOG; signed minified APK; full clean-install journey; Tier B/C evidence sets; listing refresh (screenshots, what's-new), data-safety answers; tag; fallback rule stated | app/build.gradle.kts; CHANGELOG.md; store/listing/**; store/graphics/** | G3-style journey green; all matrix rows owned | 2.1-2.8 |
+
+### M3a — 1.3.0 (no-phone items)
+
+| # | Unit | Files / scopes | Tests / evidence |
+|---|---|---|---|
+| 3.1 | **Import/restore of exported transcripts** (ranked first, FD-12): file picker, validation, conflict policy, import into the library | core/runtime Conversations export format; app library import; app UI + strings | Round-trip import/export tests; device import leg |
+| 3.2 | **Edit-and-resend:** edit a question, truncate from that turn, regenerate | feature/chat ChatStore + ChatScreen | Unit truncation tests; device leg |
+| 3.3 | **Dictation:** level meter and permission-denial route to settings | speech module UI + manifest intent | Emulator leg where possible; phone row open |
+| 3.4 | **Download speed/ETA** if still wanted after 1.2.0 | app/LibraryScreen.kt + downloader stats | Device leg |
+| 3.5 | **D3-O2 device-aware recommendation** once D1 numbers exist | catalogue/guidance data + copy | Emulator; phone row open |
+
+### M3b — 1.3.0 phone-gated (C1-O2)
+
+Startup trace on the arm64 phone (graph build, model warm, media index), then: async graph, lazy/deferred model load, media index off-main, benchmark harness. Entry requires a phone run; exit requires before/after trace and no emulator-matrix regression.
+
+## 3. Evidence matrix (rows × releases)
+
+| Row | Vehicle | 1.1.2 | 1.2.0 | 1.3.0 |
+|---|---|---|---|---|
+| A1 mismatch gate | emulator device + unit test | required | — | — |
+| A3 surfaces (dialog/card/caption) | emulator screenshots AR/EN, scales 1.0/1.3 | required | — | — |
+| A5 empty states | emulator screenshots AR/EN | required | — | — |
+| B1 save-failure banner/retry/export | unit + fault-injected device (debug) | required (verification add-on) | — | — |
+| B2/B3 reopen (stopped, truncated, numbers, retrieved label) | unit round-trip + emulator reopen | — | required | — |
+| B4 Wi-Fi return | emulator leg | — | required | — |
+| B5 five states | emulator script AR/EN | — | required | — |
+| B6 dialog dismissal/back | UI test + emulator | — | required (test); phone repro row open | — |
+| C1 startup quick wins | cold-start trace with 30+ conversations (emulator) | — | required | — |
+| C3 cheap IA | emulator legs | — | required | — |
+| C5 copy/lint/numbers/channel | unit lint + screenshots AR/EN | — | required | — |
+| C6 a11y round | accessibility-tree dumps | — | required | — |
+| C7 claims/docs | review vs network log | repo now | listing refresh at release | — |
+| 28M import path | signed release on emulator | — | required | — |
+| Release journey | clean-install G3-style | targeted (Tier A) | full | full |
+| Phone-only rows: keyboard-open layout, B6 ghost, TalkBack streaming, hardware Arabic keyboard, arm64/play, startup trace | arm64 phone | — | open (FD-16) | C1-O2 gate |
+| I18N-06…09, remaining A11Y ids | closed in code 1.2.0, verified in matrix | — | required | — |
+| P1-10/P1-11/P0-5 gaps | close with B1/B2/B3 tests + matrix | — | required | — |
+
+## 4. Release checklists
+
+**1.1.2:** versionCode 16 / versionName "1.1.2" · CHANGELOG entry · signed minified APK + mapping · badging check · install on emulator-5556 · Tier A targeted evidence green · docs/36 §9.1 closed · tag · 1.1.1 artefacts untouched.
+
+**1.2.0:** versionCode 17 / "1.2.0" · CHANGELOG entry covering Tier B, Tier C slice, 28M and claims · signed minified APK + mapping · badging check · **full clean-install journey** on emulator-5556 (install → onboarding → curated download → 28M import → chat/stop → reopen → library/export) · Tier B/C evidence sets green · listing refresh + what's-new + data-safety answers · phones rows explicitly marked open · tag · **fallback:** if the journey fails, ship 1.1.2 only and hold 1.2.0.
+
+**1.3.0:** versionCode 18 / "1.3.0" · CHANGELOG · signed APK · emulator evidence for M3a; phone evidence for M3b when available · tag.
+
+## 5. Sequencing rules and risks
+
+1. **Transcript format and index cache are one step** (2.1): the same file changes twice otherwise, and a failed format test must not leave a half-updated library.
+2. **Strings land with their surfaces** (FD-5): B5, C3, C5, C6 strings and their AR/EN pairs go in the same commits as the code; the native EN pass lands before the copy lint is frozen.
+3. **Store/chat/IA units touch ChatStore** (2.1, 2.4): do them in order; the draft-per-conversation work must not fight the restore path changed in 2.1.
+4. **Emulator honesty:** every release note says emulator-verified; no arm64 claim; D1 kit stays ready and the phone rows live in docs/44 §5 and this matrix.
+5. **Rollback:** any 1.2.0 unit that fails its kill criteria is reverted surgically (not the whole release) unless the clean-install journey fails — then the fallback rule applies.
+6. **No commits by agents until each unit's tests are green**; the release commits are made only in M1/M2/M3 release steps with the founder's release approval already covered by this plan.
+
+## 6. Status tracker
+
+| Milestone | State | Started | Closed | Evidence root |
+|---|---|---|---|---|
+| M0 plan | **APPROVED/PUBLISHED (28 Nov)** | 28 Nov | 28 Nov | this file |
+| M1 1.1.2 | **NEXT** | — | — | build/ux-audit/fix-verify/runs/ (new run) |
+| M2 1.2.0 | pending M1 | — | — | new 1.2.0 run |
+| M3a 1.3.0 | pending M2 | — | — | new 1.3.0 run |
+| M3b 1.3.0 phone | pending phone | — | — | phone run |
+
+**First action after this plan:** start M1 (1.1.2) — A1 gate + test, A3 copy/surfaces, A5 caption, B1 verification, then the signed build and targeted evidence. Nothing in M2 starts before M1 is shipped.

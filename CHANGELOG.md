@@ -5,6 +5,52 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.1.1] - 2026-11-27
+
+The UX-fix round from the 1.1.0 front-end audit: every P0 and every P1 the audit filed against the
+shipped build is fixed, and the surfaces that used to end in silence or a dead end now name the
+problem and offer the next step. Audit: [docs/33-ux-audit-1.1.0.md](docs/33-ux-audit-1.1.0.md);
+plan: [docs/35-ux-audit-1.1.0-fix-plan.md](docs/35-ux-audit-1.1.0-fix-plan.md); build record:
+[docs/36-ux-audit-1.1.0-fix-record.md](docs/36-ux-audit-1.1.0-fix-record.md).
+
+### Fixed
+
+- **Never a blank or false-success answer.** A prompt or an attachment that does not fit the context
+  window now fails with a typed \u0060PROMPT_TOO_LONG\u0060 error and «تعديل السؤال»; queued attachments count against
+  the meter; the engine emits exactly one terminal event instead of an empty completion.
+- **The first answer is legible.** Per-stage words, elapsed time, a rough ETA and live
+  generation-only tokens/second replace the silent wait; the settled speed comes from engine stats.
+- **No dead end after a failure.** No-model, loading and load-failed turn states read differently and
+  the CTA opens the Library, where a model can actually be obtained; a failed conversation save shows
+  a retry/export banner; an unreadable conversation and a corrupt download store get a named card
+  instead of an empty screen.
+- **First-run truth.** The demo-engine promise is gone, onboarding step 3 states the real prerequisite,
+  and a first-run download on mobile data asks for consent at the point of transfer.
+- **Answer actions.** Copy sends rendered text, answers are selectable and shareable, regenerate keeps
+  the previous answer until the new one succeeds, and a stopped turn is marked
+  «توقّفت الإجابة هنا، فهي غير مكتملة.» with Continue/Retry.
+- **Arabic expectation-setting.** Models under 1B are labelled limited for Arabic, ≥1.5B is recommended
+  on 6 GB+ devices, onboarding can smoke-test the installed model with one Arabic prompt, and an Arabic
+  question answered in Latin script gets a mismatch notice with an «أعد الإجابة بالعربية» action.
+- **Downloads are honest and visible.** Hugging Face downloads work (staging-path fix with typed HTTP
+  errors), a download chip with percent / VERIFYING / unknown-size shows on every Library segment, the
+  notification permission is requested at the first transfer, and "waiting for Wi-Fi" actually resumes.
+- **Arabic, RTL and accessibility.** Bidi-isolated metadata, corrected Arabic line spacing, pinned
+  ordered-list markers, capped 200 % text scaling, screen headings, accessible names, live
+  announcements, contrast at or above 4.5:1, per-app language config, and corrected privacy claims.
+
+### Changed
+
+- **Version 1.1.1** (versionCode 15), built from the same tree as the 1.1.0 UX rework plus this fix
+  round. Release signing and R8 shrinking were re-verified with a signed release install.
+
+### Known limits in this build
+
+- Citation numbering and the truncation notice are computed live; after reopening a conversation they
+  fall back to text-derived values (the persisted schema is unchanged in 1.1.1).
+- The Arabic/Latin mismatch notice is a conservative heuristic: it nudges, it does not enforce.
+- The oversized-prompt pre-flight is a chars/4 estimate, not a tokenizer call.
+
 ## [1.1.0] - 2026-11-25
 
 The UX rework from the six-area product review: the app now tells the truth about its state and routes

@@ -100,6 +100,15 @@ object EngineReasons {
     const val LOAD_FAILED = "load-failed"
     const val GENERATION_FAILED = "generation-failed"
 
+    /**
+     * The prompt plus the requested answer budget does not fit the model's context window even after
+     * dropping every earlier turn (P0-3). The UI must name the limit and offer trim/retry.
+     */
+    const val PROMPT_TOO_LONG = "prompt-too-long"
+
+    /** The model's chat template or the tokenizer rejected the formatted prompt (P0-3). */
+    const val PROMPT_FORMAT_FAILED = "prompt-format-failed"
+
     /** The user pressed stop; this is not an engine error. */
     const val STOPPED = "stopped"
 

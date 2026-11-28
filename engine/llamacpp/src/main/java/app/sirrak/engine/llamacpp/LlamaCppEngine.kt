@@ -5,6 +5,7 @@ import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.EngineCapabilities
 import app.sirrak.core.runtime.EngineChunk
 import app.sirrak.core.runtime.EngineReasons
+import app.sirrak.core.runtime.EngineStats
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.GenerationOptions
 import app.sirrak.core.runtime.GenerationParams
@@ -262,7 +263,8 @@ class LlamaCppEngine(
         val template = templateName(options.template)
         launch(Dispatchers.Default) {
             try {
-                if (image == null) {
+                val statsWire = DoubleArray(STATS_COUNT)
+                val status = if (image == null) {
                     LlamaNative.nativeGenerate(
                         handle = session,
                         systemPrompt = systemPrompt,
@@ -273,6 +275,7 @@ class LlamaCppEngine(
                         stopJoined = stops,
                         templateName = template,
                         sink = sink,
+                        stats = statsWire,
                     )
                 } else {
                     LlamaNative.nativeGenerateVision(
@@ -286,9 +289,11 @@ class LlamaCppEngine(
                         stopJoined = stops,
                         templateName = template,
                         sink = sink,
+                        stats = statsWire,
                     )
                 }
-                trySend(EngineChunk.Completed(emptyList()))
+                // P0-3: exactly one terminal chunk, and never Completed after a native failure.
+                trySend(chunkForStatus(status, statsWire))
             } catch (t: Throwable) {
                 Log.e(TAG, "generation failed", t)
                 trySend(EngineChunk.Failed(EngineReasons.GENERATION_FAILED))
@@ -347,7 +352,7 @@ class LlamaCppEngine(
                 if (hit != null) {
                     Log.i(TAG, "hourglass guard: " + hit.category)
                     trySend(EngineChunk.Delta(hit.reply))
-                    trySend(EngineChunk.Completed(emptyList()))
+                    trySend(EngineChunk.Completed(emptyList(), null))
                     return@launch
                 }
                 val cfg = systemProperty("debug.sirrak.hg_cfg")?.toFloatOrNull() ?: hg.defaults.cfg
@@ -370,7 +375,23 @@ class LlamaCppEngine(
                 if (r.genChars == 0 && !hourglassStop) {
                     trySend(EngineChunk.Failed(EngineReasons.NO_OUTPUT))
                 } else {
-                    trySend(EngineChunk.Completed(emptyList()))
+                    trySend(
+                        EngineChunk.Completed(
+                            emptyList(),
+                            EngineStats(
+                                promptTokens = r.promptChars,
+                                turnsDropped = 0,
+                                prefillMs = r.prefillMs,
+                                ttftMs = r.prefillMs,
+                                generatedTokens = r.genChars,
+                                generationMs = r.genMs,
+                                tokensPerSecond = if (r.genMs > 0) r.genChars * 1000.0 / r.genMs else 0.0,
+                                stopped = hourglassStop,
+                                stopSequenceMatched = false,
+                                imageTokens = 0,
+                            ),
+                        ),
+                    )
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "hourglass generation failed", t)
@@ -386,6 +407,48 @@ class LlamaCppEngine(
         Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
             .invoke(null, key) as String
     }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    /**
+     * Maps the native return status to exactly one terminal chunk (P0-3). A prompt-build failure can
+     * no longer become a Completed with no text: too-long prompts surface [EngineReasons.PROMPT_TOO_LONG]
+     * and template/tokenizer failures [EngineReasons.PROMPT_FORMAT_FAILED]. A request that produced no
+     * token for any reason other than the user's own stop is [EngineReasons.NO_OUTPUT].
+     */
+    private fun chunkForStatus(status: Int, wire: DoubleArray): EngineChunk {
+        val stats = statsFrom(wire)
+        if (status != STATUS_OK) {
+            Log.w(TAG, "native generation failed: status=" + status)
+            val reason = when (status) {
+                STATUS_PROMPT_TOO_LONG -> EngineReasons.PROMPT_TOO_LONG
+                STATUS_PROMPT_FORMAT_FAILED -> EngineReasons.PROMPT_FORMAT_FAILED
+                STATUS_VISION_IMAGE_FAILED -> EngineReasons.VISION_IMAGE_FAILED
+                STATUS_VISION_UNAVAILABLE -> EngineReasons.VISION_UNAVAILABLE
+                else -> EngineReasons.GENERATION_FAILED
+            }
+            return EngineChunk.Failed(reason)
+        }
+        if (stats != null && stats.generatedTokens == 0 && !stats.stopped) {
+            return EngineChunk.Failed(EngineReasons.NO_OUTPUT)
+        }
+        return EngineChunk.Completed(emptyList(), stats)
+    }
+
+    /** Decodes the positional native stats array; null when native did not fill it. */
+    private fun statsFrom(wire: DoubleArray): EngineStats? {
+        if (wire.size < STATS_COUNT) return null
+        return EngineStats(
+            promptTokens = wire[0].toInt(),
+            turnsDropped = wire[1].toInt(),
+            prefillMs = wire[2],
+            ttftMs = wire[3],
+            generatedTokens = wire[4].toInt(),
+            generationMs = wire[5],
+            tokensPerSecond = wire[6],
+            stopped = wire[7] >= 0.5,
+            stopSequenceMatched = wire[8] >= 0.5,
+            imageTokens = wire[9].toInt(),
+        )
+    }
 
     private fun defaultOptions(): GenerationOptions = GenerationOptions(
         params = GenerationParams(
@@ -475,6 +538,16 @@ class LlamaCppEngine(
 
         /** nativeLoadModel sentinel: the mmproj is valid but carries no vision capability. */
         private const val PROJECTOR_NO_VISION = -2L
+
+        /** Status codes mirrored from NativeStatus in llama_jni.cpp (P0-3). */
+        private const val STATUS_OK = 0
+        private const val STATUS_PROMPT_TOO_LONG = 1
+        private const val STATUS_PROMPT_FORMAT_FAILED = 2
+        private const val STATUS_VISION_IMAGE_FAILED = 4
+        private const val STATUS_VISION_UNAVAILABLE = 5
+
+        /** Stats array layout mirrored from kStatsCount in llama_jni.cpp (P0-6). */
+        private const val STATS_COUNT = 10
 
         /** Only used if nativeVisionMarker() ever fails; matches libmtmd's default marker. */
         private const val FALLBACK_MEDIA_MARKER = "<__media__>"

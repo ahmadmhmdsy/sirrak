@@ -55,11 +55,11 @@
     <string name="hf_repo_token_clear">مسح الرمز من الذاكرة</string>
 
     <!-- Capped header probe -->
-    <string name="hf_probe_action">فحص الترويسة (حتى 12 م.ب)</string>
+    <string name="hf_probe_action">فحص الترويسة (حتى 12 ميغابايت)</string>
     <string name="hf_probe_running">جارٍ فحص ترويسة الملف…</string>
-    <string name="hf_probe_note">الفحص يقرأ أول 12 م.ب من الملف عبر اتصال غير محدود، ويكشف المعمارية والسياق. يمكنك تخطّيه والتنزيل دون تحقّق.</string>
+    <string name="hf_probe_note">الفحص يقرأ أول 12 ميغابايت من الملف عبر اتصال غير محدود، ويكشف المعمارية والسياق. يمكنك تخطّيه والتنزيل دون تحقّق.</string>
     <string name="hf_probe_metered_title">فحص عبر بيانات الجوال؟</string>
-    <string name="hf_probe_metered_body">الفحص ينزّل حتى 12 م.ب عبر بيانات الجوال. يمكنك الانتظار حتى Wi-Fi أو المتابعة الآن.</string>
+    <string name="hf_probe_metered_body">الفحص ينزّل حتى 12 ميغابايت عبر بيانات الجوال. يمكنك الانتظار حتى Wi-Fi أو المتابعة الآن.</string>
     <string name="hf_probe_failure_network">تعذّر فحص الملف. تحقّق من الاتصال وأعد المحاولة.</string>
     <string name="hf_probe_failure_range">الخادم لا يدعم قراءة جزء من الملف. يمكنك تنزيل الملف ثم المحاولة لاحقًا.</string>
     <string name="hf_probe_failure_malformed">هذه البايتات ليست ترويسة GGUF صالحة. قد يكون الملف غير مكتمل.</string>
@@ -67,7 +67,7 @@
     <string name="hf_probe_failure_generic">تعذّر قراءة ترويسة الملف. أعد المحاولة.</string>
     <string name="hf_probe_blocked_metered">لم يبدأ الفحص: رفضت استخدام بيانات الجوال. يمكنك الفحص على Wi-Fi أو تخطّيه.</string>
     <string name="hf_probe_complete">قُرئت الترويسة كاملة.</string>
-    <string name="hf_probe_partial">قراءة جزئية داخل حدّ 12 م.ب؛ بعض الحقول غير متاحة.</string>
+    <string name="hf_probe_partial">قراءة جزئية داخل حدّ 12 ميغابايت؛ بعض الحقول غير متاحة.</string>
     <string name="hf_probe_bytes">قرأنا %1$s</string>
     <string name="hf_probe_ranged_note">استُخدم طلب Range، فحمّلنا مقطعًا واحدًا فقط.</string>
     <string name="hf_probe_full_note">استجاب الخادم بالملف من أوله (200) بدل مقطع (206)؛ هذا ليس خطأ لكنه يعني قراءة غير مقيّدة على الخادم.</string>
@@ -84,10 +84,10 @@
 
     <!-- Fit verdict -->
     <string name="hf_fit_title">التقدير على جهازك</string>
-    <string name="hf_fit_status_runs">يُتوقع أنه يعمل</string>
-    <string name="hf_fit_status_tight">يعمل بضيق</string>
+    <string name="hf_fit_status_runs">يعمل</string>
+    <string name="hf_fit_status_tight">يعمل بصعوبة</string>
     <string name="hf_fit_status_wont_run">لن يعمل</string>
-    <string name="hf_fit_status_unknown">غير مؤكَّد</string>
+    <string name="hf_fit_status_unknown">غير متحقَّق</string>
     <string name="hf_fit_total">الأثر الكلي في الذاكرة</string>
     <string name="hf_fit_weights">حجم الملف</string>
     <string name="hf_fit_kv">ذاكرة KV</string>
@@ -98,7 +98,7 @@
     <string name="hf_fit_requested_context">السياق المطلوب</string>
     <string name="hf_fit_estimate">تقديري</string>
     <string name="hf_fit_math_note">الأثر = الملف + أعباء المحرك + ذاكرة KV. الأرقام تقديرية، لا قياس.</string>
-    <string name="hf_fit_unverified_note">لم نفحص الملف، لذلك الحكم غير مؤكَّد؛ يمكنك التنزيل لكن التشغيل غير مضمون.</string>
+    <string name="hf_fit_unverified_note">لم نفحص الملف بعد، فلا يمكن الحكم عليه؛ يمكنك التنزيل لكن التشغيل غير مضمون.</string>
     <string name="hf_fit_blocked_note">التنزيل محجوب بسبب الحكم أعلاه.</string>
     <string name="hf_fit_reason_low_ram">جهاز منخفض الذاكرة: ملف بهذا الحجم غالبًا يُوقف.</string>
     <string name="hf_fit_reason_ram">الذاكرة الحرة لا تكفي لهذا الملف.</string>

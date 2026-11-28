@@ -1,0 +1,4 @@
+﻿"run","model","load_ms","prompt_tokens","ttft_ms","prefill_ms","decode_ms","tok_s","peak_rss_mb","output"
+"1","qwen2.5-1.5b-instruct-q4_k_m.gguf","1581","28","4053.9","4052.5","1744.6","5.73","1335.9","مرحبا! (Mahrurah!)"
+"2","qwen2.5-1.5b-instruct-q4_k_m.gguf","NA","NA","NA","NA","NA","NA","NA",""
+"3","qwen2.5-1.5b-instruct-q4_k_m.gguf","NA","NA","NA","NA","NA","NA","NA",""

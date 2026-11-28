@@ -331,6 +331,46 @@ class DownloadQueueTest {
         assertFalse(task.copy(phase = DownloadTaskPhase.FAILED).resumable)
     }
 
+    @Test
+    fun `one unreadable row does not hide the readable rows around it`() {
+        store.text = """
+            {"schemaVersion":1,"tasks":[
+              {"id":"model-a","entryId":"model-a","displayName":"A","repo":"org/models","fileName":"a.gguf","sizeBytes":1000,"createdAt":1000,"updatedAt":1000},
+              {"id":42},
+              {"id":"model-b","entryId":"model-b","displayName":"B","repo":"org/models","fileName":"b.gguf","sizeBytes":1000,"createdAt":2000,"updatedAt":2000}
+            ]}
+        """.trimIndent()
+
+        assertEquals(listOf(DownloadQueueCodes.corruptRows(1)), queue.load())
+        assertEquals(listOf("model-a", "model-b"), queue.tasks().map { it.id })
+        assertEquals(DownloadTaskPhase.QUEUED, queue.tasks().first().phase)
+    }
+
+    @Test
+    fun `a readable row with invalid values is skipped and reported`() {
+        store.text = """
+            {"schemaVersion":1,"tasks":[
+              {"id":"","entryId":"","displayName":"bad","repo":"org/models","fileName":"bad.gguf","sizeBytes":1000,"createdAt":1000,"updatedAt":1000},
+              {"id":"model-a","entryId":"model-a","displayName":"A","repo":"org/models","fileName":"a.gguf","sizeBytes":1000,"createdAt":2000,"updatedAt":2000}
+            ]}
+        """.trimIndent()
+
+        assertEquals(listOf(DownloadQueueCodes.corruptRows(1)), queue.load())
+        assertEquals(listOf("model-a"), queue.tasks().map { it.id })
+    }
+
+    @Test
+    fun `reset drops every row and writes an empty list a restart can read`() {
+        queue.enqueue(task("model-a"))
+        queue.enqueue(task("model-b"))
+        queue.reset()
+        assertTrue(queue.tasks().isEmpty())
+
+        val restored = DownloadQueue(store, clock = { now })
+        assertEquals(emptyList<String>(), restored.load())
+        assertTrue(restored.tasks().isEmpty())
+    }
+
     private fun task(
         id: String,
         entryId: String = id,

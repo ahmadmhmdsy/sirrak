@@ -1,0 +1,21 @@
+RSS start vmhwm_kb=143092 vmrss_kb=144756
+CONFIG model=/data/local/tmp/model.gguf asr=small wav_dir=/data/local/tmp/assist_in questions=[h3-01] max_tokens=80
+ASR_MODEL_LOADED model=small load_ms=2734
+RSS after_asr_load vmhwm_kb=735372 vmrss_kb=580340
+ASR id=h3-01 audio_s=6.30 ms=3412 rtf=0.541 text=[ما هي درجات الحرارة المتوقعة في بغداد خلال فصل الشتاء؟]
+ASR_RELEASED
+RETRIEVE id=h3-01 exp=doc0 top=doc0 HIT title=[الطقس في بغداد خلال الشتاء] scores=[doc0=1.701; doc3=1.198; doc6=0.399]
+CONTEXT id=h3-01 text=[بغداد في الشتاء: يكون الطقس في بغداد خلال فصل الشتاء باردًا ورطبًا، وتتراوح درجات الحرارة بين خمس وعشر درجات مئوية في النهار، وقد تنخفض إلى الصفر أو أقل في الليل. تهطل الأمطار بشكل متقطع بين تشرين الثاني وشباط، وتزداد الرطوبة بسبب قرب المدينة من نهر دجلة، فيتشكل الضباب في الصباح الباكر. ينصح السكان بارتداء ملابس ثقيلة وطبقات متعددة، خاصة عند الخروج في ساعات الليل. نادرًا ما تتساقط الثلوج في بغداد، لكن الصقيع قد يظهر في الضواحي. الرياح الشمالية الغربية الباردة تزيد الإحساس بالبرودة، ويُفضّل تدفئة المنازل جيدًا وتجنب السفر الطويل في ساعات الضباب الكثيف.]
+LLM_MODEL_LOADED load_ms=947
+RSS after_llm_load vmhwm_kb=1403112 vmrss_kb=1399880
+LLM id=h3-01 ms=44878 chars=93 answer=[تتراوح درجات الحرارة بين خمس وعشر درجات مئوية في النهار، وقد تنخفض إلى الصفر أو أقل في الليل.]
+LLM_RELEASED
+PIPER_PHONEMIZE_INIT rc=22050
+TTS_MODEL_LOADED load_ms=1607 sample_rate=22050
+RSS after_tts_load vmhwm_kb=1440892 vmrss_kb=231068
+TTS id=h3-01 chars=93 audio_s=8.40 gen_ms=2281 rtf=0.272 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-01.wav
+TTS_NOTE id=h3-01 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS_RELEASED
+ASSIST_STATS n=1 questions=h3-01 asr_load_ms=2734 asr_ms=3412 asr_audio_s=6.30 retrieval_ms=26 llm_load_ms=947 llm_ms=44878 tts_load_ms=1607 tts_ms=2281 tts_audio_s=8.40 e2e_ms=56342 peak_rss_mb=1407.1
+RSS after_all vmhwm_kb=1440892 vmrss_kb=220592
+ASSIST_DONE

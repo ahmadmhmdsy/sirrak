@@ -5,7 +5,7 @@
 -->
 <resources>
     <string name="media_title">Media</string>
-    <string name="media_intro">Documents, images and audio kept on this device. Transcription runs on the device only; nothing is sent to any service.</string>
+    <string name="media_intro">Documents, images and audio kept on this device. Transcription runs on the device only; the audio never leaves the phone.</string>
     <string name="media_empty">No media yet. Import a file from the buttons below.</string>
 
     <string name="media_import_document">Import a document</string>
@@ -45,7 +45,7 @@
     <string name="media_delete_confirm">Delete</string>
     <string name="media_delete_cancel">Cancel</string>
 
-    <string name="media_state_once">Temporary · deleted with the conversation, never indexed</string>
+    <string name="media_state_once">Temporary · deleted when the app closes, never indexed</string>
     <string name="media_state_indexed">Indexed · readable by the assistant</string>
     <string name="media_state_not_indexed">Not indexed · not readable by the assistant</string>
     <string name="media_state_image_only">Stored image · not indexed for the assistant</string>
@@ -71,7 +71,7 @@
     <string name="media_sheet_body">Choose what happens to this file. Everything is local: nothing is uploaded to any cloud service.</string>
     <string name="media_sheet_default">Saved default: %1$s</string>
     <string name="media_sheet_keep">Keep it for the assistant</string>
-    <string name="media_sheet_once">Temporary: deleted with the conversation, never indexed</string>
+    <string name="media_sheet_once">Temporary: deleted when the app closes, never indexed</string>
     <string name="media_default_keep_access">Keep · %1$s</string>
     <string name="media_default_once">Temporary · never indexed</string>
 

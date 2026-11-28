@@ -20,4 +20,14 @@
 
     <!-- Pages (P1/P4): the back arrow's accessible name is owned here so every pushed page can use it. -->
     <string name="page_back">Back</string>
+
+    <!-- Accessibility (1.1.1 P1-19): what a screen reader hears during a streamed turn. The answer
+         text itself is never announced per token; these four lines are the whole spoken timeline. -->
+    <string name="assistant_state_thinking">Thinking…</string>
+    <string name="assistant_state_writing">Writing the answer…</string>
+    <string name="assistant_state_finished">Generation finished</string>
+    <string name="assistant_state_still">Still writing…</string>
+
+    <!-- Composer (1.1.1 a11y P2 A11Y-12): the reason send is disabled, spoken with the button. -->
+    <string name="composer_send_disabled">Write a message first</string>
 </resources>

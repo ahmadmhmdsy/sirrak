@@ -31,6 +31,7 @@ import app.sirrak.core.design.SettingsSection
 import app.sirrak.core.design.ThemePackOption
 import app.sirrak.core.design.ThemePacks
 import app.sirrak.core.runtime.AppLanguage
+import app.sirrak.core.runtime.ResponseLanguage
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.ThemeMode
 import app.sirrak.core.runtime.findActivity
@@ -147,6 +148,7 @@ fun AppearanceSection(settings: SettingsService) {
 @Composable
 fun LanguageChoices(settings: SettingsService) {
     val language by settings.language.collectAsStateWithLifecycle()
+    val responseLanguage by settings.responseLanguage.collectAsStateWithLifecycle()
     val context = LocalContext.current
     Column {
         SettingsChoiceRow(
@@ -165,5 +167,29 @@ fun LanguageChoices(settings: SettingsService) {
             },
         )
         SettingsNote(stringResource(R.string.settings_language_note))
+        SettingsDivider()
+        SettingsChoiceRow(
+            label = stringResource(R.string.settings_response_language),
+            options = listOf(
+                stringResource(R.string.response_language_auto),
+                stringResource(R.string.language_arabic),
+                stringResource(R.string.language_english),
+            ),
+            selectedIndex = when (responseLanguage) {
+                ResponseLanguage.AUTO -> 0
+                ResponseLanguage.ARABIC -> 1
+                ResponseLanguage.ENGLISH -> 2
+            },
+            onSelect = { index ->
+                settings.setResponseLanguage(
+                    when (index) {
+                        0 -> ResponseLanguage.AUTO
+                        1 -> ResponseLanguage.ARABIC
+                        else -> ResponseLanguage.ENGLISH
+                    },
+                )
+            },
+        )
+        SettingsNote(stringResource(R.string.settings_response_language_note))
     }
 }

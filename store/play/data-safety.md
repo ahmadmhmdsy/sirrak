@@ -5,13 +5,21 @@ Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
+**Read this before answering in the console.** 1.1.0 has three user-initiated network features, not
+one, and two of them send user input off the device. Answer:
+
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| Does your app collect or share any of the required user data types? | **No** | No account, no analytics, no ads, no crash-reporting SDK, no server. All data stays in app-private storage. |
-| Does your app share data with third parties? | **No** | The only network request is a user-initiated model download served by Hugging Face. It is a GET for a public file: no device or user data is sent. A gated model sends only the user's own Hugging Face token in an Authorization header, kept in memory and never persisted. |
+| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All three are optional and user-started — nothing is sent in the background, on launch or without a tap. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. Every other type is **No**. | `app/src/main/assets/config/app.json:44-69` (three endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
+| Does your app share data with third parties? | **Yes — the same search text goes to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. | as above; must match the in-app network log and `PRIVACY.md`. |
 
-If a reviewer asks about the download: it is a file transfer, not collection or sharing. Do not
-invent a data category for it.
+Every other declared data type — messages, files and docs, audio, app activity, device or other IDs,
+location, personal info, financial info, health, contacts, calendar, photos/videos, advertising ID —
+is **not collected** and **not shared**: it stays in app-private storage and never leaves the device.
+
+If a reviewer asks why a file download is not "sharing": it is a transfer of a public file the user
+asked for. The search text is the only user-authored content that leaves the device, and it is
+declared in the row above.
 
 ## Data stored on device (never transmitted)
 
@@ -37,7 +45,7 @@ invent a data category for it.
 
 | Permission | Why | When asked |
 | --- | --- | --- |
-| INTERNET, ACCESS_NETWORK_STATE | download a model the user selects | first download |
+| INTERNET, ACCESS_NETWORK_STATE | download a model the user selects, search the public model index, probe a file header | only while one of those user-initiated actions runs |
 | RECORD_AUDIO | dictation, transcribed on device | first dictation |
 | FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC | keep a model download alive while backgrounded | automatic with a download |
 | POST_NOTIFICATIONS | show the download progress/cancel notification | when a download starts (Android 13+) |

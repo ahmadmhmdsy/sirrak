@@ -13,7 +13,10 @@ enum class OnboardingStep {
     }
 }
 
-/** Persisted first-run state. [skipped] means "try without a model", which is a real choice (ONB-5). */
+/**
+ * Persisted first-run state. [skipped] means the user continued without a model: onboarding never
+ * promises a usable chat in that case, and the model stays installable later from Library -> Models.
+ */
 data class OnboardingState(
     val completed: Boolean = false,
     val skipped: Boolean = false,
@@ -44,6 +47,9 @@ object OnboardingFlow {
     /** Previous step, or null on the first step. */
     fun previous(step: OnboardingStep): OnboardingStep? = OnboardingStep.entries.getOrNull(step.ordinal - 1)
 
-    /** Every step can be skipped: the demo engine makes chat usable without a model. */
+    /**
+     * Every step can be skipped, but skill of the promise stops there: without a model chat cannot
+     * send, so skipping only defers the install (Library -> Models) instead of enabling a fallback.
+     */
     fun canSkip(step: OnboardingStep): Boolean = true
 }
