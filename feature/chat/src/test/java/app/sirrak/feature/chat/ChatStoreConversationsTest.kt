@@ -127,6 +127,19 @@ class ChatStoreConversationsTest {
             conversations[id] = conversation
             return conversation
         }
+
+        /** An empty conversation with content in its per-conversation layers (C3-O1 pruning guard). */
+        fun seedConfigured(id: String, systemPrompt: String, updatedAt: Long = 500L): Conversation {
+            val conversation = Conversation(
+                id = id,
+                title = null,
+                createdAt = updatedAt,
+                updatedAt = updatedAt,
+                systemPrompt = systemPrompt,
+            )
+            conversations[id] = conversation
+            return conversation
+        }
     }
 
     private suspend fun ChatStore.awaitIdle() {
@@ -143,7 +156,9 @@ class ChatStoreConversationsTest {
         assertEquals("id-0", store.conversationId)
         assertEquals("id-0", library.active)
         assertTrue(store.items.isEmpty())
-        assertEquals(1, store.conversations().size)
+        // C3-O1: the fresh chat is a hidden draft - an id exists so editing/attachments work, but an
+        // empty chat is not a library row the user can see.
+        assertTrue(store.conversations().isEmpty())
     }
 
     @Test
@@ -238,7 +253,8 @@ class ChatStoreConversationsTest {
 
         assertTrue(store.deleteConversation("only"))
 
-        assertEquals(1, store.conversations().size)
+        // The replacement is a hidden draft: deleting the last row must not create an empty one.
+        assertTrue(store.conversations().isEmpty())
         assertEquals(store.conversationId, library.active)
         assertTrue(store.items.isEmpty())
     }
@@ -309,5 +325,166 @@ class ChatStoreConversationsTest {
 
         assertEquals("خطة الأسبوع", library.find("one")!!.title)
         assertEquals(1, store.items.size)
+    }
+
+    // ---- C3-O1: lazy "+", draft per conversation ---------------------------------------------
+
+    @Test
+    fun `a new chat becomes a library row on its first question`() = runBlocking {
+        val library = FakeLibrary()
+        library.seed("old", listOf(ChatTurn(Role.USER, "قديم")), updatedAt = 1_000L)
+        library.active = "old"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        assertEquals(listOf("old"), store.conversations().map { it.id })
+
+        store.newConversation()
+        val draftId = store.conversationId!!
+        // Lazy "+": the transcript exists so the composer and attachments work, but an empty chat is
+        // not offered as a library row.
+        assertTrue(store.conversations().none { it.id == draftId })
+
+        store.send("سؤال جديد", this)
+        store.awaitIdle()
+
+        assertTrue("the first question must add the row", store.conversations().any { it.id == draftId })
+        assertEquals(
+            listOf("سؤال جديد", "مرحباً"),
+            library.conversations.getValue(draftId).turns.map { it.text },
+        )
+    }
+
+    @Test
+    fun `moving on from an unused new chat deletes it`() {
+        val library = FakeLibrary()
+        val seeded = library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
+        library.active = "one"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+
+        store.newConversation()
+        val abandoned = store.conversationId!!
+        store.newConversation()
+        val current = store.conversationId!!
+
+        assertNotEquals(abandoned, current)
+        assertNull("an abandoned draft must not be left behind", library.find(abandoned))
+        assertEquals(listOf(seeded.id), store.conversations().map { it.id })
+    }
+
+    @Test
+    fun `opening a saved conversation deletes the unused draft it replaces`() {
+        val library = FakeLibrary()
+        library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
+        library.active = "one"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        store.newConversation()
+        val draftId = store.conversationId!!
+
+        assertTrue(store.openConversation("one"))
+
+        assertNull(library.find(draftId))
+        assertEquals("one", store.conversationId)
+        assertEquals("one", library.active)
+    }
+
+    @Test
+    fun `launch prunes leftover empty conversations but keeps a configured one`() {
+        val library = FakeLibrary()
+        // An empty conversation an older build wrote for a tap of "+", and an empty one the user
+        // configured (a prompt) - only the first is a leftover.
+        val leftover = library.create()
+        library.active = leftover.id
+        val configured = library.seedConfigured("configured", "تعليمات المحادثة")
+
+        val store = ChatStore(
+            FakeEngine(),
+            FakeContent(),
+            conversations = library,
+            // ChatPlugin.install opts into the launch pass; a plain test store does not.
+            pruneLeftovers = true,
+        )
+
+        assertNull("an unusable empty conversation must be pruned", library.find(leftover.id))
+        assertTrue("a configured conversation is content, not a leftover", library.find(configured.id) != null)
+        assertEquals("configured", store.conversationId)
+        assertEquals(listOf("configured"), store.conversations().map { it.id })
+    }
+
+    @Test
+    fun `drafts follow their conversation and come back`() {
+        val library = FakeLibrary()
+        library.seed("a", listOf(ChatTurn(Role.USER, "أ")), updatedAt = 1_000L)
+        library.seed("b", listOf(ChatTurn(Role.USER, "ب")), updatedAt = 2_000L)
+        library.active = "b"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        assertEquals("b", store.conversationId)
+
+        store.updateDraft("مسودة ب")
+        assertTrue(store.openConversation("a"))
+        assertEquals("a fresh conversation must not inherit another draft", "", store.draft)
+
+        store.updateDraft("مسودة أ")
+        assertTrue(store.openConversation("b"))
+        assertEquals("مسودة ب", store.draft)
+        assertTrue(store.openConversation("a"))
+        assertEquals("مسودة أ", store.draft)
+    }
+
+    @Test
+    fun `a new chat starts empty and the previous draft is still there`() {
+        val library = FakeLibrary()
+        library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
+        library.active = "one"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        store.updateDraft("غير مرسل")
+
+        store.newConversation()
+
+        assertEquals("", store.draft)
+        assertTrue(store.openConversation("one"))
+        assertEquals("غير مرسل", store.draft)
+    }
+
+    @Test
+    fun `sending spends the draft`() = runBlocking {
+        val library = FakeLibrary()
+        library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
+        library.active = "one"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        store.updateDraft("سؤالي المعلّق")
+
+        store.send(store.draft, this)
+        store.awaitIdle()
+
+        assertEquals("", store.draft)
+        assertTrue(library.conversations.getValue("one").turns.any { it.text == "سؤالي المعلّق" })
+    }
+
+    @Test
+    fun `a suggestion send keeps an unrelated half-written draft`() = runBlocking {
+        val library = FakeLibrary()
+        library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
+        library.active = "one"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        store.updateDraft("نصف سؤال")
+
+        store.send("سؤال مقترح", this)
+        store.awaitIdle()
+
+        assertEquals("نصف سؤال", store.draft)
+    }
+
+    @Test
+    fun `deleting a conversation drops its draft`() {
+        val library = FakeLibrary()
+        library.seed("a", listOf(ChatTurn(Role.USER, "أ")), updatedAt = 1_000L)
+        library.seed("b", listOf(ChatTurn(Role.USER, "ب")), updatedAt = 2_000L)
+        library.active = "b"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        store.updateDraft("مسودة ب")
+
+        assertTrue(store.deleteConversation("b"))
+
+        assertEquals("a", store.conversationId)
+        assertEquals("", store.draft)
     }
 }

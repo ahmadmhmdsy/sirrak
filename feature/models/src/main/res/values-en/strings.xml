@@ -12,7 +12,7 @@
     <string name="models_recommended_why_smallest_that_fits">The smallest model that fits your memory; storage is tight</string>
     <string name="models_recommended_why_nothing_fits">No catalogue model fits this device automatically; import a GGUF file from Library → Models.</string>
     <string name="models_recommended_why_empty_catalogue">The catalogue is empty</string>
-    <string name="models_storage_warning">Free space is below three times the model size; free some space before downloading.</string>
+    <string name="models_storage_warning">Free space is below three times the model size; free up some space before downloading.</string>
     <string name="models_ram_warning">Your device memory is below this model\'s minimum.</string>
     <string name="models_catalogue_title">Catalogue</string>
     <string name="models_catalogue_empty">No models are available.</string>
@@ -27,7 +27,6 @@
     <string name="models_action_resume">Resume</string>
     <string name="models_action_cancel">Cancel</string>
     <string name="models_action_retry">Retry</string>
-    <string name="models_download_queued">Queued…</string>
     <string name="models_download_verifying">Verifying…</string>
     <string name="models_download_speed">%1$s/s</string>
     <string name="models_download_percent">%1$d%%</string>
@@ -36,7 +35,7 @@
     <string name="models_installed_empty">No model is installed yet.</string>
     <string name="models_storage_title">Storage manager</string>
     <string name="models_storage_free">Free space</string>
-    <string name="models_storage_models_used">Models size</string>
+    <string name="models_storage_models_used">Size of models</string>
     <string name="models_storage_orphans">Clean up orphan files</string>
     <string name="models_storage_orphans_dialog_title">Clean up orphan files?</string>
     <string name="models_storage_orphans_dialog_body">GGUF files not linked to an installed model are deleted. Conversations are untouched.</string>
@@ -47,13 +46,12 @@
     </plurals>
     <string name="models_delete_dialog_title">Delete model?</string>
     <string name="models_delete_dialog_body">The model weights are deleted from this device. Your conversations stay.</string>
-    <string name="models_licence_title">Licence</string>
     <string name="models_licence_accept_title">Accept licence</string>
     <string name="models_licence_accept_body">%1$s requires accepting the %2$s licence before downloading.</string>
     <string name="models_licence_accept_action">I agree and continue</string>
     <string name="models_cancel">Cancel</string>
     <string name="models_add_hf_title">Add from Hugging Face</string>
-    <string name="models_add_hf_body">Enter the repository id and file name. The download is unchecksummed and its size is unknown.</string>
+    <string name="models_add_hf_body">Enter the repository id and file name. The download has no checksum and its size is unknown.</string>
     <string name="models_add_hf_repo">Repository, e.g. Qwen/Qwen2.5-0.5B-Instruct-GGUF</string>
     <string name="models_add_hf_file">File name, e.g. qwen2.5-0.5b-instruct-q4_k_m.gguf</string>
     <string name="models_add_hf_token">Access token (optional, gated repos)</string>
@@ -88,11 +86,11 @@
     <string name="models_reason_http_rate_limited">The server is busy and refused the request for now; wait a moment and retry.</string>
     <string name="models_reason_http_server">The download server returned an error; retry in a moment.</string>
     <string name="models_reason_generic">The download could not finish.</string>
-    <string name="models_network_note">The app runs in the background only for a download you started: it continues with a notification after you leave the app, then stops. Otherwise the network is used only when you ask — to download a model, search Hugging Face and open a repository, or probe a GGUF header. No telemetry, no accounts.</string>
+    <string name="models_network_note">The app runs in the background only for a download you started: it continues with a notification after you leave the app, then stops. Otherwise the network is used only when you ask — to download a model, search Hugging Face or open a repository, or probe a GGUF header. No telemetry, no accounts.</string>
     <string name="models_storage_note">Models stay in app-private storage, and deleting a model never touches your conversations.</string>
     <string name="onboarding_privacy_title">Privacy first</string>
-    <string name="onboarding_privacy_body">Your privacy stays on your device: no account, no tracking, and your chats, voice and documents are never sent to a server.</string>
-    <string name="onboarding_privacy_network">The app never contacts the network in the background except for a model download you started; the download continues with a notification after you leave the app. Otherwise it goes online only when you ask — Hugging Face search or a file-header probe.</string>
+    <string name="onboarding_privacy_body">What you write stays on your device: no account, no tracking, and your chats, voice and documents are never sent to a server.</string>
+    <string name="onboarding_privacy_network">The app never uses the network in the background except for a model download you started; that download continues with a notification after you leave the app. Otherwise it goes online only when you ask — a Hugging Face search or a file-header probe.</string>
     <string name="onboarding_privacy_local">Models run on the device and are stored in app-private storage.</string>
     <string name="onboarding_privacy_no_telemetry">No telemetry and no usage analytics.</string>
     <string name="onboarding_language_title">Interface language</string>
@@ -100,7 +98,7 @@
     <string name="onboarding_language_arabic">Arabic</string>
     <string name="onboarding_language_english">English</string>
     <string name="onboarding_model_title">Choose your model</string>
-    <string name="onboarding_model_body">Download a model so the assistant runs on your device. No question can be sent before a model is installed.</string>
+    <string name="onboarding_model_body">Download a model so the assistant can run on your device. You cannot send a question until a model is installed.</string>
     <string name="onboarding_model_download">Download the recommended model</string>
     <string name="onboarding_model_prerequisite">The real prerequisite is a model installed on the device; there is no demo fallback. If you skip now, the “Get a model” button in chat opens Library → Models.</string>
     <string name="onboarding_model_later">Later — I’ll need a model first</string>
@@ -108,11 +106,10 @@
     <string name="onboarding_model_quality_standard">A larger model: better Arabic answers, but slower and it needs more memory.</string>
     <string name="onboarding_model_skip">Skip for now</string>
     <string name="onboarding_metered_title">Download over mobile data?</string>
-    <string name="onboarding_metered_body">You are on mobile data, and the model download (%1$s) uses your data plan. Waiting for Wi-Fi is better; you can skip and download it later from the Library.</string>
+    <string name="onboarding_metered_body">You are on mobile data, and the model download (%1$s) will use your data plan. Waiting for Wi-Fi is better; you can skip and download it later from the Library.</string>
     <string name="onboarding_metered_confirm">Download over mobile data</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_back">Back</string>
-    <string name="onboarding_start">Start</string>
     <string name="onboarding_step_counter">%1$d of %2$d</string>
     <string name="onboarding_finish">Start chatting</string>
     <string name="onboarding_model_installed">The model is installed.</string>
@@ -128,9 +125,8 @@
     <string name="onboarding_smoke_retry">Test again</string>
     <string name="onboarding_smoke_retry_arabic">Retry in Arabic</string>
     <string name="onboarding_smoke_forced_prompt">%1$s\nAnswer in Modern Standard Arabic only. Do not use English.</string>
-    <string name="onboarding_storage_tight">Free space is tight for this model; a smaller one may fit better.</string>
     <string name="catalogue_qwen05b">A small tutorial model: fast, but its Arabic is limited — good for trying the app, not for careful answers.</string>
-  <string name="catalogue_lfm25_350m">The smallest model in the catalogue: 219 MB and runs on 2 GB phones. Short answers; Arabic is weaker than in the larger models.</string>
+    <string name="catalogue_lfm25_350m">The smallest model in the catalogue: 219 MB and runs on 2 GB phones. Short answers; Arabic is weaker than in the larger models.</string>
     <string name="catalogue_qwen15b">The best Arabic answers in the catalogue; needs 6 GB of RAM or more.</string>
     <string name="catalogue_smolvlm">A small vision model that reads images in chat.</string>
     <string name="catalogue_llama1b">Gated-licence model for newer devices.</string>

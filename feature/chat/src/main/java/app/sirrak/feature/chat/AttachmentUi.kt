@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sirrak.core.design.LocalSirrakTokens
+import app.sirrak.core.design.headingSemantics
 import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentBlockReason
 import app.sirrak.core.runtime.AttachmentDecision
@@ -65,15 +66,17 @@ import app.sirrak.core.runtime.AttachmentLimits
  *
  * Every label here comes from resources, and every disabled row says *why* it is disabled. That is
  * deliberate: a greyed paperclip with no explanation reads as a bug, and a row that accepts a tap but
- * does nothing is worse than a row that cannot be tapped. The only kind this build can actually import
- * is shared text; the gate decides whether the loaded engine can read it, and the sheet renders the
- * decision instead of hiding unavailable kinds (a user should be able to see what is coming).
+ * does nothing is worse than a row that cannot be tapped. C3-O1.5 narrowed the sheet to the kinds this
+ * build can actually start (shared text, documents, images): a kind with no import flow is not a dead
+ * row but one line of copy naming it and saying when it arrives. The gate still decides whether the
+ * loaded engine can read an importable kind, and that row stays visible with its reason.
  */
 
 /**
- * Sheet order: the one action available today first, so it is not buried under three unavailable
- * rows. Kinds the order does not mention are appended (the order is a preference, not a filter), so a
- * future enum entry cannot silently disappear from the sheet.
+ * Sheet order: the kinds that carry the most common jobs first. The order is a preference, not a
+ * filter: [AttachmentSheet] renders only the kinds with a caller-supplied import action and names
+ * the rest in one line under them, so a future enum entry can neither become a dead row nor
+ * disappear without saying so.
  */
 private val SheetKindOrder = listOf(
     AttachmentKind.SHARED_TEXT,
@@ -200,9 +203,11 @@ fun AttachmentChipRow(
 }
 
 /**
- * The attach sheet. Rows come from the runtime gate, not from a UI list of favourite types, so the
- * sheet and the send path can never disagree about what the loaded model accepts. Disabled rows stay
- * visible and explain themselves; tapping them does nothing because there is nothing honest to do.
+ * The attach sheet. Rows that can be started come from the caller's import map, and the gate that
+ * decides whether the loaded engine can read each one, so the sheet and the send path can never
+ * disagree about what is possible. Kinds with no import flow in this build are not rows: one line
+ * under them names what is missing and why (C3-O1.5), so there is no dead row that pretends a tap
+ * could work.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -210,9 +215,8 @@ fun AttachmentSheet(
     gate: AttachmentGate,
     onDismiss: () -> Unit,
     /**
-     * Import flows by kind. A kind without an action stays visible but untappable, so the sheet can
-     * show the roadmap honestly without pretending the action exists. Adding a flow is one map entry
-     * at the call site, not a sheet change.
+     * Import flows by kind. This map is also the row list: adding a flow is one entry at the call
+     * site, not a sheet change, and removing one turns the row into the unavailable line.
      */
     actions: Map<AttachmentKind, () -> Unit>,
     modifier: Modifier = Modifier,
@@ -236,7 +240,9 @@ fun AttachmentSheet(
                     text = stringResource(R.string.attachments_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
+                    // C6-O1: the sheet title is a section boundary in the accessibility tree, like
+                    // the screen and dialog titles that already carry the heading semantics.
+                    modifier = Modifier.weight(1f).headingSemantics(),
                 )
                 IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
                     Icon(
@@ -247,10 +253,20 @@ fun AttachmentSheet(
                 }
             }
             SheetKinds.forEach { kind ->
+                val action = actions[kind] ?: return@forEach
                 AttachmentSheetRow(
                     kind = kind,
                     decision = gate.decision(kind),
-                    onClick = actions[kind],
+                    onClick = action,
+                )
+            }
+            // C3-O1.5: what cannot be started yet is one honest line, not a row that looks tappable.
+            SheetKinds.filterNot { it in actions }.forEach { kind ->
+                Text(
+                    text = stringResource(R.string.attachment_unavailable_line, kindLabel(kind)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
         }
@@ -258,22 +274,21 @@ fun AttachmentSheet(
 }
 
 /**
- * One sheet row. A kind is tappable only when the engine can read it and this build can import it;
- * otherwise the subtitle explains the missing capability in the user's language. The enabled subtitle
- * for shared text states the trust model up front (explicit paste, untrusted data) so the user knows
- * what they are handing over before the dialog opens.
+ * One sheet row. This build can import the kind (the caller supplied its flow), but the row is only
+ * tappable when the loaded engine can read it; otherwise the subtitle explains the missing capability
+ * in the user's language. The enabled subtitle for shared text states the trust model up front
+ * (explicit paste, untrusted data) so the user knows what they are handing over before the dialog
+ * opens.
  */
 @Composable
 private fun AttachmentSheetRow(
     kind: AttachmentKind,
     decision: AttachmentDecision,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
 ) {
-    val importable = onClick != null
-    val enabled = decision == AttachmentDecision.Enabled && importable
+    val enabled = decision == AttachmentDecision.Enabled
     val subtitle = when {
         decision is AttachmentDecision.Disabled -> blockedLabel(kind, decision.reason)
-        !importable -> stringResource(R.string.attachment_capture_pending)
         kind == AttachmentKind.DOCUMENT -> stringResource(R.string.attachment_document_hint)
         kind == AttachmentKind.IMAGE -> stringResource(R.string.attachment_image_hint)
         else -> stringResource(R.string.attachment_shared_text_hint)
@@ -292,9 +307,7 @@ private fun AttachmentSheetRow(
             .clip(RoundedCornerShape(14.dp))
             .then(
                 if (enabled) {
-                    // enabled implies a click handler (see importable above); the fallback keeps the
-                    // clickable overload without a second nullable branch.
-                    Modifier.clickable(onClick = onClick ?: {}, role = Role.Button)
+                    Modifier.clickable(onClick = onClick, role = Role.Button)
                 } else {
                     Modifier
                 },

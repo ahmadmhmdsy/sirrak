@@ -11,7 +11,7 @@
         <item quantity="one">%1$d component</item>
         <item quantity="other">%1$d components</item>
     </plurals>
-    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. The three network requests — a model download, a Hugging Face search, and a capped GGUF header probe — are ones you start, and each is recorded in the on-device network log.</string>
+    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. Only three requests go online, and you start each one: a model download, a Hugging Face search, and a capped GGUF header probe. All three are recorded in the on-device network log.</string>
     <string name="about_licences_sheet_note">Every component lists its licence and copyright. Full texts for bundled components are inside the app and open offline; models are downloaded separately and their licence is shown before download.</string>
     <string name="licenses_note">Full licence texts for bundled components are inside the app and open from this list without a connection.</string>
     <string name="licences_bundled">Bundled</string>
@@ -19,7 +19,7 @@
     <string name="licences_full_text">Full text</string>
     <string name="licences_back">Back</string>
     <string name="licences_close">Close</string>
-    <string name="licences_text_missing">The full text could not be loaded from the app; you can open the official link.</string>
+    <string name="licences_text_missing">The full text could not be loaded from the app. You can open the official link instead.</string>
     <string name="licences_open_link">Open the official link</string>
     <string name="licences_empty">No licence data.</string>
     <string name="licences_kind_app">App</string>
@@ -32,13 +32,13 @@
 
     <string name="engine_section_title">Engine</string>
     <string name="engine_provider">Provider</string>
-    <string name="engine_llamacpp_name">llama.cpp — on device</string>
+    <string name="engine_llamacpp_name">llama.cpp — on-device</string>
     <string name="settings_voice_title">Voice</string>
     <string name="settings_advanced_title">Advanced</string>
     <string name="settings_advanced_door_semantic_missing">Semantic search not set up</string>
     <string name="settings_summary_pair">%1$s · %2$s</string>
     <string name="engine_demo_name">Demo engine</string>
-    <string name="engine_demo_desc">A no-file fallback for testing the UI: it streams authored replies and performs no inference.</string>
+    <string name="engine_demo_desc">A fallback for testing the UI that needs no model file: it streams pre-written replies and does no inference.</string>
     <string name="engine_status_ready">Ready on device</string>
     <string name="engine_status_loading">Loading model…</string>
     <string name="engine_status_failed">Could not load the model</string>
@@ -78,11 +78,11 @@
     <string name="sampling_mirostat">Mirostat v2</string>
     <string name="model_seed">Seed</string>
     <string name="model_seed_random">Random</string>
-    <string name="model_seed_hint">An integer, or leave empty for a fresh random seed per request.</string>
+    <string name="model_seed_hint">An integer, or leave it empty for a new random seed on each request.</string>
     <string name="model_stop">Stop sequences</string>
     <plurals name="model_stop_hint">
-        <item quantity="one">One sequence per line, up to %1$d sequence of %2$d characters.</item>
-        <item quantity="other">One sequence per line, up to %1$d sequences of %2$d characters.</item>
+        <item quantity="one">One sequence per line; at most %1$d sequence, up to %2$d characters.</item>
+        <item quantity="other">One sequence per line; at most %1$d sequences, each up to %2$d characters.</item>
     </plurals>
     <string name="model_stop_count">%1$d of %2$d</string>
     <string name="model_template_title">Chat template</string>
@@ -91,11 +91,11 @@
     <string name="model_template_model_default">Model template</string>
     <string name="model_template_preview">Preview the final prompt</string>
     <string name="model_template_unavailable">Load the model to preview it.</string>
-    <string name="model_template_none">The model file ships no template; chatml is used.</string>
+    <string name="model_template_none">The model file has no template; ChatML is used.</string>
     <string name="model_template_hash">Template hash</string>
     <string name="template_source_model">Model template</string>
     <string name="template_source_builtin">Built-in template</string>
-    <string name="template_source_fallback">chatml fallback</string>
+    <string name="template_source_fallback">ChatML fallback</string>
     <string name="template_source_none">No template</string>
     <string name="model_prompts_title">System prompt</string>
     <string name="model_prompt_global">Global prompt</string>
@@ -107,7 +107,7 @@
     <string name="model_prompt_resolved">Effective source</string>
     <string name="model_facts_title">GGUF facts</string>
     <string name="fact_architecture">Architecture</string>
-    <string name="fact_context">Training context</string>
+    <string name="fact_context">Trained context</string>
     <string name="fact_parameters">Parameters</string>
     <string name="fact_vocab">Vocabulary</string>
     <string name="action_reset">Reset</string>
@@ -164,7 +164,7 @@
         <item quantity="other">%1$d ready · %2$d awaiting indexing</item>
     </plurals>
     <string name="embedding_reindex_pending">Index the pending documents now</string>
-    <string name="embedding_import_note">The Gemma licence does not let this app ship the weights; import the .litertlm file you downloaded yourself. It is probed once before being accepted and never leaves the device.</string>
+    <string name="embedding_import_note">The Gemma licence does not allow this app to ship the weights, so import the .litertlm file you downloaded yourself. It is checked once before it is accepted and never leaves the device.</string>
     <string name="embedding_working">Working in the background; a cold model load may take a second or two.</string>
     <string name="embedding_error_too_large">The file exceeds the embedding-model size limit.</string>
     <string name="embedding_error_empty">The file is empty.</string>
@@ -180,7 +180,7 @@
         <item quantity="one">%1$d document is awaiting the embedding model; it will be indexed automatically once the model is available.</item>
         <item quantity="other">%1$d documents are awaiting the embedding model; they will be indexed automatically once the model is available.</item>
     </plurals>
-    <string name="library_documents_note">Everything stays on your device: text, chunks and vectors. No cloud, no account.</string>
+    <string name="library_documents_note">It all stays on your device: text, chunks and vectors. No cloud, no account.</string>
     <string name="library_documents_retry">Reindex %1$s</string>
     <string name="library_documents_delete">Delete %1$s</string>
     <string name="library_documents_delete_title">Delete this document?</string>
@@ -208,10 +208,12 @@
     <string name="engine_vision_note">The projector is a separate mmproj file. Attach one so the model can read images; its capability is checked before saving.</string>
 
     <string name="about_channel">Distribution</string>
+    <string name="about_channel_libre">F-Droid</string>
+    <string name="about_channel_play">Google Play</string>
 
     <!-- P3.4 background model download notification -->
     <string name="download_notification_channel">Model downloads</string>
-    <string name="download_notification_channel_description">Model download progress and cancel. Shown only while a download runs.</string>
+    <string name="download_notification_channel_description">Shows download progress and lets you cancel. Visible only while a download runs.</string>
     <string name="download_notification_title">Model download</string>
     <string name="download_notification_preparing">Preparing…</string>
     <string name="download_notification_text">%1$s · %2$d%%</string>
@@ -229,10 +231,10 @@
     <string name="model_page_danger_title">On this device</string>
     <string name="model_context_title">Context window</string>
     <plurals name="model_context_note">
-        <item quantity="one">This model was trained at %1$d token; larger values are clamped to it.</item>
-        <item quantity="other">This model was trained at %1$d tokens; larger values are clamped to it.</item>
+        <item quantity="one">This model was trained on %1$d token; larger values are capped at that.</item>
+        <item quantity="other">This model was trained on %1$d tokens; larger values are capped at that.</item>
     </plurals>
-    <string name="model_context_note_unknown">The trained context is read from the file header after loading; larger values are clamped to it.</string>
+    <string name="model_context_note_unknown">The trained context is read from the file header once the model loads; larger values are capped at that.</string>
     <string name="model_context_active">Active</string>
     <string name="model_context_reset">Back to default</string>
     <!-- UX rework 1.1.0: Library segments, fit verdicts, honest engine states. -->
@@ -259,7 +261,7 @@
     <string name="library_download_failed">Download failed: %1$s</string>
     <string name="library_downloads_active_title">Current download</string>
     <string name="library_downloads_empty">No downloads in progress.</string>
-    <string name="library_download_note">One download at a time. Files resume from where they stopped after you come back.</string>
+    <string name="library_download_note">One download at a time. Downloads resume where they stopped when you come back.</string>
     <string name="library_downloads_restore_problem">Some download records could not be restored. Files saved on the device are unaffected.</string>
     <string name="library_downloads_restore_clear">Clear the list</string>
     <string name="library_download_busy">Another download is running. Wait for it to finish, then try again.</string>
@@ -288,7 +290,7 @@
     <string name="library_fit_disk_reason">Free space is below the file size plus a safety margin.</string>
     <string name="library_fit_low_ram_reason">This is a low-memory device and cannot hold a file this large.</string>
     <string name="library_fit_arch_reason">This file\'s architecture is not supported by the engine.</string>
-    <string name="library_fit_unknown_reason">The app has not verified this file\'s header yet, so it cannot judge it.</string>
+    <string name="library_fit_unknown_reason">The app has not checked this file\'s header yet, so it cannot judge it.</string>
     <string name="library_model_footprint">Download %1$s · needs about %2$d MB</string>
     <string name="library_fit_try_smaller">Try a smaller model</string>
     <string name="library_fit_smaller_title">Lighter models that run here</string>
@@ -328,7 +330,6 @@
     <string name="engine_passport_title">Model passport</string>
     <string name="engine_passport_ready_note">These are facts read from the loaded model\'s GGUF header, not estimates.</string>
     <string name="engine_passport_no_model_body">This device has no model file yet. Downloading one needs Wi-Fi (or your consent on mobile data) and is stored in the app\'s private space.</string>
-    <string name="engine_passport_failed_body">The model failed to load. Retry, or open the Library and pick a lighter model.</string>
     <string name="engine_retry">Retry</string>
     <string name="engine_passport_loading_body">The model is loading into memory…</string>
     <string name="engine_chip_unloaded_body">A model is selected but not loaded. Load it to start.</string>

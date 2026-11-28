@@ -350,11 +350,22 @@ private fun ConversationRow(
                 )
             }
             Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.history_messages, summary.messageCount),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.history_messages, summary.messageCount),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(6.dp))
+                // C3-O1.3: the row says when the conversation last changed. [ConversationSummary]
+                // only carries updatedAt, so a row cannot drift back to the creation time.
+                Text(
+                    text = historyDate(summary.updatedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {

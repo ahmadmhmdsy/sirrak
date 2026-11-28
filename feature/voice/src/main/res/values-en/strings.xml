@@ -15,7 +15,7 @@
     <string name="dictation_selected">Selected</string>
     <string name="dictation_remove">Remove</string>
     <string name="dictation_remove_title">Remove model</string>
-    <string name="dictation_remove_message">"%1$s" will be deleted from this device. You can import it again later.</string>
+    <string name="dictation_remove_message">“%1$s” will be deleted from this device. You can import it again later.</string>
     <string name="dictation_language">Dictation language</string>
     <string name="dictation_language_auto">Auto</string>
     <string name="dictation_language_arabic">Arabic</string>

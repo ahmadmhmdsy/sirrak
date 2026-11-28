@@ -108,6 +108,13 @@ class ChatStore(
      * before generation on a background dispatcher, and only cited chunks are kept on the answer.
      */
     private val rag: RagService? = null,
+    /**
+     * C3-O1: delete empty conversations a previous session left behind (a "+" tapped on a build that
+     * created eagerly, or an interrupted first launch). The host sets this once at app launch
+     * ([ChatPlugin.install]); it defaults to false so constructing a store in a test never deletes its
+     * fixtures and the destructive pass always has an explicit caller.
+     */
+    private val pruneLeftovers: Boolean = false,
 ) {
     sealed interface Item {
         val id: Long
@@ -244,6 +251,18 @@ class ChatStore(
         private set
 
     /**
+     * C3-O1: the unsent question of each conversation, keyed by conversation id. The store outlives
+     * the screen, so switching conversations or a configuration change never loses a half-written
+     * question. Drafts are memory-only: they are not written to the transcript (a draft is not a
+     * turn), and [deleteConversation] drops one with its conversation exactly like the transcript.
+     */
+    private val drafts = mutableMapOf<String, String>()
+
+    /** The composer text of the conversation on screen; [updateDraft] is the only writer. */
+    var draft by mutableStateOf("")
+        private set
+
+    /**
      * How full the model's context window the current prompt is. Estimated (see [TokenEstimate]) and
      * labelled as such: the point is to warn before the engine silently drops the oldest turns.
      */
@@ -299,6 +318,14 @@ class ChatStore(
 
     /** Persisted shape of the conversation on screen, so every library save is a copy, not a guess. */
     private var current: Conversation? = null
+
+    /**
+     * C3-O1: conversations created by "+" that still carry nothing at all. They are never offered in
+     * the library list and are deleted when the user moves on, so tapping "+" cannot leave an empty
+     * row behind. Real content (a sent turn, a document scope, a prompt override or an explicit
+     * title) materialises the conversation; the list and search read through the same filter.
+     */
+    private val draftIds = mutableSetOf<String>()
 
     private var job: Job? = null
     private var nextId = 0L
@@ -542,6 +569,12 @@ class ChatStore(
         val question = Item.User(nextId++, prompt, snapshot)
         items += question
         pending.clear()
+        // C3-O1: sending spends the draft it was typed as. A suggestion card sends with the composer
+        // untouched, so unrelated half-written text must survive that send.
+        if (draft.trim() == prompt) {
+            draft = ""
+            conversationId?.let { drafts.remove(it) }
+        }
         // Persist the question before generation starts: a process kill mid-answer must not lose it.
         persist()
         dispatch(question, history, callerScope)
@@ -847,12 +880,27 @@ class ChatStore(
 
     // ---- conversation library (M6) -----------------------------------------------------------
 
-    /** Summaries for the history list, newest first; empty with the single-transcript seam. */
-    fun conversations(): List<ConversationSummary> = conversations?.list() ?: emptyList()
+    /**
+     * Records the composer text of the conversation on screen, so switching away and back restores
+     * exactly what was typed (C3-O1). An emptied composer drops the draft instead of keeping a blank.
+     */
+    fun updateDraft(text: String) {
+        draft = text
+        val id = conversationId ?: return
+        if (text.isEmpty()) drafts.remove(id) else drafts[id] = text
+    }
 
-    /** Full-text search over saved conversations (title and every turn). */
+    /**
+     * Summaries for the history list, newest first; empty with the single-transcript seam. A
+     * conversation the user never used (a draft started with "+") is not a library row: it is
+     * hidden here rather than listed as an empty entry (C3-O1).
+     */
+    fun conversations(): List<ConversationSummary> =
+        conversations?.list()?.filterNot { it.id in draftIds }.orEmpty()
+
+    /** Full-text search over saved conversations (title and every turn), drafts excluded. */
     fun searchConversations(query: String): List<ConversationSummary> =
-        conversations?.search(query) ?: emptyList()
+        conversations?.search(query)?.filterNot { it.id in draftIds }.orEmpty()
 
     /** Reads a saved conversation (for export/preview) without changing which one is on screen. */
     fun loadConversation(id: String): Conversation? = conversations?.find(id)
@@ -861,14 +909,23 @@ class ChatStore(
     fun renameConversation(id: String, title: String?) {
         val library = conversations ?: return
         if (!library.rename(id, title)) return
+        // C3-O1: an explicit title is content the user chose, so the row belongs in the library even
+        // when the conversation has no turns yet.
+        if (title?.trim()?.isNotEmpty() == true) materialise(id)
         if (id == conversationId) conversationTitle = title?.trim()?.ifBlank { null }
     }
 
-    /** Starts and activates a fresh conversation, keeping the current transcript in the library. */
+    /**
+     * Starts and activates a fresh conversation, keeping the current transcript in the library. A
+     * conversation the user never did anything with is not kept: moving on deletes the draft, so "+"
+     * cannot accumulate empty rows (C3-O1).
+     */
     fun newConversation() {
         val library = conversations ?: run { clear(); return }
         stop()
+        pruneDraft(conversationId)
         val created = library.create()
+        draftIds += created.id
         library.setActiveId(created.id)
         adopt(created)
     }
@@ -878,9 +935,29 @@ class ChatStore(
         val library = conversations ?: return false
         if (streaming) return false
         val target = library.find(id) ?: return false
+        if (id != conversationId) pruneDraft(conversationId)
         adopt(target)
         library.setActiveId(id)
         return true
+    }
+
+    /**
+     * Marks [id] as carrying something real, so it lists in the library. Harmless for an id that is
+     * not a draft (older conversations, the single-transcript seam).
+     */
+    private fun materialise(id: String?) {
+        if (id != null) draftIds.remove(id)
+    }
+
+    /**
+     * Deletes a conversation the user never used. The attachment cascade is included because a queued
+     * attachment is stored under the conversation id even before the first send.
+     */
+    private fun pruneDraft(id: String?) {
+        if (id == null || !draftIds.remove(id)) return
+        conversations?.delete(id)
+        attachments?.deleteConversation(id)
+        drafts.remove(id)
     }
 
     /**
@@ -895,14 +972,20 @@ class ChatStore(
         if (id == conversationId) stop()
         if (!library.delete(id)) return false
         attachments?.deleteConversation(id)
+        // C3-O1: a draft dies with its conversation, exactly like the transcript.
+        draftIds.remove(id)
+        drafts.remove(id)
         if (id != conversationId) return true
         pending.clear()
+        // The replacement is never a hidden draft: deleting the last row leaves an empty library, not
+        // a fresh empty row (the new conversation only becomes real on its first send).
         val next = library.list().firstOrNull()?.let { library.find(it.id) }
         if (next != null) {
             adopt(next)
             library.setActiveId(next.id)
         } else {
             val created = library.create()
+            draftIds += created.id
             library.setActiveId(created.id)
             adopt(created)
         }
@@ -917,11 +1000,42 @@ class ChatStore(
 
     private fun restoreOrCreateConversation() {
         val library = conversations ?: return
+        // C3-O1: empty conversations left behind by an older build (or an interrupted first launch)
+        // are not content. Drop them before choosing what to reopen, so the library never lists a
+        // blank row; a conversation with turns, a document scope, a prompt or overrides stays. Only
+        // the app-launch caller opts in: a store constructed by a test keeps its fixtures.
+        if (pruneLeftovers) library.list().forEach { pruneIfEmpty(library, it) }
         val active = library.activeId()?.let(library::find)
             ?: library.list().firstOrNull()?.let { library.find(it.id) }
-            ?: library.create()
-        adopt(active)
-        library.setActiveId(active.id)
+        if (active != null) {
+            adopt(active)
+            library.setActiveId(active.id)
+        } else {
+            val created = library.create()
+            draftIds += created.id
+            library.setActiveId(created.id)
+            adopt(created)
+        }
+    }
+
+    /**
+     * C3-O1: deletes a conversation that holds nothing the user could reopen. The summary is only a
+     * cheap pre-filter (it has no prompt/overrides); the full conversation is read before deleting so
+     * a configured but empty chat is never mistaken for a leftover.
+     */
+    private fun pruneIfEmpty(library: ConversationLibrary, summary: ConversationSummary) {
+        val looksEmpty = summary.title.isNullOrBlank() &&
+            summary.derivedTitle == null &&
+            summary.preview.isBlank() &&
+            summary.messageCount == 0
+        if (!looksEmpty) return
+        val conversation = library.find(summary.id) ?: return
+        if (conversation.turns.isNotEmpty() || conversation.documentIds.isNotEmpty()) return
+        if (!conversation.systemPrompt.isNullOrBlank()) return
+        val storedOverrides = conversation.overrides
+        if (storedOverrides != null && !storedOverrides.isEmpty()) return
+        library.delete(summary.id)
+        drafts.remove(summary.id)
     }
 
     /** Makes [conversation] the on-screen transcript; the only place restored turns are built. */
@@ -944,6 +1058,8 @@ class ChatStore(
         clearRegenerateUndo()
         // P1-12: a saved conversation that ends with a question lost its answer to process death.
         detectInterruptedTurn()
+        // C3-O1: switching back restores exactly the unsent text this conversation had.
+        draft = drafts[conversation.id].orEmpty()
     }
 
     /**
@@ -962,6 +1078,9 @@ class ChatStore(
             overrides = overrides?.takeIf { !it.isEmpty() },
         )
         if (!library.save(updated)) return false
+        // C3-O1: a prompt or a generation override is content the user set, so an otherwise empty
+        // draft conversation becomes a real library row.
+        if (updated.systemPrompt != null || updated.overrides != null) materialise(id)
         if (id == conversationId) {
             current = updated
             refreshBudget()
@@ -1126,6 +1245,8 @@ class ChatStore(
             documentIds = scopedDocuments.toList(),
         )
         current = snapshot
+        // C3-O1: a saved turn or a document scope is what makes a hidden draft a real conversation.
+        if (snapshot.turns.isNotEmpty() || snapshot.documentIds.isNotEmpty()) materialise(conversation.id)
         if (appScope == null) {
             synchronized(persistLock) {
                 saveFailure = !runCatching { library.save(snapshot) }.getOrDefault(false)

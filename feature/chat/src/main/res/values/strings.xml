@@ -5,7 +5,6 @@
     <string name="chat_placeholder">اسأل عن أي شيء…</string>
     <string name="action_send">إرسال</string>
     <string name="action_stop">إيقاف</string>
-    <string name="action_mic">إملاء صوتي</string>
     <string name="action_retry">إعادة المحاولة</string>
     <string name="action_copy_answer">نسخ الإجابة</string>
     <string name="action_copied">تم النسخ</string>
@@ -17,12 +16,8 @@
     <string name="sources_label">مصادر</string>
     <string name="error_engine">النموذج غير متاح الآن.</string>
     <string name="error_no_model">لا يوجد نموذج محمّل بعد.</string>
-    <string name="action_open_settings">فتح الإعدادات</string>
     <string name="error_stopped">أوقفت الإجابة.</string>
     <string name="action_new_chat">محادثة جديدة</string>
-    <string name="new_chat_title">بدء محادثة جديدة؟</string>
-    <string name="new_chat_body">ستُحذف هذه المحادثة من هذا الجهاز. لا يمكن التراجع.</string>
-    <string name="new_chat_confirm">محادثة جديدة</string>
     <string name="action_cancel">إلغاء</string>
     <string name="meter_tokens">%1$d / %2$d رمز تقديري</string>
     <string name="meter_near">السياق يقترب من الامتلاء؛ قد تُحذف أقدم الرسائل قريبًا.</string>
@@ -33,7 +28,6 @@
     <string name="conversation_system_prompt_hint">اتركه فارغًا لاستخدام التعليمات العامة.</string>
     <string name="conversation_stop_sequences">تسلسلات التوقف</string>
     <string name="conversation_stop_hint">سطر لكل تسلسل، حتى ٤ تسلسلات.</string>
-    <string name="conversation_customized">مخصّصة</string>
     <string name="history_title">المحادثات</string>
     <string name="history_search">ابحث في محادثاتك…</string>
     <string name="history_empty">لا محادثات بعد. ابدأ بسؤال.</string>
@@ -69,7 +63,7 @@
     <string name="attachment_blocked_vision">النموذج المحمّل لا يرى الصور.</string>
     <string name="attachment_blocked_audio">إدخال الصوت غير متاح بعد.</string>
     <string name="attachment_blocked_text">المحرّك الحالي لا يقرأ النص.</string>
-    <string name="attachment_capture_pending">التقاط هذا النوع يصل في مرحلة لاحقة.</string>
+    <string name="attachment_unavailable_line">%1$s غير متاح بعد؛ سيصل في تحديث لاحق.</string>
     <string name="attachment_remove">إزالة %1$s</string>
     <string name="shared_text_title">إرفاق نص</string>
     <string name="shared_text_label">النص</string>

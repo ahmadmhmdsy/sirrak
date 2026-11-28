@@ -71,11 +71,16 @@ fun AboutSection(licences: LicenceRegistry) {
                 label = stringResource(R.string.about_version),
                 value = BuildConfig.VERSION_NAME,
             )
-            // P3.5: shows which distribution channel this APK was built for ("libre" F-Droid or
-            // "play"), straight from the flavour's BuildConfig field - no hardcoded build name.
+            // P3.5 / C5-O1: shows which distribution channel this APK was built for, straight from
+            // the flavour's BuildConfig field. The raw flavour token ("libre"/"play") is mapped to a
+            // human name here, so no developer id ever reaches the UI.
             SettingsRow(
                 label = stringResource(R.string.about_channel),
-                value = BuildConfig.STORE,
+                value = if (BuildConfig.STORE == "play") {
+                    stringResource(R.string.about_channel_play)
+                } else {
+                    stringResource(R.string.about_channel_libre)
+                },
             )
             SettingsDivider()
             SettingsRow(

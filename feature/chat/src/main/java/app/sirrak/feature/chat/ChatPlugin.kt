@@ -71,6 +71,9 @@ class ChatPlugin(
             attachments = attachments,
             imagePreparer = imagePreparer,
             rag = rag,
+            // C3-O1: app launch is the one moment leftovers from a previous session can be seen
+            // before the library lists them; the pass is not repeated on every store construction.
+            pruneLeftovers = true,
         )
         // Dispose by stopping the stream, not by wiping the transcript: the active conversation is
         // persisted and its file survives; only an explicit delete from the library removes history.
