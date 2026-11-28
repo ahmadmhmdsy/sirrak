@@ -2,6 +2,7 @@ package app.sirrak.feature.models
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenTitle
 import app.sirrak.core.design.SettingsChoiceRow
@@ -50,6 +51,7 @@ import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.ConsentRules
 import app.sirrak.core.models.DeviceProfile
 import app.sirrak.core.models.DeviceProfileProvider
+import app.sirrak.core.models.DownloadAutoResume
 import app.sirrak.core.models.DownloadPhase
 import app.sirrak.core.models.DownloadProgress
 import app.sirrak.core.models.DownloadReasons
@@ -73,6 +75,12 @@ import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.findActivity
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * ONB-1..ONB-5: the first run is three screens (privacy, language, model), each skippable.
@@ -131,6 +139,25 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     var meteredEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var meteredDeclined by remember { mutableStateOf(false) }
 
+    // B4: the auto-resume state. [autoResumeUsed] is a plain atomic flag, not Compose state, because
+    // the connectivity callback is not a composable and must read the current decision synchronously.
+    val autoResumeUsed = remember { AtomicBoolean(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var foreground by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> foreground = true
+                Lifecycle.Event.ON_PAUSE -> foreground = false
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val finish: (Boolean) -> Unit = { skipped ->
         onboardingStore.complete(skipped = skipped)
         activityContext.findActivity()?.recreate()
@@ -138,6 +165,9 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     val startDownload: (CatalogueEntry, String?, Boolean) -> Unit = { entry, token, allowMetered ->
         // P3.4: contextual permission ask so the foreground download notification is visible.
         requestDownloadNotificationPermission(activityContext)
+        // A new user-driven attempt re-arms the single automatic retry of B4; the automatic attempt
+        // itself does not, so a flapping link cannot loop a transfer.
+        autoResumeUsed.set(false)
         pendingEntry = entry
         meteredDeclined = false
         downloader.start(entry = entry, authorization = token, allowMetered = allowMetered)
@@ -160,6 +190,65 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
         } else {
             requestDownload(entry)
         }
+    }
+
+    // B4: one silent retry when the metered park meets a Wi-Fi link while this screen is in front.
+    // The decision itself is pure and unit-tested in :core:models; this lambda only supplies the
+    // foreground fact, the link fact and the "once" bookkeeping.
+    val tryAutoResume: (Boolean) -> Unit = { unmetered ->
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            val current = downloader.progress.value
+            if (DownloadAutoResume.shouldAutoResume(
+                    reason = current?.reason,
+                    foreground = true,
+                    unmetered = unmetered,
+                    alreadyAutoResumed = autoResumeUsed.get(),
+                )
+            ) {
+                val entry = current?.entryId
+                    ?.let { id -> catalogue.models.firstOrNull { it.id == id } }
+                    ?: pendingEntry
+                if (entry != null) {
+                    autoResumeUsed.set(true)
+                    // The same consent answer the park recorded: allowMetered is false, no question is
+                    // shown again, and the manual retry button stays exactly where it was.
+                    pendingEntry = entry
+                    meteredDeclined = false
+                    downloader.start(
+                        entry = entry,
+                        authorization = null,
+                        allowMetered = DownloadAutoResume.allowMeteredForAutoResume(),
+                    )
+                }
+            }
+        }
+    }
+    // The connectivity callback runs on a system binder thread; every piece of state it touches is
+    // Compose state or downloader state, so it hops to the main thread before deciding anything.
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val connectivity = remember(activityContext) {
+        activityContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    }
+    DisposableEffect(connectivity, foreground) {
+        if (connectivity == null || !foreground) return@DisposableEffect onDispose { }
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                val capabilities = connectivity.getNetworkCapabilities(network) ?: return
+                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+                    mainHandler.post { tryAutoResume(true) }
+                }
+            }
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+                    mainHandler.post { tryAutoResume(true) }
+                }
+            }
+        }
+        // Registered only while RESUMED, and removed on pause: no background callback can start a
+        // transfer or a foreground service from behind the UI.
+        runCatching { connectivity.registerDefaultNetworkCallback(callback) }
+        onDispose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
     }
 
     LaunchedEffect(progress?.phase, progress?.file) {
@@ -426,14 +515,28 @@ private fun ModelStep(
     }
     progress?.let { current ->
         if (current.phase == DownloadPhase.DOWNLOADING || current.phase == DownloadPhase.QUEUED) {
-            LinearProgressIndicator(progress = { current.fraction }, modifier = Modifier.fillMaxWidth())
-            Text(
-                text = stringResource(R.string.models_download_percent, current.percent) +
-                    " · " + GgufFile.formatSize(current.bytesDownloaded) + " / " + GgufFile.formatSize(current.totalBytes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
+            if (current.totalBytes > 0L) {
+                LinearProgressIndicator(progress = { current.fraction }, modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = stringResource(R.string.models_download_percent, current.percent) +
+                        " · " + GgufFile.formatSize(current.bytesDownloaded) + " / " +
+                        GgufFile.formatSize(current.totalBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            } else {
+                // B5: the source did not say how large the file is (a user-supplied Hugging Face
+                // file), so the bar stays indeterminate and no "0%" is invented.
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = stringResource(R.string.models_download_size_unknown) +
+                        " · " + GgufFile.formatSize(current.bytesDownloaded),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         } else if (current.phase == DownloadPhase.VERIFYING) {
             // P1-19: the phase word is the announcement; the percent text below changes per tick and
             // must not be a live region itself.

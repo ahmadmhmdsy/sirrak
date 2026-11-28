@@ -161,4 +161,9 @@ dependencies {
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // B6-O3: the dialog-dismissal contract is a Compose UI test. Test-only dependencies, explicitly
+    // pinned to 1.7.6. No existing dependency or BOM version changes: the compose runtime of the app
+    // itself stays whatever the BOM resolves, and these artifacts only join the test APK.
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.7.6")
+    androidTestImplementation("androidx.compose.ui:ui-test-manifest:1.7.6")
 }

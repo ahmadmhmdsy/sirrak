@@ -46,6 +46,7 @@ import app.sirrak.core.runtime.PageIds
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.engine.llamacpp.LlamaProjector
+import app.sirrak.feature.chat.engineFailureCopy
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -176,13 +177,24 @@ private fun ModelDoorwaySheet(
                     }
                 }
                 is EngineStatus.Failed -> {
+                    // B5-4: the same reason -> sentence + remedy table the chat failure surface uses,
+                    // so the chip never explains a failure in different words than the transcript.
+                    val copy = engineFailureCopy(status.reason)
                     ScreenTitle(stringResource(R.string.engine_status_failed))
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = stringResource(R.string.engine_passport_failed_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(copy.sentence),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
+                    copy.remedy?.let { remedy ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(remedy),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     if (selected != null) {
                         Button(
@@ -369,8 +381,13 @@ fun LlamaEngineSettingsSection(
                     )
                 }
             }
+            val failed = status as? EngineStatus.Failed
             when {
-                status is EngineStatus.Failed -> SettingsNote(stringResource(R.string.engine_status_failed))
+                failed != null -> {
+                    val copy = engineFailureCopy(failed.reason)
+                    SettingsNote(stringResource(copy.sentence))
+                    copy.remedy?.let { remedy -> SettingsNote(stringResource(remedy)) }
+                }
                 importing -> SettingsNote(stringResource(R.string.engine_importing))
                 importFailed -> SettingsNote(stringResource(R.string.engine_import_failed))
                 projectorWarning != null -> SettingsNote(stringResource(projectorWarning!!))

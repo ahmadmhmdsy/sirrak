@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,6 +125,8 @@ fun LibraryScreen(
     var pendingDelete by remember { mutableStateOf<InstalledModel?>(null) }
     var meteredTask by remember { mutableStateOf<DownloadTask?>(null) }
     var tightEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
+    // B5: the lighter entries offered from a "won't run" card, instead of a dead disabled button.
+    var smallerEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var enqueueProblem by remember { mutableStateOf<String?>(null) }
     var startNote by remember { mutableStateOf<String?>(null) }
     var busyNote by remember { mutableStateOf<String?>(null) }
@@ -350,6 +353,7 @@ fun LibraryScreen(
                     onRemoveTask = { id -> bridge.remove(id) },
                     hasHuggingFaceSearch = hasHuggingFaceSearch,
                     onOpenHuggingFace = { navigator.push(PageIds.HF_SEARCH) },
+                    onTrySmaller = { entry -> smallerEntry = entry },
                 )
                 1 -> DownloadsSegment(
                     tasks = tasks,
@@ -405,31 +409,162 @@ fun LibraryScreen(
     }
     tightEntry?.let { entry ->
         val verdict = verdictFor(entry, fitEngine, capacity)
-        AlertDialog(
-            onDismissRequest = { tightEntry = null },
-            title = { Text(stringResource(R.string.library_fit_tight_confirm_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.library_fit_tight_confirm_body,
-                        formatBytes(verdict.footprint.fileBytes),
-                        verdict.footprint.totalBytes / ModelFitEngine.MB,
-                    ),
-                )
+        TightFitConfirmDialog(
+            fileBytesLabel = formatBytes(verdict.footprint.fileBytes),
+            footprintMb = verdict.footprint.totalBytes / ModelFitEngine.MB,
+            onConfirm = {
+                enqueueAndStart(entry)
+                tightEntry = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    enqueueAndStart(entry)
-                    tightEntry = null
-                }) { Text(stringResource(R.string.library_fit_tight_confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { tightEntry = null }) {
-                    Text(stringResource(R.string.library_fit_cancel))
-                }
-            },
+            onDismiss = { tightEntry = null },
         )
     }
+
+    // B5: a model that will not run is a finding, not a dead end. This sheet offers the entries that
+    // do run on this device, cheapest first, each with the A3 numbers (memory needed vs available),
+    // plus the Hugging Face browser when the build has one.
+    smallerEntry?.let { blocked ->
+        SmallerModelsDialog(
+            blocked = blocked,
+            blockedVerdict = verdictFor(blocked, fitEngine, capacity),
+            entries = entries,
+            capacity = capacity,
+            fitEngine = fitEngine,
+            hasHuggingFaceSearch = hasHuggingFaceSearch,
+            onDownload = { entry ->
+                smallerEntry = null
+                start(entry)
+            },
+            onOpenHuggingFace = {
+                smallerEntry = null
+                navigator.push(PageIds.HF_SEARCH)
+            },
+            onDismiss = { smallerEntry = null },
+        )
+    }
+}
+
+/**
+ * B6-O3: the TIGHT confirmation, extracted so its dismissal contract (system back, tap outside,
+ * explicit buttons) can be tested directly instead of only through the whole shelf. Every path ends
+ * in exactly one of [onConfirm] or [onDismiss]; the dialog owns no state and performs no action.
+ */
+@Composable
+fun TightFitConfirmDialog(
+    fileBytesLabel: String,
+    footprintMb: Long,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.library_fit_tight_confirm_title)) },
+        text = {
+            Text(
+                stringResource(
+                    R.string.library_fit_tight_confirm_body,
+                    fileBytesLabel,
+                    footprintMb,
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.library_fit_tight_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.library_fit_cancel))
+            }
+        },
+    )
+}
+
+/**
+ * B5: the honest next step for a model the device cannot run — the lighter entries that do run here,
+ * with the A3 numbers on each row instead of an unexplained list.
+ */
+@Composable
+private fun SmallerModelsDialog(
+    blocked: CatalogueEntry,
+    blockedVerdict: FitVerdict,
+    entries: List<CatalogueEntry>,
+    capacity: DeviceCapacity,
+    fitEngine: ModelFitEngine,
+    hasHuggingFaceSearch: Boolean,
+    onDownload: (CatalogueEntry) -> Unit,
+    onOpenHuggingFace: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val candidates = remember(entries, capacity, fitEngine, blocked.id) {
+        entries
+            .filter { it.id != blocked.id }
+            .map { entry -> entry to verdictFor(entry, fitEngine, capacity) }
+            .filter { (_, verdict) -> verdict.status != FitStatus.WONT_RUN }
+            .sortedBy { (entry, _) -> entry.sizeBytes }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.library_fit_smaller_title)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.library_fit_smaller_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                // The numbers behind the verdict, for the model that will not run and for each
+                // alternative, so the choice is measured rather than asserted.
+                Text(
+                    text = stringResource(
+                        R.string.library_fit_numbers,
+                        blockedVerdict.footprint.totalBytes / ModelFitEngine.MB,
+                        blockedVerdict.usableRamMb,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Spacer(Modifier.height(8.dp))
+                if (candidates.isEmpty()) {
+                    SettingsNote(stringResource(R.string.library_available_empty))
+                } else {
+                    candidates.forEach { (entry, verdict) ->
+                        SettingsRow(
+                            label = entry.displayName,
+                            value = entry.sizeLabel,
+                            onClick = { onDownload(entry) },
+                        )
+                        SettingsNote(
+                            stringResource(
+                                R.string.library_fit_numbers,
+                                verdict.footprint.totalBytes / ModelFitEngine.MB,
+                                verdict.usableRamMb,
+                            ),
+                        )
+                        Spacer(Modifier.height(4.dp))
+                    }
+                }
+                if (hasHuggingFaceSearch) {
+                    SettingsRow(
+                        label = stringResource(R.string.library_web_hf),
+                        onClick = onOpenHuggingFace,
+                    )
+                    SettingsNote(stringResource(R.string.library_web_hf_note))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.library_fit_cancel))
+            }
+        },
+    )
 }
 
 @Composable
@@ -454,6 +589,7 @@ private fun ModelsSegment(
     onRemoveTask: (String) -> Unit,
     hasHuggingFaceSearch: Boolean,
     onOpenHuggingFace: () -> Unit,
+    onTrySmaller: (CatalogueEntry) -> Unit,
 ) {
     SettingsSection(title = stringResource(R.string.library_engine_title)) {
         SettingsRow(
@@ -512,6 +648,7 @@ private fun ModelsSegment(
                 onCancel = { task?.let { onCancelTask(it.id) } },
                 onRetry = { task?.let { onRetryTask(it.id) } },
                 onRemove = { task?.let { onRemoveTask(it.id) } },
+                onTrySmaller = { onTrySmaller(entry) },
             )
         }
     }
@@ -737,6 +874,7 @@ private fun CatalogueCard(
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     onRemove: () -> Unit,
+    onTrySmaller: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -800,11 +938,19 @@ private fun CatalogueCard(
             )
             Spacer(Modifier.height(12.dp))
             if (task == null) {
-                Button(
-                    onClick = onStart,
-                    enabled = !verdict.blocked,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.library_download)) }
+                if (verdict.status == FitStatus.WONT_RUN) {
+                    // B5: "won't run" is a finding with a next step. The button is a real action that
+                    // opens the lighter entries instead of a disabled control that only says no.
+                    Button(
+                        onClick = onTrySmaller,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.library_fit_try_smaller)) }
+                } else {
+                    Button(
+                        onClick = onStart,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.library_download)) }
+                }
             } else {
                 DownloadTaskBody(
                     task = task,
@@ -886,17 +1032,37 @@ private fun DownloadTaskBody(
             if (task.sizeBytes > 0L) {
                 LinearProgressIndicator(progress = { task.fraction }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(
+                        R.string.library_task_progress,
+                        (task.fraction * 100f).toInt(),
+                        formatBytes(task.downloadedBytes),
+                        formatBytes(task.sizeBytes),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                // B5: the source did not report a total, so there is no percentage to print. The bar
+                // stays indeterminate and the line names the unknown instead of inventing "0%".
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.library_download_size_unknown) +
+                        " · " + formatBytes(task.downloadedBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                text = stringResource(
-                    R.string.library_task_progress,
-                    (task.fraction * 100f).toInt(),
-                    formatBytes(task.downloadedBytes),
-                    formatBytes(task.sizeBytes),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // B5: the app stopped this transfer when its process died; say so until it moves again.
+            if (task.interrupted) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.library_download_interrupted),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (task.phase == DownloadTaskPhase.ACTIVE) {
@@ -907,7 +1073,15 @@ private fun DownloadTaskBody(
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.library_download_cancel)) }
             }
         }
-        DownloadTaskPhase.VERIFYING -> ProgressLine(stringResource(R.string.library_download_verifying))
+        DownloadTaskPhase.VERIFYING -> {
+            ProgressLine(stringResource(R.string.library_download_verifying))
+            Spacer(Modifier.height(6.dp))
+            // B5: verification reads a file and can take a while or fail; it is still the user's
+            // transfer, so the cancel action stays available in this phase too.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onCancel) { Text(stringResource(R.string.library_download_cancel)) }
+            }
+        }
         DownloadTaskPhase.INSTALLED -> ProgressLine(stringResource(R.string.library_download_ready))
         DownloadTaskPhase.FAILED -> {
             Text(

@@ -30,6 +30,7 @@ import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.engine.llamacpp.LlamaCppEngine
+import app.sirrak.feature.chat.engineFailureCopy
 import kotlinx.coroutines.launch
 
 /**
@@ -123,8 +124,13 @@ fun ModelDetailPage(
                                 },
                             )
                         }
-                        if (status is EngineStatus.Failed) {
-                            SettingsNote(stringResource(R.string.engine_passport_failed_body))
+                        val failed = status as? EngineStatus.Failed
+                        if (failed != null) {
+                            // B5-4: the model page explains the failure with the same table as the
+                            // chat surface and the chip, including the one honest next step.
+                            val copy = engineFailureCopy(failed.reason)
+                            SettingsNote(stringResource(copy.sentence))
+                            copy.remedy?.let { remedy -> SettingsNote(stringResource(remedy)) }
                         }
                     }
                     Spacer(Modifier.height(20.dp))
