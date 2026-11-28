@@ -3,6 +3,7 @@ package app.sirrak.feature.chat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -34,6 +35,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -373,18 +375,25 @@ fun CitationChips(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             citations.forEachIndexed { index, citation ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, hairline),
+                val shape = RoundedCornerShape(10.dp)
+                // C6-O1: the chip keeps its compact visual, but the touch target is the 48 dp minimum
+                // (tap on the quiet space around a small label must still open the excerpt).
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(shape)
+                        .clickable(role = Role.Button) { onCitationClick(citation) },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onCitationClick(citation) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Surface(
+                        shape = shape,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, hairline),
                     ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                         // P1-10: the same [n] the answer's prose uses, so a marker is traceable.
                         numbers.getOrNull(index)?.let { number ->
                             Text(
@@ -410,6 +419,7 @@ fun CitationChips(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
                         }
                     }
                 }

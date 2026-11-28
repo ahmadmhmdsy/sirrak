@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,12 +58,17 @@ import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.GenerationOverrides
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+private const val SEARCH_DEBOUNCE_MS = 250L
 
 /**
  * The conversation library surface (M6): search, open, rename, delete, share/export. It reads through
- * [ChatStore] only, so a database-backed library later needs no screen change. Search re-reads on each
- * query; conversations are small local documents, and this keeps the list honest while the library is
- * the single source of truth.
+ * [ChatStore] only, so a database-backed library later needs no screen change. The list always reflects
+ * the library (the single source of truth), but typing is debounced and searching runs off the main
+ * thread so a long history does not stutter the field.
  */
 @Composable
 fun ConversationHistory(
@@ -81,8 +87,15 @@ fun ConversationHistory(
     // P1-13: a row whose transcript cannot be read must say why and offer a way out.
     var openFailure by remember { mutableStateOf<OpenFailure?>(null) }
 
-    val summaries = remember(revision, query, store.conversationId) {
-        if (query.isBlank()) store.conversations() else store.searchConversations(query)
+    // C1-O1: a search reads every transcript, so it runs off the main thread and waits for a short
+    // pause in typing instead of firing on every keystroke. The list still reloads immediately when
+    // the library itself changes (revision) or a conversation is opened.
+    var summaries by remember { mutableStateOf(store.conversations()) }
+    LaunchedEffect(revision, query, store.conversationId) {
+        if (query.isNotBlank()) delay(SEARCH_DEBOUNCE_MS)
+        summaries = withContext(Dispatchers.IO) {
+            if (query.isBlank()) store.conversations() else store.searchConversations(query)
+        }
     }
     val fallbackTitle = stringResource(R.string.nav_chat)
     val exportUser = stringResource(R.string.export_user_label)

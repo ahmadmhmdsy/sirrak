@@ -237,6 +237,7 @@ fun AssistantProse(
                 style = AssistantProseStyle.copy(textDirection = TextDirection.Content),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f, fill = false),
+                streaming = streaming,
             )
         }
         if (sources.isNotEmpty() && !streaming) {

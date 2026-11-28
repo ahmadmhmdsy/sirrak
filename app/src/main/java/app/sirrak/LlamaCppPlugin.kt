@@ -1,6 +1,7 @@
 package app.sirrak
 
 import android.content.Context
+import android.view.Choreographer
 import app.sirrak.core.runtime.AppConfig
 import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.EngineStatus
@@ -22,6 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 
 /**
  * Real engine plugin: provides llama.cpp behind [InferenceEngine], follows the selected model, and
@@ -79,6 +83,10 @@ class LlamaCppPlugin(
         // One collector owns the model lifecycle: the settings UI only mutates the selection.
         val scopeForModels = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val loadJob = scopeForModels.launch {
+            // C1-O1: the first frame belongs to the interface. Warming the model before the cold-start
+            // UI has drawn spends the first visible moments on allocation instead of feedback, so wait
+            // for one frame (with a bounded fallback for hosts that never draw) before collecting.
+            awaitFirstFrame()
             store.selected.collect { model ->
                 if (model == null) {
                     engine.unload()
@@ -101,6 +109,7 @@ class LlamaCppPlugin(
             engine.close()
             scopeForModels.cancel()
         }
+
 
         scope.slotList(Slots.ChatTopBarTrailing, order = 0) {
             EngineModelChip(
@@ -135,5 +144,23 @@ class LlamaCppPlugin(
         )
         // P4: the engine and per-model settings are no longer a Settings group — the engine lives on
         // the Library's model card and every per-model setting lives on its model page.
+    }
+
+    /**
+     * C1-O1: suspends until the next frame is drawn, bounded by a fallback for hosts that never draw
+     * (unit hosts, scripted harnesses). The model warms after this, never before the first frame.
+     */
+    private suspend fun awaitFirstFrame() {
+        withTimeoutOrNull(FIRST_FRAME_FALLBACK_MS) {
+            suspendCancellableCoroutine { continuation ->
+                Choreographer.getInstance().postFrameCallback {
+                    if (continuation.isActive) continuation.resume(Unit)
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val FIRST_FRAME_FALLBACK_MS = 1_200L
     }
 }

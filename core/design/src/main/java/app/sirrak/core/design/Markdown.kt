@@ -494,6 +494,9 @@ private val tableDividerThickness = 1.dp
 
 private const val bulletGlyph = "•"
 
+/** C1-O1: characters per streaming re-parse; the final, non-streaming parse is always exact. */
+private const val STREAM_PARSE_STEP = 24
+
 /**
  * Renders a Markdown message as calm, Arabic-first reading blocks.
  *
@@ -511,8 +514,20 @@ fun MarkdownText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     color: Color = MaterialTheme.colorScheme.onSurface,
+    streaming: Boolean = false,
 ) {
-    val blocks = remember(markdown) { MarkdownParser.parse(markdown) }
+    // C1-O1: a streaming answer changes on every token, and a page that re-parses the whole document
+    // per token spends frames on text the eye has not reached yet. While streaming, parse once per
+    // [STREAM_PARSE_STEP] characters; the moment the answer stops, the exact full text is parsed.
+    val blocks = if (streaming) {
+        val bucket = markdown.length / STREAM_PARSE_STEP
+        // The first bucket stays live so the opening words appear as they are typed; after that the
+        // bucket is the key, which caps re-parses at one per [STREAM_PARSE_STEP] characters.
+        val parseKey: Any = if (bucket == 0) markdown else bucket
+        remember(parseKey) { MarkdownParser.parse(markdown) }
+    } else {
+        remember(markdown) { MarkdownParser.parse(markdown) }
+    }
     if (blocks.isEmpty()) return
 
     val inlineCodeStyle = SpanStyle(
