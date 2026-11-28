@@ -1,6 +1,7 @@
 package app.sirrak.core.runtime
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
@@ -13,6 +14,27 @@ enum class AppLanguage(val tag: String) {
         fun fromTag(tag: String?): AppLanguage = entries.firstOrNull { it.tag == tag } ?: ARABIC
     }
 }
+
+/**
+ * The assistant's answer language (P1-17). [id] is the persisted contract: Settings stores it and the
+ * prompt build reads it. AUTO keeps the shipped rule — the language of the user's last message
+ * decides — so selecting AUTO can never change generated output.
+ */
+enum class ResponseLanguage(val id: String) {
+    AUTO("auto"),
+    ARABIC("ar"),
+    ENGLISH("en");
+
+    companion object {
+        /** Missing or unknown persisted ids resolve to [AUTO]: a removed value never crashes startup. */
+        fun fromId(id: String?): ResponseLanguage =
+            entries.firstOrNull { it.id == id?.trim()?.lowercase() } ?: AUTO
+    }
+}
+
+/** Shared AUTO state for [SettingsService] implementations that do not persist settings (tests/fakes). */
+private val defaultResponseLanguageFlow: StateFlow<ResponseLanguage> =
+    MutableStateFlow(ResponseLanguage.AUTO)
 
 enum class Role { USER, ASSISTANT }
 
@@ -47,9 +69,33 @@ data class ModelInfo(
 
 data class DemoReply(val lines: List<String>, val sources: List<SourceRef>)
 
+/**
+ * Per-request telemetry from a real engine (P0-6). The fields mirror the STATS line the native layer
+ * logs, so the UI can report generation-only speed instead of dividing an estimate by the whole
+ * request wall time. [ttftMs] is negative when no token was produced before the stream ended.
+ */
+data class EngineStats(
+    val promptTokens: Int = 0,
+    val turnsDropped: Int = 0,
+    val prefillMs: Double = 0.0,
+    val ttftMs: Double = -1.0,
+    val generatedTokens: Int = 0,
+    val generationMs: Double = 0.0,
+    val tokensPerSecond: Double = 0.0,
+    val stopped: Boolean = false,
+    val stopSequenceMatched: Boolean = false,
+    val imageTokens: Int = 0,
+)
+
 sealed interface EngineChunk {
     data class Delta(val text: String) : EngineChunk
-    data class Completed(val sources: List<SourceRef>) : EngineChunk
+
+    /**
+     * One terminal success chunk. [stats] is additive: null for engines (and scripted tests) that
+     * do not measure generation, so every existing caller keeps working.
+     */
+    data class Completed(val sources: List<SourceRef>, val stats: EngineStats? = null) : EngineChunk
+
     data class Failed(val reason: String) : EngineChunk
 }
 
@@ -125,12 +171,22 @@ interface SettingsService {
      * state, so the same screen opens the same way after a restart.
      */
     val modelAdvanced: StateFlow<Boolean>
+
+    /**
+     * Which language the assistant should answer in (P1-17). AUTO is today's behaviour: the prompt's
+     * rule follows the user's last message. Persisted from Settings; the prompt-side consumption is a
+     * later wave, so the default getter/no-op setter keep every existing implementation compatible.
+     */
+    val responseLanguage: StateFlow<ResponseLanguage>
+        get() = defaultResponseLanguageFlow
+
     fun setThemeMode(mode: ThemeMode)
     fun setThemePack(packId: String)
     fun setFontScale(scaleId: String)
     fun setLanguage(language: AppLanguage)
     fun setSystemPrompt(prompt: String?)
     fun setModelAdvanced(enabled: Boolean)
+    fun setResponseLanguage(language: ResponseLanguage) {}
 }
 
 /**

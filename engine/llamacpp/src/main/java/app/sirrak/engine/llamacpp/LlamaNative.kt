@@ -16,6 +16,11 @@ package app.sirrak.engine.llamacpp
  * M9 vision: [nativeLoadModel] also takes an optional mmproj path. A load returns 0 when the text
  * model fails, -1 when the projector cannot be initialised, and -2 when it has no vision capability;
  * [nativeVisionSupported] then reports the actual capability of the loaded session.
+ *
+ * P0-6 stats: the generation entry points fill a DoubleArray of 10 doubles, index order:
+ * 0 promptTokens, 1 turnsDropped, 2 prefillMs, 3 ttftMs (-1 when no token was produced),
+ * 4 generatedTokens, 5 generationMs, 6 tokensPerSecond, 7 stopped, 8 stopSequenceMatched,
+ * 9 imageTokens.
  */
 internal object LlamaNative {
 
@@ -51,6 +56,11 @@ internal object LlamaNative {
         templateName: String?,
     ): ByteArray
 
+    /**
+     * Blocking text generation. Returns a native status code (P0-3): 0 ok, 1 the prompt does not fit
+     * the context window, 2 chat-template/tokenizer failure, 3 generation failure. [stats] receives
+     * the positional telemetry described in the file header (P0-6).
+     */
     external fun nativeGenerate(
         handle: Long,
         systemPrompt: String,
@@ -61,12 +71,17 @@ internal object LlamaNative {
         stopJoined: String,
         templateName: String?,
         sink: TokenSink,
-    )
+        stats: DoubleArray,
+    ): Int
 
     /**
      * M9: generation with one image. The caller has already inserted [nativeVisionMarker] into the
      * last user message; native code formats the chat, replaces the marker with the encoded image and
      * prefills both, then streams tokens exactly like [nativeGenerate].
+     */
+    /**
+     * Blocking image+text generation. Same status codes as [nativeGenerate], plus 4 when the image
+     * cannot be decoded and 5 when vision is unavailable on the loaded session (P0-3).
      */
     external fun nativeGenerateVision(
         handle: Long,
@@ -79,7 +94,8 @@ internal object LlamaNative {
         stopJoined: String,
         templateName: String?,
         sink: TokenSink,
-    )
+        stats: DoubleArray,
+    ): Int
 
     external fun nativeRequestStop(handle: Long)
 

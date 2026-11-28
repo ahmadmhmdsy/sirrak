@@ -85,6 +85,9 @@ class ChatPlugin(
                     ChatScreen(
                         store = store,
                         onOpenSettings = { navigator.select("settings") },
+                        // P0-2: model management lives in Library → Models, so the no-model /
+                        // load-failed CTA opens the screen that can actually fix it.
+                        onOpenModels = { navigator.select("library") },
                         composerTextRequests = composerTextRequests,
                     )
                 },

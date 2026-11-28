@@ -411,6 +411,71 @@ class DownloadBridgeTest {
         }
     }
 
+    @Test
+    fun `start reports the real metered state instead of trusting the caller`() {
+        bridge.enqueue(first)
+
+        val refused = bridge.startWithOutcome("model-a", allowMetered = false)
+        assertTrue(refused is StartOutcome.MeteredNeedsConsent)
+        assertEquals("model-a", (refused as StartOutcome.MeteredNeedsConsent).task.id)
+        assertEquals(DownloadTaskPhase.QUEUED, task("model-a").phase)
+
+        port.unmetered = true
+        assertEquals(
+            StartOutcome.Started(onMeteredNetwork = false),
+            bridge.startWithOutcome("model-a", allowMetered = true),
+        )
+        assertEquals(DownloadTaskPhase.ACTIVE, task("model-a").phase)
+    }
+
+    @Test
+    fun `a consented start on a metered network names the link it really used`() {
+        bridge.enqueue(first)
+
+        assertEquals(
+            StartOutcome.Started(onMeteredNetwork = true),
+            bridge.startWithOutcome("model-a", allowMetered = true),
+        )
+        assertEquals(listOf(true), port.starts.map { it.allowMetered })
+    }
+
+    @Test
+    fun `starting a queued row while another transfer runs is named busy`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+
+        val outcome = bridge.startWithOutcome("model-b", allowMetered = true)
+        assertTrue(outcome is StartOutcome.Busy)
+        assertEquals("model-b", (outcome as StartOutcome.Busy).task.id)
+        assertEquals(1, port.starts.size)
+    }
+
+    @Test
+    fun `load keeps the readable rows when one stored row is malformed`() {
+        store.text = """{"schemaVersion":1,"tasks":[${Json.encodeToString(persistedTask("model-a"))},{"id":42}]}"""
+        bridge.load { }
+
+        assertEquals(listOf(DownloadQueueCodes.corruptRows(1)), bridge.restoreProblems().value)
+        assertEquals(listOf("model-a"), bridge.tasks().value.map { it.id })
+    }
+
+    @Test
+    fun `clearing a corrupt list empties the store and hides the warning`() {
+        store.text = "not json"
+        bridge.load { }
+        assertTrue(bridge.restoreProblems().value.isNotEmpty())
+
+        assertTrue(bridge.clearRestoreProblems())
+        assertTrue(bridge.restoreProblems().value.isEmpty())
+        assertTrue(bridge.tasks().value.isEmpty())
+
+        val reloaded = DownloadBridge(store, FakeDownloadPort(), FakeCatalogue(first), { now }, scope)
+        reloaded.load { }
+        assertTrue(reloaded.tasks().value.isEmpty())
+        assertTrue(reloaded.restoreProblems().value.isEmpty())
+    }
+
     private fun task(id: String): DownloadTask = bridge.tasks().value.first { it.id == id }
 
     private fun catalogueEntry(id: String, sizeBytes: Long = 1_000L) = CatalogueEntry(
@@ -492,9 +557,9 @@ private class FakeDownloadPort(
         private set
     var failStarts = false
 
-    override fun start(entry: CatalogueEntry, allowMetered: Boolean) {
+    override fun start(entry: CatalogueEntry, allowMetered: Boolean, authorization: String) {
         if (failStarts) throw IllegalStateException("no transport")
-        starts += Start(entry, allowMetered)
+        starts += Start(entry, allowMetered, authorization)
     }
 
     override fun pause() {
@@ -517,5 +582,9 @@ private class FakeDownloadPort(
         progress.value = value
     }
 
-    data class Start(val entry: CatalogueEntry, val allowMetered: Boolean)
+    data class Start(
+        val entry: CatalogueEntry,
+        val allowMetered: Boolean,
+        val authorization: String,
+    )
 }

@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sirrak.core.design.AnnounceOnce
+import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.speech.DictationController
 import app.sirrak.core.speech.DictationMode
 import app.sirrak.core.speech.DictationState
@@ -238,6 +240,10 @@ private fun RecordingStrip(
     }
     val elapsedSeconds = ((now - startedAtMs).coerceAtLeast(0L) / 1000L)
     val elapsed = String.format(Locale.US, "%d:%02d", elapsedSeconds / 60, elapsedSeconds % 60)
+    // A11Y-05/19: the strip appears because recording began — announce the state once. The timer
+    // below is deliberately NOT in a live region: a per-second tick would drown the user.
+    val listening = stringResource(R.string.dictation_listening)
+    AnnounceOnce(listening)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -256,9 +262,11 @@ private fun RecordingStrip(
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = stringResource(R.string.dictation_listening),
+                text = listening,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+                // The label changes only on a state transition; the clock beside it is a plain Text.
+                modifier = Modifier.statusLiveRegion(),
             )
             Spacer(Modifier.weight(1f))
             Text(
@@ -294,6 +302,9 @@ private fun StatusStrip(
         shape = RoundedCornerShape(16.dp),
         color = container,
     ) {
+        // A11Y-05/19: transcribing begins as a new strip; speak it once and keep it a polite live
+        // region in case the phase line changes.
+        AnnounceOnce(text)
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -306,6 +317,7 @@ private fun StatusStrip(
                 color = content,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.statusLiveRegion(),
             )
         }
     }
@@ -322,6 +334,9 @@ private fun FailureStrip(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.errorContainer,
     ) {
+        // A11Y-05/19: a dictation failure is silent today; announce the localised reason once.
+        val reasonLabel = speechReasonLabel(reason)
+        AnnounceOnce(reasonLabel)
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -334,10 +349,10 @@ private fun FailureStrip(
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = speechReasonLabel(reason),
+                text = reasonLabel,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).statusLiveRegion(),
             )
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.dictation_dismiss))

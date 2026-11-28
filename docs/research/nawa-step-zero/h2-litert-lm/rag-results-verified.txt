@@ -1,0 +1,52 @@
+QUERY mode=raw lang=ar q=0 expected=0 top1=0 top1_score=0.8694 third=6 ok1=1 ok3=1 ms=154
+QUERY mode=raw lang=ar q=1 expected=0 top1=0 top1_score=0.8446 third=6 ok1=1 ok3=1 ms=148
+QUERY mode=raw lang=ar q=2 expected=0 top1=0 top1_score=0.8075 third=6 ok1=1 ok3=1 ms=136
+QUERY mode=raw lang=ar q=3 expected=0 top1=0 top1_score=0.8051 third=1 ok1=1 ok3=1 ms=154
+QUERY mode=raw lang=ar q=4 expected=0 top1=0 top1_score=0.8342 third=6 ok1=1 ok3=1 ms=163
+QUERY mode=raw lang=ar q=5 expected=0 top1=0 top1_score=0.8273 third=6 ok1=1 ok3=1 ms=145
+QUERY mode=raw lang=ar q=6 expected=0 top1=0 top1_score=0.8375 third=6 ok1=1 ok3=1 ms=150
+QUERY mode=raw lang=ar q=7 expected=1 top1=1 top1_score=0.8764 third=7 ok1=1 ok3=1 ms=155
+QUERY mode=raw lang=ar q=8 expected=1 top1=1 top1_score=0.8325 third=7 ok1=1 ok3=1 ms=158
+QUERY mode=raw lang=ar q=9 expected=1 top1=1 top1_score=0.8236 third=7 ok1=1 ok3=1 ms=174
+QUERY mode=raw lang=ar q=10 expected=1 top1=1 top1_score=0.8215 third=7 ok1=1 ok3=1 ms=157
+QUERY mode=raw lang=ar q=11 expected=1 top1=1 top1_score=0.8055 third=7 ok1=1 ok3=1 ms=164
+QUERY mode=raw lang=ar q=12 expected=1 top1=1 top1_score=0.7870 third=7 ok1=1 ok3=1 ms=158
+QUERY mode=raw lang=ar q=13 expected=2 top1=2 top1_score=0.8348 third=7 ok1=1 ok3=1 ms=170
+QUERY mode=raw lang=ar q=14 expected=2 top1=2 top1_score=0.8209 third=6 ok1=1 ok3=1 ms=161
+QUERY mode=raw lang=ar q=15 expected=2 top1=2 top1_score=0.8080 third=6 ok1=1 ok3=1 ms=159
+QUERY mode=raw lang=ar q=16 expected=2 top1=2 top1_score=0.7684 third=7 ok1=1 ok3=1 ms=165
+QUERY mode=raw lang=ar q=17 expected=2 top1=2 top1_score=0.7812 third=7 ok1=1 ok3=1 ms=145
+QUERY mode=raw lang=ar q=18 expected=2 top1=2 top1_score=0.7916 third=6 ok1=1 ok3=1 ms=143
+QUERY mode=raw lang=ar q=19 expected=2 top1=2 top1_score=0.8116 third=6 ok1=1 ok3=1 ms=145
+SET mode=raw lang=ar n=20 top1=20 top3=20 avg_query_ms=155.2
+QUERY mode=raw lang=en->ar q=0 expected=0 top1=0 top1_score=0.8428 third=6 ok1=1 ok3=1 ms=154
+QUERY mode=raw lang=en->ar q=1 expected=1 top1=1 top1_score=0.8164 third=2 ok1=1 ok3=1 ms=168
+QUERY mode=raw lang=en->ar q=2 expected=2 top1=2 top1_score=0.8605 third=6 ok1=1 ok3=1 ms=166
+QUERY mode=raw lang=en->ar q=3 expected=2 top1=2 top1_score=0.8334 third=7 ok1=1 ok3=1 ms=171
+SET mode=raw lang=en->ar n=4 top1=4 top3=4 avg_query_ms=164.8
+QUERY mode=prompt lang=ar q=0 expected=0 top1=0 top1_score=0.8564 third=6 ok1=1 ok3=1 ms=146
+QUERY mode=prompt lang=ar q=1 expected=0 top1=0 top1_score=0.8519 third=6 ok1=1 ok3=1 ms=147
+QUERY mode=prompt lang=ar q=2 expected=0 top1=0 top1_score=0.7701 third=6 ok1=1 ok3=1 ms=158
+QUERY mode=prompt lang=ar q=3 expected=0 top1=0 top1_score=0.7664 third=1 ok1=1 ok3=1 ms=147
+QUERY mode=prompt lang=ar q=4 expected=0 top1=0 top1_score=0.8216 third=6 ok1=1 ok3=1 ms=174
+QUERY mode=prompt lang=ar q=5 expected=0 top1=0 top1_score=0.7866 third=6 ok1=1 ok3=1 ms=184
+QUERY mode=prompt lang=ar q=6 expected=0 top1=0 top1_score=0.8110 third=6 ok1=1 ok3=1 ms=152
+QUERY mode=prompt lang=ar q=7 expected=1 top1=1 top1_score=0.8484 third=7 ok1=1 ok3=1 ms=178
+QUERY mode=prompt lang=ar q=8 expected=1 top1=1 top1_score=0.8366 third=7 ok1=1 ok3=1 ms=192
+QUERY mode=prompt lang=ar q=9 expected=1 top1=1 top1_score=0.8301 third=0 ok1=1 ok3=1 ms=181
+QUERY mode=prompt lang=ar q=10 expected=1 top1=1 top1_score=0.8240 third=7 ok1=1 ok3=1 ms=194
+QUERY mode=prompt lang=ar q=11 expected=1 top1=1 top1_score=0.7826 third=7 ok1=1 ok3=1 ms=178
+QUERY mode=prompt lang=ar q=12 expected=1 top1=1 top1_score=0.7668 third=7 ok1=1 ok3=1 ms=181
+QUERY mode=prompt lang=ar q=13 expected=2 top1=2 top1_score=0.8280 third=7 ok1=1 ok3=1 ms=162
+QUERY mode=prompt lang=ar q=14 expected=2 top1=2 top1_score=0.8041 third=6 ok1=1 ok3=1 ms=184
+QUERY mode=prompt lang=ar q=15 expected=2 top1=2 top1_score=0.7905 third=6 ok1=1 ok3=1 ms=196
+QUERY mode=prompt lang=ar q=16 expected=2 top1=2 top1_score=0.7431 third=0 ok1=1 ok3=1 ms=161
+QUERY mode=prompt lang=ar q=17 expected=2 top1=2 top1_score=0.7714 third=6 ok1=1 ok3=1 ms=169
+QUERY mode=prompt lang=ar q=18 expected=2 top1=2 top1_score=0.7592 third=6 ok1=1 ok3=1 ms=158
+QUERY mode=prompt lang=ar q=19 expected=2 top1=2 top1_score=0.8012 third=6 ok1=1 ok3=1 ms=162
+SET mode=prompt lang=ar n=20 top1=20 top3=20 avg_query_ms=170.2
+QUERY mode=prompt lang=en->ar q=0 expected=0 top1=0 top1_score=0.8276 third=6 ok1=1 ok3=1 ms=173
+QUERY mode=prompt lang=en->ar q=1 expected=1 top1=1 top1_score=0.7923 third=7 ok1=1 ok3=1 ms=201
+QUERY mode=prompt lang=en->ar q=2 expected=2 top1=2 top1_score=0.7853 third=6 ok1=1 ok3=1 ms=241
+QUERY mode=prompt lang=en->ar q=3 expected=2 top1=2 top1_score=0.7713 third=1 ok1=1 ok3=1 ms=179
+SET mode=prompt lang=en->ar n=4 top1=4 top3=4 avg_query_ms=198.5

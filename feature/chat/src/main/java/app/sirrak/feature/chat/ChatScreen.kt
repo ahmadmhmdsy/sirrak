@@ -1,5 +1,6 @@
 package app.sirrak.feature.chat
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.scrollBy
@@ -21,11 +22,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddComment
 import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,14 +65,21 @@ import app.sirrak.core.design.SlotList
 import app.sirrak.core.design.SlotRow
 import app.sirrak.core.design.SuggestionCard
 import app.sirrak.core.design.UserNote
+import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.design.Wordmark
 import app.sirrak.core.rag.RagImportRejection
+import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentDecision
 import app.sirrak.core.runtime.AttachmentKind
+import app.sirrak.core.runtime.AttachmentLimits
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.ComposerTextRequests
+import app.sirrak.core.runtime.ConversationExport
+import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.Slots
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlin.math.roundToInt
 
 /**
  * The conversation surface. Chrome comes from the shell; this screen owns the header, the transcript,
@@ -77,6 +89,12 @@ import kotlinx.coroutines.delay
 fun ChatScreen(
     store: ChatStore,
     onOpenSettings: () -> Unit,
+    /**
+     * P0-2: the one model route. Model management lives in Library → Models, not in Settings, so the
+     * no-model/load-failed CTAs open there. Defaults to the old destination so previews/tests that
+     * only know a settings callback still compile.
+     */
+    onOpenModels: () -> Unit = onOpenSettings,
     modifier: Modifier = Modifier,
     /**
      * M10: dictation (or any future producer) appends into this composer through this channel. Null
@@ -158,6 +176,26 @@ fun ChatScreen(
         }
     }
 
+    // P0-5: export labels and the escape hatch for a failed save. The exported transcript is the
+    // same one on screen; if writing to Downloads fails too, the share sheet takes over.
+    val fallbackTitle = stringResource(R.string.nav_chat)
+    val exportUser = stringResource(R.string.export_user_label)
+    val exportAssistant = stringResource(R.string.brand_wordmark)
+    val shareTitle = stringResource(R.string.share_title)
+    fun exportTranscript() {
+        val conversation = store.exportSnapshot() ?: return
+        val title = ConversationTitles.display(conversation.title, conversation.turns, fallbackTitle)
+        val body = ConversationExport.markdown(conversation, title, exportUser, exportAssistant)
+        val fileName = ConversationFiles.fileNameFor(title, conversation.id, "md")
+        val saved = ConversationFiles.saveToDownloads(context, fileName, ConversationFiles.MIME_MARKDOWN, body)
+        Toast.makeText(
+            context,
+            if (saved) R.string.export_saved else R.string.export_failed,
+            Toast.LENGTH_SHORT,
+        ).show()
+        if (!saved) ConversationFiles.share(context, shareTitle, title, body, ConversationFiles.MIME_MARKDOWN)
+    }
+
     if (showHistory) {
         ConversationHistory(
             store = store,
@@ -171,8 +209,18 @@ fun ChatScreen(
     val streamingLength = (store.items.lastOrNull() as? ChatStore.Item.Assistant)
         ?.takeIf { it.streaming }?.text?.length
 
-    LaunchedEffect(store.items.size, streamingLength) {
-        if (store.items.isNotEmpty()) {
+    // P1-05: follow the stream only while the reader is at the bottom. A user who scrolled up to
+    // read is never yanked back by the next token; the "latest" pill resumes following when asked.
+    var followLatest by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress to listState.canScrollForward }
+            .collect { (scrolling, canScrollForward) ->
+                // Only a user gesture changes the decision, not our own programmatic follow.
+                if (scrolling) followLatest = !canScrollForward
+            }
+    }
+    LaunchedEffect(store.items.size, streamingLength, followLatest) {
+        if (followLatest && store.items.isNotEmpty()) {
             listState.scrollToItem(store.items.lastIndex)
             // scrollToItem pins the item's top; the answer is often taller than the viewport, so
             // follow to the true bottom as well. scrollBy clamps at the end of the list.
@@ -254,8 +302,9 @@ fun ChatScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    state = listState,
+                Box(Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -277,24 +326,72 @@ fun ChatScreen(
                                         // Sent chips sit at the reading end under the note (RTL-mirrored).
                                         arrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                                     )
+                                    // P1-11: what was sent is not necessarily all the model read.
+                                    attachmentTruncation(item.attachments)?.let { (kept, total) ->
+                                        Text(
+                                            text = stringResource(
+                                                R.string.attachment_truncated,
+                                                kept,
+                                                total,
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 4.dp),
+                                        )
+                                    }
                                 }
                             }
                             is ChatStore.Item.Assistant -> Column {
-                                AssistantProse(
-                                    text = item.text,
-                                    streaming = item.streaming,
-                                    sources = item.sources,
-                                    sourcesLabel = stringResource(R.string.sources_label),
-                                )
-                                if (!item.streaming && item.citations.isNotEmpty()) {
+                                // P0-2/P0-6: the wait is a visible, worded state, not only a 12 dp
+                                // mark: stage, elapsed seconds, live generation speed and a rough ETA.
+                                if (item.waitingForModel || item.streaming) {
+                                    StreamStatusLine(store = store)
+                                }
+                                if (!item.waitingForModel) {
+                                    // P1-07: a settled answer is selectable, so a phrase can be copied
+                                    // or quoted; the streaming answer stays plain so a selection handle
+                                    // never fights the token stream's scroll.
+                                    if (item.streaming) {
+                                        AssistantProse(
+                                            text = item.text,
+                                            streaming = true,
+                                            sources = item.sources,
+                                            sourcesLabel = stringResource(R.string.sources_label),
+                                        )
+                                    } else {
+                                        SelectionContainer {
+                                            AssistantProse(
+                                                text = item.text,
+                                                streaming = false,
+                                                sources = item.sources,
+                                                sourcesLabel = stringResource(R.string.sources_label),
+                                            )
+                                        }
+                                    }
+                                }
+                                if (!item.streaming && !item.stopped && item.citations.isNotEmpty()) {
+                                    // P1-10: the chip carries the same [n] the prose cites; a restored
+                                    // turn derives it from the saved answer, and a retrieved-only set is
+                                    // labelled as such instead of promising "sources used".
                                     CitationChips(
                                         citations = item.citations,
-                                        label = stringResource(R.string.citations_label),
+                                        numbers = item.citationNumbers.ifEmpty {
+                                            citedNumbersIn(item.text, item.citations.size)
+                                        },
+                                        label = stringResource(
+                                            if (item.citationsRetrieved) {
+                                                R.string.citations_retrieved_label
+                                            } else {
+                                                R.string.citations_label
+                                            },
+                                        ),
                                         onCitationClick = { selectedCitation = it },
                                         modifier = Modifier.padding(top = 10.dp),
                                     )
                                 }
-                                if (!item.streaming && !item.failed && item.text.isNotBlank()) {
+                                if (!item.streaming && !item.failed && !item.stopped &&
+                                    !item.waitingForModel && item.text.isNotBlank()
+                                ) {
                                     // Regenerate only the newest answer: older turns cannot be re-run
                                     // without discarding everything after them.
                                     val isNewest = item.id == store.items.lastOrNull()?.id
@@ -303,7 +400,11 @@ fun ChatScreen(
                                             copiedLabel = stringResource(R.string.action_copied),
                                             copied = copiedAnswerId == item.id,
                                             onCopy = {
-                                                clipboard.setText(AnnotatedString(item.text))
+                                                // P1-06: the clipboard gets the rendered prose, not the
+                                                // Markdown source the reader never sees.
+                                                clipboard.setText(
+                                                    AnnotatedString(renderedAnswerText(item.text)),
+                                                )
                                                 copiedAnswerId = item.id
                                             },
                                             regenerateLabel = if (isNewest) {
@@ -317,6 +418,28 @@ fun ChatScreen(
                                                 null
                                             },
                                         ) {
+                                            // P1-07: share the settled answer as the text it reads as.
+                                            IconButton(
+                                                onClick = {
+                                                    ConversationFiles.share(
+                                                        context,
+                                                        shareTitle,
+                                                        fallbackTitle,
+                                                        renderedAnswerText(item.text),
+                                                        "text/plain",
+                                                    )
+                                                },
+                                                modifier = Modifier.size(48.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Share,
+                                                    contentDescription = stringResource(
+                                                        R.string.action_share_answer,
+                                                    ),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            }
                                             // Contributed actions: the provider tells them which
                                             // answer they act on (P3 report, M13 read-aloud).
                                             CompositionLocalProvider(
@@ -329,12 +452,72 @@ fun ChatScreen(
                                             }
                                         }
                                 }
+                                if (store.answerLanguageMismatch()) {
+                                    // P0-8: an English answer to an Arabic question is offered the
+                                    // proven fix instead of being left to the reader to notice.
+                                    Text(
+                                        text = stringResource(R.string.answer_language_mismatch),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 8.dp),
+                                    )
+                                    TextButton(onClick = { store.regenerateInArabic(scope) }) {
+                                        Text(stringResource(R.string.action_regenerate_arabic))
+                                    }
+                                }
+                                if (!item.streaming && !item.failed && !item.stopped && item.truncated) {
+                                    // P1-11: the answer ended at the token ceiling, not at an ending;
+                                    // it otherwise reads as complete, and continue resumes it.
+                                    Text(
+                                        text = stringResource(R.string.answer_truncated),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .padding(top = 8.dp)
+                                            .statusLiveRegion(),
+                                    )
+                                    if (item.id == store.items.lastOrNull()?.id) {
+                                        TextButton(onClick = { store.continueStopped(scope) }) {
+                                            Text(stringResource(R.string.action_continue))
+                                        }
+                                    }
+                                }
+                                if (item.stopped) {
+                                    // P1-09: a stopped answer with text is visibly partial and offers
+                                    // continue/retry, never the finished-answer actions above.
+                                    Text(
+                                        text = stringResource(R.string.answer_stopped_partial),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .padding(top = 8.dp)
+                                            .statusLiveRegion(),
+                                    )
+                                    Row {
+                                        TextButton(onClick = { store.continueStopped(scope) }) {
+                                            Text(stringResource(R.string.action_continue))
+                                        }
+                                        TextButton(onClick = { store.retry(scope) }) {
+                                            Text(stringResource(R.string.action_retry))
+                                        }
+                                        // P1-08: the answer this regenerate replaced is recoverable.
+                                        if (store.canUndoRegenerate) {
+                                            TextButton(onClick = { store.undoRegenerate() }) {
+                                                Text(stringResource(R.string.action_restore_previous_answer))
+                                            }
+                                        }
+                                    }
+                                }
                                 if (item.failed) {
                                     val reason = item.failureReason
                                     Text(
                                         text = stringResource(
                                             when (reason) {
                                                 ChatStore.NO_MODEL -> R.string.error_no_model
+                                                ChatStore.LOAD_FAILED -> R.string.error_model_load_failed
+                                                ChatStore.PROMPT_TOO_LONG -> R.string.error_prompt_too_long
+                                                ChatStore.PROMPT_FORMAT_FAILED -> R.string.error_prompt_format_failed
+                                                ChatStore.NO_OUTPUT -> R.string.error_no_output
                                                 ChatStore.STOPPED -> R.string.error_stopped
                                                 ChatStore.RAG_NO_SOURCES -> R.string.error_rag_no_sources
                                                 ChatStore.PROCESS_LOST -> R.string.error_engine_process_lost
@@ -348,14 +531,32 @@ fun ChatScreen(
                                         } else {
                                             MaterialTheme.colorScheme.error
                                         },
+                                        // P1-19: failure is a status change; announce it once.
+                                        modifier = Modifier.statusLiveRegion(),
                                     )
                                     Row {
+                                        // P0-3 remedy: an over-long question can be taken back and
+                                        // shortened instead of being a dead end.
+                                        if (reason == ChatStore.PROMPT_TOO_LONG) {
+                                            TextButton(
+                                                onClick = { store.retakeLastQuestion()?.let { input = it } },
+                                            ) {
+                                                Text(stringResource(R.string.action_trim_question))
+                                            }
+                                        }
                                         TextButton(onClick = { store.retry(scope) }) {
                                             Text(stringResource(R.string.action_retry))
                                         }
-                                        if (reason == ChatStore.NO_MODEL) {
-                                            TextButton(onClick = onOpenSettings) {
-                                                Text(stringResource(R.string.action_open_settings))
+                                        // P0-2: the one model route is Library → Models, not Settings.
+                                        if (reason == ChatStore.NO_MODEL || reason == ChatStore.LOAD_FAILED) {
+                                            TextButton(onClick = onOpenModels) {
+                                                Text(stringResource(R.string.action_open_library))
+                                            }
+                                        }
+                                        // P1-08: a failed replacement never destroys the old answer.
+                                        if (store.canUndoRegenerate) {
+                                            TextButton(onClick = { store.undoRegenerate() }) {
+                                                Text(stringResource(R.string.action_restore_previous_answer))
                                             }
                                         }
                                     }
@@ -363,8 +564,53 @@ fun ChatScreen(
                             }
                         }
                     }
+                    if (store.interruptedTurn) {
+                        // P1-12: the saved question lost its answer to process death; offer to run it
+                        // again instead of presenting a transcript that looks complete.
+                        item(key = "interrupted-turn") {
+                            Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                                Text(
+                                    text = stringResource(R.string.answer_interrupted),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.statusLiveRegion(),
+                                )
+                                TextButton(onClick = { store.retryInterrupted(scope) }) {
+                                    Text(stringResource(R.string.action_retry))
+                                }
+                            }
+                        }
+                    }
+                }
+                    // P1-05: the reader scrolled away from the stream; this pill offers to follow
+                    // again, without stealing the position back.
+                    if (!followLatest) {
+                        TextButton(
+                            onClick = { followLatest = true },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.chat_jump_to_latest))
+                        }
+                    }
                 }
             }
+        }
+
+        // P0-5: a failed save is never silent; the transcript stays on screen until it is saved or
+        // exported.
+        if (store.saveFailure) {
+            SaveFailureBanner(
+                onRetry = { store.retrySave() },
+                onExport = { exportTranscript() },
+            )
         }
 
         // A meter of a conversation that does not exist yet is noise over the empty state (and it
@@ -372,8 +618,10 @@ fun ChatScreen(
         if (store.items.isNotEmpty()) {
             PromptMeter(
                 budget = store.tokenBudget,
-                speed = store.lastSpeed,
-                streaming = store.streaming,
+                // P0-6: while an answer streams show the live generation speed; the settled number
+                // (preferring the engine's own measurement) replaces it when the stream ends. The
+                // meter itself stays visible throughout the stream.
+                speed = if (store.streaming) store.liveSpeed() else store.lastSpeed,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
         }
@@ -402,6 +650,15 @@ fun ChatScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
             onRemove = { store.removePendingAttachment(it.id) },
         )
+        // P1-11: the model reads a bounded prefix of a long attachment; say so before it is sent.
+        attachmentTruncation(store.pendingAttachments)?.let { (kept, total) ->
+            Text(
+                text = stringResource(R.string.attachment_truncated, kept, total),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+            )
+        }
 
         // M9 (VIS-4): an image turn gets prompt shortcuts once an image is queued, so the user does
         // not have to guess what a vision model can answer. A chip only fills the composer.
@@ -562,6 +819,112 @@ fun ChatScreen(
                 }
             },
         )
+    }
+}
+
+/**
+ * P1-11: the first attachment the model would read only in part, as (characters kept, characters
+ * attached). Null when every attachment fits the prompt budget.
+ */
+private fun attachmentTruncation(attachments: List<Attachment>): Pair<Int, Int>? =
+    attachments.firstNotNullOfOrNull { attachment ->
+        attachment.extractedText?.length
+            ?.takeIf { it > AttachmentLimits.Default.promptChars }
+            ?.let { AttachmentLimits.Default.promptChars to it }
+    }
+
+/**
+ * P0-6: the legible wait line for one turn. Stage words come from this store's own stream events
+ * (retrieval / prefill / writing), elapsed seconds from the stage clock, and the speed/ETA from the
+ * live token count — so the first 27 s are no longer silence with a spinning mark.
+ */
+@Composable
+private fun StreamStatusLine(store: ChatStore) {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(store.stage, store.streaming) {
+        while (store.streaming) {
+            now = System.currentTimeMillis()
+            delay(500)
+        }
+    }
+    val stage = store.stage ?: return
+    val elapsed = ((now - store.stageSince).coerceAtLeast(0L) / 1_000L).toInt()
+    val speed = store.liveSpeed()
+    val eta = store.etaSeconds()
+    Row(
+        modifier = Modifier.padding(bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(
+                when (stage) {
+                    ChatStore.Stage.LOADING_MODEL -> R.string.wait_loading_model
+                    ChatStore.Stage.RETRIEVING -> R.string.wait_retrieving
+                    ChatStore.Stage.PREPARING -> R.string.wait_preparing
+                    ChatStore.Stage.WRITING -> R.string.wait_writing
+                },
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.wait_elapsed, elapsed),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (stage == ChatStore.Stage.WRITING && speed != null && speed > 0.05f) {
+            Text(
+                text = stringResource(R.string.wait_speed, formatSpeed(speed)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (eta != null) {
+                Text(
+                    text = stringResource(R.string.wait_eta, eta),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else if (stage != ChatStore.Stage.LOADING_MODEL && stage != ChatStore.Stage.WRITING &&
+            store.lastPrefillMs > 0.0
+        ) {
+            // The previous answer measured prefill on this device; quote it instead of pretending to
+            // know the future.
+            Text(
+                text = stringResource(
+                    R.string.wait_prefill_typical,
+                    (store.lastPrefillMs / 1_000.0).roundToInt(),
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** P0-5: a failed save, with retry and the export exit door. */
+@Composable
+private fun SaveFailureBanner(
+    onRetry: () -> Unit,
+    onExport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp)) {
+        Text(
+            text = stringResource(R.string.save_failed_banner),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.statusLiveRegion(),
+        )
+        Row {
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.action_retry))
+            }
+            TextButton(onClick = onExport) {
+                Text(stringResource(R.string.action_export))
+            }
+        }
     }
 }
 

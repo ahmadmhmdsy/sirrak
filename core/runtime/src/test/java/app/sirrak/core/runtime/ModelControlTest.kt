@@ -269,6 +269,69 @@ class ModelControlTest {
     }
 
     @Test
+    fun responseLanguageAppendsOneLastLineAndAutoIsNoOp() {
+        val app = "app default"
+        val resource = "resource fallback"
+        fun resolve(language: ResponseLanguage, conversation: String? = null) =
+            ModelControlResolver.resolveSystemPrompt(
+                conversation = conversation,
+                perModel = null,
+                global = null,
+                appDefault = app,
+                resourceFallback = resource,
+                responseLanguage = language,
+            )
+
+        // AUTO is exactly the shipped behaviour: app.json stays authoritative, nothing is appended.
+        assertEquals(ResolvedPrompt(app, PromptSource.APP_DEFAULT), resolve(ResponseLanguage.AUTO))
+
+        // ARABIC appends the Arabic rule as the last line; the shipped prompt and its source survive.
+        val arabic = resolve(ResponseLanguage.ARABIC)
+        assertEquals(app + "\n" + ResponseLanguagePrompt.ARABIC_RULE, arabic.text)
+        assertEquals(PromptSource.APP_DEFAULT, arabic.source)
+        assertTrue(arabic.text.endsWith(ResponseLanguagePrompt.ARABIC_RULE))
+
+        // ENGLISH appends the English rule as the last line.
+        val english = resolve(ResponseLanguage.ENGLISH)
+        assertEquals(app + "\n" + ResponseLanguagePrompt.ENGLISH_RULE, english.text)
+        assertTrue(english.text.endsWith(ResponseLanguagePrompt.ENGLISH_RULE))
+
+        // An explicit choice also rides on the conversation layer and on the resource fallback.
+        assertEquals(
+            "conversation prompt\n" + ResponseLanguagePrompt.ARABIC_RULE,
+            resolve(ResponseLanguage.ARABIC, conversation = "conversation prompt").text,
+        )
+        assertEquals(
+            PromptSource.CONVERSATION,
+            resolve(ResponseLanguage.ARABIC, conversation = "conversation prompt").source,
+        )
+        assertEquals(
+            resource + "\n" + ResponseLanguagePrompt.ENGLISH_RULE,
+            ModelControlResolver.resolveSystemPrompt(
+                conversation = null,
+                perModel = null,
+                global = null,
+                appDefault = "",
+                resourceFallback = resource,
+                responseLanguage = ResponseLanguage.ENGLISH,
+            ).text,
+        )
+    }
+
+    @Test
+    fun responseLanguageRuleIsOneShortLineAndNeverDuplicated() {
+        assertNull(ResponseLanguagePrompt.ruleFor(ResponseLanguage.AUTO))
+        listOf(ResponseLanguage.ARABIC, ResponseLanguage.ENGLISH).forEach { language ->
+            val rule = requireNotNull(ResponseLanguagePrompt.ruleFor(language))
+            assertTrue("one sentence on one line", '\n' !in rule && rule.isNotBlank())
+            assertTrue("short enough not to bloat the prompt", rule.length <= 90)
+            val once = ResponseLanguagePrompt.appendTo("base", language)
+            assertEquals("a second call must not duplicate the rule", once, ResponseLanguagePrompt.appendTo(once, language))
+            assertTrue(once.endsWith(rule))
+        }
+    }
+
+    @Test
     fun fingerprintIsStableAndCoversEndsNotMiddle() {
         val body = ByteArray(300_000) { (it % 251).toByte() }
         val a = tmp.newFile("a.gguf").apply { writeBytes(body) }

@@ -15,7 +15,7 @@
     <string name="suggestions_title">Try asking</string>
     <string name="sources_label">Sources</string>
     <string name="error_engine">The model is not available right now. Retry or switch engines.</string>
-    <string name="error_no_model">No model is loaded yet. Import a GGUF file in Settings, then try again.</string>
+    <string name="error_no_model">Get a model from the library first, then try again.</string>
     <string name="action_open_settings">Open settings</string>
     <string name="error_stopped">Answer stopped. Retry when you are ready.</string>
     <string name="action_new_chat">New chat</string>
@@ -119,4 +119,36 @@
     <!-- M9 (VIS-4): OCR-style prompt shortcuts; they are prompts for the vision model, not an OCR engine -->
     <string name="image_prompt_extract_text">Extract all visible text from the image exactly as written.</string>
     <string name="image_prompt_describe">Describe what is in the image in detail.</string>
+    <!-- Round-2 fixes: model states (P0-2), typed failures (P0-3), legible wait (P0-6), stop (P1-09), save failure (P0-5) -->
+    <string name="error_model_load_failed">The model could not be loaded. Open the library, choose a model, then try again.</string>
+    <string name="error_prompt_too_long">This question or attachment is longer than this model’s context window (about 2,048 tokens). Shorten it and try again.</string>
+    <string name="error_prompt_format_failed">The prompt could not be prepared for this model. Try a shorter question or another model.</string>
+    <string name="error_no_output">The model produced no text this time. Try again.</string>
+    <string name="action_open_library">Open library</string>
+    <string name="action_trim_question">Edit question</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_export">Export</string>
+    <string name="answer_stopped_partial">This answer was stopped and is incomplete.</string>
+    <string name="chat_jump_to_latest">Latest answers</string>
+    <string name="wait_loading_model">Loading the model…</string>
+    <string name="wait_retrieving">Searching your documents…</string>
+    <string name="wait_preparing">Reading your question…</string>
+    <string name="wait_writing">Writing the answer…</string>
+    <string name="wait_elapsed">%1$ds</string>
+    <string name="wait_speed">≈ %1$s tok/s</string>
+    <string name="wait_eta">≈ %1$ds left</string>
+    <string name="wait_prefill_typical">preparing usually takes about %1$ds</string>
+    <string name="save_failed_banner">This conversation could not be saved on this device. Check free space, then retry or export it.</string>
+    <string name="history_search_description">Search conversations</string>
+    <string name="answer_language_mismatch">The answer came back in a different language than your question.</string>
+    <string name="action_regenerate_arabic">Regenerate in Arabic</string>
+    <!-- Wave 2 (P1-06/07/08/10/11/12/13): rendered copy/share, undo, honest truncation, interrupted turn, unreadable history -->
+    <string name="action_share_answer">Share answer</string>
+    <string name="action_restore_previous_answer">Restore previous answer</string>
+    <string name="answer_truncated">The answer was cut off at the length limit; you can continue it.</string>
+    <string name="answer_interrupted">The answer to your last question was interrupted before it finished.</string>
+    <string name="attachment_truncated">The model reads the first %1$d of %2$d characters; the rest is not sent.</string>
+    <string name="citations_retrieved_label">Retrieved excerpts (not cited in the answer)</string>
+    <string name="history_open_failed">This conversation could not be opened; its file may be corrupt. You can delete it.</string>
+    <string name="history_open_busy">Wait for the current answer to finish, then open the conversation.</string>
 </resources>

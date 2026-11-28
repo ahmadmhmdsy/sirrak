@@ -218,6 +218,38 @@ struct ChatPrompt {
     size_t turns_dropped = 0;
 };
 
+// Return codes for nativeGenerate/nativeGenerateVision (P0-3). A silent early return used to become
+// a Completed chunk with no text in Kotlin; the engine now maps these to typed Failed reasons.
+enum NativeStatus : jint {
+    NATIVE_OK = 0,
+    NATIVE_PROMPT_TOO_LONG = 1,
+    NATIVE_PROMPT_FORMAT_FAILED = 2,
+    NATIVE_GENERATION_FAILED = 3,
+    NATIVE_VISION_IMAGE_FAILED = 4,
+    NATIVE_VISION_UNAVAILABLE = 5,
+};
+
+// Per-request telemetry, in the exact index order LlamaNative.kt documents (P0-6). Written on every
+// return path so Kotlin never reads values from a previous request: 0 prompt_tokens, 1 turns_dropped,
+// 2 prefill_ms, 3 ttft_ms (-1 = no token), 4 generated, 5 gen_ms, 6 tok_s, 7 stopped, 8 stop_seq,
+// 9 image_tokens.
+constexpr int kStatsCount = 10;
+
+void zero_stats(double (&stats)[kStatsCount], size_t prompt_tokens = 0, size_t turns_dropped = 0,
+                int image_tokens = 0) {
+    for (int i = 0; i < kStatsCount; ++i) stats[i] = 0.0;
+    stats[0] = static_cast<double>(prompt_tokens);
+    stats[1] = static_cast<double>(turns_dropped);
+    stats[3] = -1.0;
+    stats[9] = static_cast<double>(image_tokens);
+}
+
+void write_stats(JNIEnv * env, jdoubleArray target, const double (&stats)[kStatsCount]) {
+    if (target == nullptr) return;
+    if (env->GetArrayLength(target) < kStatsCount) return;
+    env->SetDoubleArrayRegion(target, 0, kStatsCount, stats);
+}
+
 std::string meta_val(llama_model * model, const char * key) {
     char buf[8192];
     const int32_t n = llama_model_meta_val_str(model, key, buf, sizeof(buf));
@@ -282,10 +314,17 @@ bool format_chat(llama_model * model, const std::string & system_prompt,
 // prompt plus the requested generation budget fits the context window.
 bool build_prompt(llama_model * model, const llama_vocab * vocab, const std::string & system_prompt,
                   std::vector<std::pair<std::string, std::string>> & messages, int32_t max_tokens,
-                  uint32_t n_ctx, const char * forced_template, ChatPrompt & out) {
+                  uint32_t n_ctx, const char * forced_template, ChatPrompt & out,
+                  int * fail_reason = nullptr) {
+    auto fail = [&](int code) {
+        if (fail_reason != nullptr) *fail_reason = code;
+        return false;
+    };
     while (true) {
         std::string formatted;
-        if (!format_chat(model, system_prompt, messages, forced_template, formatted)) return false;
+        if (!format_chat(model, system_prompt, messages, forced_template, formatted)) {
+            return fail(NATIVE_PROMPT_FORMAT_FAILED);
+        }
 
         std::vector<llama_token> tokens(formatted.size() + 8);
         int32_t nt = llama_tokenize(vocab, formatted.c_str(), static_cast<int32_t>(formatted.size()),
@@ -297,7 +336,7 @@ bool build_prompt(llama_model * model, const llama_vocab * vocab, const std::str
         }
         if (nt <= 0) {
             LOGE("tokenize failed (%d)", nt);
-            return false;
+            return fail(NATIVE_PROMPT_FORMAT_FAILED);
         }
         tokens.resize(static_cast<size_t>(nt));
 
@@ -307,7 +346,7 @@ bool build_prompt(llama_model * model, const llama_vocab * vocab, const std::str
         }
         if (messages.size() <= 2) {
             LOGE("conversation does not fit context: prompt=%d max=%d n_ctx=%u", nt, max_tokens, n_ctx);
-            return false;
+            return fail(NATIVE_PROMPT_TOO_LONG);
         }
         // Drop the oldest user+assistant pair and retry the template.
         messages.erase(messages.begin(), messages.begin() + 2);
@@ -498,7 +537,7 @@ void run_generation(Session * session, llama_sampler * sampler, int32_t max_toke
                     const std::vector<std::string> & stop_sequences, JniSink & sink, int64_t t0,
                     int64_t t_prefilled, size_t prompt_tokens, size_t turns_dropped,
                     int image_tokens, const std::string & forced_template,
-                    const GenerationParams & params) {
+                    const GenerationParams & params, double (&stats)[kStatsCount]) {
     const double prefill_ms = static_cast<double>(t_prefilled - t0) / 1000.0;
     StopFilter filter(stop_sequences);
     std::string pending;
@@ -537,16 +576,28 @@ void run_generation(Session * session, llama_sampler * sampler, int32_t max_toke
     const double gen_ms = static_cast<double>(t_end - t_prefilled) / 1000.0;
     const double tok_s = gen_ms > 0.0 ? static_cast<double>(generated) * 1000.0 / gen_ms : 0.0;
     const long peak_kb = read_proc_status_kb("VmHWM:");
+    const bool stopped = session->stop.load();
+    const bool stop_matched = filter.matched();
     LOGI("STATS prompt_tokens=%zu dropped_turns=%zu prefill_ms=%.1f ttft_ms=%.1f generated=%d "
          "gen_ms=%.1f tok_s=%.2f peak_rss_mb=%.1f stopped=%d stop_seq=%d stops=%zu vision=%d "
          "image_tokens=%d template=%s temp=%.2f top_k=%d top_p=%.2f min_p=%.2f repeat_penalty=%.2f "
          "seed=%u mode=%d",
          prompt_tokens, turns_dropped, prefill_ms, ttft_ms, generated, gen_ms, tok_s,
-         peak_kb / 1024.0, session->stop.load() ? 1 : 0, filter.matched() ? 1 : 0,
+         peak_kb / 1024.0, stopped ? 1 : 0, stop_matched ? 1 : 0,
          stop_sequences.size(), image_tokens > 0 ? 1 : 0, image_tokens,
          forced_template.empty() ? "<model>" : forced_template.c_str(), params.temperature,
          params.top_k, params.top_p, params.min_p, params.repeat_penalty, resolve_seed(params.seed),
          params.sampling_mode);
+    stats[0] = static_cast<double>(prompt_tokens);
+    stats[1] = static_cast<double>(turns_dropped);
+    stats[2] = prefill_ms;
+    stats[3] = ttft_ms;
+    stats[4] = static_cast<double>(generated);
+    stats[5] = gen_ms;
+    stats[6] = tok_s;
+    stats[7] = stopped ? 1.0 : 0.0;
+    stats[8] = stop_matched ? 1.0 : 0.0;
+    stats[9] = static_cast<double>(image_tokens);
     llama_sampler_free(sampler);
     session->stop.store(false);
 }
@@ -753,17 +804,27 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeFormatPrompt(
     return new_jbytes(env, formatted);
 }
 
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jint JNICALL
 Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerate(
     JNIEnv * env, jclass /*clazz*/, jlong handle, jstring jsystem, jobjectArray jmessages,
     jint jmax_tokens, jfloatArray jfloats, jintArray jints, jstring jstops, jstring jtemplate,
-    jobject jsink) {
+    jobject jsink, jdoubleArray jstats) {
+    // P0-3: every failure path below returns a NativeStatus instead of returning silently, so Kotlin
+    // can send a typed Failed chunk rather than a Completed with no text.
+    double stats[kStatsCount];
+    zero_stats(stats);
     auto * session = reinterpret_cast<Session *>(handle);
-    if (session == nullptr) return;
+    if (session == nullptr) {
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
+    }
     session->stop.store(false);
 
     std::vector<std::pair<std::string, std::string>> messages;
-    if (!read_messages(env, jmessages, messages)) return;
+    if (!read_messages(env, jmessages, messages)) {
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
+    }
     const GenerationParams params = read_params(env, jfloats, jints);
     const std::string system_prompt = jstring_to_std(env, jsystem);
     const std::string forced_template = jstring_to_std(env, jtemplate);
@@ -771,14 +832,21 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerate(
     const std::vector<std::string> stop_sequences = split_stops(jstring_to_std(env, jstops));
 
     ChatPrompt prompt;
+    int build_failure = NATIVE_GENERATION_FAILED;
     if (!build_prompt(session->model, session->vocab, system_prompt, messages, max_tokens,
-                      session->n_ctx, forced_template.c_str(), prompt)) {
-        LOGE("could not build a prompt that fits the context");
-        return;
+                      session->n_ctx, forced_template.c_str(), prompt, &build_failure)) {
+        LOGE("could not build a prompt that fits the context (reason=%d)", build_failure);
+        zero_stats(stats, 0, prompt.turns_dropped);
+        write_stats(env, jstats, stats);
+        return build_failure;
     }
 
     jmethodID on_token = nullptr;
-    if (!resolve_sink(env, jsink, on_token)) return;
+    if (!resolve_sink(env, jsink, on_token)) {
+        zero_stats(stats, prompt.tokens.size(), prompt.turns_dropped);
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
+    }
     JniSink sink{env, jsink, on_token, false};
 
     llama_memory_clear(llama_get_memory(session->ctx), true);
@@ -787,7 +855,9 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerate(
     llama_sampler * sampler = build_sampler(session->vocab, params, seed);
     if (sampler == nullptr) {
         LOGE("sampler chain could not be created");
-        return;
+        zero_stats(stats, prompt.tokens.size(), prompt.turns_dropped);
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
     }
 
     const int64_t t0 = llama_time_us();
@@ -810,11 +880,15 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerate(
     }
     if (rc != 0) {
         llama_sampler_free(sampler);
-        return;
+        zero_stats(stats, prompt.tokens.size(), prompt.turns_dropped);
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
     }
     const int64_t t_prefilled = llama_time_us();
     run_generation(session, sampler, max_tokens, stop_sequences, sink, t0, t_prefilled,
-                   prompt.tokens.size(), prompt.turns_dropped, 0, forced_template, params);
+                   prompt.tokens.size(), prompt.turns_dropped, 0, forced_template, params, stats);
+    write_stats(env, jstats, stats);
+    return NATIVE_OK;
 }
 
 // M9: the marker libmtmd replaces with the encoded image chunk inside a formatted prompt.
@@ -855,20 +929,30 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeVisionSupported(JNIEnv * /*env
 // M9: one image plus the whole conversation. The Kotlin engine puts the media marker into the last
 // user message; mtmd replaces it with the encoded image chunk, and the helper then prefills text and
 // image together (handling M-RoPE / non-causal models such as SmolVLM internally).
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jint JNICALL
 Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
     JNIEnv * env, jclass /*clazz*/, jlong handle, jstring jsystem, jobjectArray jmessages,
     jbyteArray jimage, jint jmax_tokens, jfloatArray jfloats, jintArray jints, jstring jstops,
-    jstring jtemplate, jobject jsink) {
+    jstring jtemplate, jobject jsink, jdoubleArray jstats) {
+    // P0-3 applies to the vision path too: an early return now carries a typed status.
+    double stats[kStatsCount];
+    zero_stats(stats);
     auto * session = reinterpret_cast<Session *>(handle);
-    if (session == nullptr || session->ctx == nullptr) return;
+    if (session == nullptr || session->ctx == nullptr) {
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
+    }
     session->stop.store(false);
     if (session->mctx == nullptr) {
         LOGE("vision generation requested without a projector");
-        return;
+        write_stats(env, jstats, stats);
+        return NATIVE_VISION_UNAVAILABLE;
     }
     std::vector<std::pair<std::string, std::string>> messages;
-    if (!read_messages(env, jmessages, messages)) return;
+    if (!read_messages(env, jmessages, messages)) {
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
+    }
     const GenerationParams params = read_params(env, jfloats, jints);
     const std::string system_prompt = jstring_to_std(env, jsystem);
     const std::string forced_template = jstring_to_std(env, jtemplate);
@@ -877,12 +961,14 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
 
     if (jimage == nullptr) {
         LOGE("vision generation needs an encoded image");
-        return;
+        write_stats(env, jstats, stats);
+        return NATIVE_VISION_IMAGE_FAILED;
     }
     const jsize image_size = env->GetArrayLength(jimage);
     if (image_size <= 0) {
         LOGE("vision generation got an empty image");
-        return;
+        write_stats(env, jstats, stats);
+        return NATIVE_VISION_IMAGE_FAILED;
     }
     std::vector<unsigned char> image(static_cast<size_t>(image_size));
     env->GetByteArrayRegion(jimage, 0, image_size, reinterpret_cast<jbyte *>(image.data()));
@@ -891,7 +977,8 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
         session->mctx, image.data(), image.size(), false, mtmd_helper_init_opt_default());
     if (wrapper.bitmap == nullptr) {
         LOGE("image could not be decoded (%d bytes)", image_size);
-        return;
+        write_stats(env, jstats, stats);
+        return NATIVE_VISION_IMAGE_FAILED;
     }
 
     // Format + tokenize, dropping the oldest turns until the prompt plus the answer budget fits.
@@ -900,9 +987,12 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
     size_t turns_dropped = 0;
     size_t prompt_tokens = 0;
     int32_t tokenize_rc = -1;
+    bool format_failed = false;
+    bool too_long = false;
     while (true) {
         if (!format_chat(session->model, system_prompt, messages, forced_template.c_str(), formatted)) {
             LOGE("vision prompt could not be formatted");
+            format_failed = true;
             break;
         }
         const mtmd_input_text text{formatted.c_str(), formatted.size(), true, true};
@@ -919,6 +1009,7 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
         if (messages.size() <= 2) {
             LOGE("vision conversation does not fit context: prompt=%zu max=%d n_ctx=%u", prompt_tokens,
                  max_tokens, session->n_ctx);
+            too_long = true;
             tokenize_rc = -1;
             break;
         }
@@ -928,7 +1019,11 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
     if (tokenize_rc != 0) {
         mtmd_input_chunks_free(chunks);
         mtmd_bitmap_free(wrapper.bitmap);
-        return;
+        zero_stats(stats, prompt_tokens, turns_dropped);
+        write_stats(env, jstats, stats);
+        if (format_failed) return NATIVE_PROMPT_FORMAT_FAILED;
+        if (too_long) return NATIVE_PROMPT_TOO_LONG;
+        return NATIVE_GENERATION_FAILED;
     }
 
     const size_t n_chunks = mtmd_input_chunks_size(chunks);
@@ -944,7 +1039,9 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
     if (!resolve_sink(env, jsink, on_token)) {
         mtmd_input_chunks_free(chunks);
         mtmd_bitmap_free(wrapper.bitmap);
-        return;
+        zero_stats(stats, prompt_tokens, turns_dropped, static_cast<int>(image_tokens));
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
     }
     JniSink sink{env, jsink, on_token, false};
 
@@ -955,7 +1052,9 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
         LOGE("sampler chain could not be created");
         mtmd_input_chunks_free(chunks);
         mtmd_bitmap_free(wrapper.bitmap);
-        return;
+        zero_stats(stats, prompt_tokens, turns_dropped, static_cast<int>(image_tokens));
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
     }
 
     const int64_t t0 = llama_time_us();
@@ -968,7 +1067,9 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
         llama_sampler_free(sampler);
         mtmd_input_chunks_free(chunks);
         mtmd_bitmap_free(wrapper.bitmap);
-        return;
+        zero_stats(stats, prompt_tokens, turns_dropped, static_cast<int>(image_tokens));
+        write_stats(env, jstats, stats);
+        return NATIVE_GENERATION_FAILED;
     }
     const int64_t t_prefilled = llama_time_us();
     LOGI("VISION_PREFILL chunks=%zu prompt_tokens=%zu image_tokens=%zu dropped_turns=%zu n_past=%d",
@@ -977,7 +1078,9 @@ Java_app_sirrak_engine_llamacpp_LlamaNative_nativeGenerateVision(
     mtmd_bitmap_free(wrapper.bitmap);
     run_generation(session, sampler, max_tokens, stop_sequences, sink, t0, t_prefilled,
                    prompt_tokens, turns_dropped, static_cast<int>(image_tokens), forced_template,
-                   params);
+                   params, stats);
+    write_stats(env, jstats, stats);
+    return NATIVE_OK;
 }
 
 extern "C" JNIEXPORT void JNICALL

@@ -2,6 +2,33 @@
   "schemaVersion": 1,
   "models": [
     {
+      "id": "qwen2.5-1.5b-instruct-q4_k_m",
+      "displayName": "Qwen2.5 1.5B Instruct",
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "fileName": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sizeBytes": 1117320736,
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "parameterLabel": "1.5B",
+      "quantization": "Q4_K_M",
+      "contextTokens": 32768,
+      "architecture": "qwen2",
+      "layerCount": 28,
+      "headCount": 12,
+      "kvHeadCount": 2,
+      "embeddingLength": 1536,
+      "ramMb": 1900,
+      "minRamMb": 6144,
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "gated": false,
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "descriptionKey": "catalogue_qwen15b",
+      "tokensPerSecondHint": 6.2
+    },
+    {
       "id": "qwen2.5-0.5b-instruct-q4_k_m",
       "displayName": "Qwen2.5 0.5B Instruct",
       "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
@@ -52,33 +79,6 @@
         "en"
       ],
       "descriptionKey": "catalogue_lfm25_350m"
-    },
-    {
-      "id": "qwen2.5-1.5b-instruct-q4_k_m",
-      "displayName": "Qwen2.5 1.5B Instruct",
-      "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
-      "fileName": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-      "sizeBytes": 1117320736,
-      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
-      "parameterLabel": "1.5B",
-      "quantization": "Q4_K_M",
-      "contextTokens": 32768,
-      "architecture": "qwen2",
-      "layerCount": 28,
-      "headCount": 12,
-      "kvHeadCount": 2,
-      "embeddingLength": 1536,
-      "ramMb": 1900,
-      "minRamMb": 6144,
-      "licence": "Apache-2.0",
-      "licenceUrl": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
-      "gated": false,
-      "languages": [
-        "ar",
-        "en"
-      ],
-      "descriptionKey": "catalogue_qwen15b",
-      "tokensPerSecondHint": 6.2
     },
     {
       "id": "smolvlm-500m-instruct-q8_0",

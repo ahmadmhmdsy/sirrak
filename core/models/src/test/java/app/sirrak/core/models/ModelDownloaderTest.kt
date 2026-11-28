@@ -269,6 +269,58 @@ class ModelDownloaderTest {
         assertEquals("the last report must be idle, got $phases", false, phases.last())
     }
 
+    @Test
+    fun givesARepositoryPathEntryIdOnePlainStagingFileName() = runBlocking {
+        // P0-7: the HF browser's synthetic id is "hf:<owner>/<repo>:<file>". Before the fix this id
+        // went straight into File(stagingDir, id + ".gguf.part"), so the slash asked for a directory
+        // that does not exist, the write threw, and three retries reported "network" with 0 bytes.
+        val transport = FakeTransport(payload)
+        val downloader = downloader(transport)
+        val synthetic = entry(size = payload.size.toLong(), sha = shaOf(payload)).copy(
+            id = "hf:Qwen/Qwen2.5-0.5B-Instruct-GGUF:qwen2.5-0.5b-instruct-q4_k_m.gguf",
+            displayName = "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+            fileName = "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        )
+        downloader.start(synthetic)
+        val installed = await(downloader, DownloadPhase.INSTALLED)
+        val file = assertNotNull(installed.file).let { installed.file!! }
+        assertFalse("staging name must not contain a path separator: " + file.name, '/' in file.name)
+        assertFalse("staging name must not contain a colon: " + file.name, ':' in file.name)
+        assertTrue(file.name.endsWith(".gguf"))
+        assertArrayEquals(payload, file.readBytes())
+    }
+
+    @Test
+    fun keepsACuratedEntryIdAsItsStagingFileName() = runBlocking {
+        // The sanitising rule must be identity for ids the catalogue already guarantees are safe,
+        // otherwise every existing .part file would stop resuming after the upgrade.
+        val downloader = downloader(FakeTransport(payload))
+        downloader.start(entry(size = payload.size.toLong(), sha = shaOf(payload)))
+        val installed = await(downloader, DownloadPhase.INSTALLED)
+        assertEquals("test-model.gguf", installed.file!!.name)
+    }
+
+    @Test
+    fun namesATokenRefusalInsteadOfCallingItNetwork() = runBlocking {
+        // P0-7 acceptance: a 403 must fail once with http_auth, not retry three times as "network".
+        val transport = HttpStatusTransport(403)
+        val downloader = downloader(transport)
+        downloader.start(entry(size = payload.size.toLong(), sha = null))
+        val failed = await(downloader, DownloadPhase.FAILED)
+        assertEquals(DownloadReasons.HTTP_AUTH, failed.reason)
+        assertEquals(1, transport.urlCount)
+    }
+
+    @Test
+    fun retriesAServerFaultThenNamesIt() = runBlocking {
+        val transport = HttpStatusTransport(503)
+        val downloader = downloader(transport)
+        downloader.start(entry(size = payload.size.toLong(), sha = null))
+        val failed = await(downloader, DownloadPhase.FAILED)
+        assertEquals(DownloadReasons.HTTP_SERVER, failed.reason)
+        assertEquals(3, transport.urlCount)
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private fun downloader(
@@ -337,6 +389,21 @@ class ModelDownloaderTest {
     ) : NetworkPolicy {
         override fun isUnmetered(): Boolean = isUnmetered
         override fun blockedReason(): String? = blockedReason
+    }
+
+    /** Answers every hop with one status instead of bytes, to prove the typed reason and retry rule. */
+    private class HttpStatusTransport(private val status: Int) : DownloadTransport {
+        var urlCount = 0
+            private set
+
+        override suspend fun open(
+            url: String,
+            offset: Long,
+            authorization: String?,
+        ): TransportResponse? {
+            urlCount++
+            throw DownloadHttpException(status, url)
+        }
     }
 
     private class FakeStorage(private val freeBytes: Long) : StorageProbe {

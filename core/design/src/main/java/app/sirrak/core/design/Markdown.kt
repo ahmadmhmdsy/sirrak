@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -611,7 +612,9 @@ private fun MarkdownBulletListBlock(
                     text = bulletGlyph,
                     style = baseStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(listMarkerWidth),
+                    // RTL-02: a minimum gutter, not a fixed cell, so a wide glyph at 200 % text scale
+                    // is never clipped; the marker is decorative for TalkBack (the item text follows).
+                    modifier = Modifier.widthIn(min = listMarkerWidth).clearAndSetSemantics {},
                 )
                 MarkdownListItemText(item, baseStyle, color, inlineCodeStyle)
             }
@@ -630,10 +633,13 @@ private fun MarkdownOrderedListBlock(
         block.items.forEachIndexed { index, item ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
+                    // RTL-02: a marker is a number, so it is pinned LTR — in an RTL paragraph the
+                    // neutral full stop otherwise renders on the wrong side of the digits ("1." vs
+                    // ".1"), even though the marker column itself follows the reading direction.
                     text = (block.start + index).toString() + ".",
-                    style = baseStyle,
+                    style = baseStyle.copy(textDirection = TextDirection.Ltr),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.widthIn(min = listMarkerWidth),
+                    modifier = Modifier.widthIn(min = listMarkerWidth).clearAndSetSemantics {},
                 )
                 Spacer(Modifier.width(listMarkerGap))
                 MarkdownListItemText(item, baseStyle, color, inlineCodeStyle)

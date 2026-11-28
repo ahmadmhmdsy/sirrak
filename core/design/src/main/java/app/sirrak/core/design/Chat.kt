@@ -49,7 +49,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
@@ -83,8 +87,21 @@ fun ChatComposer(
     trailing: @Composable RowScope.() -> Unit = {},
     leading: (@Composable () -> Unit)? = null,
     sendEnabled: Boolean = value.isNotBlank(),
+    /**
+     * Accessible name for the field itself (P1-20). TalkBack announced nothing here before: the
+     * placeholder was only a child text and it disappears as soon as anything is typed. Defaults to
+     * [placeholder] so existing call sites gain a name without changing their arguments.
+     */
+    fieldDescription: String? = null,
+    /**
+     * Spoken reason send is disabled (a11y P2 A11Y-12). TalkBack said only "disabled" before; the
+     * default explains the text gate, and a caller that enables send for an attachment-only question
+     * can name the real condition instead.
+     */
+    sendDisabledDescription: String? = null,
 ) {
     val hairline = LocalSirrakTokens.current.decorations.hairline
+    val sendDisabledReason = sendDisabledDescription ?: stringResource(R.string.composer_send_disabled)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
@@ -98,10 +115,17 @@ fun ChatComposer(
             // The leading action (attach in M7) sits at the row's start, before dictation and field.
             leading?.invoke()
             if (onMic != null) {
-                IconButton(onClick = onMic, modifier = Modifier.size(48.dp)) {
+                IconButton(
+                    onClick = onMic,
+                    // a11y P2 A11Y-02: the name belongs to the clickable node, not to the icon child,
+                    // or TalkBack presents the 48 dp button unnamed plus a dead icon stop.
+                    modifier = Modifier.size(48.dp).semantics {
+                        if (micDescription != null) contentDescription = micDescription
+                    },
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Mic,
-                        contentDescription = micDescription,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -112,10 +136,14 @@ fun ChatComposer(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 48.dp, max = 160.dp)
-                    .padding(horizontal = 8.dp, vertical = 13.dp),
+                    .padding(horizontal = 8.dp, vertical = 13.dp)
+                    .semantics { contentDescription = fieldDescription ?: placeholder },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface,
-                    textDirection = TextDirection.ContentOrRtl,
+                    // RTL-01: follow the content and fall back to the *interface* paragraph
+                    // direction, not to RTL unconditionally. An empty composer in the English UI
+                    // placed the caret and placeholder on the wrong side before.
+                    textDirection = TextDirection.Content,
                 ),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(
@@ -138,7 +166,13 @@ fun ChatComposer(
             FilledIconButton(
                 onClick = if (streaming) onStop else onSend,
                 enabled = streaming || sendEnabled,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(48.dp).semantics {
+                    contentDescription = if (streaming) stopDescription else sendDescription
+                    // A11Y-12: a disabled control that only says "disabled" is a dead end; state the
+                    // condition that enables it. The button keeps its role and enabled state from
+                    // the clickable node, so this is read as part of one stop.
+                    if (!streaming && !sendEnabled) stateDescription = sendDisabledReason
+                },
                 shape = CircleShape,
                 colors = if (streaming) {
                     IconButtonDefaults.filledIconButtonColors(
@@ -156,7 +190,8 @@ fun ChatComposer(
             ) {
                 Icon(
                     imageVector = if (streaming) Icons.Filled.Stop else Icons.AutoMirrored.Filled.Send,
-                    contentDescription = if (streaming) stopDescription else sendDescription,
+                    // Named by the button (above), so the icon must not add a second stop.
+                    contentDescription = null,
                 )
             }
         }
@@ -172,6 +207,21 @@ fun AssistantProse(
     sourcesLabel: String,
     modifier: Modifier = Modifier,
 ) {
+    val thinking = stringResource(R.string.assistant_state_thinking)
+    val writing = stringResource(R.string.assistant_state_writing)
+    val finished = stringResource(R.string.assistant_state_finished)
+    val still = stringResource(R.string.assistant_state_still)
+    // P1-19: a turn is a long, silent state for a screen-reader user. Announce the phase once per
+    // transition and repeat a still-working line at a low rate while tokens arrive; the prose node
+    // itself is deliberately not a live region, because its text changes on every token.
+    AnnounceStreamState(
+        streaming = streaming,
+        hasText = text.isNotBlank(),
+        thinkingMessage = thinking,
+        writingMessage = writing,
+        finishedMessage = finished,
+        stillMessage = still,
+    )
     Column(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom) {
             if (streaming) {
@@ -231,10 +281,19 @@ fun AnswerActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconButton(onClick = onCopy, modifier = Modifier.size(48.dp)) {
+        IconButton(
+            onClick = onCopy,
+            modifier = Modifier
+                .size(48.dp)
+                .semantics { contentDescription = if (copied) copiedLabel else copyLabel }
+                // A11Y-09: the confirmation is a glyph swap that reverts in under two seconds; the
+                // live region reads the changed name once, which is the only trace a screen-reader
+                // user otherwise gets.
+                .then(if (copied) Modifier.statusLiveRegion() else Modifier),
+        ) {
             Icon(
                 imageVector = if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                contentDescription = if (copied) copiedLabel else copyLabel,
+                contentDescription = null,
                 tint = if (copied) {
                     MaterialTheme.colorScheme.primary
                 } else {
@@ -244,10 +303,13 @@ fun AnswerActions(
             )
         }
         if (onRegenerate != null && regenerateLabel != null) {
-            IconButton(onClick = onRegenerate, modifier = Modifier.size(48.dp)) {
+            IconButton(
+                onClick = onRegenerate,
+                modifier = Modifier.size(48.dp).semantics { contentDescription = regenerateLabel },
+            ) {
                 Icon(
                     imageVector = Icons.Outlined.Refresh,
-                    contentDescription = regenerateLabel,
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
@@ -276,8 +338,13 @@ private fun SourceChipRow(sources: List<SourceRef>) {
 @Composable
 fun SourceChip(source: SourceRef, modifier: Modifier = Modifier) {
     val hairline = LocalSirrakTokens.current.decorations.hairline
+    // Local copy: SourceRef lives in :core:runtime, so the property does not smart-cast across
+    // modules when only checked non-null.
+    val note = source.note
     Surface(
-        modifier = modifier,
+        // a11y P2 A11Y-15: the chip is one object, not a title stop plus a note stop; merging the
+        // children gives TalkBack the whole chip in one swipe ("title · page 4").
+        modifier = modifier.semantics(mergeDescendants = true) {},
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, hairline),
@@ -293,9 +360,9 @@ fun SourceChip(source: SourceRef, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (source.note != null) {
+            if (note != null) {
                 Text(
-                    text = " · ${source.note}",
+                    text = " · " + bidiIsolated(note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -422,12 +489,17 @@ fun ModelChip(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                // P1-22: the status Text after this one is unweighted, so it is measured first and
+                // keeps its natural width; a weighted label can no longer squeeze it into a lone dot.
+                modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (status != null) {
                 Text(
-                    text = " · $status",
+                    // I18N-04: a model status is a Latin insert ("ready", "2.1 tok/s") in an RTL
+                    // label; first-strong isolation keeps it and the separator in reading order.
+                    text = " · " + bidiIsolated(status),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

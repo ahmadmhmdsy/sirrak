@@ -3,6 +3,8 @@ package app.sirrak.core.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
 
 /**
  * Lifecycle of one file in the persisted download list.
@@ -83,6 +85,17 @@ data class DownloadQueueSnapshot(
 )
 
 /**
+ * The tolerant view of a stored snapshot for P1-16: [tasks] stays raw so a single malformed row can
+ * be skipped without discarding the rows around it. Only used after the strict decode refused the
+ * payload; the stored shape is unchanged, so this is additive and an older app reads the same file.
+ */
+@Serializable
+private data class TolerantQueueSnapshot(
+    val schemaVersion: Int = 1,
+    val tasks: List<JsonElement> = emptyList(),
+)
+
+/**
  * Persistence seam for [DownloadQueue]: the app host binds it to a file, tests to memory.
  *
  * Implementations MUST make [write] atomic — write a temporary file and rename it over the old one.
@@ -140,6 +153,12 @@ object DownloadQueueCodes {
 
     /** `unsupported_schema:<n>`: the payload is from another shape; refuse it rather than guess. */
     fun unsupportedSchema(version: Int): String = "unsupported_schema:$version"
+
+    /**
+     * `corrupt_rows:<n>`: n stored rows could not be decoded and were skipped while the readable rows
+     * around them were kept (P1-16). The UI surfaces one warning row and offers to clear the list.
+     */
+    fun corruptRows(count: Int): String = "corrupt_rows:$count"
 }
 
 /**
@@ -189,17 +208,54 @@ class DownloadQueue(
             problems += DownloadQueueCodes.CORRUPT_QUEUE
             return problems
         }
-        val snapshot = try {
-            json.decodeFromString<DownloadQueueSnapshot>(text)
+        val root = try {
+            json.parseToJsonElement(text)
         } catch (error: Exception) {
             problems += DownloadQueueCodes.CORRUPT_QUEUE
             return problems
         }
-        if (snapshot.schemaVersion != CURRENT_SCHEMA) {
-            problems += DownloadQueueCodes.unsupportedSchema(snapshot.schemaVersion)
-            return problems
+        val strict = runCatching {
+            json.decodeFromJsonElement<DownloadQueueSnapshot>(root)
+        }.getOrNull()
+        if (strict != null) {
+            if (strict.schemaVersion != CURRENT_SCHEMA) {
+                problems += DownloadQueueCodes.unsupportedSchema(strict.schemaVersion)
+                return problems
+            }
+            // A row that decodes but has no usable key must not enter the list: blank ids make every
+            // later mutation address the wrong row, so it is treated exactly like an unreadable one.
+            var unreadable = 0
+            strict.tasks.forEach { task ->
+                if (validationError(task) != null) unreadable++ else items += task
+            }
+            if (unreadable > 0) problems += DownloadQueueCodes.corruptRows(unreadable)
+        } else {
+            // P1-16: one malformed row must not hide the readable rows around it. The strict snapshot
+            // decode refuses the whole payload, so fall back to a per-row decode and keep what reads.
+            val tolerant = runCatching {
+                json.decodeFromJsonElement<TolerantQueueSnapshot>(root)
+            }.getOrNull()
+            if (tolerant == null) {
+                problems += DownloadQueueCodes.CORRUPT_QUEUE
+                return problems
+            }
+            if (tolerant.schemaVersion != CURRENT_SCHEMA) {
+                problems += DownloadQueueCodes.unsupportedSchema(tolerant.schemaVersion)
+                return problems
+            }
+            var unreadable = 0
+            tolerant.tasks.forEach { element ->
+                val task = runCatching {
+                    json.decodeFromJsonElement<DownloadTask>(element)
+                }.getOrNull()
+                if (task == null || validationError(task) != null) {
+                    unreadable++
+                } else {
+                    items += task
+                }
+            }
+            if (unreadable > 0) problems += DownloadQueueCodes.corruptRows(unreadable)
         }
-        items += snapshot.tasks
         if (repairDuplicateActive()) {
             problems += DownloadQueueCodes.DUPLICATE_ACTIVE
             // Load must stay non-throwing; a failed repair write only means the next load repairs again.
@@ -304,11 +360,28 @@ class DownloadQueue(
      * Marks a transfer or verification as failed with a stable [code]. The bytes are kept because the
      * host's resume and retry paths continue from them; a blank code is refused, since a failure the
      * UI cannot name is the same lying surface the queue exists to remove.
+     *
+     * [downloadedBytes] is the honest byte count the host reports at the failure site. A checksum,
+     * size-mismatch or invalid-file failure deletes the .part file, so the transfer really restarts
+     * from zero (P1-15) — without this the row kept a stale ~100% bar and every retry looked like a
+     * resume that never happened. Null keeps the recorded bytes for failures that stay resumable.
      */
-    fun fail(id: String, code: String): Boolean {
+    fun fail(id: String, code: String, downloadedBytes: Long? = null): Boolean {
         if (code.isBlank()) return false
         return transition(id, FAILABLE) {
-            it.copy(phase = DownloadTaskPhase.FAILED, errorCode = code)
+            if (downloadedBytes == null) {
+                it.copy(phase = DownloadTaskPhase.FAILED, errorCode = code)
+            } else {
+                it.copy(
+                    phase = DownloadTaskPhase.FAILED,
+                    errorCode = code,
+                    downloadedBytes = if (it.sizeBytes > 0L) {
+                        downloadedBytes.coerceIn(0L, it.sizeBytes)
+                    } else {
+                        downloadedBytes.coerceAtLeast(0L)
+                    },
+                )
+            }
         }
     }
 
@@ -346,6 +419,18 @@ class DownloadQueue(
         val removed = items.removeAll { it.id == id }
         if (removed) persist()
         return removed
+    }
+
+    /**
+     * Drops every row and writes an empty snapshot. This is the only repair a corrupt queue offers:
+     * the unreadable rows are already gone, the files they named are still on disk, and clearing is
+     * the user's explicit choice instead of the app quietly pretending there was nothing (P1-16).
+     * Throws when the store refuses the write, because a cleared list a restart would resurrect is
+     * the same lie the warning row exists to remove.
+     */
+    fun reset() {
+        items.clear()
+        persist()
     }
 
     /**

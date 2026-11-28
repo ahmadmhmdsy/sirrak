@@ -1,5 +1,6 @@
 package app.sirrak.core.design
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -38,17 +42,34 @@ fun PageScaffold(
     Column(modifier = modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            // P1-01: the back glyph is pinned to the row's top edge, on the same visual line as the
+            // first title line, so it can never float detached in the middle of a wrapped header.
+            // Only the title and the trailing action are centred against the row's height.
+            verticalAlignment = Alignment.Top,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(
+                onClick = onBack,
+                // a11y P2 A11Y-02: the name belongs to the clickable node itself. The icon is
+                // decorative (null) so TalkBack cannot present a second, dead stop for one action.
+                modifier = Modifier.semantics { contentDescription = backContentDescription },
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = backContentDescription,
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            ScreenTitle(text = title, modifier = Modifier.weight(1f))
-            trailing?.invoke()
+            ScreenTitle(
+                text = title,
+                modifier = Modifier.weight(1f).align(Alignment.CenterVertically),
+                // A pushed page title is a caption, not a document: two lines is the most a header
+                // may take (P1-01: a raw id once turned one line into 330 px).
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trailing != null) {
+                Box(Modifier.align(Alignment.CenterVertically)) { trailing() }
+            }
         }
         Hairline()
         Column(modifier = Modifier.fillMaxSize(), content = content)
@@ -97,7 +118,9 @@ fun StatusPill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
         PillTone.NEUTRAL -> colors.surfaceContainerHigh to colors.onSurfaceVariant
     }
     androidx.compose.material3.Surface(
-        modifier = modifier,
+        // P1-19: a pill carries a state word (ready, blocked, paused, a fit verdict) that changes
+        // rarely, so a polite live region reads the new state without the user re-focusing the row.
+        modifier = modifier.statusLiveRegion(),
         shape = androidx.compose.foundation.shape.CircleShape,
         color = container,
         contentColor = content,
@@ -107,6 +130,8 @@ fun StatusPill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             maxLines = 1,
+            // P1-22: a single-line pill must ellipsise, not clip mid-glyph, when the text scale grows.
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }

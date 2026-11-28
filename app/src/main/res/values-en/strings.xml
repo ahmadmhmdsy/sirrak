@@ -11,7 +11,7 @@
         <item quantity="one">%1$d component</item>
         <item quantity="other">%1$d components</item>
     </plurals>
-    <string name="privacy_statement">Sirrak sends nothing to any server. Chats and documents stay on your device.</string>
+    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. The three network requests — a model download, a Hugging Face search, and a capped GGUF header probe — are ones you start, and each is recorded in the on-device network log.</string>
     <string name="about_licences_sheet_note">Every component lists its licence and copyright. Full texts for bundled components are inside the app and open offline; models are downloaded separately and their licence is shown before download.</string>
     <string name="licenses_note">Full licence texts for bundled components are inside the app and open from this list without a connection.</string>
     <string name="licences_bundled">Bundled</string>
@@ -114,13 +114,13 @@
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="default_source_code">App code</string>
-    <string name="default_source_app">app.json</string>
+    <string name="default_source_app">App settings</string>
     <string name="default_source_preset">Family preset</string>
     <string name="default_source_model">Model metadata</string>
     <string name="default_source_user">Your edits</string>
     <string name="default_source_conversation">Conversation</string>
     <string name="prompt_source_resource">App text</string>
-    <string name="prompt_source_app">app.json</string>
+    <string name="prompt_source_app">App settings</string>
     <string name="prompt_source_global">Global</string>
     <string name="prompt_source_model">Per model</string>
     <string name="prompt_source_conversation">Conversation</string>
@@ -224,7 +224,7 @@
     <string name="model_page_missing">This model is not on the device.</string>
     <string name="model_page_select">Use this model</string>
     <string name="model_page_settings_title">This model\'s settings</string>
-    <string name="model_page_settings_locked">Select the model first to edit its parameters, template and context.</string>
+    <string name="model_page_settings_locked">Select the model first to edit its parameters, template and context window.</string>
     <string name="model_page_danger_title">On this device</string>
     <string name="model_context_title">Context window</string>
     <plurals name="model_context_note">
@@ -247,6 +247,7 @@
     <string name="library_import_gguf">Import GGUF file</string>
     <string name="library_import_failed">Import failed: this is not a valid GGUF file.</string>
     <string name="library_model_meta">%1$s · %2$s · %3$s</string>
+    <string name="library_model_quality_limited">Small model — limited Arabic quality</string>
     <string name="library_download">Download</string>
     <string name="library_download_waiting">Waiting…</string>
     <string name="library_download_pause">Pause</string>
@@ -258,9 +259,21 @@
     <string name="library_downloads_active_title">Current download</string>
     <string name="library_downloads_empty">No downloads in progress.</string>
     <string name="library_download_note">One download at a time. Files resume from where they stopped after you come back.</string>
-    <string name="download_reason_unmetered">This connection is metered; a download needs Wi-Fi or your explicit consent.</string>
+    <string name="library_downloads_restore_problem">Some download records could not be restored. Files saved on the device are unaffected.</string>
+    <string name="library_downloads_restore_clear">Clear the list</string>
+    <string name="library_download_busy">Another download is running. Wait for it to finish, then try again.</string>
+    <string name="library_download_started_wifi">Download started on Wi-Fi.</string>
+    <string name="library_download_started_metered">Download started on mobile data with your permission.</string>
+    <string name="library_download_active_chip">Downloading: %1$s · %2$d%%</string>
+    <string name="library_download_active_chip_unknown">Downloading: %1$s</string>
+    <string name="download_reason_unmetered">You are on mobile data; a download needs Wi-Fi or your explicit consent.</string>
     <string name="download_reason_storage">Not enough storage space.</string>
     <string name="download_reason_network">The connection was lost.</string>
+    <string name="download_reason_http">The server refused the request (unexpected status).</string>
+    <string name="download_reason_http_auth">The server refused access: the file needs a valid Hugging Face token.</string>
+    <string name="download_reason_http_not_found">The file is gone from the server (removed or renamed).</string>
+    <string name="download_reason_http_rate_limited">The server is rate-limiting right now; retry in a little while.</string>
+    <string name="download_reason_http_server">The download server had a temporary failure; retry in a little while.</string>
     <string name="download_reason_checksum">The file is corrupt (SHA-256 mismatch).</string>
     <string name="download_reason_offline">The app is in offline-only mode.</string>
     <string name="download_reason_cancelled">Cancelled.</string>
@@ -274,8 +287,8 @@
     <string name="library_fit_low_ram_reason">This is a low-memory device and cannot hold a file this large.</string>
     <string name="library_fit_arch_reason">This file\'s architecture is not supported by the engine.</string>
     <string name="library_fit_unknown_reason">The app has not verified this file\'s header yet, so it cannot judge it.</string>
-    <string name="library_metered_title">Download on a metered connection?</string>
-    <string name="library_metered_body">The file is %1$s and will be downloaded over mobile data (or another metered link). Continue?</string>
+    <string name="library_metered_title">Download on mobile data?</string>
+    <string name="library_metered_body">The file is %1$s and will be downloaded over mobile data. Continue?</string>
     <string name="library_metered_confirm">Download anyway</string>
     <string name="library_metered_cancel">Wait for Wi-Fi</string>
     <string name="library_fit_tight_confirm_title">Tight on this device</string>
@@ -287,7 +300,7 @@
     <string name="library_web_hf_note">Search public repositories, inspect the file header, then decide from the compatibility verdict before downloading.</string>
     <string name="library_media_documents">Documents</string>
     <string name="library_media_empty">No media yet.</string>
-    <string name="library_media_soon">Images and audio are in progress: audio is transcribed on this device with Whisper and only the transcript is kept.</string>
+    <string name="library_media_soon">Media is unavailable right now.</string>
     <string name="library_delete_title">Delete %1$s?</string>
     <string name="library_delete_body">This removes the model file from this device. It cannot be undone.</string>
     <string name="library_delete_confirm">Delete</string>
@@ -305,7 +318,7 @@
     <string name="library_queue_rejected">Could not add the request (%1$s).</string>
     <string name="engine_passport_title">Model passport</string>
     <string name="engine_passport_ready_note">These are facts read from the loaded model\'s GGUF header, not estimates.</string>
-    <string name="engine_passport_no_model_body">This device has no model file yet. Downloading one needs Wi-Fi (or your consent on a metered link) and is stored in the app\'s private space.</string>
+    <string name="engine_passport_no_model_body">This device has no model file yet. Downloading one needs Wi-Fi (or your consent on mobile data) and is stored in the app\'s private space.</string>
     <string name="engine_passport_failed_body">The model failed to load. Retry, or open the Library and pick a lighter model.</string>
     <string name="engine_retry">Retry</string>
     <string name="engine_passport_loading_body">The model is loading into memory…</string>
@@ -315,7 +328,7 @@
     <string name="engine_download_cta">Get a model</string>
     <string name="engine_open_library">Open the Library</string>
     <string name="library_engine_load">Load the model</string>
-    <string name="library_engine_unload">Unload from memory</string>
+    <string name="library_engine_unload">Unload model</string>
     <string name="model_arch">Architecture</string>
     <string name="model_context_train">Trained context</string>
     <string name="model_template">Chat template</string>

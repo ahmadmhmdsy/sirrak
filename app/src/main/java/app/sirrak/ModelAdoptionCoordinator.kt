@@ -51,7 +51,10 @@ class ModelAdoptionCoordinator(
         if (progress.phase != DownloadPhase.INSTALLED) return
         val file = progress.file ?: return
         val entry = catalogue.catalogue().models.firstOrNull { it.id == progress.entryId }
-        val displayName = entry?.displayName ?: file.nameWithoutExtension
+        // A synthetic HF row is not in the curated catalogue and its staging stem is sanitised; the
+        // queue row carries the human file name, so an adopted model is never named after our fix.
+        val queued = bridge.task(progress.entryId)
+        val displayName = entry?.displayName ?: queued?.displayName ?: file.nameWithoutExtension
         val result = store.importFile(displayName, file, entry?.sha256)
         result
             .onSuccess { model -> _events.value = Event.Installed(model) }

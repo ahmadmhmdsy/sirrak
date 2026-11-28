@@ -1,12 +1,14 @@
 package app.sirrak
 
+import android.Manifest
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.PillTone
 import app.sirrak.core.design.ReadingColumn
@@ -60,6 +65,7 @@ import app.sirrak.core.models.FitReasons
 import app.sirrak.core.models.FitStatus
 import app.sirrak.core.models.FitVerdict
 import app.sirrak.core.models.ModelCatalogueProvider
+import app.sirrak.core.models.ModelQuality
 import app.sirrak.core.models.ModelFitEngine
 import app.sirrak.core.rag.RagService
 import app.sirrak.core.runtime.AppNavigator
@@ -69,8 +75,10 @@ import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.PageIds
 import app.sirrak.downloads.DownloadBridge
+import app.sirrak.downloads.StartOutcome
 import app.sirrak.media.MediaLibrary
 import java.io.IOException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -117,6 +125,11 @@ fun LibraryScreen(
     var meteredTask by remember { mutableStateOf<DownloadTask?>(null) }
     var tightEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var enqueueProblem by remember { mutableStateOf<String?>(null) }
+    var startNote by remember { mutableStateOf<String?>(null) }
+    var busyNote by remember { mutableStateOf<String?>(null) }
+    var notificationAsked by rememberSaveable { mutableStateOf(false) }
+    var pendingTransfer by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val restoreProblems by bridge.restoreProblems().collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -133,27 +146,86 @@ fun LibraryScreen(
         }
     }
 
-    fun start(entry: CatalogueEntry) {
-        enqueueProblem = null
-        // Metered is a question, never a silent decision (approved decision 3). The bridge only
-        // auto-pumps an unmetered row, so queuing first keeps the request visible either way.
-        if (isMetered(context)) {
-            when (val result = bridge.enqueue(entry)) {
-                is EnqueueResult.Added -> meteredTask = result.task
-                is EnqueueResult.Duplicate -> meteredTask = result.task
-                is EnqueueResult.AlreadyInstalled -> Unit
-                is EnqueueResult.Invalid -> enqueueProblem = result.code
+    // P1-23: Android 13+ hides the foreground service's progress notification until
+    // POST_NOTIFICATIONS is granted, and the old request was made from a helper that silently
+    // returned when it found no Activity. Asking from this Activity at the tap that queues the
+    // transfer puts the system dialog before the service starts; the transfer itself does not depend
+    // on the answer, and the in-app chip below the header keeps progress visible when it is denied.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        notificationAsked = true
+        val transfer = pendingTransfer
+        pendingTransfer = null
+        transfer?.invoke()
+    }
+
+    fun withNotificationPermission(action: () -> Unit) {
+        val needsAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !notificationAsked &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        if (!needsAsk) {
+            action()
+            return
+        }
+        pendingTransfer = action
+        runCatching { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            .onFailure {
+                pendingTransfer = null
+                action()
             }
-            return
+    }
+
+    fun reportStart(outcome: StartOutcome) {
+        when (outcome) {
+            is StartOutcome.Started -> startNote = context.getString(
+                if (outcome.onMeteredNetwork) {
+                    R.string.library_download_started_metered
+                } else {
+                    R.string.library_download_started_wifi
+                },
+            )
+
+            is StartOutcome.MeteredNeedsConsent -> meteredTask = outcome.task
+            is StartOutcome.Busy -> busyNote = context.getString(R.string.library_download_busy)
+            is StartOutcome.NotQueued, is StartOutcome.Failed -> Unit
         }
-        val verdict = verdictFor(entry, fitEngine, capacity)
-        if (verdict.status == FitStatus.TIGHT) {
-            tightEntry = entry
-            return
-        }
+    }
+
+    fun attemptStart(task: DownloadTask) {
+        if (task.phase != DownloadTaskPhase.QUEUED) return
+        reportStart(bridge.startWithOutcome(task.id, allowMetered = false))
+    }
+
+    fun enqueueAndStart(entry: CatalogueEntry) {
+        enqueueProblem = null
+        startNote = null
+        busyNote = null
         when (val result = bridge.enqueue(entry)) {
+            is EnqueueResult.Added -> attemptStart(result.task)
+            is EnqueueResult.Duplicate -> attemptStart(result.task)
+            is EnqueueResult.AlreadyInstalled -> Unit
             is EnqueueResult.Invalid -> enqueueProblem = result.code
-            else -> Unit
+        }
+    }
+
+    /**
+     * P1-14: queue first, then let the transfer decide whether it may start. There is no network
+     * snapshot taken before the consent dialog any more: a metered connection answers
+     * [StartOutcome.MeteredNeedsConsent], the dialog asks, and the confirmation starts through the
+     * same outcome, so "started on mobile data" is what really happened.
+     */
+    fun start(entry: CatalogueEntry) {
+        withNotificationPermission {
+            val verdict = verdictFor(entry, fitEngine, capacity)
+            if (verdict.status == FitStatus.TIGHT) {
+                tightEntry = entry
+            } else {
+                enqueueAndStart(entry)
+            }
         }
     }
 
@@ -170,16 +242,34 @@ fun LibraryScreen(
     }
 
     fun startQueued(task: DownloadTask) {
-        enqueueProblem = null
-        if (isMetered(context)) {
-            meteredTask = task
-            return
+        withNotificationPermission {
+            enqueueProblem = null
+            startNote = null
+            busyNote = null
+            reportStart(bridge.startWithOutcome(task.id, allowMetered = false))
         }
-        bridge.start(task.id, allowMetered = false)
+    }
+
+    LaunchedEffect(startNote) {
+        if (startNote != null) {
+            delay(4_000)
+            startNote = null
+        }
+    }
+
+    // P1-23: the in-app face of a running transfer. It stays here across all three segments so a
+    // download is visible without the notification, and tapping it is the way to that row.
+    val activeDownload = tasks.firstOrNull {
+        it.phase == DownloadTaskPhase.ACTIVE || it.phase == DownloadTaskPhase.VERIFYING
     }
 
     ReadingColumn {
         ScreenHeader(title = stringResource(R.string.library_title))
+        activeDownload?.let { task ->
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                ActiveDownloadChip(task = task, onClick = { segment = 1 })
+            }
+        }
         Column(Modifier.padding(horizontal = 20.dp)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf(
@@ -219,8 +309,23 @@ fun LibraryScreen(
                 AdoptionBanner(event = event, onDismiss = adoption::dismiss)
                 Spacer(Modifier.height(12.dp))
             }
+            // P1-16: a queue file that could not be read must never look like "nothing was ever
+            // downloaded". The warning names what was lost, says the files on disk are untouched and
+            // offers the one repair the app can make: clear the unreadable list.
+            if (restoreProblems.isNotEmpty()) {
+                RestoreProblemCard(onClear = { bridge.clearRestoreProblems() })
+                Spacer(Modifier.height(12.dp))
+            }
             enqueueProblem?.let { code ->
                 SettingsNote(stringResource(R.string.library_queue_rejected, code))
+                Spacer(Modifier.height(12.dp))
+            }
+            startNote?.let { note ->
+                SettingsNote(note)
+                Spacer(Modifier.height(12.dp))
+            }
+            busyNote?.let { note ->
+                SettingsNote(note)
                 Spacer(Modifier.height(12.dp))
             }
             when (segment) {
@@ -239,9 +344,9 @@ fun LibraryScreen(
                     onDelete = { model -> pendingDelete = model },
                     onStart = ::start,
                     onPauseTask = { id -> bridge.pause(id) },
-                    onResumeTask = { id -> bridge.resume(id) },
+                    onResumeTask = { id -> withNotificationPermission { bridge.resume(id) } },
                     onCancelTask = { id -> bridge.cancel(id) },
-                    onRetryTask = { id -> bridge.retry(id) },
+                    onRetryTask = { id -> withNotificationPermission { bridge.retry(id) } },
                     onRemoveTask = { id -> bridge.remove(id) },
                     hasHuggingFaceSearch = hasHuggingFaceSearch,
                     onOpenHuggingFace = { navigator.push(PageIds.HF_SEARCH) },
@@ -251,9 +356,9 @@ fun LibraryScreen(
                     installed = installed,
                     onStartTask = ::startQueued,
                     onPauseTask = { id -> bridge.pause(id) },
-                    onResumeTask = { id -> bridge.resume(id) },
+                    onResumeTask = { id -> withNotificationPermission { bridge.resume(id) } },
                     onCancelTask = { id -> bridge.cancel(id) },
-                    onRetryTask = { id -> bridge.retry(id) },
+                    onRetryTask = { id -> withNotificationPermission { bridge.retry(id) } },
                     onRemoveTask = { id -> bridge.remove(id) },
                     onDelete = { model -> pendingDelete = model },
                 )
@@ -287,7 +392,7 @@ fun LibraryScreen(
             text = { Text(stringResource(R.string.library_metered_body, formatBytes(task.sizeBytes))) },
             confirmButton = {
                 TextButton(onClick = {
-                    bridge.start(task.id, allowMetered = true)
+                    reportStart(bridge.startWithOutcome(task.id, allowMetered = true))
                     meteredTask = null
                 }) { Text(stringResource(R.string.library_metered_confirm)) }
             },
@@ -313,7 +418,7 @@ fun LibraryScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    bridge.enqueue(entry)
+                    enqueueAndStart(entry)
                     tightEntry = null
                 }) { Text(stringResource(R.string.library_fit_tight_confirm)) }
             },
@@ -532,6 +637,69 @@ private fun EmptyCard(text: String) {
     }
 }
 
+/**
+ * P1-23: the in-app badge for the running transfer, shown under the Library header on every segment.
+ * The foreground notification is the signal outside the app; this is the one inside it, so a user who
+ * denied POST_NOTIFICATIONS still sees the download is alive, how far it got, and where to tap.
+ */
+@Composable
+private fun ActiveDownloadChip(task: DownloadTask, onClick: () -> Unit) {
+    val label = when {
+        task.phase == DownloadTaskPhase.VERIFYING -> stringResource(R.string.library_download_verifying)
+        task.sizeBytes > 0L -> stringResource(
+            R.string.library_download_active_chip,
+            task.displayName,
+            (task.fraction * 100f).toInt(),
+        )
+        else -> stringResource(R.string.library_download_active_chip_unknown, task.displayName)
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
+    }
+}
+
+/**
+ * P1-16: one warning row for a queue snapshot that could not be read. It says what happened, that the
+ * files on disk are unaffected, and offers the only in-app repair: clearing the unreadable list. The
+ * card stays visible until the clear succeeds, because hiding it without a write would resurrect the
+ * same rows on the next launch.
+ */
+@Composable
+private fun RestoreProblemCard(onClear: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.library_downloads_restore_problem),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            TextButton(onClick = onClear) {
+                Text(
+                    text = stringResource(R.string.library_downloads_restore_clear),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun InstalledModelCard(
     model: InstalledModel,
@@ -592,6 +760,14 @@ private fun CatalogueCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (ModelQuality.of(entry) == ModelQuality.LIMITED) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.library_model_quality_limited),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
                 }
                 StatusPill(text = fitLabel(verdict.status), tone = fitTone(verdict.status))
             }
@@ -847,19 +1023,18 @@ private fun downloadReasonLabel(reason: String?): String = stringResource(
         DownloadReasons.NOT_UNMETERED -> R.string.download_reason_unmetered
         DownloadReasons.STORAGE_LOW -> R.string.download_reason_storage
         DownloadReasons.NETWORK -> R.string.download_reason_network
+        // P0-7: the row names what the server actually said instead of "network" for every answer.
+        DownloadReasons.HTTP -> R.string.download_reason_http
+        DownloadReasons.HTTP_AUTH -> R.string.download_reason_http_auth
+        DownloadReasons.HTTP_NOT_FOUND -> R.string.download_reason_http_not_found
+        DownloadReasons.HTTP_RATE_LIMITED -> R.string.download_reason_http_rate_limited
+        DownloadReasons.HTTP_SERVER -> R.string.download_reason_http_server
         DownloadReasons.CHECKSUM -> R.string.download_reason_checksum
         DownloadReasons.OFFLINE_MODE -> R.string.download_reason_offline
         DownloadReasons.CANCELLED -> R.string.download_reason_cancelled
         else -> R.string.download_reason_generic
     },
 )
-
-private fun isMetered(context: Context): Boolean {
-    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        ?: return true
-    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return true
-    return !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-}
 
 /** SAF does not promise a display name, but the document provider almost always supplies one. */
 private fun queryDisplayName(context: Context, uri: Uri): String? =

@@ -4,11 +4,11 @@
   "renderer": {
     "name": "chrome.exe",
     "mode": "headless --screenshot",
-    "version": "158.0.8127.36"
+    "version": "158.0.8127.37"
   },
   "sources": {
     "brand": "store/graphics/brand.json",
-    "brandSha256": "117d062844a7f8c0b1cb24028679e184e6088eff8bb6dc08cda77ae0ae243868",
+    "brandSha256": "35cd4c4c780177dded1d112412c7e09cc9d35e46229692e19ded3fb24423e0f5",
     "mark": "app/src/main/res/drawable/ic_launcher_foreground.xml",
     "palette": "core/design/src/main/java/app/sirrak/core/design/ThemePacks.kt#girih_ink light"
   },
@@ -24,8 +24,8 @@
       "file": "feature-graphic-1024x500.png",
       "width": 1024,
       "height": 500,
-      "bytes": 32749,
-      "sha256": "5089dfab3cafc30d11631f9b4b450d8e34ed88b5f57c945d68a547f14f827c05"
+      "bytes": 32743,
+      "sha256": "f5c4c3b693abddb80d5f4c4177cf9271e084dbb89f7e36e4bcf9007ed6184094"
     }
   ]
 }

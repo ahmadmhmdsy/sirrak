@@ -84,10 +84,10 @@
 
     <!-- Fit verdict -->
     <string name="hf_fit_title">Fit on this device</string>
-    <string name="hf_fit_status_runs">Expected to run</string>
-    <string name="hf_fit_status_tight">Runs tightly</string>
-    <string name="hf_fit_status_wont_run">Will not run</string>
-    <string name="hf_fit_status_unknown">Unverified</string>
+    <string name="hf_fit_status_runs">Runs</string>
+    <string name="hf_fit_status_tight">Tight</string>
+    <string name="hf_fit_status_wont_run">Won\'t run</string>
+    <string name="hf_fit_status_unknown">Not verified</string>
     <string name="hf_fit_total">Total memory footprint</string>
     <string name="hf_fit_weights">File size</string>
     <string name="hf_fit_kv">KV cache</string>
@@ -98,7 +98,7 @@
     <string name="hf_fit_requested_context">Requested context</string>
     <string name="hf_fit_estimate">estimated</string>
     <string name="hf_fit_math_note">Footprint = file + runtime overhead + KV cache. The numbers are estimates, not measurements.</string>
-    <string name="hf_fit_unverified_note">The file was not probed, so this verdict is unverified; download is allowed but running is not guaranteed.</string>
+    <string name="hf_fit_unverified_note">The file has not been probed, so it cannot be judged yet; download is allowed but running is not guaranteed.</string>
     <string name="hf_fit_blocked_note">Download is blocked by the verdict above.</string>
     <string name="hf_fit_reason_low_ram">Low-RAM device: a file this large is likely to be killed.</string>
     <string name="hf_fit_reason_ram">Free memory is not enough for this file.</string>

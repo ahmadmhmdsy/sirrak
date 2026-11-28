@@ -7,7 +7,7 @@
     <string name="about_version">الإصدار</string>
     <string name="about_licenses">التراخيص والاعتمادات</string>
     <string name="about_privacy">الخصوصية</string>
-    <string name="privacy_statement">لا يرسل سِرِّك أي بيانات إلى أي خادم. المحادثات والملفات تبقى على جهازك.</string>
+    <string name="privacy_statement">لا يرسل سِرِّك محادثاتك أو ملفاتك إلى أي خادم. الطلبات الشبكية الثلاثة — تنزيل نموذج، بحث في Hugging Face، فحص ترويسة GGUF محدود — تبدأها أنت، ويُسجَّل كل منها في سجل الشبكة على جهازك.</string>
     <plurals name="about_licences_count">
         <item quantity="zero">لا مكوّنات</item>
         <item quantity="one">مكوّن واحد</item>
@@ -57,7 +57,7 @@
     <string name="engine_import_failed">تعذّر الاستيراد: الملف ليس GGUF صالحًا.</string>
     <string name="engine_models_title">النماذج المستوردة</string>
     <string name="engine_no_models">لم يُستورد أي نموذج بعد.</string>
-    <string name="engine_local_note">تُنسخ ملفات GGUF إلى تخزين التطبيق الخاص وتعمل دون اتصال. لا يُرفع أي نموذج أو استعلام إلى أي خادم.</string>
+    <string name="engine_local_note">تُنسخ ملفات GGUF إلى تخزين التطبيق الخاص وتعمل دون اتصال. لا يُرفع أي نموذج إلى أي خادم، ولا يغادر نص محادثاتك الجهاز.</string>
     <string name="engine_system_prompt">أنت مساعد عربي مفيد ودقيق. أجب بإيجاز وباللغة التي يسأل بها المستخدم.</string>
     <string name="action_delete">حذف</string>
 
@@ -121,13 +121,13 @@
     <string name="action_save">حفظ</string>
     <string name="action_cancel">إلغاء</string>
     <string name="default_source_code">الكود</string>
-    <string name="default_source_app">app.json</string>
+    <string name="default_source_app">إعدادات التطبيق</string>
     <string name="default_source_preset">قالب العائلة</string>
     <string name="default_source_model">بيانات النموذج</string>
     <string name="default_source_user">تعديلاتك</string>
     <string name="default_source_conversation">المحادثة</string>
     <string name="prompt_source_resource">نصّ التطبيق</string>
-    <string name="prompt_source_app">app.json</string>
+    <string name="prompt_source_app">إعدادات التطبيق</string>
     <string name="prompt_source_global">عام</string>
     <string name="prompt_source_model">خاص بالنموذج</string>
     <string name="prompt_source_conversation">المحادثة</string>
@@ -243,7 +243,7 @@
     <string name="model_page_missing">هذا النموذج غير موجود على الجهاز.</string>
     <string name="model_page_select">استخدم هذا النموذج</string>
     <string name="model_page_settings_title">إعدادات هذا النموذج</string>
-    <string name="model_page_settings_locked">اختر النموذج أولًا لتعديل معاملاته وقالبه وطلب السياق.</string>
+    <string name="model_page_settings_locked">اختر النموذج أولًا لتعديل معاملاته وقالبه ونافذة السياق.</string>
     <string name="model_page_danger_title">على هذا الجهاز</string>
     <string name="model_context_title">نافذة السياق</string>
     <plurals name="model_context_note">
@@ -269,6 +269,7 @@
     <string name="library_import_gguf">استيراد ملف GGUF</string>
     <string name="library_import_failed">تعذّر استيراد الملف: ليس ملف GGUF صالحًا.</string>
     <string name="library_model_meta">%1$s · %2$s · %3$s</string>
+    <string name="library_model_quality_limited">نموذج صغير — جودة العربية محدودة</string>
     <string name="library_download">تنزيل</string>
     <string name="library_download_waiting">في الانتظار…</string>
     <string name="library_download_pause">إيقاف مؤقت</string>
@@ -280,9 +281,21 @@
     <string name="library_downloads_active_title">التنزيل الحالي</string>
     <string name="library_downloads_empty">لا تنزيلات جارية.</string>
     <string name="library_download_note">تنزيل واحد في كل مرة. تُتابع الملفات من حيث توقفت بعد عودة التطبيق.</string>
-    <string name="download_reason_unmetered">الاتصال محدود الاستخدام؛ التنزيل يتطلب واي فاي أو موافقة صريحة.</string>
+    <string name="library_downloads_restore_problem">تعذّر استعادة بعض سجلات التنزيل من القائمة. الملفات المحفوظة على الجهاز لم تتأثر.</string>
+    <string name="library_downloads_restore_clear">مسح القائمة</string>
+    <string name="library_download_busy">هناك تنزيل آخر قيد التشغيل. انتظر انتهاءه ثم أعد المحاولة.</string>
+    <string name="library_download_started_wifi">بدأ التنزيل على Wi-Fi.</string>
+    <string name="library_download_started_metered">بدأ التنزيل على بيانات الجوال بموافقتك.</string>
+    <string name="library_download_active_chip">قيد التنزيل: %1$s · %2$d%%</string>
+    <string name="library_download_active_chip_unknown">قيد التنزيل: %1$s</string>
+    <string name="download_reason_unmetered">أنت على بيانات الجوال؛ التنزيل يتطلب Wi-Fi أو موافقة صريحة.</string>
     <string name="download_reason_storage">المساحة غير كافية.</string>
     <string name="download_reason_network">انقطع الاتصال.</string>
+    <string name="download_reason_http">رفض الخادم الطلب (استجابة غير متوقعة).</string>
+    <string name="download_reason_http_auth">رفض الخادم الوصول: الملف يحتاج رمز Hugging Face صالحًا.</string>
+    <string name="download_reason_http_not_found">الملف غير موجود على الخادم؛ ربما حُذف أو نُقل.</string>
+    <string name="download_reason_http_rate_limited">الخادم يحدّ عدد الطلبات الآن؛ أعد المحاولة بعد قليل.</string>
+    <string name="download_reason_http_server">خلل مؤقت في خادم التنزيل؛ أعد المحاولة بعد قليل.</string>
     <string name="download_reason_checksum">الملف تالف (بصمة SHA-256 مختلفة).</string>
     <string name="download_reason_offline">التطبيق في وضع عدم الاتصال.</string>
     <string name="download_reason_cancelled">أُلغي.</string>
@@ -296,10 +309,10 @@
     <string name="library_fit_low_ram_reason">هذا الجهاز منخفض الذاكرة ولا يحتمل ملفًا بهذا الحجم.</string>
     <string name="library_fit_arch_reason">بنية هذا الملف لا يدعمها المحرّك.</string>
     <string name="library_fit_unknown_reason">لم يتحقّق التطبيق من بيانات هذا الملف بعد، فلا يمكن الحكم.</string>
-    <string name="library_metered_title">تنزيل على اتصال محدود؟</string>
-    <string name="library_metered_body">حجم الملف %1$s وسيُحمّل عبر اتصال الجوال (أو اتصال محدود). هل تريد المتابعة؟</string>
+    <string name="library_metered_title">تنزيل على بيانات الجوال؟</string>
+    <string name="library_metered_body">حجم الملف %1$s وسيُنزَّل عبر بيانات الجوال. هل تريد المتابعة؟</string>
     <string name="library_metered_confirm">نزّل على أي حال</string>
-    <string name="library_metered_cancel">انتظر واي فاي</string>
+    <string name="library_metered_cancel">انتظر Wi-Fi</string>
     <string name="library_fit_tight_confirm_title">يعمل بصعوبة على هذا الجهاز</string>
     <string name="library_fit_tight_confirm_body">يحتاج النموذج مع السياق الافتراضي نحو %1$d ميغابايت؛ قد يوقفه النظام أثناء المحادثة. هل تريد التنزيل؟</string>
     <string name="library_fit_tight_confirm">نزّل مع العلم</string>
@@ -309,7 +322,7 @@
     <string name="library_web_hf_note">ابحث في المستودعات العامة، افحص ترويسة الملف، ثم قرّر وفق حكم التوافق قبل التنزيل.</string>
     <string name="library_media_documents">المستندات</string>
     <string name="library_media_empty">لا وسائط بعد.</string>
-    <string name="library_media_soon">الصور والصوت قيد التنفيذ: الصوت يُفرَّغ نصيًا على الجهاز عبر Whisper، ويُحفظ النص فقط.</string>
+    <string name="library_media_soon">الوسائط غير متاحة الآن.</string>
     <string name="library_delete_title">حذف %1$s؟</string>
     <string name="library_delete_body">سيُحذف ملف النموذج من هذا الجهاز. لا يمكن التراجع.</string>
     <string name="library_delete_confirm">احذف</string>
@@ -327,7 +340,7 @@
     <string name="library_queue_rejected">تعذّر إضافة الطلب (%1$s).</string>
     <string name="engine_passport_title">جواز النموذج</string>
     <string name="engine_passport_ready_note">هذه حقائق النموذج المحمّل من ملفه وترويسة GGUF، لا تقديرات.</string>
-    <string name="engine_passport_no_model_body">لا ملف نموذج محمّل على هذا الجهاز بعد. تنزيل نموذج يتطلب واي فاي (أو موافقتك على اتصال محدود)، ويُخزَّن داخل مساحة التطبيق الخاصة.</string>
+    <string name="engine_passport_no_model_body">لا ملف نموذج محمّل على هذا الجهاز بعد. تنزيل نموذج يتطلب Wi-Fi (أو موافقتك على بيانات الجوال)، ويُخزَّن داخل مساحة التطبيق الخاصة.</string>
     <string name="engine_passport_failed_body">فشل تحميل النموذج. أعد المحاولة، أو افتح المكتبة لاختيار نموذج أخف.</string>
     <string name="engine_retry">أعد المحاولة</string>
     <string name="engine_passport_loading_body">يجري تحميل النموذج في الذاكرة…</string>
@@ -337,7 +350,7 @@
     <string name="engine_download_cta">احصل على نموذج</string>
     <string name="engine_open_library">افتح المكتبة</string>
     <string name="library_engine_load">حمّل النموذج</string>
-    <string name="library_engine_unload">أفرغ من الذاكرة</string>
+    <string name="library_engine_unload">إلغاء تحميل النموذج</string>
     <string name="model_arch">البنية</string>
     <string name="model_context_train">سياق التدريب</string>
     <string name="model_template">قالب المحادثة</string>

@@ -57,9 +57,18 @@ data class FontScale(
 
     /**
      * The platform font scale after this preset. Multiplication preserves a user's system
-     * accessibility scale instead of replacing it.
+     * accessibility scale instead of replacing it, but the product is capped at
+     * [MAX_EFFECTIVE_SCALE]: 130% × the platform's 200% would be 260%, and the app has text
+     * containers (single-line chip/pill labels, a height-capped composer) that cannot survive that
+     * (P1-22). The cap only ever limits the upper end; smaller presets still shrink the text.
      */
-    fun applyTo(platformFontScale: Float): Float = platformFontScale * factor
+    fun applyTo(platformFontScale: Float): Float =
+        (platformFontScale * factor).coerceAtMost(MAX_EFFECTIVE_SCALE)
+
+    companion object {
+        /** The largest effective text scale the layout is verified at (200 %). */
+        const val MAX_EFFECTIVE_SCALE = 2.0f
+    }
 }
 
 object FontScales {
@@ -95,6 +104,8 @@ object FontScales {
 
 /**
  * Applies [fontScaleId] to every sp inside [content] by overriding LocalDensity.fontScale only.
+ * The composed scale is capped at [FontScale.MAX_EFFECTIVE_SCALE] so "largest" on top of a system
+ * accessibility scale cannot produce an unreadable layout (P1-22).
  * Density.density (dp geometry) is untouched, so text grows while layout does not. Call once at the
  * composition root; previews and tests that do not call it keep the platform scale.
  */

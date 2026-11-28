@@ -30,7 +30,7 @@
 
 ---
 
-Sirrak (Arabic for *your companion*) is a private assistant for Arabic and English that runs a real language
+Sirrak (سِرِّك, Arabic for *your secret*) is a private assistant for Arabic and English that runs a real language
 model on your phone. Chat, dictation, document grounding and model management all work offline. The only
 network requests the app can make are ones you start: a model download, a Hugging Face catalogue search or
 repository browse, or a bounded GGUF header probe — each is listed in the in-app network log. No account, no
@@ -64,7 +64,7 @@ listing yet — see [Limits](#limits-honest).
   shows its licence before download.
 - **Small and inspectable.** 15 Gradle modules, typed UI slots, a dependency-ordered plugin runtime — a feature
   is one module plus one manifest line, not a fork of the shell.
-- **No accounts, no ads, no tracking, no analytics.** There is no server to send anything to.
+- **No accounts, no ads, no tracking, no analytics.** There is no server that holds your chats, documents or reports.
 
 ## What it does
 
@@ -75,7 +75,7 @@ listing yet — see [Limits](#limits-honest).
 | Documents | Import PDF, DOCX, EPUB, Markdown or text, index locally (embeddings + Arabic BM25 fused by RRF) and ask questions answered from numbered, explicitly untrusted sources with citation chips and excerpt sheets |
 | Library | One device shelf with three segments: **models** (curated catalogue with device-aware fit verdicts — including a compact 2 GB tier —, GGUF import, per-model page), **downloads** (a persisted queue, one transfer at a time, resume/pause/cancel/retry after an app restart, background notification) and **media** |
 | Media | Documents stay indexed for cited answers; images and audio live as shelf items; audio is transcribed on the device by Whisper into a text item (the audio never leaves the phone), with a keep-or-once retention choice and per-item agent-access control |
-| Hugging Face | In-app search over the public GGUF repositories, a repo file list, and an 8–12 MB GGUF header probe that produces an honest device-fit verdict before any download starts; gated repos explain their gate instead of failing |
+| Hugging Face | In-app search over the public GGUF repositories, a repo file list, and a 12 MB-capped GGUF header probe that produces an honest device-fit verdict before any download starts; gated repos explain their gate instead of failing |
 | Settings | Six doors with live summaries — appearance & reading, language (inline), privacy & network, voice, advanced, about — instead of one long scroll |
 | Tuning | Temperature, top-p, top-k, repeat penalty, context size, streaming, chat-template choice, global and per-model prompts — all provable in one engine log line |
 | Themes | Five hand-written theme packs with a live preview and a WCAG contrast gate: Girih & Ink, Lapis Night, Turquoise Dawn, Madder Dusk, Paper |
@@ -89,7 +89,7 @@ listing yet — see [Limits](#limits-honest).
 2. Install it on **Android 9+ (API 28)**. Android may ask you to allow installing from this source; the APK is
    signed with the project certificate (SHA-256 <code>4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806</code>,
    verify with <code>apksigner verify --print-certs</code>).
-3. On first run, choose a model in onboarding, or start with the built-in demo engine to see the interface.
+3. On first run, choose a model in onboarding, or tap "later" and pick one from **Library → Models**.
 4. No model is bundled: download one from the curated catalogue or import a GGUF file. After that, switch on
    **offline-only** and the app cannot reach the network at all.
 

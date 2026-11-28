@@ -20,4 +20,14 @@
 
     <!-- Pages (P1/P4): the back arrow's accessible name is owned here so every pushed page can use it. -->
     <string name="page_back">رجوع</string>
+
+    <!-- Accessibility (1.1.1 P1-19): what a screen reader hears during a streamed turn. The answer
+         text itself is never announced per token; these four lines are the whole spoken timeline. -->
+    <string name="assistant_state_thinking">جارٍ التفكير…</string>
+    <string name="assistant_state_writing">جارٍ كتابة الإجابة…</string>
+    <string name="assistant_state_finished">انتهى التوليد</string>
+    <string name="assistant_state_still">ما زال يكتب…</string>
+
+    <!-- Composer (1.1.1 a11y P2 A11Y-12): the reason send is disabled, spoken with the button. -->
+    <string name="composer_send_disabled">اكتب رسالة أولًا</string>
 </resources>

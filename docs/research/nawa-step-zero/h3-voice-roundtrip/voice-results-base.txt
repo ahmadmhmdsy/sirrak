@@ -1,0 +1,61 @@
+SENT_PHON id=h3-01 n_sent=1 ipa=[mˈaː hˈiːa darˈadʒaːtˌu ʔalħarˈaːratˌi ʔalmˌutauˈaqːʕatˌu fˈiː baɣdˌaːda χˈilaːlˌa fas̪lˌi ʔaʃʃˈitaːʔˌi?]
+SENT_TTS id=h3-01 group=MSA chars=79 audio_s=6.30 gen_ms=1763 rtf=0.280 saved=true
+SENT_PHON id=h3-02 n_sent=1 ipa=[ʔˈuriːdˌu wˈas̪fatˌan sahlˌatan litˌaħdˤi.ːrˌi ʔaddˈuːlmatˌi ʔalʕirˈaːqiːtˌi fˈiː ʔalmˈanzilˌi.]
+SENT_TTS id=h3-02 group=MSA chars=76 audio_s=5.68 gen_ms=1655 rtf=0.291 saved=true
+SENT_PHON id=h3-03 n_sent=1 ipa=[kam mˈudːtu ʔˈindʒaːzˌi tˈadʒdiːdˌi dʒaˈuaːzˌi ʔassafˌari fˈiː ʔalwˈaqti ʔalħˈaːliː?]
+SENT_TTS id=h3-03 group=MSA chars=69 audio_s=5.08 gen_ms=2182 rtf=0.430 saved=true
+SENT_PHON id=h3-04 n_sent=1 ipa=[mˈin fadˤlˌika ʔˈarsil lˈajj ʕˈunwaːnˌa ʔˈaqrabˌi mˈarkazˌin liχˌidmatˌi ʔalmˌuːaːt̪ˈi.niːnˌa.]
+SENT_TTS id=h3-04 group=MSA chars=77 audio_s=5.78 gen_ms=1859 rtf=0.322 saved=true
+SENT_PHON id=h3-05 n_sent=1 ipa=[ʔˈiʃraħ lˈajj ʔalfarqˌa baˌina ʔaððˈakaːʔˌi alas̪t̪ˈi.naːʕˌiː ʔalmˈaħallˌiː wasaħˌaːbiː.]
+SENT_TTS id=h3-05 group=MSA chars=79 audio_s=5.35 gen_ms=1669 rtf=0.312 saved=true
+SENT_PHON id=h3-06 n_sent=1 ipa=[ʔˈaħtaːdʒˌu ʔˈilaː maˈuʕidˌin ʕˈinda t̪ˈa.biːbˌi ʔalʔˈasnaːnˌi jˈaumˌa ʔalχˈamiːsˌi ʔalqˈaːdimˌi.]
+SENT_TTS id=h3-06 group=MSA chars=73 audio_s=5.90 gen_ms=1753 rtf=0.297 saved=true
+SENT_PHON id=h3-07 n_sent=1 ipa=[ʔˈuktub lˈajj qaːʔˈimatˌa tˌasaˈuuːqˌin ʔusbˈuːʕiːtˌan bimˌiːzaːnˌiːtin mˌutauˈasst̪a.tˌin.]
+SENT_TTS id=h3-07 group=MSA chars=73 audio_s=5.93 gen_ms=1850 rtf=0.312 saved=true
+SENT_PHON id=h3-08 n_sent=2 ipa=[ʃˈinuː ʔaldʒˈau jˈaum babˌaɣdaːd? | jˈiːnt̪u.r mˈat̪a.r laˌu nˈiʃtiː?]
+SENT_TTS id=h3-08 group=Iraqi chars=59 audio_s=3.95 gen_ms=1502 rtf=0.381 saved=true
+SENT_PHON id=h3-09 n_sent=1 ipa=[ʔˈuriːd ʔˈat̪buχ dˈuːlmat, ʃɡˈid ʔˈaħtaːdʒ wˈaqit?]
+SENT_TTS id=h3-09 group=Iraqi chars=49 audio_s=3.24 gen_ms=990 rtf=0.306 saved=true
+SENT_PHON id=h3-10 n_sent=1 ipa=[ʕˈindiː mˈauʕˌid biˌaːlmustˌaʃfaː, ʃlˈaun ʔˈaus̪ˌi.l bisˈurʕat?]
+SENT_TTS id=h3-10 group=Iraqi chars=60 audio_s=4.17 gen_ms=1460 rtf=0.350 saved=true
+SENT_PHON id=h3-11 n_sent=1 ipa=[ɡˈidaːʃ s̪ˈa.ːr siʕˌir ʔaddˈuːlaːr ʔaljˈaum biaːsˈuːq?]
+SENT_TTS id=h3-11 group=Iraqi chars=48 audio_s=3.56 gen_ms=1319 rtf=0.370 saved=true
+SENT_PHON id=h3-12 n_sent=1 ipa=[rˈaːħ ʔˈasaːfˌir bukrˌat, ʃˈinuː ʔalʔˈaurˌaːq ʔalmˈat̪luːbˌat lildʒˌauˌaːz?]
+SENT_TTS id=h3-12 group=Iraqi chars=64 audio_s=4.68 gen_ms=1900 rtf=0.406 saved=true
+SENT_PHON id=h3-13 n_sent=1 ipa=[dˈiːr baːlˌak, ʔat̪ˈa.riːq mˈuzdaħˌim bisˌabab ʔazzˈaħaːm.]
+SENT_TTS id=h3-13 group=Iraqi chars=51 audio_s=3.74 gen_ms=1290 rtf=0.345 saved=true
+SENT_PHON id=h3-14 n_sent=1 ipa=[mˈumkin tˈiʕt̪i.ːnˌiː fikrˌat ʕˈan ʔˈafdˤa.l mˈat̪ʕam fˈiː ʔalmint̪ˈa.qat?]
+SENT_TTS id=h3-14 group=Iraqi chars=64 audio_s=4.60 gen_ms=1577 rtf=0.343 saved=true
+SENT_PHON id=h3-15 n_sent=1 ipa=[ʃˈuː ʔat̪ˈa.qs fˈiː ʔaʃʃˈahr ʔaldʒˈaːj?]
+SENT_TTS id=h3-15 group=Gulf chars=32 audio_s=2.18 gen_ms=660 rtf=0.303 saved=true
+SENT_PHON id=h3-16 n_sent=1 ipa=[ʔˈabɣaː wˈas̪fat lildˈuːlmat ʔalʕˈiraːqˌiːt bas ʔˈashal.]
+SENT_TTS id=h3-16 group=Gulf chars=55 audio_s=3.91 gen_ms=1000 rtf=0.256 saved=true
+SENT_PHON id=h3-17 n_sent=1 ipa=[wˈain ʔˈaqrab mˈaktab jˈiːdʒadːd dʒˈauˌaːz ʔassafˌar?]
+SENT_TTS id=h3-17 group=Gulf chars=51 audio_s=3.31 gen_ms=980 rtf=0.296 saved=true
+SENT_PHON id=h3-18 n_sent=1 ipa=[kam siʕˌir haːldʒˈauˌaːl fˈiː ʔalʔˈimaːrˌaːt?]
+SENT_TTS id=h3-18 group=Gulf chars=36 audio_s=2.71 gen_ms=1132 rtf=0.418 saved=true
+SENT_PHON id=h3-19 n_sent=1 ipa=[ʔˈaħtaːdʒ mˌusaːʕˈadat fˈiː tardʒˈamat haːlmˈustanˌad ʔˈilaː ʔalʕˈarabˌiː.]
+SENT_TTS id=h3-19 group=Gulf chars=60 audio_s=4.33 gen_ms=1800 rtf=0.416 saved=true
+SENT_PHON id=h3-20 n_sent=1 ipa=[rˈatːb lˈajj jˈaum kaːmˌil fˈiː baɣdˌaːd mˈin ʔas̪s̪ˈu.bħ lilljl.]
+SENT_TTS id=h3-20 group=Gulf chars=61 audio_s=4.23 gen_ms=1444 rtf=0.342 saved=true
+SENT_ASR id=h3-01 group=MSA audio_s=6.30 asr_ms=1356 rtf=0.215 wer=0.300 ref=[ما هي درجات الحرارة المتوقعة في بغداد خلال فصل الشتاء] hyp=[ما هي درجات الحرارة المتوقع تفيب اغداد خلال فصل الشتاء]
+SENT_ASR id=h3-02 group=MSA audio_s=5.68 asr_ms=1294 rtf=0.228 wer=0.125 ref=[اريد وصفة سهلة لتحضير الدولمة العراقية في المنزل] hyp=[وريد وصفة سهلة لتحضير الدولمة العراقية في المنزل]
+SENT_ASR id=h3-03 group=MSA audio_s=5.08 asr_ms=1578 rtf=0.311 wer=0.333 ref=[كم مدة انجاز تجديد جواز السفر في الوقت الحالي] hyp=[كم مدتوا انجازي تجديد جوازي السفر في الوقت الحالي]
+SENT_ASR id=h3-04 group=MSA audio_s=5.78 asr_ms=1417 rtf=0.245 wer=0.444 ref=[من فضلك ارسل لي عنوان اقرب مركز لخدمة المواطنين] hyp=[من فضلك ارسل لي عن وان اقر بمركز لخدمة المواطنين]
+SENT_ASR id=h3-05 group=MSA audio_s=5.35 asr_ms=1455 rtf=0.272 wer=0.625 ref=[اشرح لي الفرق بين الذكاء الاصطناعي المحلي والسحابي] hyp=[اشرح ليل فارق بين الذكاء الوصطناع المحل وصحاب]
+SENT_ASR id=h3-06 group=MSA audio_s=5.90 asr_ms=1382 rtf=0.234 wer=0.111 ref=[احتاج الي موعد عند طبيب الاسنان يوم الخميس القادم] hyp=[احتاج الي موعد عند طبيب الاسمان يوم الخميس القادم]
+SENT_ASR id=h3-07 group=MSA audio_s=5.93 asr_ms=1580 rtf=0.266 wer=0.857 ref=[اكتب لي قائمة تسوق اسبوعية بميزانية متوسطة] hyp=[اكتب ليقي امتتسوق نصبوعي تنبميزاني تنمتوستطن]
+SENT_ASR id=h3-08 group=Iraqi audio_s=3.95 asr_ms=1169 rtf=0.296 wer=1.000 ref=[شنو الجو اليوم ببغداد ينطر مطر لو نشتي] hyp=[ونجعوا يوم ببردات الانترومات الرلعون ا]
+SENT_ASR id=h3-09 group=Iraqi audio_s=3.24 asr_ms=856 rtf=0.264 wer=0.667 ref=[اريد اطبخ دولمة شگد احتاج وقت] hyp=[وريد اطبخ دلمة شكد احتاج وقي]
+SENT_ASR id=h3-10 group=Iraqi audio_s=4.17 asr_ms=888 rtf=0.213 wer=0.833 ref=[عندي موعد بالمستشفي شلون اوصل بسرعة] hyp=[عندما عب المستشفي شلون اوص البسرعة]
+SENT_ASR id=h3-11 group=Iraqi audio_s=3.56 asr_ms=796 rtf=0.223 wer=0.500 ref=[گداش صار سعر الدولار اليوم بالسوق] hyp=[تداش صار سعر دولار اليوم بسو]
+SENT_ASR id=h3-12 group=Iraqi audio_s=4.68 asr_ms=1210 rtf=0.258 wer=0.429 ref=[راح اسافر بكرا شنو الاوراق المطلوبة للجواز] hyp=[راح اسافر بكرت شن الاوراق المطوبة للجواز]
+SENT_ASR id=h3-13 group=Iraqi audio_s=3.74 asr_ms=1043 rtf=0.279 wer=0.833 ref=[دير بالك الطريق مزدحم بسبب الزحام] hyp=[ديربالك اطريق مزدح بسبب زحان]
+SENT_ASR id=h3-14 group=Iraqi audio_s=4.60 asr_ms=1252 rtf=0.272 wer=0.375 ref=[ممكن تعطيني فكرة عن افضل مطعم في المنطقة] hyp=[منك تاثيني فكرة عن افضل مطع في المنطقة]
+SENT_ASR id=h3-15 group=Gulf audio_s=2.18 asr_ms=603 rtf=0.277 wer=0.200 ref=[شو الطقس في الشهر الجاي] hyp=[شو اطف في الشهر الجاي]
+SENT_ASR id=h3-16 group=Gulf audio_s=3.91 asr_ms=1068 rtf=0.273 wer=0.667 ref=[ابغي وصفة للدولمة العراقية بس اسهل] hyp=[ابغي وصفت للدول مت العراقي بس اسهل]
+SENT_ASR id=h3-17 group=Gulf audio_s=3.31 asr_ms=834 rtf=0.252 wer=0.167 ref=[وين اقرب مكتب يجدد جواز السفر] hyp=[وين اقرب مكتب جد جواز السفر]
+SENT_ASR id=h3-18 group=Gulf audio_s=2.71 asr_ms=690 rtf=0.255 wer=0.400 ref=[كم سعر هالجوال في الامارات] hyp=[كم سعرها الجول في الامارات]
+SENT_ASR id=h3-19 group=Gulf audio_s=4.33 asr_ms=1020 rtf=0.236 wer=0.375 ref=[احتاج مساعدة في ترجمة هذا المستند الي العربي] hyp=[احتاج مساعدة في ترجمتها المستند الي العرب]
+SENT_ASR id=h3-20 group=Gulf audio_s=4.23 asr_ms=979 rtf=0.232 wer=0.333 ref=[رتب لي يوم كامل في بغداد من الصبح للليل] hyp=[رتب لي يوم كامل في برداد من السبح لله]
+VOICE_STATS n=20 asr_model=base tts_load_ms=3360 tts_gen_ms=29785 tts_audio_s=88.61 tts_rtf=0.336 asr_load_ms=941 asr_ms=22470 asr_audio_s=88.61 asr_rtf=0.254 wer_overall=0.4658 wer_msa=0.3833 wer_iraqi=0.6596 wer_gulf=0.3590 total_ms=57192 peak_rss_mb=544.5

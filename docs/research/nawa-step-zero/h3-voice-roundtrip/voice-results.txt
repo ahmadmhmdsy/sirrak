@@ -1,0 +1,41 @@
+SENT_TTS id=h3-01 group=MSA chars=54 audio_s=5.31 gen_ms=1657 rtf=0.312 saved=true
+SENT_TTS id=h3-02 group=MSA chars=49 audio_s=4.52 gen_ms=1373 rtf=0.304 saved=true
+SENT_TTS id=h3-03 group=MSA chars=46 audio_s=5.53 gen_ms=1620 rtf=0.293 saved=true
+SENT_TTS id=h3-04 group=MSA chars=48 audio_s=5.24 gen_ms=1611 rtf=0.308 saved=true
+SENT_TTS id=h3-05 group=MSA chars=51 audio_s=5.15 gen_ms=1613 rtf=0.313 saved=true
+SENT_TTS id=h3-06 group=MSA chars=50 audio_s=5.31 gen_ms=1595 rtf=0.301 saved=true
+SENT_TTS id=h3-07 group=MSA chars=43 audio_s=4.71 gen_ms=1503 rtf=0.319 saved=true
+SENT_TTS id=h3-08 group=Iraqi chars=40 audio_s=3.44 gen_ms=1152 rtf=0.335 saved=true
+SENT_TTS id=h3-09 group=Iraqi chars=31 audio_s=2.45 gen_ms=722 rtf=0.295 saved=true
+SENT_TTS id=h3-10 group=Iraqi chars=37 audio_s=4.01 gen_ms=1239 rtf=0.309 saved=true
+SENT_TTS id=h3-11 group=Iraqi chars=34 audio_s=3.06 gen_ms=932 rtf=0.305 saved=true
+SENT_TTS id=h3-12 group=Iraqi chars=44 audio_s=3.97 gen_ms=1275 rtf=0.321 saved=true
+SENT_TTS id=h3-13 group=Iraqi chars=35 audio_s=3.46 gen_ms=1019 rtf=0.295 saved=true
+SENT_TTS id=h3-14 group=Iraqi chars=41 audio_s=4.16 gen_ms=1307 rtf=0.314 saved=true
+SENT_TTS id=h3-15 group=Gulf chars=24 audio_s=2.01 gen_ms=609 rtf=0.303 saved=true
+SENT_TTS id=h3-16 group=Gulf chars=35 audio_s=3.73 gen_ms=1159 rtf=0.311 saved=true
+SENT_TTS id=h3-17 group=Gulf chars=30 audio_s=3.02 gen_ms=1060 rtf=0.352 saved=true
+SENT_TTS id=h3-18 group=Gulf chars=27 audio_s=2.91 gen_ms=978 rtf=0.336 saved=true
+SENT_TTS id=h3-19 group=Gulf chars=45 audio_s=4.81 gen_ms=1478 rtf=0.307 saved=true
+SENT_TTS id=h3-20 group=Gulf chars=40 audio_s=4.32 gen_ms=1407 rtf=0.326 saved=true
+SENT_ASR id=h3-01 group=MSA audio_s=5.31 asr_ms=1209 rtf=0.228 wer=0.600 ref=[ما هي درجات الحرارة المتوقعة في بغداد خلال فصل الشتاء] hyp=[ما هي دجات الحرارة لنطوقت في برداد الي الفصل اشتطاء]
+SENT_ASR id=h3-02 group=MSA audio_s=4.52 asr_ms=967 rtf=0.214 wer=0.625 ref=[اريد وصفة سهلة لتحضير الدولمة العراقية في المنزل] hyp=[ريد وصف ستتدير الدولة العراقية في المنزل]
+SENT_ASR id=h3-03 group=MSA audio_s=5.53 asr_ms=1243 rtf=0.225 wer=0.444 ref=[كم مدة انجاز تجديد جواز السفر في الوقت الحالي] hyp=[تيلوم ترمد ان جاز تجديد جواز السفر في الوقت الحالي]
+SENT_ASR id=h3-04 group=MSA audio_s=5.24 asr_ms=1097 rtf=0.209 wer=0.444 ref=[من فضلك ارسل لي عنوان اقرب مركز لخدمة المواطنين] hyp=[من فضك ارسل لي عن وعن اقرب مركز خنت المواطنين]
+SENT_ASR id=h3-05 group=MSA audio_s=5.15 asr_ms=987 rtf=0.191 wer=0.500 ref=[اشرح لي الفرق بين الذكاء الاصطناعي المحلي والسحابي] hyp=[اشح لي الفرق بين الذكاء الاستناع المحلية والصابي]
+SENT_ASR id=h3-06 group=MSA audio_s=5.31 asr_ms=964 rtf=0.182 wer=0.222 ref=[احتاج الي موعد عند طبيب الاسنان يوم الخميس القادم] hyp=[احتاج الي موعد عن طبيب الاسنان يوم التميس القادم]
+SENT_ASR id=h3-07 group=MSA audio_s=4.71 asr_ms=1049 rtf=0.223 wer=0.571 ref=[اكتب لي قائمة تسوق اسبوعية بميزانية متوسطة] hyp=[افتب لي قائمة سوقوس بوعية بميزانية بمتوسط]
+SENT_ASR id=h3-08 group=Iraqi audio_s=3.44 asr_ms=745 rtf=0.216 wer=0.875 ref=[شنو الجو اليوم ببغداد ينطر مطر لو نشتي] hyp=[نولجو اليوم بدات انطرمطر لونشتي]
+SENT_ASR id=h3-09 group=Iraqi audio_s=2.45 asr_ms=609 rtf=0.249 wer=1.000 ref=[اريد اطبخ دولمة شگد احتاج وقت] hyp=[ريدة قدولت شدي حتاج و]
+SENT_ASR id=h3-10 group=Iraqi audio_s=4.01 asr_ms=960 rtf=0.239 wer=0.667 ref=[عندي موعد بالمستشفي شلون اوصل بسرعة] hyp=[عندي موعي بل مستشفة شلون اوصل ترع]
+SENT_ASR id=h3-11 group=Iraqi audio_s=3.06 asr_ms=648 rtf=0.212 wer=0.500 ref=[گداش صار سعر الدولار اليوم بالسوق] hyp=[داش صار سعر دولار اليوم بسوق]
+SENT_ASR id=h3-12 group=Iraqi audio_s=3.97 asr_ms=884 rtf=0.222 wer=1.143 ref=[راح اسافر بكرا شنو الاوراق المطلوبة للجواز] hyp=[غاح سافر برا شنال اوراق علي نتوط الجواز]
+SENT_ASR id=h3-13 group=Iraqi audio_s=3.46 asr_ms=763 rtf=0.221 wer=1.000 ref=[دير بالك الطريق مزدحم بسبب الزحام] hyp=[دي ربلك طريق مصدحمت بزيحان]
+SENT_ASR id=h3-14 group=Iraqi audio_s=4.16 asr_ms=875 rtf=0.210 wer=0.250 ref=[ممكن تعطيني فكرة عن افضل مطعم في المنطقة] hyp=[ممكن تتيني فكر عن افضل مطعم في المنطقة]
+SENT_ASR id=h3-15 group=Gulf audio_s=2.01 asr_ms=512 rtf=0.255 wer=0.600 ref=[شو الطقس في الشهر الجاي] hyp=[اتقص في الشهر الزيار]
+SENT_ASR id=h3-16 group=Gulf audio_s=3.73 asr_ms=801 rtf=0.215 wer=0.333 ref=[ابغي وصفة للدولمة العراقية بس اسهل] hyp=[ابغي وصفي الدون العراقية بس اسهل]
+SENT_ASR id=h3-17 group=Gulf audio_s=3.02 asr_ms=670 rtf=0.222 wer=0.500 ref=[وين اقرب مكتب يجدد جواز السفر] hyp=[وين اقرب متبش جواز سفر]
+SENT_ASR id=h3-18 group=Gulf audio_s=2.91 asr_ms=702 rtf=0.241 wer=0.400 ref=[كم سعر هالجوال في الامارات] hyp=[كيلومتر سعر هلج في الامارات]
+SENT_ASR id=h3-19 group=Gulf audio_s=4.81 asr_ms=880 rtf=0.183 wer=0.375 ref=[احتاج مساعدة في ترجمة هذا المستند الي العربي] hyp=[حتيج مساعد في ترجم هذا المستند الي العربي]
+SENT_ASR id=h3-20 group=Gulf audio_s=4.32 asr_ms=862 rtf=0.200 wer=0.333 ref=[رتب لي يوم كامل في بغداد من الصبح للليل] hyp=[رتب لي يوم كامل في برداد من السبح الليل]
+VOICE_STATS n=20 tts_load_ms=2586 tts_gen_ms=25309 tts_audio_s=81.10 tts_rtf=0.312 asr_load_ms=978 asr_ms=17427 asr_audio_s=81.10 asr_rtf=0.215 wer_overall=0.5548 wer_msa=0.4833 wer_iraqi=0.7660 wer_gulf=0.4103 total_ms=46710 peak_rss_mb=583.7

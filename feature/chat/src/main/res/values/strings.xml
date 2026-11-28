@@ -15,7 +15,7 @@
     <string name="suggestions_title">جرّب أن تسأل</string>
     <string name="sources_label">مصادر</string>
     <string name="error_engine">النموذج غير متاح الآن. أعد المحاولة أو بدّل المحرّك.</string>
-    <string name="error_no_model">لم يُحمَّل أي نموذج بعد. استورد ملف GGUF من الإعدادات ثم حاول مجددًا.</string>
+    <string name="error_no_model">احصل على نموذج من المكتبة أولًا، ثم أعد المحاولة.</string>
     <string name="action_open_settings">فتح الإعدادات</string>
     <string name="error_stopped">أوقفت الإجابة. أعد المحاولة إن شئت.</string>
     <string name="action_new_chat">محادثة جديدة</string>
@@ -119,4 +119,36 @@
     <!-- M9 (VIS-4): OCR-style prompt shortcuts; they are prompts for the vision model, not an OCR engine -->
     <string name="image_prompt_extract_text">استخرج كل النص الظاهر في الصورة كما هو.</string>
     <string name="image_prompt_describe">صف ما في الصورة بالتفصيل.</string>
+    <!-- Round-2 fixes: model states (P0-2), typed failures (P0-3), legible wait (P0-6), stop (P1-09), save failure (P0-5) -->
+    <string name="error_model_load_failed">تعذّر تحميل النموذج. افتح المكتبة واختر نموذجًا، ثم أعد المحاولة.</string>
+    <string name="error_prompt_too_long">السؤال أو المرفق أطول من نافذة سياق هذا النموذج (نحو 2048 رمزًا). اختصر السؤال أو المرفق ثم أعد المحاولة.</string>
+    <string name="error_prompt_format_failed">تعذّر تجهيز التعليمات لهذا النموذج. جرّب سؤالًا أقصر أو نموذجًا آخر.</string>
+    <string name="error_no_output">لم يُنتج النموذج نصًا هذه المرة. أعد المحاولة.</string>
+    <string name="action_open_library">فتح المكتبة</string>
+    <string name="action_trim_question">تعديل السؤال</string>
+    <string name="action_continue">متابعة</string>
+    <string name="action_export">تصدير</string>
+    <string name="answer_stopped_partial">توقّفت الإجابة هنا، فهي غير مكتملة.</string>
+    <string name="chat_jump_to_latest">أحدث الردود</string>
+    <string name="wait_loading_model">جارٍ تحميل النموذج…</string>
+    <string name="wait_retrieving">أبحث في مستنداتك…</string>
+    <string name="wait_preparing">أقرأ سؤالك…</string>
+    <string name="wait_writing">أكتب الإجابة…</string>
+    <string name="wait_elapsed">%1$d ث</string>
+    <string name="wait_speed">‎≈ %1$s رمز/ث</string>
+    <string name="wait_eta">بقي ≈ %1$d ث</string>
+    <string name="wait_prefill_typical">التجهيز عادة نحو %1$d ث</string>
+    <string name="save_failed_banner">لم تُحفظ المحادثة على هذا الجهاز. تحقّق من المساحة، ثم أعد المحاولة أو صدّرها.</string>
+    <string name="history_search_description">ابحث في المحادثات</string>
+    <string name="answer_language_mismatch">يبدو أن الرد جاء بلغة مختلفة عن سؤالك.</string>
+    <string name="action_regenerate_arabic">أعد التوليد بالعربية</string>
+    <!-- Wave 2 (P1-06/07/08/10/11/12/13): rendered copy/share, undo, honest truncation, interrupted turn, unreadable history -->
+    <string name="action_share_answer">مشاركة الإجابة</string>
+    <string name="action_restore_previous_answer">استعادة الإجابة السابقة</string>
+    <string name="answer_truncated">اقتُطعت الإجابة لأنها بلغت الحد الأقصى للطول؛ يمكنك متابعتها.</string>
+    <string name="answer_interrupted">انقطعت الإجابة عن سؤالك الأخير قبل اكتمالها.</string>
+    <string name="attachment_truncated">سيقرأ النموذج أول %1$d حرفًا من أصل %2$d؛ ما بعدها لا يصل إليه.</string>
+    <string name="citations_retrieved_label">مقاطع مُسترجَعة (لم يُشر إليها النص)</string>
+    <string name="history_open_failed">تعذّر فتح هذه المحادثة؛ قد يكون ملفها تالفًا. يمكنك حذفها.</string>
+    <string name="history_open_busy">انتظر اكتمال الإجابة الحالية ثم افتح المحادثة.</string>
 </resources>

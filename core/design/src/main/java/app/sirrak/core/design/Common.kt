@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** The Arabic wordmark, set in Amiri. Text passed in so each surface can localise it. */
@@ -29,14 +30,27 @@ fun Wordmark(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A screen title in the authored serif; never a kicker above it. */
+/**
+ * A screen title in the authored serif; never a kicker above it.
+ *
+ * Marked as a heading (a11y P2 A11Y-11) so TalkBack's heading navigation finds every screen and
+ * section boundary. [maxLines] lets a pushed page cap a pathological title (a raw repo id once grew
+ * the page header to 330 px); the default keeps the previous unbounded behaviour.
+ */
 @Composable
-fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
+fun ScreenTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
+        modifier = modifier.headingSemantics(),
+        maxLines = maxLines,
+        overflow = overflow,
     )
 }
 

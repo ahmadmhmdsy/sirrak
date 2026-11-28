@@ -1,0 +1,33 @@
+RSS start vmhwm_kb=142984 vmrss_kb=144648
+CONFIG model=/data/local/tmp/model.gguf asr=small wav_dir=/data/local/tmp/assist_in questions=[h3-01, h3-03, h3-16] max_tokens=80
+ASR_MODEL_LOADED model=small load_ms=2960
+RSS after_asr_load vmhwm_kb=735308 vmrss_kb=580556
+ASR id=h3-01 audio_s=6.30 ms=3767 rtf=0.598 text=[ما هي درجات الحرارة المتوقعة في بغداد خلال فصل الشتاء؟]
+ASR id=h3-03 audio_s=5.08 ms=3221 rtf=0.635 text=[كمدت إنجاز تجديد جواز السفر في الوقت الحالي؟]
+ASR id=h3-16 audio_s=3.91 ms=2652 rtf=0.678 text=[أبغى وصفة للدولمة العراقية بس أسهل]
+ASR_RELEASED
+RETRIEVE id=h3-01 exp=doc0 top=doc0 HIT title=[الطقس في بغداد خلال الشتاء] scores=[doc0=1.701; doc3=1.198; doc6=0.399]
+CONTEXT id=h3-01 text=[بغداد في الشتاء: يكون الطقس في بغداد خلال فصل الشتاء باردًا ورطبًا، وتتراوح درجات الحرارة بين خمس وعشر درجات مئوية في النهار، وقد تنخفض إلى الصفر أو أقل في الليل. تهطل الأمطار بشكل متقطع بين تشرين الثاني وشباط، وتزداد الرطوبة بسبب قرب المدينة من نهر دجلة، فيتشكل الضباب في الصباح الباكر. ينصح السكان بارتداء ملابس ثقيلة وطبقات متعددة، خاصة عند الخروج في ساعات الليل. نادرًا ما تتساقط الثلوج في بغداد، لكن الصقيع قد يظهر في الضواحي. الرياح الشمالية الغربية الباردة تزيد الإحساس بالبرودة، ويُفضّل تدفئة المنازل جيدًا وتجنب السفر الطويل في ساعات الضباب الكثيف.]
+RETRIEVE id=h3-03 exp=doc2 top=doc2 HIT title=[تجديد جواز السفر العراقي] scores=[doc2=1.140; doc4=0.384; doc0=0.189]
+CONTEXT id=h3-03 text=[تجديد جواز السفر العراقي: يتقدم المواطن بطلب التجديد إلكترونيًا عبر بوابة مديرية الجوازات في وزارة الداخلية، ثم يحصل على موعد لمراجعة مركز إصدار الجوازات. المطلوب: الجواز القديم، البطاقة الوطنية أو شهادة الجنسية، صورتان شخصيتان حديثتان بخلفية بيضاء، ودفع رسوم التجديد. مدة الإنجاز عادة بين أسبوعين إلى أربعة أسابيع، وقد تتأخر في مواسم الذروة. يُنصح بالتحقق من تاريخ انتهاء الجواز قبل السفر بستة أشهر، لأن بعض الدول ترفض الدخول إذا كانت صلاحية الجواز أقل من ستة أشهر. يمكن تتبع حالة الطلب عبر الموقع الرسمي أو الرسائل النصية.]
+RETRIEVE id=h3-16 exp=doc1 top=doc1 HIT title=[الدولمة العراقية] scores=[doc1=0.378; doc4=0.192; doc0=0.000]
+CONTEXT id=h3-16 text=[الدولمة العراقية: هي طبق تقليدي شهير في العراق يُحضّر من الخضار المحشية مثل ورق العنب والباذنجان والفلفل الأخضر والبصل والكوسا. يُحشى الخليط بالأرز مع اللحم المفروم والبقدونس والشبت والطماطم والتوابل. يُرتب الحشو في قدر كبير فوق أضلاع لحم الغنم أو الدجاج، ويُضاف ماء وملح وعصير طماطم، ثم يُطهى على نار هادئة لمدة ساعتين تقريبًا حتى ينضج الأرز وتتشرب الخضار النكهة. تُقدم الدولمة عادة مع اللبن الرائب أو الشنينة، وتُعد من الأطباق الأساسية في المناسبات العائلية والأعياد. يتميز الطبق بمذاق حامض قليلًا بفضل الكركديه أو الليمون المجفف.]
+LLM_MODEL_LOADED load_ms=1626
+RSS after_llm_load vmhwm_kb=1375112 vmrss_kb=1375240
+LLM id=h3-01 ms=46110 chars=93 answer=[تتراوح درجات الحرارة بين خمس وعشر درجات مئوية في النهار، وقد تنخفض إلى الصفر أو أقل في الليل.]
+LLM id=h3-03 ms=41390 chars=77 answer=[تتراوح المدة الإنجاز بين أسبوعين إلى أربعة أسابيع، وقد تتأخر في مواسم الذروة.]
+LLM id=h3-16 ms=58306 chars=198 answer=[الدولمة العراقية هي طبق تقليدي شهير في العراق يُحضّر من الخضار المحشية مثل ورق العنب والباذنجان والفلفل الأخضر والبصل والكوسا. يُحشى الخليط بالأرز مع اللحم المفروم والبقدونس والشبت والطماطم والتوابل]
+LLM_RELEASED
+PIPER_PHONEMIZE_INIT rc=22050
+TTS_MODEL_LOADED load_ms=1444 sample_rate=22050
+RSS after_tts_load vmhwm_kb=1421216 vmrss_kb=231560
+TTS id=h3-01 chars=93 audio_s=8.64 gen_ms=2303 rtf=0.266 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-01.wav
+TTS_NOTE id=h3-01 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS id=h3-03 chars=77 audio_s=7.67 gen_ms=2148 rtf=0.280 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-03.wav
+TTS_NOTE id=h3-03 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS id=h3-16 chars=198 audio_s=21.18 gen_ms=5464 rtf=0.258 saved=true file=/data/user/0/app.sirrak.assist/files/assist_out/answer_h3-16.wav
+TTS_NOTE id=h3-16 answer is unvocalized (no diacritizer yet) - listen for the gap
+TTS_RELEASED
+ASSIST_STATS n=3 questions=h3-01,h3-03,h3-16 asr_load_ms=2960 asr_ms=9640 asr_audio_s=15.29 retrieval_ms=59 llm_load_ms=1626 llm_ms=145806 tts_load_ms=1444 tts_ms=9915 tts_audio_s=37.49 e2e_ms=172020 peak_rss_mb=1387.9
+RSS after_all vmhwm_kb=1421216 vmrss_kb=220236
+ASSIST_DONE

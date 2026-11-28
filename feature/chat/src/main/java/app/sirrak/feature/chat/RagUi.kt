@@ -353,6 +353,11 @@ fun CitationChips(
     label: String,
     onCitationClick: (Citation) -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * P1-10: the [n] each citation was written as, aligned with [citations]; empty keeps a plain
+     * chip for a restored turn whose markers could not be mapped without guessing.
+     */
+    numbers: List<Int> = emptyList(),
 ) {
     if (citations.isEmpty()) return
     val hairline = LocalSirrakTokens.current.decorations.hairline
@@ -367,7 +372,7 @@ fun CitationChips(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            citations.forEach { citation ->
+            citations.forEachIndexed { index, citation ->
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -380,6 +385,15 @@ fun CitationChips(
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // P1-10: the same [n] the answer's prose uses, so a marker is traceable.
+                        numbers.getOrNull(index)?.let { number ->
+                            Text(
+                                text = "[$number]",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
                         Text(
                             text = citation.documentName,
                             style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Content),
@@ -388,11 +402,15 @@ fun CitationChips(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = 160.dp),
                         )
-                        Text(
-                            text = " · " + stringResource(R.string.citation_page, citation.page),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        // P1-10: a flow format's chunks have no real page (the snapshot stores 1);
+                        // "صفحة 1" there is noise, not provenance. The sheet still shows it.
+                        if (citation.page > 1) {
+                            Text(
+                                text = " · " + stringResource(R.string.citation_page, citation.page),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

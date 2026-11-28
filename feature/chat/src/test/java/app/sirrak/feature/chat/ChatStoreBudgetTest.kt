@@ -38,6 +38,7 @@ class ChatStoreBudgetTest {
         private val onBeforeCompleted: () -> Unit = {},
     ) : InferenceEngine {
         var lastOptions: GenerationOptions? = null
+        var invocations = 0
         override val id = "fake"
         override val displayName = "Fake"
         override val status = MutableStateFlow<EngineStatus>(EngineStatus.Ready("Qwen"))
@@ -46,6 +47,7 @@ class ChatStoreBudgetTest {
             stream(prompt, history, GenerationOptions())
 
         override fun stream(prompt: String, history: List<ChatTurn>, options: GenerationOptions): Flow<EngineChunk> {
+            invocations++
             lastOptions = options
             return flow {
                 emit(EngineChunk.Delta(answer))
@@ -244,5 +246,20 @@ class ChatStoreBudgetTest {
 
         assertEquals(50f, store.lastSpeed!!, 0.01f)
         assertEquals(100, store.lastCompletionTokens)
+    }
+
+    @Test
+    fun `an oversized question fails the turn with a typed reason instead of a blank answer`() = runBlocking {
+        val engine = RecordingEngine()
+        val store = ChatStore(engine, FakeContent(), conversations = FakeLibrary(), contextTokens = 2_048)
+
+        store.send("a".repeat(8_000), this)
+        while (store.streaming) kotlinx.coroutines.yield()
+
+        val turn = store.items.filterIsInstance<ChatStore.Item.Assistant>().single()
+        assertTrue(turn.failed)
+        assertEquals(ChatStore.PROMPT_TOO_LONG, turn.failureReason)
+        assertFalse(turn.streaming)
+        assertEquals(0, engine.invocations)
     }
 }
