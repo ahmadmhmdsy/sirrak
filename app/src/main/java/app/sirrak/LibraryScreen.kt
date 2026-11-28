@@ -10,6 +10,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,14 +42,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +71,8 @@ import app.sirrak.core.design.StatusPill
 import app.sirrak.core.models.AndroidDeviceProbe
 import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.DeviceCapacity
+import app.sirrak.core.models.DownloadPhase
+import app.sirrak.core.models.DownloadProgress
 import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.models.DownloadTask
 import app.sirrak.core.models.DownloadTaskPhase
@@ -83,6 +91,7 @@ import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.PageIds
 import app.sirrak.downloads.DownloadBridge
+import app.sirrak.downloads.DownloadEta
 import app.sirrak.downloads.StartOutcome
 import app.sirrak.media.MediaLibrary
 import java.io.IOException
@@ -119,6 +128,19 @@ fun LibraryScreen(
     // The persisted queue, not the downloader's transient snapshot, is what the shelf renders: a row
     // survives process death and a second request shows up as a row instead of being dropped.
     val tasks by bridge.tasks().collectAsStateWithLifecycle()
+    // M3a 3.4: the row and chip show a measured speed/ETA. The downloader emits every ~120-250 ms,
+    // which is unreadable as text and would recompose the running row several times a second, so this
+    // samples the live snapshot once a second. The line's own height is reserved where it is drawn,
+    // so a tick changes text only and can never resize a row.
+    val liveProgress by produceState<DownloadProgress?>(
+        initialValue = bridge.progress.value,
+        key1 = bridge,
+    ) {
+        while (true) {
+            value = bridge.progress.value
+            delay(1_000)
+        }
+    }
     val adoptionEvent by adoption.events.collectAsStateWithLifecycle()
     // Memory changes while the screen is open; re-measuring when the queue changes phase is cheap and
     // keeps the verdict honest instead of freezing the boot-time snapshot.
@@ -281,7 +303,7 @@ fun LibraryScreen(
         ScreenHeader(title = stringResource(R.string.library_title))
         activeDownload?.let { task ->
             Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                ActiveDownloadChip(task = task, onClick = { segment = 1 })
+                ActiveDownloadChip(task = task, progress = liveProgress, onClick = { segment = 1 })
             }
         }
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -371,6 +393,7 @@ fun LibraryScreen(
                     status = status,
                     entries = entries,
                     tasks = tasks,
+                    progress = liveProgress,
                     capacity = capacity,
                     fitEngine = fitEngine,
                     importing = importing,
@@ -390,6 +413,7 @@ fun LibraryScreen(
                 )
                 1 -> libraryDownloadsSegment(
                     tasks = tasks,
+                    progress = liveProgress,
                     installed = installed,
                     onStartTask = ::startQueued,
                     onPauseTask = { id -> bridge.pause(id) },
@@ -613,6 +637,7 @@ private fun LazyListScope.libraryModelsSegment(
     status: EngineStatus,
     entries: List<CatalogueEntry>,
     tasks: List<DownloadTask>,
+    progress: DownloadProgress?,
     capacity: DeviceCapacity,
     fitEngine: ModelFitEngine,
     importing: Boolean,
@@ -692,6 +717,7 @@ private fun LazyListScope.libraryModelsSegment(
                     entry = entry,
                     verdict = verdictFor(entry, fitEngine, capacity),
                     task = task,
+                    progress = progress,
                     onStart = { onStart(entry) },
                     onPause = { task?.let { onPauseTask(it.id) } },
                     onResume = { task?.let { onResumeTask(it.id) } },
@@ -731,6 +757,7 @@ private fun LazyListScope.libraryModelsSegment(
  */
 private fun LazyListScope.libraryDownloadsSegment(
     tasks: List<DownloadTask>,
+    progress: DownloadProgress?,
     installed: List<InstalledModel>,
     onStartTask: (DownloadTask) -> Unit,
     onPauseTask: (String) -> Unit,
@@ -756,6 +783,7 @@ private fun LazyListScope.libraryDownloadsSegment(
                 if (index > 0) Spacer(Modifier.height(10.dp))
                 DownloadTaskCard(
                     task = task,
+                    progress = progress,
                     onStart = { onStartTask(task) },
                     onPause = { onPauseTask(task.id) },
                     onResume = { onResumeTask(task.id) },
@@ -859,13 +887,13 @@ private fun EmptyCard(text: String) {
  * denied POST_NOTIFICATIONS still sees the download is alive, how far it got, and where to tap.
  */
 @Composable
-private fun ActiveDownloadChip(task: DownloadTask, onClick: () -> Unit) {
+private fun ActiveDownloadChip(task: DownloadTask, progress: DownloadProgress?, onClick: () -> Unit) {
     val label = when {
         task.phase == DownloadTaskPhase.VERIFYING -> stringResource(R.string.library_download_verifying)
         task.sizeBytes > 0L -> stringResource(
             R.string.library_download_active_chip,
             task.displayName,
-            (task.fraction * 100f).toInt(),
+            DownloadEta.percent(task.fraction),
         )
         else -> stringResource(R.string.library_download_active_chip_unknown, task.displayName)
     }
@@ -876,14 +904,25 @@ private fun ActiveDownloadChip(task: DownloadTask, onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = onClick),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        )
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // M3a 3.4: the same live line the Downloads row shows. It exists only for the running
+            // phase and reserves its height there, so the first measured speed never grows the chip.
+            if (task.phase == DownloadTaskPhase.ACTIVE) {
+                DownloadSpeedLine(
+                    progress = progress,
+                    entryId = task.entryId,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+        }
     }
 }
 
@@ -946,6 +985,7 @@ private fun CatalogueCard(
     entry: CatalogueEntry,
     verdict: FitVerdict,
     task: DownloadTask?,
+    progress: DownloadProgress?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -1032,6 +1072,7 @@ private fun CatalogueCard(
             } else {
                 DownloadTaskBody(
                     task = task,
+                    progress = progress,
                     onStart = onStart,
                     onPause = onPause,
                     onResume = onResume,
@@ -1047,6 +1088,7 @@ private fun CatalogueCard(
 @Composable
 private fun DownloadTaskCard(
     task: DownloadTask,
+    progress: DownloadProgress?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -1072,6 +1114,7 @@ private fun DownloadTaskCard(
             Spacer(Modifier.height(8.dp))
             DownloadTaskBody(
                 task = task,
+                progress = progress,
                 onStart = onStart,
                 onPause = onPause,
                 onResume = onResume,
@@ -1090,6 +1133,7 @@ private fun DownloadTaskCard(
 @Composable
 private fun DownloadTaskBody(
     task: DownloadTask,
+    progress: DownloadProgress?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -1113,7 +1157,7 @@ private fun DownloadTaskBody(
                 Text(
                     text = stringResource(
                         R.string.library_task_progress,
-                        (task.fraction * 100f).toInt(),
+                        DownloadEta.percent(task.fraction),
                         SirrakFormat.bytes(task.downloadedBytes),
                         SirrakFormat.bytes(task.sizeBytes),
                     ),
@@ -1128,6 +1172,17 @@ private fun DownloadTaskBody(
                 Text(
                     text = stringResource(R.string.library_download_size_unknown) +
                         " · " + SirrakFormat.bytes(task.downloadedBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // M3a 3.4: the measured speed and ETA while this row is the running one. Paused and
+            // verifying rows keep the bytes they already show and no speed at all; the line reserves
+            // its own height, so a progress tick changes text without changing the card's size.
+            if (task.phase == DownloadTaskPhase.ACTIVE) {
+                DownloadSpeedLine(
+                    progress = progress,
+                    entryId = task.entryId,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1185,6 +1240,68 @@ private fun DownloadTaskBody(
             }
         }
     }
+}
+
+/**
+ * M3a 3.4: the one compact speed/ETA line ("2.4 MB/s · ~3 min"; Arabic "2٫4 م.ب/ث · ~3 د") shared by
+ * the Downloads row and the header chip, drawn for the running transfer only.
+ *
+ * The line's height is reserved even while there is nothing honest to print (first tick, stalled
+ * transfer), so a row or chip never resizes when a number appears or disappears. Sampling at 1 Hz is
+ * the caller's job; this composable only draws what it was given.
+ */
+@Composable
+private fun DownloadSpeedLine(
+    progress: DownloadProgress?,
+    entryId: String,
+    style: TextStyle,
+    color: Color,
+) {
+    val text = liveSpeedText(progress, entryId)
+    // Reserve one line of the given style. heightIn(min) only sets a floor: a taller line (large font
+    // scale) still expands, and no invisible placeholder text is added to the accessibility tree.
+    val lineHeight = with(LocalDensity.current) {
+        val height = if (style.lineHeight != TextUnit.Unspecified) style.lineHeight else style.fontSize
+        height.toDp()
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = lineHeight),
+    ) {
+        if (text != null) {
+            Text(
+                text = text,
+                style = style,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * The localized line for [entryId], or null when this snapshot belongs to another row, is not a moving
+ * transfer, or carries no honest speed and ETA. A null line means "nothing to show", never "0 s".
+ */
+@Composable
+private fun liveSpeedText(progress: DownloadProgress?, entryId: String): String? {
+    val units = DownloadEta.Units(
+        megabytePerSecond = stringResource(R.string.download_speed_mb),
+        kilobytePerSecond = stringResource(R.string.download_speed_kb),
+        bytePerSecond = stringResource(R.string.download_speed_b),
+        seconds = stringResource(R.string.download_eta_seconds),
+        minutes = stringResource(R.string.download_eta_minutes),
+    )
+    if (progress == null || progress.entryId != entryId) return null
+    if (progress.phase != DownloadPhase.DOWNLOADING) return null
+    return DownloadEta.line(
+        bytesDownloaded = progress.bytesDownloaded,
+        totalBytes = progress.totalBytes,
+        bytesPerSecond = progress.bytesPerSecond,
+        units = units,
+    )
 }
 
 @Composable

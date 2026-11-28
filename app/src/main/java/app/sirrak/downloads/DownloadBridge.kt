@@ -145,6 +145,13 @@ class DownloadBridge(
      */
     fun tasks(): StateFlow<List<DownloadTask>> = tasksFlow
 
+    /**
+     * M3a 3.4: the port's live snapshot, forwarded unchanged so the Downloads row and the header chip
+     * can show the measured speed and ETA. It is transient by design: the durable state stays in
+     * [tasks], so this flow never rewrites a row and a lost sample cannot change a phase.
+     */
+    val progress: StateFlow<DownloadProgress?> get() = port.progress
+
     /** The running row, or null when the queue is idle. */
     fun active(): DownloadTask? = mutate { queue.active() }
 

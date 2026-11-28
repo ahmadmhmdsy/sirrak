@@ -216,10 +216,19 @@
     <string name="download_notification_channel_description">Shows download progress and lets you cancel. Visible only while a download runs.</string>
     <string name="download_notification_title">Model download</string>
     <string name="download_notification_preparing">Preparing…</string>
-    <string name="download_notification_text">%1$s · %2$d%%</string>
+    <string name="download_notification_text">%1$s · %2$s</string>
     <string name="download_notification_verifying">%1$s · verifying</string>
     <string name="download_notification_size_unknown">%1$s · size not known yet · %2$s</string>
     <string name="download_notification_cancel">Cancel</string>
+
+    <!-- M3a 3.4: live speed/ETA, shared by the Downloads row, the header chip and the notification.
+         The measured numbers arrive pre-formatted, so digits stay Latin; only the unit words are local. -->
+    <string name="download_notification_text_live">%1$s · %2$s · %3$s</string>
+    <string name="download_speed_mb">MB/s</string>
+    <string name="download_speed_kb">kB/s</string>
+    <string name="download_speed_b">B/s</string>
+    <string name="download_eta_seconds">~%1$s s</string>
+    <string name="download_eta_minutes">~%1$s min</string>
 
     <!-- UX rework 1.1.0: model page. -->
     <string name="action_back">Back</string>
@@ -267,7 +276,7 @@
     <string name="library_download_busy">Another download is running. Wait for it to finish, then try again.</string>
     <string name="library_download_started_wifi">Download started on Wi-Fi.</string>
     <string name="library_download_started_metered">Download started on mobile data with your permission.</string>
-    <string name="library_download_active_chip">Downloading: %1$s · %2$d%%</string>
+    <string name="library_download_active_chip">Downloading: %1$s · %2$s</string>
     <string name="library_download_active_chip_unknown">Downloading: %1$s</string>
     <string name="download_reason_unmetered">You are on mobile data; a download needs Wi-Fi or your explicit consent.</string>
     <string name="download_reason_storage">Not enough storage space.</string>
@@ -316,7 +325,7 @@
     <string name="library_delete_cancel">Keep</string>
     <string name="library_adopted">Model added: %1$s</string>
     <string name="library_adoption_failed">Could not add %1$s to the model list; the downloaded file was deleted.</string>
-    <string name="library_task_progress">%1$d%% · %2$s of %3$s</string>
+    <string name="library_task_progress">%1$s · %2$s of %3$s</string>
     <string name="library_download_size_unknown">Size not known yet</string>
     <string name="library_download_interrupted">Stopped when the app closed; you can continue where it left off.</string>
     <string name="library_task_active">Downloading</string>

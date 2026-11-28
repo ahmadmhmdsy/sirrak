@@ -149,6 +149,32 @@ class DownloadBridgeTest {
     }
 
     @Test
+    fun `the bridge forwards the live progress the speed and eta line reads`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        assertNull(bridge.progress.value)
+
+        port.emit(
+            DownloadProgress(
+                entryId = "model-a",
+                phase = DownloadPhase.DOWNLOADING,
+                bytesDownloaded = 400L,
+                totalBytes = 1_000L,
+                bytesPerSecond = 250L,
+            ),
+        )
+
+        // M3a 3.4: the screen reads this exact snapshot, including the measured speed.
+        assertEquals("model-a", bridge.progress.value?.entryId)
+        assertEquals(400L, bridge.progress.value?.bytesDownloaded)
+        assertEquals(250L, bridge.progress.value?.bytesPerSecond)
+
+        // The forward is live: the next phase shows up in the same flow.
+        port.emit(downloadProgress("model-a", DownloadPhase.VERIFYING, bytes = 400))
+        assertEquals(DownloadPhase.VERIFYING, bridge.progress.value?.phase)
+    }
+
+    @Test
     fun `a failed transfer records its stable reason and keeps the bytes`() {
         port.unmetered = true
         bridge.enqueue(first)
