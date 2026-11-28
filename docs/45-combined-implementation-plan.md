@@ -103,8 +103,12 @@ Startup trace on the arm64 phone (graph build, model warm, media index), then: a
 |---|---|---|---|---|
 | M0 plan | **APPROVED/PUBLISHED (28 Nov)** | 28 Nov | 28 Nov | this file |
 | M1 1.1.2 | **SHIPPED TO EMULATOR (named device gaps)** | 28 Nov | 28 Nov | `build/ux-audit/fix-verify/runs/m1-112/`; signed 16 release (SHA-256 B45E21…8D23) |
-| M2 1.2.0 | pending M1 | — | — | new 1.2.0 run |
+| M2 1.2.0 | **IN PROGRESS — 2.1 unit-green (28 Nov)** | 28 Nov | — | unit: :feature:chat + :app tests green; device legs land in 2.9 |
 | M3a 1.3.0 | pending M2 | — | — | new 1.3.0 run |
 | M3b 1.3.0 phone | pending phone | — | — | phone run |
 
 **First action after this plan:** start M1 (1.1.2) — A1 gate + test, A3 copy/surfaces, A5 caption, B1 verification, then the signed build and targeted evidence. Nothing in M2 starts before M1 is shipped.
+
+### 6.1 Progress log
+
+- **28 Nov 2026 — 2.1 green (M2).** ChatTurn/TurnDto carry defaulted `stopped`, `truncated`, `citationsRetrieved` and `citationNumbers`; transcript schemaVersion 2 with no migration (older files decode to defaults); `turnOf`/`restore` map them; `history()` still excludes stopped answers. The library index now caches summaries behind a transcript-count + newest-mtime signature and rebuilds from the files on any mismatch. Unit evidence: `:feature:chat` 91 tests and `:app` 261 tests green (round-trip flags, old-file defaults, index rebuild-on-change, stopped/truncated persistence, reopen restore). Commits `de54772` (2.1) and `ff79d3a` (regenerated NOTICE/SBOM/site metadata for the 1.1.2 version bump; the licence and website drift tests caught it). Device legs for the reopen markers are scheduled with the 1.2.0 release run (2.9).
