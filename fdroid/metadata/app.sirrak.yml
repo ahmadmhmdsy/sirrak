@@ -10,13 +10,15 @@
 #
 # Why this app is F-Droid-friendly:
 # - Apache-2.0 source, no proprietary dependencies, no Google Play services in the libre flavour.
-# - No telemetry, analytics, ads or accounts; the only network call is a user-initiated model
-#   download from Hugging Face, plus a local-only network audit of that call.
-# - Everything else (chat, dictation, retrieval, model manager) runs on device.
+# - No telemetry, analytics, ads or accounts. The app itself makes three kinds of request, each
+#   started by the user: a model download, a Hugging Face index search/repository browse, and a capped
+#   GGUF header probe — all to huggingface.co, all recorded in the local-only network audit.
+# - Everything else (chat, dictation, retrieval, model manager) runs on device; imported documents are
+#   parsed, indexed and quoted locally and never uploaded.
 #
-# Anti-feature "NonFreeNet": the only remote service is Hugging Face, which F-Droid classifies as a
-# non-free network service. This is declared honestly instead of hidden; users can still use the app
-# fully offline by importing a GGUF/LiteRT model file from local storage.
+# Anti-feature "NonFreeNet": the remote service those three actions use is Hugging Face, which F-Droid
+# classifies as a non-free network service. This is declared honestly instead of hidden; users can
+# still use the app fully offline by importing a GGUF/LiteRT model file from local storage.
 
 Categories:
   - Productivity
@@ -33,12 +35,20 @@ Name: Sirrak
 Summary: Private on-device Arabic AI assistant. Works offline.
 Description: |-
   Sirrak is a private assistant for Arabic and English that runs the model on your phone. Chat,
-  dictation, document grounding and model management all work offline; nothing is sent to a server.
+  dictation, document grounding and model management all work offline; chats, documents and reports
+  stay on the device. Network use is narrow and starts only with your tap: three requests to
+  Hugging Face — a model download (the repository and file you choose), a model-index search (the
+  words you type and the repository you open), and a capped GGUF header probe (at most 12 MB of the
+  file you inspect). A gated file carries only the Hugging Face token you type, in an authorization
+  header. Each is recorded in the on-device network log. Documents you import are parsed, indexed and
+  quoted locally; only the retrieved text reaches the on-device model, and no document or excerpt is
+  uploaded.
 
   What it does:
   - Chat with a local GGUF model through llama.cpp, streamed on device.
   - Dictate in Arabic or English with on-device sherpa-onnx Whisper.
-  - Ground answers in your own documents: import a PDF or text file, index it locally and ask about it.
+  - Ground answers in your own documents: import a PDF or text file, index it locally and ask about
+    it; the file and its index stay on the phone and only retrieved local text reaches the model.
   - Install a model from a curated catalogue, import a GGUF file, or download a Hugging Face file;
     every download is resumable, checksum-verified and cancellable, and keeps running in the
     background with a progress notification.
@@ -46,28 +56,35 @@ Description: |-
     reports you can export if you choose.
   - Five hand-written theme packs, Arabic-first RTL layout, large-text friendly and no telemetry.
 
-  The only network request the app can make is the model download you explicitly start.
-  Models are not bundled: some catalogue models have their own licences shown before download.
+  Those three user-started requests are the app's only network activity; policy and issue-tracker
+  links open in your browser. Models are not bundled: some catalogue models have their own licences
+  shown before download.
 
   No accounts. No ads. No tracking. Apache-2.0.
 
 Name:ar: سِرِّك
 Summary:ar: مساعد ذكاء اصطناعي عربي خاص يعمل على جهازك، دون اتصال.
 Description:ar: |-
-  سِرِّك مساعد خاص بالعربية والإنجليزية يعمل على جهازك دون إرسال محادثاتك إلى أي خادم.
+  سِرِّك مساعد خاص بالعربية والإنجليزية يعمل على جهازك؛ محادثاتك ومستنداتك وبلاغاتك تبقى عليه.
+  والشبكة محدودة وتبدأ بلمستك: ثلاثة طلبات إلى Hugging Face — تنزيل نموذج (المستودع والملف الذي
+  تختاره)، والبحث في فهرس النماذج (الكلمات التي تكتبها والمستودع الذي تفتحه)، وفحص ترويسة GGUF محدود
+  (12 م.ب كحد أقصى من الملف الذي تفحصه). والملف المقيّد لا يحمل إلا رمز Hugging Face الذي تكتبه في
+  ترويسة تفويض. وكل طلب منها مسجّل في سجل الشبكة على جهازك. والمستندات التي تستوردها تُقرأ وتُفهرس
+  وتُقتبس محليًا؛ ولا يصل إلى النموذج المحلي إلا النص المستخرج، ولا يُرفع أي مستند أو مقتطف.
 
   ما يفعله:
-  - محادثة مع طراز GGUF محلي عبر llama.cpp، ببثّ حرفي على الجهاز.
+  - محادثة مع نموذج GGUF محلي عبر llama.cpp، ببثّ حرفي على الجهاز.
   - إملاء صوتي عربي وإنجليزي عبر sherpa-onnx Whisper محليًا.
-  - الإجابة من مستنداتك: استورد ملف PDF أو نصًا، فهرسه محليًا، ثم اسأل عنه.
-  - تثبيت طراز من كتالوج منسّق، أو استيراد ملف GGUF، أو تنزيل ملف من Hugging Face؛ كل تنزيل
+  - الإجابة من مستنداتك: استورد ملف PDF أو نصًا، فهرسه محليًا، ثم اسأل عنه؛ الملف وفهرسه يبقيان
+    على الهاتف ولا يصل إلى النموذج إلا النص المستخرج محليًا.
+  - تثبيت نموذج من كتالوج منسّق، أو استيراد ملف GGUF، أو تنزيل ملف من Hugging Face؛ كل تنزيل
     قابل للاستئناف والإلغاء ومُتحقَّق من بصمته، ويستمر في الخلفية مع إشعار تقدّم.
   - إدارة الخصوصية بنفسك: سجل شبكة لكل طلب، ومفتاح "دون اتصال فقط"، وبلاغات محلية لمخرجات
     الذكاء الاصطناعي تُشاركها فقط إن أردت.
   - خمس حزم ألوان مصمّمة يدويًا، وواجهة عربية أولًا من اليمين إلى اليسار، وتكبير نص مريح.
 
-  الطلب الشبكي الوحيد الذي يمكن أن يصدره التطبيق هو تنزيل طراز تبدأه أنت بنفسك.
-  الطرازات غير مضمّنة في التطبيق؛ بعض طرازات الكتالوج لها تراخيص تظهر قبل التنزيل.
+  هذه الطلبات الثلاثة التي تبدأها أنت هي نشاط التطبيق الشبكي الوحيد؛ وروابط السياسة والإبلاغ تفتح في
+  متصفحك. النماذج غير مضمّنة في التطبيق؛ بعض نماذج الكتالوج لها تراخيص تظهر قبل التنزيل.
 
   لا حسابات ولا إعلانات ولا تتبّع. الترخيص Apache-2.0.
 

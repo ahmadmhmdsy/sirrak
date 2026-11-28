@@ -33,8 +33,10 @@
 Sirrak (سِرِّك, Arabic for *your secret*) is a private assistant for Arabic and English that runs a real language
 model on your phone. Chat, dictation, document grounding and model management all work offline. The only
 network requests the app can make are ones you start: a model download, a Hugging Face catalogue search or
-repository browse, or a bounded GGUF header probe — each is listed in the in-app network log. No account, no
-cloud, no ads, no telemetry, no analytics. Apache-2.0 source.
+repository browse (the words you type go to the public model index), or a bounded GGUF header probe — each is
+listed in the in-app network log. Documents you import are parsed and indexed on the phone, and only the
+retrieved text reaches the on-device model; no document is uploaded. No account, no cloud, no ads, no
+telemetry, no analytics. Apache-2.0 source.
 
 It is built Arabic-first, not translated as an afterthought: a right-to-left layout designed from the start,
 Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and five hand-written theme packs
@@ -118,8 +120,9 @@ Play listing yet.
 - **Network audit that cannot be hidden.** The app declares every endpoint in configuration and logs the calls
   that actually happened on the device; the log never leaves the phone.
 - **Offline-only mode is enforced before a socket opens**, not as a UI hint.
-- **Documents, chats, models and settings stay in app-private storage.** Share exports happen only through the
-  Android chooser you invoke.
+- **Documents, chats, models and settings stay in app-private storage.** An imported document is parsed, chunked
+  and embedded locally; only the chunks retrieved for a question reach the on-device model, and the file is
+  never uploaded. Share exports happen only through the Android chooser you invoke.
 - **Policies (published, bilingual):** [privacy](https://ahmadmhmdsy.github.io/sirrak/privacy/) and
   [security](https://ahmadmhmdsy.github.io/sirrak/security/), also in the repository as [PRIVACY.md](PRIVACY.md)
   and [SECURITY.md](SECURITY.md).
