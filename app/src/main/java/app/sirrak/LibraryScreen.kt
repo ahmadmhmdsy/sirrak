@@ -2,6 +2,7 @@ package app.sirrak
 
 import android.Manifest
 import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -140,6 +141,10 @@ fun LibraryScreen(
     var pendingTransfer by remember { mutableStateOf<(() -> Unit)?>(null) }
     val restoreProblems by bridge.restoreProblems().collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    // C5 copy leak: the plugin graph hands this screen the *application* context, whose resources
+    // follow the device locale, not the in-app language. Snackbar strings must come from the
+    // composition-local (activity) context so an Arabic UI never shows an English sentence.
+    val uiContext = LocalContext.current
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -190,7 +195,7 @@ fun LibraryScreen(
 
     fun reportStart(outcome: StartOutcome) {
         when (outcome) {
-            is StartOutcome.Started -> startNote = context.getString(
+            is StartOutcome.Started -> startNote = uiContext.getString(
                 if (outcome.onMeteredNetwork) {
                     R.string.library_download_started_metered
                 } else {
@@ -199,7 +204,7 @@ fun LibraryScreen(
             )
 
             is StartOutcome.MeteredNeedsConsent -> meteredTask = outcome.task
-            is StartOutcome.Busy -> busyNote = context.getString(R.string.library_download_busy)
+            is StartOutcome.Busy -> busyNote = uiContext.getString(R.string.library_download_busy)
             is StartOutcome.NotQueued, is StartOutcome.Failed -> Unit
         }
     }
