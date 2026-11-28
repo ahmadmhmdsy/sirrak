@@ -758,9 +758,31 @@ $fontMap = @(
 )
 foreach ($font in $fontMap) { Copy-Asset $font.source $font.target }
 
+# The site publishes 720x1280 app captures (WebsiteContentTest and validate-site enforce it); the
+# store screenshots are the 1080x2400 print-quality originals, so the site gets a downscaled copy.
+Add-Type -AssemblyName System.Drawing
+function Copy-Screenshot([string]$source, [string]$target) {
+    $sourcePath = Join-Path $repoRoot $source
+    $targetPath = Join-Path $distRoot $target
+    $src = [System.Drawing.Image]::FromFile($sourcePath)
+    try {
+        $bitmap = New-Object System.Drawing.Bitmap 720, 1280
+        try {
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            try {
+                $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                $graphics.DrawImage($src, 0, 0, 720, 1280)
+            } finally { $graphics.Dispose() }
+            $bitmap.Save($targetPath, [System.Drawing.Imaging.ImageFormat]::Png)
+        } finally { $bitmap.Dispose() }
+    } finally { $src.Dispose() }
+}
+
 $screensDir = Join-Path $repoRoot 'store/screenshots'
+New-Item -ItemType Directory -Path (Join-Path $distRoot 'assets/screenshots') -Force | Out-Null
 foreach ($shotFile in @(Get-ChildItem -LiteralPath $screensDir -Filter '*.png' -File)) {
-    Copy-Asset ('store/screenshots/' + $shotFile.Name) ('assets/screenshots/' + $shotFile.Name)
+    Copy-Screenshot ('store/screenshots/' + $shotFile.Name) ('assets/screenshots/' + $shotFile.Name)
 }
 
 foreach ($iconName in @('og-image.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png')) {
