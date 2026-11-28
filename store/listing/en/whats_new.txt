@@ -1,7 +1,7 @@
-1.1.0 — a focused on-device UX rework.
-- Library: Models, Downloads, Media; model management moved here from Settings.
-- Downloads survive a restart: one transfer at a time, resume where it stopped.
-- In-app Hugging Face search: GGUF header check with an honest fit verdict.
-- Settings is six doors with live summaries.
-- Media: documents, images, audio transcripts on device; agent access you control.
-- On-device chat, dictation and document answers with sources. Apache-2.0, no telemetry.
+1.2.0 — honesty and speed.
+- Downloads: cancel while verifying; clear states when size is unknown or the app closed; one resume when a parked download meets Wi-Fi (screen open only).
+- Reopened answers keep stopped/truncated markers and citation numbers.
+- Chat drafts per conversation, export from the menu, a next step for every failure.
+- Lazier Library lists, smoother search and streaming.
+- Native English copy, headings, larger touch targets.
+- 28M models import manually. Emulator-verified.
