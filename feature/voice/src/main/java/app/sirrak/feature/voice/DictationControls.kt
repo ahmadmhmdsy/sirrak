@@ -1,17 +1,24 @@
 package app.sirrak.feature.voice
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -191,9 +199,11 @@ fun DictationMicButton(
 }
 
 /**
- * The contributed row above the composer: recording with a live timer, transcribing with a spinner, or
- * the localised failure with a dismiss action. Idle renders nothing, so the composer keeps its height
- * when dictation is not in use.
+ * The contributed row above the composer: recording with a live level meter and timer, transcribing
+ * with a spinner, or the localised failure with a dismiss action. A microphone-permission failure also
+ * offers the app-settings route, which is the only place that permission can be re-enabled after the
+ * system stops showing the request dialog. Idle renders nothing, so the composer keeps its height when
+ * dictation is not in use.
  */
 @Composable
 fun DictationStatusRow(
@@ -201,10 +211,13 @@ fun DictationStatusRow(
     modifier: Modifier = Modifier,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
+    val level by controller.level.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     when (val current = state) {
         is DictationState.Idle -> Unit
         is DictationState.Recording -> RecordingStrip(
             startedAtMs = current.startedAtMs,
+            level = level,
             onStop = controller::stop,
             onCancel = controller::cancel,
             modifier = modifier,
@@ -219,6 +232,11 @@ fun DictationStatusRow(
         is DictationState.Failed -> FailureStrip(
             reason = current.reason,
             onDismiss = controller::clearFailure,
+            onOpenSettings = if (wantsSettingsAction(current.reason)) {
+                { openAppSettings(context) }
+            } else {
+                null
+            },
             modifier = modifier,
         )
     }
@@ -227,6 +245,7 @@ fun DictationStatusRow(
 @Composable
 private fun RecordingStrip(
     startedAtMs: Long,
+    level: Float,
     onStop: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
@@ -250,42 +269,74 @@ private fun RecordingStrip(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        Row(
-            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.GraphicEq,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = listening,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                // The label changes only on a state transition; the clock beside it is a plain Text.
-                modifier = Modifier.statusLiveRegion(),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = elapsed,
-                // A clock is LTR even inside the RTL interface, or "0:07" renders as "7:0".
-                style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            TextButton(onClick = onStop) {
-                Text(stringResource(R.string.dictation_stop))
-            }
-            IconButton(onClick = onCancel) {
+        Column(modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 2.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.dictation_cancel),
+                    imageVector = Icons.Outlined.GraphicEq,
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(18.dp),
                 )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = listening,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    // The label changes only on a state transition; the clock beside it is a plain Text.
+                    modifier = Modifier.statusLiveRegion(),
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = elapsed,
+                    // A clock is LTR even inside the RTL interface, or "0:07" renders as "7:0".
+                    style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Ltr),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                TextButton(onClick = onStop) {
+                    Text(stringResource(R.string.dictation_stop))
+                }
+                IconButton(onClick = onCancel) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.dictation_cancel),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
             }
+            LevelMeter(
+                level = level,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 10.dp, bottom = 6.dp),
+            )
         }
+    }
+}
+
+/**
+ * The live input level as a thin amplitude bar under the listening row. It is decorative by design:
+ * the "Listening…" announcement above is the only thing spoken, the bar is hidden from TalkBack, and
+ * it is not a live region — otherwise a 20 Hz value would flood the screen reader. Motion is the
+ * recorder's own attack/release smoothing, so the composable stays a pure function of [level].
+ */
+@Composable
+private fun LevelMeter(level: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.22f))
+            .clearAndSetSemantics {},
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .fillMaxWidth(meterFraction(level))
+                .background(MaterialTheme.colorScheme.onPrimaryContainer),
+        )
     }
 }
 
@@ -327,6 +378,7 @@ private fun StatusStrip(
 private fun FailureStrip(
     reason: String,
     onDismiss: () -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -354,6 +406,13 @@ private fun FailureStrip(
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f).statusLiveRegion(),
             )
+            // A denied microphone can only be re-enabled in the app's settings once the system stops
+            // showing the request dialog, so the failure strip carries that route next to Dismiss.
+            if (onOpenSettings != null) {
+                TextButton(onClick = onOpenSettings) {
+                    Text(stringResource(R.string.dictation_open_settings))
+                }
+            }
             TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.dictation_dismiss))
             }
@@ -364,5 +423,20 @@ private fun FailureStrip(
 private fun hasRecordPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
+
+/**
+ * Opens this app's own system-settings page, where the microphone permission can be re-enabled after
+ * a denial. The intent targets our package only, so it cannot open another app's settings, and it
+ * needs no manifest permission; [Activity] is checked only to add NEW_TASK when Compose was given an
+ * application context instead of the host activity.
+ */
+private fun openAppSettings(context: Context) {
+    val intent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.fromParts("package", context.packageName, null),
+    )
+    if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+}
 
 private const val TIMER_TICK_MS = 250L
