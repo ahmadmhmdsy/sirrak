@@ -21,6 +21,7 @@ import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsPageScaffold
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.SirrakFormat
 import app.sirrak.core.rag.EmbeddingStatus
 import app.sirrak.core.rag.RagDocumentStatus
 import app.sirrak.core.rag.RagService
@@ -229,10 +230,5 @@ fun embeddingErrorLabel(reason: String): Int = when (reason) {
     else -> R.string.embedding_error_generic
 }
 
-/** Binary-size formatting for file rows; intentionally blunt (no per-locale unit fuss). */
-fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_000_000_000L -> "%.1f GB".format(bytes / 1_000_000_000.0)
-    bytes >= 1_000_000L -> "%.0f MB".format(bytes / 1_000_000.0)
-    bytes >= 1000L -> "%.0f kB".format(bytes / 1000.0)
-    else -> bytes.toString() + " B"
-}
+/** Binary-size formatting for file rows; C5: one shared formatter keeps the digits Latin. */
+fun formatBytes(bytes: Long): String = SirrakFormat.bytes(bytes)

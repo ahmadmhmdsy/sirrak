@@ -58,6 +58,7 @@ import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.SirrakFormat
 import app.sirrak.core.design.headingSemantics
 import app.sirrak.core.design.StatusPill
 import app.sirrak.core.models.AndroidDeviceProbe
@@ -422,7 +423,7 @@ fun LibraryScreen(
         AlertDialog(
             onDismissRequest = { meteredTask = null },
             title = { Text(stringResource(R.string.library_metered_title)) },
-            text = { Text(stringResource(R.string.library_metered_body, formatBytes(task.sizeBytes))) },
+            text = { Text(stringResource(R.string.library_metered_body, SirrakFormat.bytes(task.sizeBytes))) },
             confirmButton = {
                 TextButton(onClick = {
                     reportStart(bridge.startWithOutcome(task.id, allowMetered = true))
@@ -439,7 +440,7 @@ fun LibraryScreen(
     tightEntry?.let { entry ->
         val verdict = verdictFor(entry, fitEngine, capacity)
         TightFitConfirmDialog(
-            fileBytesLabel = formatBytes(verdict.footprint.fileBytes),
+            fileBytesLabel = SirrakFormat.bytes(verdict.footprint.fileBytes),
             footprintMb = verdict.footprint.totalBytes / ModelFitEngine.MB,
             onConfirm = {
                 enqueueAndStart(entry)
@@ -1108,8 +1109,8 @@ private fun DownloadTaskBody(
                     text = stringResource(
                         R.string.library_task_progress,
                         (task.fraction * 100f).toInt(),
-                        formatBytes(task.downloadedBytes),
-                        formatBytes(task.sizeBytes),
+                        SirrakFormat.bytes(task.downloadedBytes),
+                        SirrakFormat.bytes(task.sizeBytes),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1121,7 +1122,7 @@ private fun DownloadTaskBody(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.library_download_size_unknown) +
-                        " · " + formatBytes(task.downloadedBytes),
+                        " · " + SirrakFormat.bytes(task.downloadedBytes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
