@@ -5,6 +5,40 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.2.0] - 2026-11-28
+
+The 28M feature train: the approved Tier B state-integrity set ([docs/42](docs/42-tier-b-solutions-council.md) §7), the 1.2.0 slice of the Tier C audit ([docs/43](docs/43-tier-c-solutions-council.md) §7) and one small model that imports by hand, tracked milestone by milestone in [docs/45](docs/45-combined-implementation-plan.md). Tier C's native English rewrite ships here; its restore-before-edit-and-resend and the D1-measured startup program stay in 1.3.0 by decision. Tier A stays frozen at 1.1.2.
+
+### Added
+
+- **Every answer reopens with its true state.** Stopped and truncated answers keep their markers, citation numbers and the retrieved-sources label after a restart; the library index caches summaries behind a transcript signature and rebuilds from the files when the signature changes.
+- **One silent resume for a parked download.** When a download was paused because the connection is metered and Wi-Fi returns while the model screen is in front, the app retries it once — same consent, same answer, once per park, and never in the background.
+- **"Try a smaller model"** on a won't-run card opens the lighter catalogue entries with this device's memory numbers.
+- **Conversation menu:** export a transcript, keep a draft per conversation (drafts survive switching and are pruned with their chat), and a new chat enters the library only once it has content.
+- **A 28M character-chat model can be imported by hand** (download the file yourself, then import it in the Library). It is not in the curated catalogue: the catalogue entry waits for a real-phone fit check.
+- **One shared formatter** keeps counts, percentages, byte sizes and ledger timestamps in Latin digits in Arabic UI; About names the channel ("F-Droid" / "Google Play") instead of the build token.
+- **`scripts/check-copy.ps1`** — copy lint for unused resources, absolute network/privacy claims, and AR/EN resource-name parity, documented in `scripts/README.md`.
+
+### Changed
+
+- **English is rewritten natively** instead of translated literally (tokens/s units, "running on your device", "Ask something like"); the approved Arabic starter-deck hint is untouched.
+- **Cheap performance wins:** lazy Library lists with stable keys, debounced search that runs off the main thread, a bounded markdown re-parse rate while streaming, download-progress writes coalesced to one per half second, and the model warms after the first frame instead of blocking it.
+- **Every engine failure now says what happened and the one next step**, from one shared table used by the chat, the engine chip and the model page (thirteen reasons, sentence plus remedy).
+- **Accessibility:** Library section titles are headings, the attachments bottom sheet is announced as a dialog, and citation chips have 48 dp touch targets with a button role.
+- **The F-Droid description, repository docs and website policy** name the three user-started network requests (download, index search, capped header probe) instead of an absolute claim.
+
+### Fixed
+
+- Cancel stays available while a download verifies.
+- A download whose source reported no size says «الحجم غير معروف بعد» and shows real bytes instead of an invented 0 %, in the screen and in the notification.
+- A download stopped by the app closing says so and offers to continue where it left off.
+- The tight-fit confirmation dialog's four dismissal paths (cancel, confirm, system back, tap outside) are covered by a Compose device test that runs on the emulator.
+- Removed 15 dead string resources and stopped sending the raw flavour token to the About screen.
+
+### Release
+
+- **Version 1.2.0 (versionCode 17)**, signed minified libre build, arm64 + x86_64, built and verified on the API 36 emulator (FD-16: no arm64 phone was available; the phone-only rows stay open and explicitly marked in docs/44 §5). 1.1.2 (versionCode 16) remains the previous patch, unchanged.
+
 ## [1.1.2] - 2026-11-28
 
 The approved Tier A patch from the tiered backlog ([docs/40](docs/40-issue-backlog-by-tier.md) §1, ruling [docs/41](docs/41-tier-a-solutions-council.md)): small honesty fixes that make the model decision and the Arabic promise legible. No new features, no model changes.
