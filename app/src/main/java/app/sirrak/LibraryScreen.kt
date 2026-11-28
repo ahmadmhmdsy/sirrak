@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -54,6 +58,7 @@ import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.headingSemantics
 import app.sirrak.core.design.StatusPill
 import app.sirrak.core.models.AndroidDeviceProbe
 import app.sirrak.core.models.CatalogueEntry
@@ -301,38 +306,60 @@ fun LibraryScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Column(
+        // C1-O1/P2: one lazy scroll surface. Every row below is its own stable-keyed item, so a long
+        // installed or queue list composes only what is on screen; the header and the segmented control
+        // stay where they were, and the items keep the exact order and spacing of the old eager column.
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
+                .padding(horizontal = 20.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
         ) {
             adoptionEvent?.let { event ->
-                AdoptionBanner(event = event, onDismiss = adoption::dismiss)
-                Spacer(Modifier.height(12.dp))
+                item(key = "banner:adoption") {
+                    Column {
+                        AdoptionBanner(event = event, onDismiss = adoption::dismiss)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
             }
             // P1-16: a queue file that could not be read must never look like "nothing was ever
             // downloaded". The warning names what was lost, says the files on disk are untouched and
             // offers the one repair the app can make: clear the unreadable list.
             if (restoreProblems.isNotEmpty()) {
-                RestoreProblemCard(onClear = { bridge.clearRestoreProblems() })
-                Spacer(Modifier.height(12.dp))
+                item(key = "banner:restore-problems") {
+                    Column {
+                        RestoreProblemCard(onClear = { bridge.clearRestoreProblems() })
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
             }
             enqueueProblem?.let { code ->
-                SettingsNote(stringResource(R.string.library_queue_rejected, code))
-                Spacer(Modifier.height(12.dp))
+                item(key = "banner:enqueue-problem") {
+                    Column {
+                        SettingsNote(stringResource(R.string.library_queue_rejected, code))
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
             }
             startNote?.let { note ->
-                SettingsNote(note)
-                Spacer(Modifier.height(12.dp))
+                item(key = "banner:start-note") {
+                    Column {
+                        SettingsNote(note)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
             }
             busyNote?.let { note ->
-                SettingsNote(note)
-                Spacer(Modifier.height(12.dp))
+                item(key = "banner:busy-note") {
+                    Column {
+                        SettingsNote(note)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
             }
             when (segment) {
-                0 -> ModelsSegment(
+                0 -> libraryModelsSegment(
                     installed = installed,
                     selected = selected,
                     status = status,
@@ -355,7 +382,7 @@ fun LibraryScreen(
                     onOpenHuggingFace = { navigator.push(PageIds.HF_SEARCH) },
                     onTrySmaller = { entry -> smallerEntry = entry },
                 )
-                1 -> DownloadsSegment(
+                1 -> libraryDownloadsSegment(
                     tasks = tasks,
                     installed = installed,
                     onStartTask = ::startQueued,
@@ -366,7 +393,9 @@ fun LibraryScreen(
                     onRemoveTask = { id -> bridge.remove(id) },
                     onDelete = { model -> pendingDelete = model },
                 )
-                else -> MediaSegment(media, rag)
+                // The media shelf owns its pickers and dialogs and is not the long list C1-O1 targets;
+                // it stays one item so the two device segments (models, downloads) remain lazy rows.
+                else -> item(key = "media:segment") { MediaSegment(media, rag) }
             }
         }
     }
@@ -567,8 +596,12 @@ private fun SmallerModelsDialog(
     )
 }
 
-@Composable
-private fun ModelsSegment(
+/**
+ * C1-O1/P2: the models segment as lazy items. The engine block, each installed model and each
+ * catalogue card is its own stable-keyed item, so a long list composes only the rows on screen. The
+ * order, the 8/10/20 dp gaps and the copy are exactly those of the eager column this replaced.
+ */
+private fun LazyListScope.libraryModelsSegment(
     installed: List<InstalledModel>,
     selected: InstalledModel?,
     status: EngineStatus,
@@ -591,87 +624,106 @@ private fun ModelsSegment(
     onOpenHuggingFace: () -> Unit,
     onTrySmaller: (CatalogueEntry) -> Unit,
 ) {
-    SettingsSection(title = stringResource(R.string.library_engine_title)) {
-        SettingsRow(
-            label = selected?.displayName ?: stringResource(R.string.engine_no_model),
-            value = engineStatusLabel(status),
-        )
-        if (selected != null) {
-            SettingsDivider()
-            SettingsRow(label = stringResource(R.string.model_disk), value = selected.sizeLabel)
-        }
-        SettingsDivider()
-        SettingsRow(label = stringResource(R.string.library_import_gguf), onClick = onImport)
-        when {
-            importing -> SettingsNote(stringResource(R.string.engine_importing))
-            importFailed -> SettingsNote(stringResource(R.string.library_import_failed))
-            selected == null -> SettingsNote(stringResource(R.string.library_engine_none))
-        }
-    }
-    Spacer(Modifier.height(20.dp))
-
-    SectionLabel(stringResource(R.string.library_on_device_title))
-    if (installed.isEmpty()) {
-        EmptyCard(stringResource(R.string.library_on_device_empty))
-    } else {
-        installed.forEachIndexed { index, model ->
-            if (index > 0) Spacer(Modifier.height(8.dp))
-            InstalledModelCard(
-                model = model,
-                selected = selected?.path == model.path,
-                onOpen = { onOpenModel(model) },
-                onDelete = { onDelete(model) },
+    item(key = "models:engine") {
+        SettingsSection(title = stringResource(R.string.library_engine_title)) {
+            SettingsRow(
+                label = selected?.displayName ?: stringResource(R.string.engine_no_model),
+                value = engineStatusLabel(status),
             )
+            if (selected != null) {
+                SettingsDivider()
+                SettingsRow(label = stringResource(R.string.model_disk), value = selected.sizeLabel)
+            }
+            SettingsDivider()
+            SettingsRow(label = stringResource(R.string.library_import_gguf), onClick = onImport)
+            when {
+                importing -> SettingsNote(stringResource(R.string.engine_importing))
+                importFailed -> SettingsNote(stringResource(R.string.library_import_failed))
+                selected == null -> SettingsNote(stringResource(R.string.library_engine_none))
+            }
         }
     }
-    Spacer(Modifier.height(20.dp))
-
-    SectionLabel(stringResource(R.string.library_available_title))
+    item(key = "models:engine-gap") { Spacer(Modifier.height(20.dp)) }
+    item(key = "models:on-device-label") {
+        SectionLabel(stringResource(R.string.library_on_device_title))
+    }
+    if (installed.isEmpty()) {
+        item(key = "models:on-device-empty") {
+            EmptyCard(stringResource(R.string.library_on_device_empty))
+        }
+    } else {
+        itemsIndexed(installed, key = { _, model -> "installed:" + model.path }) { index, model ->
+            Column {
+                if (index > 0) Spacer(Modifier.height(8.dp))
+                InstalledModelCard(
+                    model = model,
+                    selected = selected?.path == model.path,
+                    onOpen = { onOpenModel(model) },
+                    onDelete = { onDelete(model) },
+                )
+            }
+        }
+    }
+    item(key = "models:on-device-gap") { Spacer(Modifier.height(20.dp)) }
+    item(key = "models:available-label") {
+        SectionLabel(stringResource(R.string.library_available_title))
+    }
     val visible = entries.filter { entry ->
         installed.none { model -> model.displayName == entry.displayName || model.path.endsWith(entry.fileName) }
     }
     if (visible.isEmpty()) {
-        EmptyCard(stringResource(R.string.library_available_empty))
+        item(key = "models:available-empty") {
+            EmptyCard(stringResource(R.string.library_available_empty))
+        }
     } else {
-        visible.forEachIndexed { index, entry ->
-            if (index > 0) Spacer(Modifier.height(10.dp))
-            // A request is a row from the moment it is queued, so a second tap on the same model can
-            // never silently replace a running transfer.
-            val task = tasks.firstOrNull { it.entryId == entry.id }
-            CatalogueCard(
-                entry = entry,
-                verdict = verdictFor(entry, fitEngine, capacity),
-                task = task,
-                onStart = { onStart(entry) },
-                onPause = { task?.let { onPauseTask(it.id) } },
-                onResume = { task?.let { onResumeTask(it.id) } },
-                onCancel = { task?.let { onCancelTask(it.id) } },
-                onRetry = { task?.let { onRetryTask(it.id) } },
-                onRemove = { task?.let { onRemoveTask(it.id) } },
-                onTrySmaller = { onTrySmaller(entry) },
-            )
+        itemsIndexed(visible, key = { _, entry -> "catalogue:" + entry.id }) { index, entry ->
+            Column {
+                if (index > 0) Spacer(Modifier.height(10.dp))
+                // A request is a row from the moment it is queued, so a second tap on the same model can
+                // never silently replace a running transfer.
+                val task = tasks.firstOrNull { it.entryId == entry.id }
+                CatalogueCard(
+                    entry = entry,
+                    verdict = verdictFor(entry, fitEngine, capacity),
+                    task = task,
+                    onStart = { onStart(entry) },
+                    onPause = { task?.let { onPauseTask(it.id) } },
+                    onResume = { task?.let { onResumeTask(it.id) } },
+                    onCancel = { task?.let { onCancelTask(it.id) } },
+                    onRetry = { task?.let { onRetryTask(it.id) } },
+                    onRemove = { task?.let { onRemoveTask(it.id) } },
+                    onTrySmaller = { onTrySmaller(entry) },
+                )
+            }
         }
     }
     if (hasHuggingFaceSearch) {
-        Spacer(Modifier.height(20.dp))
-        SectionLabel(stringResource(R.string.library_web_title))
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column(Modifier.fillMaxWidth()) {
-                SettingsRow(
-                    label = stringResource(R.string.library_web_hf),
-                    onClick = onOpenHuggingFace,
-                )
-                SettingsNote(stringResource(R.string.library_web_hf_note))
+        item(key = "models:web-gap") { Spacer(Modifier.height(20.dp)) }
+        item(key = "models:web-label") {
+            SectionLabel(stringResource(R.string.library_web_title))
+        }
+        item(key = "models:web-card") {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    SettingsRow(
+                        label = stringResource(R.string.library_web_hf),
+                        onClick = onOpenHuggingFace,
+                    )
+                    SettingsNote(stringResource(R.string.library_web_hf_note))
+                }
             }
         }
     }
 }
 
-@Composable
-private fun DownloadsSegment(
+/**
+ * C1-O1/P2: the downloads segment as lazy items, so a long queue or installed list only composes the
+ * visible rows. Same order and spacing as before: pending work first, then "on device".
+ */
+private fun LazyListScope.libraryDownloadsSegment(
     tasks: List<DownloadTask>,
     installed: List<InstalledModel>,
     onStartTask: (DownloadTask) -> Unit,
@@ -685,38 +737,51 @@ private fun DownloadsSegment(
     // FINISHED rows are already listed under "on device"; the queue segment shows only work that is
     // still the user's to do, newest request last.
     val pending = tasks.filter { it.phase != DownloadTaskPhase.INSTALLED }
-    SectionLabel(stringResource(R.string.library_downloads_active_title))
+    item(key = "downloads:active-label") {
+        SectionLabel(stringResource(R.string.library_downloads_active_title))
+    }
     if (pending.isEmpty()) {
-        EmptyCard(stringResource(R.string.library_downloads_empty))
+        item(key = "downloads:active-empty") {
+            EmptyCard(stringResource(R.string.library_downloads_empty))
+        }
     } else {
-        pending.forEachIndexed { index, task ->
-            if (index > 0) Spacer(Modifier.height(10.dp))
-            DownloadTaskCard(
-                task = task,
-                onStart = { onStartTask(task) },
-                onPause = { onPauseTask(task.id) },
-                onResume = { onResumeTask(task.id) },
-                onCancel = { onCancelTask(task.id) },
-                onRetry = { onRetryTask(task.id) },
-                onRemove = { onRemoveTask(task.id) },
-            )
+        itemsIndexed(pending, key = { _, task -> "task:" + task.id }) { index, task ->
+            Column {
+                if (index > 0) Spacer(Modifier.height(10.dp))
+                DownloadTaskCard(
+                    task = task,
+                    onStart = { onStartTask(task) },
+                    onPause = { onPauseTask(task.id) },
+                    onResume = { onResumeTask(task.id) },
+                    onCancel = { onCancelTask(task.id) },
+                    onRetry = { onRetryTask(task.id) },
+                    onRemove = { onRemoveTask(task.id) },
+                )
+            }
         }
     }
-    SettingsNote(stringResource(R.string.library_download_note))
-    Spacer(Modifier.height(16.dp))
-
-    SectionLabel(stringResource(R.string.library_on_device_title))
+    item(key = "downloads:note") { SettingsNote(stringResource(R.string.library_download_note)) }
+    item(key = "downloads:note-gap") { Spacer(Modifier.height(16.dp)) }
+    item(key = "downloads:on-device-label") {
+        SectionLabel(stringResource(R.string.library_on_device_title))
+    }
     if (installed.isEmpty()) {
-        EmptyCard(stringResource(R.string.library_on_device_empty))
+        item(key = "downloads:on-device-empty") {
+            EmptyCard(stringResource(R.string.library_on_device_empty))
+        }
     } else {
-        installed.forEachIndexed { index, model ->
-            if (index > 0) Spacer(Modifier.height(8.dp))
-            InstalledModelCard(
-                model = model,
-                selected = false,
-                onOpen = {},
-                onDelete = { onDelete(model) },
-            )
+        // The same installed rows as the models segment, keyed separately because the two segments can
+        // hand the list over: a downloaded row keeps its slot when the segment changes.
+        itemsIndexed(installed, key = { _, model -> "downloaded-installed:" + model.path }) { index, model ->
+            Column {
+                if (index > 0) Spacer(Modifier.height(8.dp))
+                InstalledModelCard(
+                    model = model,
+                    selected = false,
+                    onOpen = {},
+                    onDelete = { onDelete(model) },
+                )
+            }
         }
     }
 }
@@ -749,13 +814,20 @@ private fun MediaSegment(media: MediaLibrary?, rag: RagService?) {
     SettingsNote(stringResource(R.string.library_media_soon))
 }
 
+/**
+ * M2.6: every Library section header is a heading in the accessibility tree (TalkBack's headings
+ * navigation can jump Models / Downloads / Media groups instead of reading every row). No visual
+ * change: [headingSemantics] adds only semantics.
+ */
 @Composable
 private fun SectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        modifier = Modifier
+            .headingSemantics()
+            .padding(start = 4.dp, bottom = 8.dp),
     )
 }
 
