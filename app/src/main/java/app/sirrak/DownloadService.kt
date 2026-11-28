@@ -18,6 +18,7 @@ import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelDownloader
 import app.sirrak.core.runtime.GgufFile
 import app.sirrak.downloads.DownloadBridge
+import app.sirrak.downloads.DownloadEta
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -159,9 +160,25 @@ class DownloadService : Service() {
         return when (progress.phase) {
             DownloadPhase.VERIFYING -> getString(R.string.download_notification_verifying, name)
             // B5-2: without a total size there is no percentage; say the size is unknown and show the
-            // bytes that arrived instead of printing "0%".
+            // bytes that arrived instead of printing "0%". M3a 3.4: with a measured speed the same
+            // percent line gains the compact "2.4 MB/s · ~3 min" element the screen shows; the
+            // name/percent part is unchanged and show()'s key still throttles updates by percent.
             else -> if (progress.totalBytes > 0L) {
-                getString(R.string.download_notification_text, name, progress.percent)
+                val live = liveLine(progress)
+                if (live != null) {
+                    getString(
+                        R.string.download_notification_text_live,
+                        name,
+                        DownloadEta.percent(progress.fraction),
+                        live,
+                    )
+                } else {
+                    getString(
+                        R.string.download_notification_text,
+                        name,
+                        DownloadEta.percent(progress.fraction),
+                    )
+                }
             } else {
                 getString(
                     R.string.download_notification_size_unknown,
@@ -170,6 +187,26 @@ class DownloadService : Service() {
                 )
             }
         }
+    }
+
+    /**
+     * M3a 3.4: the live speed/ETA line, or null when it cannot be measured honestly (not downloading,
+     * no measured speed, unknown total). Null keeps the compact name/percent text with no second part.
+     */
+    private fun liveLine(progress: DownloadProgress): String? {
+        if (progress.phase != DownloadPhase.DOWNLOADING) return null
+        return DownloadEta.line(
+            bytesDownloaded = progress.bytesDownloaded,
+            totalBytes = progress.totalBytes,
+            bytesPerSecond = progress.bytesPerSecond,
+            units = DownloadEta.Units(
+                megabytePerSecond = getString(R.string.download_speed_mb),
+                kilobytePerSecond = getString(R.string.download_speed_kb),
+                bytePerSecond = getString(R.string.download_speed_b),
+                seconds = getString(R.string.download_eta_seconds),
+                minutes = getString(R.string.download_eta_minutes),
+            ),
+        )
     }
 
     private fun createChannel() {

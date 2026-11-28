@@ -235,10 +235,19 @@
     <string name="download_notification_channel_description">تقدّم تنزيل النموذج وإلغاؤه. يظهر فقط أثناء التنزيل.</string>
     <string name="download_notification_title">تنزيل النموذج</string>
     <string name="download_notification_preparing">جارٍ التحضير…</string>
-    <string name="download_notification_text">%1$s · %2$d%%</string>
+    <string name="download_notification_text">%1$s · %2$s</string>
     <string name="download_notification_verifying">%1$s · جارٍ التحقق</string>
     <string name="download_notification_size_unknown">%1$s · الحجم غير معروف بعد · %2$s</string>
     <string name="download_notification_cancel">إلغاء</string>
+
+    <!-- M3a 3.4: live speed/ETA, shared by the Downloads row, the header chip and the notification.
+         The measured numbers arrive pre-formatted, so digits stay Latin; only the unit words are local. -->
+    <string name="download_notification_text_live">%1$s · %2$s · %3$s</string>
+    <string name="download_speed_mb">م.ب/ث</string>
+    <string name="download_speed_kb">ك.ب/ث</string>
+    <string name="download_speed_b">ب/ث</string>
+    <string name="download_eta_seconds">~%1$s ث</string>
+    <string name="download_eta_minutes">~%1$s د</string>
 
     <!-- UX rework 1.1.0: model page. -->
     <string name="action_back">رجوع</string>
@@ -289,7 +298,7 @@
     <string name="library_download_busy">هناك تنزيل آخر قيد التشغيل. انتظر انتهاءه ثم أعد المحاولة.</string>
     <string name="library_download_started_wifi">بدأ التنزيل على Wi-Fi.</string>
     <string name="library_download_started_metered">بدأ التنزيل على بيانات الجوال بموافقتك.</string>
-    <string name="library_download_active_chip">قيد التنزيل: %1$s · %2$d%%</string>
+    <string name="library_download_active_chip">قيد التنزيل: %1$s · %2$s</string>
     <string name="library_download_active_chip_unknown">قيد التنزيل: %1$s</string>
     <string name="download_reason_unmetered">أنت على بيانات الجوال؛ التنزيل يتطلب Wi-Fi أو موافقة صريحة.</string>
     <string name="download_reason_storage">المساحة غير كافية.</string>
@@ -338,7 +347,7 @@
     <string name="library_delete_cancel">إبقاء</string>
     <string name="library_adopted">أُضيف النموذج: %1$s</string>
     <string name="library_adoption_failed">تعذّر إضافة %1$s إلى قائمة النماذج، وحُذف الملف المنزّل.</string>
-    <string name="library_task_progress">%1$d%% · %2$s من %3$s</string>
+    <string name="library_task_progress">%1$s · %2$s من %3$s</string>
     <string name="library_download_size_unknown">الحجم غير معروف بعد</string>
     <string name="library_download_interrupted">توقّف بسبب إغلاق التطبيق؛ يمكنك المتابعة من حيث توقّف.</string>
     <string name="library_task_active">جارٍ التنزيل</string>
