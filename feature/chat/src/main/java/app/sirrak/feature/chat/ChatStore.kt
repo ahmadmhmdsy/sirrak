@@ -816,6 +816,41 @@ class ChatStore(
         )
     }
 
+    /**
+     * 3.2: replaces one question with an edited version and regenerates from the context before it.
+     *
+     * Everything from that question onward is dropped — its answer, any stopped/failed item and
+     * every later exchange — because those turns answered a transcript that no longer exists. The
+     * edited question is then sent through the normal [dispatch] path, so persistence, the model
+     * gate and the wait/failure states behave exactly like a fresh send. Queued (unsent) attachments
+     * stay queued: they were never part of the edited question. A turn with attachments is refused
+     * because its files cannot be re-sent yet; the user gets a typed reason instead of a lossy edit.
+     */
+    fun editAndResend(itemId: Long, newText: String, callerScope: CoroutineScope): EditResendResult {
+        if (streaming) return EditResendResult.Rejected(EditResendRejection.BUSY)
+        val index = items.indexOfFirst { it.id == itemId }
+        val question = items.getOrNull(index) as? Item.User
+            ?: return EditResendResult.Rejected(EditResendRejection.NOT_FOUND)
+        if (question.attachments.isNotEmpty()) {
+            return EditResendResult.Rejected(EditResendRejection.ATTACHMENTS)
+        }
+        val prompt = newText.trim()
+        if (prompt.isEmpty()) return EditResendResult.Rejected(EditResendRejection.BLANK)
+        // P1-08: an undo slot points at an answer that is about to disappear; keeping it would let a
+        // later undo resurrect a turn whose question no longer exists.
+        clearRegenerateUndo()
+        interruptedTurn = false
+        // Drop exactly from the edited question onward, keeping the earlier context intact for the
+        // regenerated request.
+        while (items.size > index) items.removeAt(items.lastIndex)
+        val history = history()
+        val edited = Item.User(nextId++, prompt)
+        items += edited
+        persist()
+        dispatch(edited, history, callerScope)
+        return EditResendResult.Sent
+    }
+
     /** Arabic vs Latin letter counts; enough to tell "Arabic question, English answer" apart. */
     private fun scripts(text: String): Pair<Int, Int> {
         var arabic = 0
@@ -904,6 +939,38 @@ class ChatStore(
 
     /** Reads a saved conversation (for export/preview) without changing which one is on screen. */
     fun loadConversation(id: String): Conversation? = conversations?.find(id)
+
+    /**
+     * 3.1: stores a decoded backup as a NEW conversation and returns its fresh id.
+     *
+     * The backup's own id is deliberately ignored: importing the same file twice must leave two
+     * conversations, and an id from another device must never overwrite a local row. Only the title
+     * (when the file has one) and the usable turns travel; the library owns ids and timestamps. The
+     * conversation on screen, its draft, its unsent attachments and the visible transcript are not
+     * touched — the caller decides when to open the imported row. A library that cannot store the
+     * new conversation leaves no half-made row behind.
+     */
+    fun importConversation(imported: Conversation): ConversationImportResult {
+        val library = conversations
+            ?: return ConversationImportResult.Rejected(ConversationImportRejection.NO_LIBRARY)
+        if (streaming) return ConversationImportResult.Rejected(ConversationImportRejection.BUSY)
+        val turns = imported.turns
+            .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
+            .takeLast(ConversationStore.MAX_TURNS)
+        if (turns.isEmpty()) {
+            return ConversationImportResult.Rejected(ConversationImportRejection.EMPTY)
+        }
+        val created = runCatching { library.create(imported.title) }.getOrNull()
+            ?: return ConversationImportResult.Rejected(ConversationImportRejection.SAVE_FAILED)
+        val saved = runCatching { library.save(created.copy(turns = turns)) }.getOrDefault(false)
+        if (!saved) {
+            // A create that cannot be saved is removed again: an import that failed must not leave
+            // an empty conversation in the list.
+            runCatching { library.delete(created.id) }
+            return ConversationImportResult.Rejected(ConversationImportRejection.SAVE_FAILED)
+        }
+        return ConversationImportResult.Imported(created.id, turns.size)
+    }
 
     /** Renames any conversation in the library; the header only updates when it is the active one. */
     fun renameConversation(id: String, title: String?) {
@@ -1738,4 +1805,29 @@ class ChatStore(
         const val RAG_NO_SOURCES = EngineReasons.RAG_NO_SOURCES
         const val PROCESS_LOST = EngineReasons.PROCESS_LOST
     }
+}
+
+/**
+ * 3.2: why [ChatStore.editAndResend] produced no new request. The UI maps each value to one
+ * localised sentence, so a refused edit always says why instead of being a dead tap.
+ */
+enum class EditResendRejection {
+    /** An answer is streaming; the transcript must settle before an earlier question can be redone. */
+    BUSY,
+
+    /** The edited text is blank; an empty question is never sent. */
+    BLANK,
+
+    /** The item id does not name a question in the transcript on screen. */
+    NOT_FOUND,
+
+    /** The question carries attachments; they cannot be safely re-sent yet. */
+    ATTACHMENTS,
+}
+
+/** Outcome of [ChatStore.editAndResend]. */
+sealed interface EditResendResult {
+    /** The transcript was truncated and the edited question is on its way through [ChatStore.send]'s path. */
+    data object Sent : EditResendResult
+    data class Rejected(val reason: EditResendRejection) : EditResendResult
 }
