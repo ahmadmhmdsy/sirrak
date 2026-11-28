@@ -542,3 +542,51 @@ class StreamTransportBody(private val input: InputStream) : TransportStream {
     override fun read(buffer: ByteArray): Int = input.read(buffer)
     override fun close() = input.close()
 }
+
+/**
+ * B4: the one decision behind the lifecycle-gated auto-resume of a download that was parked only
+ * because the link happened to be metered.
+ *
+ * The problem this solves: the user asked for a model, the server side is fine, but the transfer
+ * stopped with [DownloadReasons.NOT_UNMETERED] because the phone was on mobile data and the user
+ * either declined the metered question or the default Wi-Fi policy refused. When Wi-Fi comes back
+ * while the download screen is still in the foreground, the honest (and cheapest) fix is one silent
+ * retry with the consent answer the user already gave — not a new consent question, and never a
+ * transfer started from a background callback.
+ *
+ * This is a pure function on purpose: the Android host owns the lifecycle and the connectivity
+ * callback, and this object owns the rules, so the rules are unit-tested on the JVM instead of being
+ * re-derived (and drifting) at each call site.
+ */
+object DownloadAutoResume {
+    /**
+     * True only when every one of these holds:
+     * - the parked transfer failed for exactly [DownloadReasons.NOT_UNMETERED] (never for a storage,
+     *   checksum, HTTP, range or policy failure — those are not fixed by a network change);
+     * - the screen that owns the question is in the foreground ([foreground], checked again by the
+     *   caller when the callback fires, so a callback racing a pause cannot start a transfer);
+     * - the link that just came back is unmetered ([unmetered]);
+     * - this specific park has not already been auto-resumed once ([alreadyAutoResumed]) so a flapping
+     *   link cannot loop the transfer.
+     *
+     * The retry must reuse the same consent answer as the failed request: the park itself proves
+     * allowMetered was false, so the replay is always allowMetered = false. Answering a consent
+     * question is a user action; this object never turns a refusal into permission.
+     */
+    fun shouldAutoResume(
+        reason: String?,
+        foreground: Boolean,
+        unmetered: Boolean,
+        alreadyAutoResumed: Boolean,
+    ): Boolean = reason == DownloadReasons.NOT_UNMETERED &&
+        foreground &&
+        unmetered &&
+        !alreadyAutoResumed
+
+    /**
+     * The consent answer an auto-resume replays: only a request that was refused for being metered
+     * exists here, and it exists because [allowMetered] was false. Auto-resume therefore always
+     * resumes on the unmetered link with [allowMetered] = false and never asks again.
+     */
+    fun allowMeteredForAutoResume(): Boolean = false
+}

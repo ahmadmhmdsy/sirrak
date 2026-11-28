@@ -267,8 +267,14 @@ class DownloadBridgeTest {
         assertEquals(listOf(emptyList<String>()), problems)
         assertEquals(DownloadTaskPhase.PAUSED, task("model-a").phase)
         assertEquals(300L, task("model-a").downloadedBytes)
+        // B5: the row says the app stopped it, not that the user asked for a pause.
+        assertTrue(task("model-a").interrupted)
         assertTrue(port.starts.isEmpty())
         assertNull(bridge.active())
+
+        // ...and the statement stops being true as soon as the transfer moves again.
+        assertTrue(bridge.resume("model-a"))
+        assertFalse(task("model-a").interrupted)
     }
 
     @Test
@@ -292,6 +298,9 @@ class DownloadBridgeTest {
         assertEquals(listOf(listOf(DownloadQueueCodes.DUPLICATE_ACTIVE)), problems)
         assertEquals(2, bridge.tasks().value.size)
         assertTrue(bridge.tasks().value.all { it.phase == DownloadTaskPhase.PAUSED })
+        // Both rows died with the previous process: the extra one was demoted by the queue, the
+        // surviving one repaired by the bridge, so both must carry the interrupted flag.
+        assertTrue(bridge.tasks().value.all { it.interrupted })
         assertNull(bridge.active())
     }
 

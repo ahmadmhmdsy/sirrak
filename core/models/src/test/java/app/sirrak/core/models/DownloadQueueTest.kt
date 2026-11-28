@@ -232,6 +232,8 @@ class DownloadQueueTest {
         val demoted = tasks.single { it.id == "model-b" }
         assertEquals(DownloadTaskPhase.PAUSED, demoted.phase)
         assertEquals(200L, demoted.downloadedBytes)
+        // The extra active row was already ACTIVE on disk, so the previous process died under it too.
+        assertTrue(demoted.interrupted)
 
         // The repair is persisted, so the next process starts clean instead of repairing again.
         val restored = DownloadQueue(store, clock = { now })
@@ -357,6 +359,59 @@ class DownloadQueueTest {
 
         assertEquals(listOf(DownloadQueueCodes.corruptRows(1)), queue.load())
         assertEquals(listOf("model-a"), queue.tasks().map { it.id })
+    }
+
+    @Test
+    fun `an interrupted repair survives a restart and clears when the transfer moves`() {
+        // A row persisted as ACTIVE is a transfer the process died under: no error code, bytes intact.
+        store.text = snapshotOf(
+            task("model-a", downloadedBytes = 250, phase = DownloadTaskPhase.ACTIVE),
+        )
+        assertEquals(emptyList<String>(), queue.load())
+        assertTrue(queue.markInterrupted("model-a"))
+
+        val restored = DownloadQueue(store, clock = { now })
+        restored.load()
+        val repaired = restored.tasks().single()
+        assertEquals(DownloadTaskPhase.PAUSED, repaired.phase)
+        assertTrue(repaired.interrupted)
+        assertEquals(250L, repaired.downloadedBytes)
+        assertNull(repaired.errorCode)
+
+        // The flag is a statement about the stopped transfer, so the next move removes it.
+        assertTrue(restored.resume("model-a"))
+        assertFalse(restored.tasks().single().interrupted)
+
+        val next = DownloadQueue(store, clock = { now })
+        next.load()
+        assertFalse(next.tasks().single().interrupted)
+        assertEquals(DownloadTaskPhase.QUEUED, next.tasks().single().phase)
+    }
+
+    @Test
+    fun `markInterrupted refuses a row that is not active`() {
+        queue.enqueue(task("model-a"))
+        assertFalse(queue.markInterrupted("model-a"))
+        assertFalse(queue.tasks().single().interrupted)
+
+        queue.start("model-a")
+        queue.pause("model-a")
+        assertFalse(queue.markInterrupted("model-a"))
+        assertFalse(queue.tasks().single().interrupted)
+    }
+
+    @Test
+    fun `a payload written before the interrupted flag decodes as not interrupted`() {
+        // Forward/backward compatibility: the field is additive with a default, so an older build's
+        // queue (and any queue written before this change) still reads.
+        store.text = """
+            {"schemaVersion":1,"tasks":[
+              {"id":"model-a","entryId":"model-a","displayName":"A","repo":"org/models","fileName":"a.gguf","sizeBytes":1000,"createdAt":1000,"updatedAt":1000}
+            ]}
+        """.trimIndent()
+
+        assertEquals(emptyList<String>(), queue.load())
+        assertFalse(queue.tasks().single().interrupted)
     }
 
     @Test

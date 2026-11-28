@@ -15,10 +15,10 @@
     <string name="suggestions_title">جرّب أن تسأل</string>
     <string name="suggestions_hint">أسئلة عربية جاهزة؛ الإجابة تتبع لغة سؤالك.</string>
     <string name="sources_label">مصادر</string>
-    <string name="error_engine">النموذج غير متاح الآن. أعد المحاولة أو بدّل المحرّك.</string>
-    <string name="error_no_model">احصل على نموذج من المكتبة أولًا، ثم أعد المحاولة.</string>
+    <string name="error_engine">النموذج غير متاح الآن.</string>
+    <string name="error_no_model">لا يوجد نموذج محمّل بعد.</string>
     <string name="action_open_settings">فتح الإعدادات</string>
-    <string name="error_stopped">أوقفت الإجابة. أعد المحاولة إن شئت.</string>
+    <string name="error_stopped">أوقفت الإجابة.</string>
     <string name="action_new_chat">محادثة جديدة</string>
     <string name="new_chat_title">بدء محادثة جديدة؟</string>
     <string name="new_chat_body">ستُحذف هذه المحادثة من هذا الجهاز. لا يمكن التراجع.</string>
@@ -97,7 +97,7 @@
     <string name="citations_label">المصادر المستخدمة</string>
     <string name="citation_page">صفحة %1$d</string>
     <string name="error_rag_no_sources">لم أجد في مستنداتك المحددة ما يجيب عن هذا السؤال. جرّب توسيع النطاق أو إعادة الصياغة.</string>
-    <string name="error_engine_process_lost">توقف محرّك الاستدلال المعزول وأُعيد تشغيله بأمان. أعد المحاولة.</string>
+    <string name="error_engine_process_lost">توقف محرّك الاستدلال المعزول وأُعيد تشغيله بأمان.</string>
     <string name="attachment_document_hint">أضف مستندًا إلى نطاق المحادثة ليُبنى الجواب على مقاطعه.</string>
     <string name="document_error_empty">الملف فارغ.</string>
     <string name="document_error_too_large">الملف أكبر من الحد الأقصى (٥٠ ميجابايت).</string>
@@ -121,12 +121,25 @@
     <string name="image_prompt_extract_text">استخرج كل النص الظاهر في الصورة كما هو.</string>
     <string name="image_prompt_describe">صف ما في الصورة بالتفصيل.</string>
     <!-- Round-2 fixes: model states (P0-2), typed failures (P0-3), legible wait (P0-6), stop (P1-09), save failure (P0-5) -->
-    <string name="error_model_load_failed">تعذّر تحميل النموذج. افتح المكتبة واختر نموذجًا، ثم أعد المحاولة.</string>
-    <string name="error_prompt_too_long">السؤال أو المرفق أطول من نافذة سياق هذا النموذج (نحو 2048 رمزًا). اختصر السؤال أو المرفق ثم أعد المحاولة.</string>
-    <string name="error_prompt_format_failed">تعذّر تجهيز التعليمات لهذا النموذج. جرّب سؤالًا أقصر أو نموذجًا آخر.</string>
-    <string name="error_no_output">لم يُنتج النموذج نصًا هذه المرة. أعد المحاولة.</string>
+    <string name="error_model_load_failed">تعذّر تحميل النموذج.</string>
+    <string name="error_prompt_too_long">السؤال أو المرفق أطول من نافذة سياق هذا النموذج (نحو 2048 رمزًا).</string>
+    <string name="error_prompt_format_failed">تعذّر تجهيز التعليمات لهذا النموذج.</string>
+    <string name="error_no_output">لم يُنتج النموذج نصًا هذه المرة.</string>
     <string name="action_open_library">فتح المكتبة</string>
     <string name="action_trim_question">تعديل السؤال</string>
+    <!-- B5-4: one sentence + one remedy line per EngineReasons code; the sentence says what
+         happened, the remedy line says the single next step, and the action is rendered by the
+         surface (chat, engine chip, model page). -->
+    <string name="error_generation_failed">تعذّر توليد رد هذه المرة.</string>
+    <string name="error_vision_projector_failed">تعذّر تهيئة مُسقط الصور لهذا النموذج.</string>
+    <string name="error_vision_projector_no_vision">مُسقط الصور المرفق لا يدعم الرؤية.</string>
+    <string name="error_vision_unavailable">هذا النموذج لا يرى الصور.</string>
+    <string name="error_vision_image_failed">تعذّرت قراءة الصورة المرفقة.</string>
+    <string name="engine_remedy_retry">أعد المحاولة.</string>
+    <string name="engine_remedy_open_library">افتح المكتبة واختر نموذجًا، ثم أعد المحاولة.</string>
+    <string name="engine_remedy_lighter_model">اختر نموذجًا أخف يناسب ذاكرة جهازك.</string>
+    <string name="engine_remedy_vision_model">اختر من المكتبة نموذجًا يدعم الصور.</string>
+    <string name="engine_remedy_trim">اختصر السؤال أو المرفق ثم أعد المحاولة.</string>
     <string name="action_continue">متابعة</string>
     <string name="action_export">تصدير</string>
     <string name="answer_stopped_partial">توقّفت الإجابة هنا، فهي غير مكتملة.</string>

@@ -15,10 +15,10 @@
     <string name="suggestions_title">Try asking</string>
     <string name="suggestions_hint">Arabic starter questions — the answer follows your question\'s language.</string>
     <string name="sources_label">Sources</string>
-    <string name="error_engine">The model is not available right now. Retry or switch engines.</string>
-    <string name="error_no_model">Get a model from the library first, then try again.</string>
+    <string name="error_engine">The model is not available right now.</string>
+    <string name="error_no_model">No model is loaded yet.</string>
     <string name="action_open_settings">Open settings</string>
-    <string name="error_stopped">Answer stopped. Retry when you are ready.</string>
+    <string name="error_stopped">Answer stopped.</string>
     <string name="action_new_chat">New chat</string>
     <string name="new_chat_title">Start a new chat?</string>
     <string name="new_chat_body">This conversation will be deleted from this device. This cannot be undone.</string>
@@ -97,7 +97,7 @@
     <string name="citations_label">Sources used</string>
     <string name="citation_page">page %1$d</string>
     <string name="error_rag_no_sources">I could not find the answer in the documents you selected. Widen the scope or ask in another way.</string>
-    <string name="error_engine_process_lost">The isolated inference engine stopped; the app is safe and reconnected. Try again.</string>
+    <string name="error_engine_process_lost">The isolated inference engine stopped; the app is safe and reconnected.</string>
     <string name="attachment_document_hint">Add a document to this chat so the answer is grounded in its passages.</string>
     <string name="document_error_empty">The file is empty.</string>
     <string name="document_error_too_large">The file is larger than the 50 MB limit.</string>
@@ -121,12 +121,25 @@
     <string name="image_prompt_extract_text">Extract all visible text from the image exactly as written.</string>
     <string name="image_prompt_describe">Describe what is in the image in detail.</string>
     <!-- Round-2 fixes: model states (P0-2), typed failures (P0-3), legible wait (P0-6), stop (P1-09), save failure (P0-5) -->
-    <string name="error_model_load_failed">The model could not be loaded. Open the library, choose a model, then try again.</string>
-    <string name="error_prompt_too_long">This question or attachment is longer than this model’s context window (about 2,048 tokens). Shorten it and try again.</string>
-    <string name="error_prompt_format_failed">The prompt could not be prepared for this model. Try a shorter question or another model.</string>
-    <string name="error_no_output">The model produced no text this time. Try again.</string>
+    <string name="error_model_load_failed">The model could not be loaded.</string>
+    <string name="error_prompt_too_long">This question or attachment is longer than this model’s context window (about 2,048 tokens).</string>
+    <string name="error_prompt_format_failed">The prompt could not be prepared for this model.</string>
+    <string name="error_no_output">The model produced no text this time.</string>
     <string name="action_open_library">Open library</string>
     <string name="action_trim_question">Edit question</string>
+    <!-- B5-4: one sentence + one remedy line per EngineReasons code; the sentence says what
+         happened, the remedy line says the single next step, and the action is rendered by the
+         surface (chat, engine chip, model page). -->
+    <string name="error_generation_failed">The reply could not be generated this time.</string>
+    <string name="error_vision_projector_failed">The image projector for this model could not be set up.</string>
+    <string name="error_vision_projector_no_vision">The attached image projector does not support vision.</string>
+    <string name="error_vision_unavailable">This model cannot see images.</string>
+    <string name="error_vision_image_failed">The attached image could not be read.</string>
+    <string name="engine_remedy_retry">Try again.</string>
+    <string name="engine_remedy_open_library">Open the Library and choose a model, then try again.</string>
+    <string name="engine_remedy_lighter_model">Choose a lighter model that fits this device’s memory.</string>
+    <string name="engine_remedy_vision_model">Choose a model that supports images from the Library.</string>
+    <string name="engine_remedy_trim">Shorten the question or attachment, then try again.</string>
     <string name="action_continue">Continue</string>
     <string name="action_export">Export</string>
     <string name="answer_stopped_partial">This answer was stopped and is incomplete.</string>

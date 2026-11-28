@@ -216,6 +216,7 @@
     <string name="download_notification_preparing">Preparing…</string>
     <string name="download_notification_text">%1$s · %2$d%%</string>
     <string name="download_notification_verifying">%1$s · verifying</string>
+    <string name="download_notification_size_unknown">%1$s · size not known yet · %2$s</string>
     <string name="download_notification_cancel">Cancel</string>
 
     <!-- UX rework 1.1.0: model page. -->
@@ -289,6 +290,10 @@
     <string name="library_fit_arch_reason">This file\'s architecture is not supported by the engine.</string>
     <string name="library_fit_unknown_reason">The app has not verified this file\'s header yet, so it cannot judge it.</string>
     <string name="library_model_footprint">Download %1$s · needs about %2$d MB</string>
+    <string name="library_fit_try_smaller">Try a smaller model</string>
+    <string name="library_fit_smaller_title">Lighter models that run here</string>
+    <string name="library_fit_smaller_body">These models need less memory than the one that will not run. The numbers are estimates from the memory available now.</string>
+    <string name="library_fit_numbers">Needs about %1$d MB of memory; about %2$d MB is available now.</string>
     <string name="library_metered_title">Download on mobile data?</string>
     <string name="library_metered_body">The file is %1$s and will be downloaded over mobile data. Continue?</string>
     <string name="library_metered_confirm">Download anyway</string>
@@ -310,6 +315,8 @@
     <string name="library_adopted">Model added: %1$s</string>
     <string name="library_adoption_failed">Could not add %1$s to the model list; the downloaded file was deleted.</string>
     <string name="library_task_progress">%1$d%% · %2$s of %3$s</string>
+    <string name="library_download_size_unknown">Size not known yet</string>
+    <string name="library_download_interrupted">Stopped when the app closed; you can continue where it left off.</string>
     <string name="library_task_active">Downloading</string>
     <string name="library_task_paused">Paused</string>
     <string name="library_task_failed">Download failed</string>

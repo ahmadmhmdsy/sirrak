@@ -16,6 +16,7 @@ import app.sirrak.core.models.DownloadPhase
 import app.sirrak.core.models.DownloadProgress
 import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelDownloader
+import app.sirrak.core.runtime.GgufFile
 import app.sirrak.downloads.DownloadBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -157,7 +158,17 @@ class DownloadService : Service() {
         }.getOrNull().orEmpty().ifBlank { progress.entryId }
         return when (progress.phase) {
             DownloadPhase.VERIFYING -> getString(R.string.download_notification_verifying, name)
-            else -> getString(R.string.download_notification_text, name, progress.percent)
+            // B5-2: without a total size there is no percentage; say the size is unknown and show the
+            // bytes that arrived instead of printing "0%".
+            else -> if (progress.totalBytes > 0L) {
+                getString(R.string.download_notification_text, name, progress.percent)
+            } else {
+                getString(
+                    R.string.download_notification_size_unknown,
+                    name,
+                    GgufFile.formatSize(progress.bytesDownloaded),
+                )
+            }
         }
     }
 

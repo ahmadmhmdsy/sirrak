@@ -142,18 +142,20 @@ class DownloadBridge(
      *
      * A persisted ACTIVE row means "was running when the process died"; there is no transfer behind
      * it any more, and docs/31 forbids silently resuming bytes the user did not re-authorise. So it
-     * becomes PAUSED with its byte count intact: the next start continues from the partial file, but
-     * only after a tap. A failed repair write is tolerated the same way the queue tolerates it — the
-     * row is PAUSED in memory and the next start tries to save again — because a broken disk must not
-     * crash app startup. [problems] carries the queue's stable codes (corrupt snapshot, unreadable
-     * store, duplicate active rows) so the host can log them without this class owning a logger.
+     * becomes PAUSED with its byte count intact and [DownloadTask.interrupted] set (B5): the next
+     * start continues from the partial file, but only after a tap, and until then the row says the app
+     * stopped it rather than pretending the user asked for a pause. A failed repair write is tolerated
+     * the same way the queue tolerates it — the row is PAUSED in memory and the next start tries to
+     * save again — because a broken disk must not crash app startup. [problems] carries the queue's
+     * stable codes (corrupt snapshot, unreadable store, duplicate active rows) so the host can log them
+     * without this class owning a logger.
      */
     fun load(problems: (List<String>) -> Unit) {
         val codes = mutate {
             val codes = queue.load()
             queue.tasks()
                 .filter { it.phase == DownloadTaskPhase.ACTIVE }
-                .forEach { runCatching { queue.pause(it.id) } }
+                .forEach { runCatching { queue.markInterrupted(it.id) } }
             codes
         }
         mutableRestoreProblems.value = codes

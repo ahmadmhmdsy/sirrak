@@ -31,6 +31,7 @@
     <string name="models_download_verifying">جارٍ التحقق…</string>
     <string name="models_download_speed">%1$s/ث</string>
     <string name="models_download_percent">%1$d%%</string>
+    <string name="models_download_size_unknown">الحجم غير معروف بعد</string>
     <string name="models_installed_title">النماذج المثبّتة</string>
     <string name="models_installed_empty">لا يوجد نموذج مثبّت بعد.</string>
     <string name="models_storage_title">إدارة المساحة</string>

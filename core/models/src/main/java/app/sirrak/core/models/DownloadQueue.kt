@@ -49,6 +49,13 @@ data class DownloadTask(
     val phase: DownloadTaskPhase = DownloadTaskPhase.QUEUED,
     /** Stable failure code, null unless [phase] is [DownloadTaskPhase.FAILED]. */
     val errorCode: String? = null,
+    /**
+     * B5: true only when the app itself stopped this transfer — the process died under an ACTIVE row
+     * and the host repaired it to [DownloadTaskPhase.PAUSED]. The list renders this as "stopped when
+     * the app closed; you can continue", which is different from a pause the user asked for. Any
+     * resume/retry/start/cancel clears it, so the label disappears the moment the transfer moves.
+     */
+    val interrupted: Boolean = false,
     /** How many times the host actually started a transfer; only [DownloadQueue.start] increments it. */
     val attempts: Int = 0,
     /** Caller-supplied creation time; the list sorts by it within a phase, so it survives restarts. */
@@ -173,8 +180,9 @@ object DownloadQueueCodes {
  * the network policy, storage probe and GGUF verification where they already live.
  *
  * Honest limit: a persisted [DownloadTaskPhase.ACTIVE] task is a transfer the process died under.
- * The queue repairs only impossible states (two active tasks); whether a lone active task resumes or
- * is reported as interrupted is the host's startup decision, because only the host knows the network.
+ * The queue repairs impossible states (demoting a duplicate active row and flagging both it and the
+ * surviving row through [markInterrupted]); whether a lone active task resumes or is merely reported
+ * as interrupted is the host's startup decision, because only the host knows the network.
  */
 class DownloadQueue(
     private val store: QueueStore,
@@ -299,6 +307,7 @@ class DownloadQueue(
             downloadedBytes = task.downloadedBytes.coerceAtLeast(0L),
             phase = DownloadTaskPhase.QUEUED,
             errorCode = null,
+            interrupted = false,
             createdAt = if (task.createdAt > 0L) task.createdAt else now,
             updatedAt = now,
         )
@@ -316,7 +325,11 @@ class DownloadQueue(
     fun start(id: String): Boolean {
         if (items.any { it.phase == DownloadTaskPhase.ACTIVE }) return false
         return transition(id, STARTABLE) {
-            it.copy(phase = DownloadTaskPhase.ACTIVE, attempts = it.attempts + 1)
+            it.copy(
+                phase = DownloadTaskPhase.ACTIVE,
+                attempts = it.attempts + 1,
+                interrupted = false,
+            )
         }
     }
 
@@ -343,17 +356,27 @@ class DownloadQueue(
     }
 
     /**
+     * B5: repairs a transfer the process died under. Only a persisted ACTIVE row qualifies — it was
+     * running when the process ended, so the app stopped it, not the user. The row becomes PAUSED
+     * (its bytes are intact and resumable) with [DownloadTask.interrupted] set, and the label stays
+     * until the next resume, retry or start clears it. Returns false when the row is not ACTIVE.
+     */
+    fun markInterrupted(id: String): Boolean = transition(id, INTERRUPTIBLE) {
+        it.copy(phase = DownloadTaskPhase.PAUSED, interrupted = true)
+    }
+
+    /**
      * Puts a paused or failed task back in line without starting it here; the host starts it when the
      * slot is free. resume() clears the failure code because a queued row is not failing any more,
      * and leaves the attempt count alone — only a real start is an attempt.
      */
     fun resume(id: String): Boolean = transition(id, RESUMABLE) {
-        it.copy(phase = DownloadTaskPhase.QUEUED, errorCode = null)
+        it.copy(phase = DownloadTaskPhase.QUEUED, errorCode = null, interrupted = false)
     }
 
     /** Hands a complete download to verification; the bytes stay exactly as downloaded. */
     fun beginVerify(id: String): Boolean = transition(id, VERIFIABLE) {
-        it.copy(phase = DownloadTaskPhase.VERIFYING)
+        it.copy(phase = DownloadTaskPhase.VERIFYING, interrupted = false)
     }
 
     /**
@@ -370,11 +393,12 @@ class DownloadQueue(
         if (code.isBlank()) return false
         return transition(id, FAILABLE) {
             if (downloadedBytes == null) {
-                it.copy(phase = DownloadTaskPhase.FAILED, errorCode = code)
+                it.copy(phase = DownloadTaskPhase.FAILED, errorCode = code, interrupted = false)
             } else {
                 it.copy(
                     phase = DownloadTaskPhase.FAILED,
                     errorCode = code,
+                    interrupted = false,
                     downloadedBytes = if (it.sizeBytes > 0L) {
                         downloadedBytes.coerceIn(0L, it.sizeBytes)
                     } else {
@@ -387,7 +411,7 @@ class DownloadQueue(
 
     /** Re-queues a failed or cancelled task, keeping its bytes and clearing the stale failure code. */
     fun retry(id: String): Boolean = transition(id, RETRYABLE) {
-        it.copy(phase = DownloadTaskPhase.QUEUED, errorCode = null)
+        it.copy(phase = DownloadTaskPhase.QUEUED, errorCode = null, interrupted = false)
     }
 
     /**
@@ -399,6 +423,7 @@ class DownloadQueue(
             phase = DownloadTaskPhase.INSTALLED,
             downloadedBytes = it.sizeBytes,
             errorCode = null,
+            interrupted = false,
         )
     }
 
@@ -411,6 +436,7 @@ class DownloadQueue(
             phase = DownloadTaskPhase.CANCELLED,
             downloadedBytes = 0L,
             errorCode = null,
+            interrupted = false,
         )
     }
 
@@ -471,7 +497,13 @@ class DownloadQueue(
         if (activeIndices.size < 2) return false
         val now = clock()
         activeIndices.drop(1).forEach { index ->
-            items[index] = items[index].copy(phase = DownloadTaskPhase.PAUSED, updatedAt = now)
+            // The extra active row cannot have been running under this process either: it was already
+            // ACTIVE on disk, so the previous process died with it. Flag it like any other repair.
+            items[index] = items[index].copy(
+                phase = DownloadTaskPhase.PAUSED,
+                interrupted = true,
+                updatedAt = now,
+            )
         }
         return true
     }
@@ -493,6 +525,7 @@ class DownloadQueue(
 
         val STARTABLE = setOf(DownloadTaskPhase.QUEUED)
         val PAUSABLE = setOf(DownloadTaskPhase.QUEUED, DownloadTaskPhase.ACTIVE)
+        val INTERRUPTIBLE = setOf(DownloadTaskPhase.ACTIVE)
         val RESUMABLE = setOf(DownloadTaskPhase.PAUSED, DownloadTaskPhase.FAILED)
         val VERIFIABLE = setOf(DownloadTaskPhase.ACTIVE)
         val FAILABLE = setOf(

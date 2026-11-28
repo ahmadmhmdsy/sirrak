@@ -74,6 +74,7 @@ import app.sirrak.core.runtime.AttachmentKind
 import app.sirrak.core.runtime.AttachmentLimits
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.ComposerTextRequests
+import app.sirrak.core.runtime.EngineReasons
 import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.Slots
@@ -515,23 +516,16 @@ fun ChatScreen(
                                 }
                                 if (item.failed) {
                                     val reason = item.failureReason
+                                    // B5-4: the sentence + remedy + action all come from the one
+                                    // data-driven EngineReasons mapping below, shared with the engine
+                                    // chip and the model page.
+                                    val copy = engineFailureCopy(reason)
+                                    val quiet = reason == ChatStore.STOPPED
                                     Text(
-                                        text = stringResource(
-                                            when (reason) {
-                                                ChatStore.NO_MODEL -> R.string.error_no_model
-                                                ChatStore.LOAD_FAILED -> R.string.error_model_load_failed
-                                                ChatStore.PROMPT_TOO_LONG -> R.string.error_prompt_too_long
-                                                ChatStore.PROMPT_FORMAT_FAILED -> R.string.error_prompt_format_failed
-                                                ChatStore.NO_OUTPUT -> R.string.error_no_output
-                                                ChatStore.STOPPED -> R.string.error_stopped
-                                                ChatStore.RAG_NO_SOURCES -> R.string.error_rag_no_sources
-                                                ChatStore.PROCESS_LOST -> R.string.error_engine_process_lost
-                                                else -> R.string.error_engine
-                                            },
-                                        ),
+                                        text = stringResource(copy.sentence),
                                         style = MaterialTheme.typography.bodyMedium,
                                         // A user-stopped turn is a state, not an error: keep it quiet.
-                                        color = if (reason == ChatStore.STOPPED) {
+                                        color = if (quiet) {
                                             MaterialTheme.colorScheme.onSurfaceVariant
                                         } else {
                                             MaterialTheme.colorScheme.error
@@ -539,10 +533,18 @@ fun ChatScreen(
                                         // P1-19: failure is a status change; announce it once.
                                         modifier = Modifier.statusLiveRegion(),
                                     )
+                                    copy.remedy?.let { remedy ->
+                                        Text(
+                                            text = stringResource(remedy),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 2.dp),
+                                        )
+                                    }
                                     Row {
                                         // P0-3 remedy: an over-long question can be taken back and
                                         // shortened instead of being a dead end.
-                                        if (reason == ChatStore.PROMPT_TOO_LONG) {
+                                        if (copy.action == EngineFailureRemedy.TRIM_QUESTION) {
                                             TextButton(
                                                 onClick = { store.retakeLastQuestion()?.let { input = it } },
                                             ) {
@@ -553,7 +555,12 @@ fun ChatScreen(
                                             Text(stringResource(R.string.action_retry))
                                         }
                                         // P0-2: the one model route is Library → Models, not Settings.
-                                        if (reason == ChatStore.NO_MODEL || reason == ChatStore.LOAD_FAILED) {
+                                        // B5-4: the mapping decides which failures get the route, so a
+                                        // lighter-model or vision-model remedy offers the same door.
+                                        if (copy.action == EngineFailureRemedy.OPEN_LIBRARY ||
+                                            copy.action == EngineFailureRemedy.LIGHTER_MODEL ||
+                                            copy.action == EngineFailureRemedy.VISION_MODEL
+                                        ) {
                                             TextButton(onClick = onOpenModels) {
                                                 Text(stringResource(R.string.action_open_library))
                                             }
@@ -935,3 +942,116 @@ private fun SaveFailureBanner(
 
 /** Why the last image attach produced no queued chip; both map to a localised sentence. */
 private enum class ImageAttachError { NO_VISION, REJECTED }
+
+/** B5-4: the one action a failed engine turn offers next to its sentence. */
+enum class EngineFailureRemedy {
+    /** Go to the Library and pick/load a model. */
+    OPEN_LIBRARY,
+
+    /** A model that does not fit this device: offer the lighter catalogue entries. */
+    LIGHTER_MODEL,
+
+    /** A model without vision: offer a vision-capable model. */
+    VISION_MODEL,
+
+    /** The question or attachment is too long: hand it back for editing. */
+    TRIM_QUESTION,
+
+    /** Nothing to hand back; retry is the only next step (it is always offered). */
+    RETRY,
+
+    /** A user action or a scope the chat itself owns; no separate remedy button. */
+    NONE,
+}
+
+/**
+ * B5-4: one row of the engine-failure table. [sentence] says what happened and [remedy] says the one
+ * next step in the same words the surface renders; [action] is what the surface makes tappable, so
+ * copy and affordance can never drift apart. Both ids are chat resources and are merged into the app,
+ * which is why the engine chip and the model page can render this table too.
+ */
+data class EngineFailureCopy(
+    val sentence: Int,
+    val remedy: Int?,
+    val action: EngineFailureRemedy,
+)
+
+/**
+ * B5-4: the stable [EngineReasons] code -> localized sentence + remedy mapping, in the same shape as
+ * the downloads reason mapping: every constant has its own row, and an unknown code falls back to the
+ * honest generic sentence instead of pretending to know. The input is the raw stored reason, so this
+ * stays a pure function the JVM test can walk over every EngineReasons constant.
+ */
+fun engineFailureCopy(reason: String?): EngineFailureCopy = when (reason) {
+    EngineReasons.NO_MODEL -> EngineFailureCopy(
+        R.string.error_no_model,
+        R.string.engine_remedy_open_library,
+        EngineFailureRemedy.OPEN_LIBRARY,
+    )
+    EngineReasons.LOAD_FAILED -> EngineFailureCopy(
+        R.string.error_model_load_failed,
+        R.string.engine_remedy_lighter_model,
+        EngineFailureRemedy.LIGHTER_MODEL,
+    )
+    EngineReasons.GENERATION_FAILED -> EngineFailureCopy(
+        R.string.error_generation_failed,
+        R.string.engine_remedy_retry,
+        EngineFailureRemedy.RETRY,
+    )
+    EngineReasons.NO_OUTPUT -> EngineFailureCopy(
+        R.string.error_no_output,
+        R.string.engine_remedy_retry,
+        EngineFailureRemedy.RETRY,
+    )
+    EngineReasons.PROMPT_TOO_LONG -> EngineFailureCopy(
+        R.string.error_prompt_too_long,
+        R.string.engine_remedy_trim,
+        EngineFailureRemedy.TRIM_QUESTION,
+    )
+    EngineReasons.PROMPT_FORMAT_FAILED -> EngineFailureCopy(
+        R.string.error_prompt_format_failed,
+        R.string.engine_remedy_trim,
+        EngineFailureRemedy.TRIM_QUESTION,
+    )
+    EngineReasons.STOPPED -> EngineFailureCopy(
+        R.string.error_stopped,
+        remedy = null,
+        action = EngineFailureRemedy.NONE,
+    )
+    EngineReasons.VISION_PROJECTOR_FAILED -> EngineFailureCopy(
+        R.string.error_vision_projector_failed,
+        R.string.engine_remedy_lighter_model,
+        EngineFailureRemedy.LIGHTER_MODEL,
+    )
+    EngineReasons.VISION_PROJECTOR_NO_VISION -> EngineFailureCopy(
+        R.string.error_vision_projector_no_vision,
+        R.string.engine_remedy_vision_model,
+        EngineFailureRemedy.VISION_MODEL,
+    )
+    EngineReasons.VISION_UNAVAILABLE -> EngineFailureCopy(
+        R.string.error_vision_unavailable,
+        R.string.engine_remedy_vision_model,
+        EngineFailureRemedy.VISION_MODEL,
+    )
+    EngineReasons.VISION_IMAGE_FAILED -> EngineFailureCopy(
+        R.string.error_vision_image_failed,
+        R.string.engine_remedy_retry,
+        EngineFailureRemedy.RETRY,
+    )
+    EngineReasons.RAG_NO_SOURCES -> EngineFailureCopy(
+        // The sentence itself already names the two honest moves (widen the scope or ask again).
+        R.string.error_rag_no_sources,
+        remedy = null,
+        action = EngineFailureRemedy.NONE,
+    )
+    EngineReasons.PROCESS_LOST -> EngineFailureCopy(
+        R.string.error_engine_process_lost,
+        R.string.engine_remedy_retry,
+        EngineFailureRemedy.RETRY,
+    )
+    else -> EngineFailureCopy(
+        R.string.error_engine,
+        R.string.engine_remedy_retry,
+        EngineFailureRemedy.RETRY,
+    )
+}

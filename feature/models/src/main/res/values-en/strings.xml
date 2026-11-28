@@ -31,6 +31,7 @@
     <string name="models_download_verifying">Verifying…</string>
     <string name="models_download_speed">%1$s/s</string>
     <string name="models_download_percent">%1$d%%</string>
+    <string name="models_download_size_unknown">Size not known yet</string>
     <string name="models_installed_title">Installed models</string>
     <string name="models_installed_empty">No model is installed yet.</string>
     <string name="models_storage_title">Storage manager</string>
