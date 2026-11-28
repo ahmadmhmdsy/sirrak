@@ -412,6 +412,7 @@ fun LibraryScreen(
                 Text(
                     stringResource(
                         R.string.library_fit_tight_confirm_body,
+                        formatBytes(verdict.footprint.fileBytes),
                         verdict.footprint.totalBytes / ModelFitEngine.MB,
                     ),
                 )
@@ -760,6 +761,16 @@ private fun CatalogueCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // A3(c): the card states the two costs the decision needs — download size and
+                    // the run-time memory footprint with the default context.
+                    val footprintMb = verdict.footprint.totalBytes / ModelFitEngine.MB
+                    if (footprintMb > 0) {
+                        Text(
+                            text = stringResource(R.string.library_model_footprint, entry.sizeLabel, footprintMb),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (ModelQuality.of(entry) == ModelQuality.LIMITED) {
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -774,11 +785,19 @@ private fun CatalogueCard(
             verdict.reasons.firstOrNull()?.let { reason ->
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = fitReasonText(reason) ?: stringResource(R.string.library_fit_unknown_reason),
+                    text = fitReasonText(reason, verdict) ?: stringResource(R.string.library_fit_unknown_reason),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // A3(b): the verdict is a snapshot of free memory, so the card says so instead of
+            // reading like a permanent property of the model.
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.library_fit_freshness),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(12.dp))
             if (task == null) {
                 Button(
@@ -1008,8 +1027,13 @@ private fun fitTone(status: FitStatus): PillTone = when (status) {
 }
 
 @Composable
-private fun fitReasonText(reason: String): String? = when (reason) {
-    FitReasons.RAM_INSUFFICIENT -> stringResource(R.string.library_fit_ram_reason)
+private fun fitReasonText(reason: String, verdict: FitVerdict): String? = when (reason) {
+    // A3(a): "won't run" names both numbers — what the model needs and what is actually free.
+    FitReasons.RAM_INSUFFICIENT -> stringResource(
+        R.string.library_fit_ram_reason,
+        verdict.footprint.totalBytes / ModelFitEngine.MB,
+        verdict.usableRamMb,
+    )
     FitReasons.DISK_INSUFFICIENT -> stringResource(R.string.library_fit_disk_reason)
     FitReasons.LOW_RAM_DEVICE -> stringResource(R.string.library_fit_low_ram_reason)
     FitReasons.ARCHITECTURE_UNSUPPORTED -> stringResource(R.string.library_fit_arch_reason)

@@ -287,6 +287,7 @@ fun ChatScreen(
                             promise = stringResource(R.string.empty_promise),
                             privacy = stringResource(R.string.empty_privacy),
                             suggestionsTitle = stringResource(R.string.suggestions_title),
+                            suggestionsHint = stringResource(R.string.suggestions_hint),
                             compact = compact,
                             suggestions = {
                                 suggestions.forEach { suggestion ->
@@ -452,14 +453,18 @@ fun ChatScreen(
                                             }
                                         }
                                 }
-                                if (store.answerLanguageMismatch()) {
+                                // A1: the notice belongs to the newest answer only. Rendering it
+                                // inside the item loop put it under every earlier answer too.
+                                if (item.id == store.items.lastOrNull()?.id && store.answerLanguageMismatch()) {
                                     // P0-8: an English answer to an Arabic question is offered the
                                     // proven fix instead of being left to the reader to notice.
                                     Text(
                                         text = stringResource(R.string.answer_language_mismatch),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = 8.dp),
+                                        modifier = Modifier
+                                            .padding(top = 8.dp)
+                                            .statusLiveRegion(),
                                     )
                                     TextButton(onClick = { store.regenerateInArabic(scope) }) {
                                         Text(stringResource(R.string.action_regenerate_arabic))
