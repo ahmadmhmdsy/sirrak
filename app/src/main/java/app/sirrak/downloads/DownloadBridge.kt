@@ -11,6 +11,7 @@ import app.sirrak.core.models.EnqueueResult
 import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.QueueStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,9 +97,19 @@ class DownloadBridge(
     private val catalogue: ModelCatalogueProvider,
     private val clock: () -> Long,
     scope: CoroutineScope,
+    /** C1-O1/P2: the coalescer's timing seam; production schedules on [scope], tests drive it by hand. */
+    scheduler: WriteScheduler = ScopeWriteScheduler(scope),
 ) {
 
-    private val queue = DownloadQueue(store, clock)
+    /**
+     * C1-O1/P2: the bridge sits between the queue and the disk. [DownloadQueue] still persists every
+     * mutation, but the wrapper lets the bridge mark the progress-tick writes: those are coalesced to
+     * at most one leading and one trailing write per [CoalescingQueueStore.WINDOW_MILLIS], while every
+     * phase change, failure, cancel, remove and load repair writes through immediately. The queue stays
+     * pure - it owns no clock and knows nothing about throttling; the wrapper is the only new timing seam.
+     */
+    private val writes = CoalescingQueueStore(store, clock, scheduler)
+    private val queue = DownloadQueue(writes, clock)
     private val lock = Any()
 
     /**
@@ -402,7 +413,9 @@ class DownloadBridge(
         when (progress.phase) {
             DownloadPhase.QUEUED, DownloadPhase.DOWNLOADING ->
                 taskFor(progress.entryId, DownloadTaskPhase.ACTIVE)?.let {
-                    queue.updateProgress(it.id, progress.bytesDownloaded)
+                    // C1-O1/P2: bytes move many times a second; only this path is coalesced. The phase
+                    // changes below write through at once, so the durable row never lies about its phase.
+                    writes.coalescingProgress { queue.updateProgress(it.id, progress.bytesDownloaded) }
                 }
 
             DownloadPhase.VERIFYING -> taskFor(progress.entryId, DownloadTaskPhase.ACTIVE)?.let {
@@ -487,3 +500,134 @@ class DownloadBridge(
         }
     }
 }
+
+/** A scheduled write that has not run yet; [cancel] makes room for a newer, immediate snapshot. */
+fun interface ScheduledWrite {
+    fun cancel()
+}
+
+/**
+ * C1-O1/P2: the only timing dependency of the queue-write coalescer.
+ *
+ * Production schedules the trailing progress write on the bridge's coroutine scope; tests drive a fake
+ * implementation by hand, so "many progress ticks produce few writes" and "the trailing write always
+ * lands" are asserted without sleeping or racing a real clock.
+ */
+interface WriteScheduler {
+    /** Runs [action] once, no earlier than [delayMillis] from now; the handle cancels it before then. */
+    fun schedule(delayMillis: Long, action: () -> Unit): ScheduledWrite
+}
+
+/** The production seam: one coroutine delay on the host's scope, invisible to the queue. */
+private class ScopeWriteScheduler(private val scope: CoroutineScope) : WriteScheduler {
+    override fun schedule(delayMillis: Long, action: () -> Unit): ScheduledWrite {
+        val job = scope.launch {
+            delay(delayMillis)
+            action()
+        }
+        return ScheduledWrite { job.cancel() }
+    }
+}
+
+/**
+ * C1-O1/P2: whole-snapshot write coalescer for the download queue. Pass-through by construction, so
+ * [DownloadQueue] keeps its pure "every mutation persists" contract and gains no wall clock.
+ *
+ * A write made inside [coalescingProgress] is a progress-only change: it is buffered and written at
+ * most once per [WINDOW_MILLIS], leading and trailing. Every other write - phase change, failure,
+ * cancel/remove, add, load repair - is a full current snapshot and goes to the delegate immediately;
+ * it supersedes the buffered tick instead of waiting behind it, so ordering on disk can never go
+ * backwards. The trailing write is scheduled, not dropped, so the last byte count of a burst still
+ * reaches the disk; a process killed inside the window loses at most that window of progress, never a
+ * phase, and the existing load-time repair turns a persisted ACTIVE row back into an honest PAUSED one.
+ *
+ * Failure rules match the bridge's existing contract: an immediate write throws exactly as before (a
+ * lost phase is a lie about state), while the trailing progress write is best-effort, because a
+ * transient disk error must not kill the only observer of a running transfer.
+ */
+private class CoalescingQueueStore(
+    private val delegate: QueueStore,
+    private val clock: () -> Long,
+    private val scheduler: WriteScheduler,
+) : QueueStore {
+
+    private val lock = Any()
+    private var lastWriteAt: Long? = null
+    private var pendingText: String? = null
+    private var pendingTimer: ScheduledWrite? = null
+
+    /**
+     * True only for the synchronous span of a progress-only queue mutation: all queue writes happen
+     * under the bridge's own lock, on that same thread, so no volatile/atomic publication is needed.
+     */
+    private var coalescing = false
+
+    /** Marks the writes [block] causes as progress-only; everything outside it writes through. */
+    fun coalescingProgress(block: () -> Unit) {
+        coalescing = true
+        try {
+            block()
+        } finally {
+            coalescing = false
+        }
+    }
+
+    override fun read(): String? = delegate.read()
+
+    override fun write(text: String) {
+        if (coalescing) progressWrite(text) else immediateWrite(text)
+    }
+
+    private fun progressWrite(text: String) = synchronized(lock) {
+        pendingText = text
+        val now = clock()
+        val last = lastWriteAt
+        if (last == null || now - last >= WINDOW_MILLIS) {
+            writeBuffered()
+        } else {
+            scheduleTrailing(now, last)
+        }
+    }
+
+    private fun immediateWrite(text: String) = synchronized(lock) {
+        // The newest full snapshot already contains whatever tick was buffered: the timer is replaced,
+        // never raced, so a stale snapshot can never land after this one.
+        pendingText = text
+        writeBuffered()
+    }
+
+    /** Writes the newest snapshot now and clears any buffered tick; throws like the delegate does. */
+    private fun writeBuffered() {
+        pendingTimer?.cancel()
+        pendingTimer = null
+        val text = pendingText ?: return
+        pendingText = null
+        lastWriteAt = clock()
+        delegate.write(text)
+    }
+
+    private fun scheduleTrailing(now: Long, last: Long) {
+        if (pendingTimer != null) return
+        val delayMillis = (last + WINDOW_MILLIS - now).coerceAtLeast(1L)
+        pendingTimer = scheduler.schedule(delayMillis) { flushTrailing() }
+    }
+
+    private fun flushTrailing() {
+        synchronized(lock) {
+            pendingTimer = null
+            val text = pendingText ?: return
+            pendingText = null
+            lastWriteAt = clock()
+            runCatching { delegate.write(text) }
+        }
+    }
+
+    companion object {
+        /**
+         * Two progress writes per second is the C1-O1 bound. Phase changes do not use this: they are
+         * always immediate, so a visible state change is never delayed by the throttle.
+         */
+        const val WINDOW_MILLIS = 500L
+    }
+}
+

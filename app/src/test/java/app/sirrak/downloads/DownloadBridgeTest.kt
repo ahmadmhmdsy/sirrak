@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -41,9 +42,11 @@ import org.junit.Test
  */
 class DownloadBridgeTest {
 
-    private val now = 1_000L
+    /** C1-O1/P2: the fake wall clock the bridge's throttle reads; tests move it by hand. */
+    private var now = 1_000L
     private val store = MemoryStore()
     private val port = FakeDownloadPort()
+    private val scheduler = FakeWriteScheduler { now }
     private val first = catalogueEntry("model-a")
     private val second = catalogueEntry("model-b")
     private lateinit var scope: CoroutineScope
@@ -52,7 +55,7 @@ class DownloadBridgeTest {
     @Before
     fun setUp() {
         scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
-        bridge = DownloadBridge(store, port, FakeCatalogue(first, second), { now }, scope)
+        bridge = DownloadBridge(store, port, FakeCatalogue(first, second), { now }, scope, scheduler)
         bridge.load { }
     }
 
@@ -485,6 +488,116 @@ class DownloadBridgeTest {
         assertTrue(reloaded.restoreProblems().value.isEmpty())
     }
 
+
+    // C1-O1/P2: the queue snapshot is written at most twice per second for progress, and always
+    // immediately for a phase change. Every test below uses the injected fake clock and scheduler, so
+    // the assertions are deterministic instead of timing-dependent.
+    @Test
+    fun `many progress ticks coalesce to at most two writes per second`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        val baseline = store.writes
+
+        now = 1_010L
+        repeat(100) { index ->
+            now = 1_010L + index * 10L
+            port.emit(downloadProgress("model-a", DownloadPhase.DOWNLOADING, bytes = (index + 1) * 10L))
+            scheduler.runDue()
+        }
+
+        // The old behaviour wrote the whole JSON snapshot for every tick (100 writes). The coalescer
+        // writes once per 500 ms window, and the run ends exactly on a window boundary.
+        assertEquals(2, store.writes - baseline)
+        assertEquals(1_000L, snapshot().tasks.single().downloadedBytes)
+    }
+
+    @Test
+    fun `the trailing progress write lands after the burst stops`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        val baseline = store.writes
+
+        now = 1_100L
+        port.emit(downloadProgress("model-a", DownloadPhase.DOWNLOADING, bytes = 250))
+        now = 1_300L
+        port.emit(downloadProgress("model-a", DownloadPhase.DOWNLOADING, bytes = 600))
+        // Both ticks are inside the first window: the in-memory row is current, the disk waits.
+        assertEquals(baseline, store.writes)
+        assertEquals(600L, task("model-a").downloadedBytes)
+        assertEquals(1, scheduler.pending)
+
+        now = 1_500L
+        scheduler.runDue()
+        assertEquals(baseline + 1, store.writes)
+        assertEquals(600L, snapshot().tasks.single().downloadedBytes)
+
+        // A fired timer cannot write twice.
+        scheduler.runDue()
+        assertEquals(baseline + 1, store.writes)
+    }
+
+    @Test
+    fun `a phase change writes immediately and drops the buffered tick`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        now = 1_100L
+        port.emit(downloadProgress("model-a", DownloadPhase.DOWNLOADING, bytes = 400))
+        val buffered = store.writes
+
+        now = 1_200L
+        port.emit(downloadProgress("model-a", DownloadPhase.VERIFYING, bytes = 400))
+
+        // The phase is on disk before any trailing timer could run.
+        assertEquals(DownloadTaskPhase.VERIFYING, snapshot().tasks.single().phase)
+        assertEquals(buffered + 1, store.writes)
+        assertEquals(0, scheduler.pending)
+        scheduler.runDue()
+        assertEquals(buffered + 1, store.writes)
+    }
+
+    @Test
+    fun `a failure writes immediately with its reason`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        now = 1_100L
+        port.emit(downloadProgress("model-a", DownloadPhase.DOWNLOADING, bytes = 300))
+        val buffered = store.writes
+
+        now = 1_200L
+        port.emit(
+            downloadProgress(
+                "model-a",
+                DownloadPhase.FAILED,
+                bytes = 0,
+                reason = DownloadReasons.NETWORK,
+            ),
+        )
+
+        val row = snapshot().tasks.single()
+        assertEquals(DownloadTaskPhase.FAILED, row.phase)
+        assertEquals(DownloadReasons.NETWORK, row.errorCode)
+        assertEquals(buffered + 1, store.writes)
+        assertEquals(0, scheduler.pending)
+    }
+
+    @Test
+    fun `removing a row writes immediately`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        now = 1_100L
+        port.emit(downloadProgress("model-a", DownloadPhase.DOWNLOADING, bytes = 300))
+        val buffered = store.writes
+
+        now = 1_200L
+        assertTrue(bridge.remove("model-a"))
+
+        assertTrue(snapshot().tasks.isEmpty())
+        assertEquals(buffered + 1, store.writes)
+    }
+
+    private fun snapshot(): DownloadQueueSnapshot =
+        Json.decodeFromString(store.text ?: error("nothing was written"))
+
     private fun task(id: String): DownloadTask = bridge.tasks().value.first { it.id == id }
 
     private fun catalogueEntry(id: String, sizeBytes: Long = 1_000L) = CatalogueEntry(
@@ -541,6 +654,38 @@ private class MemoryStore(var text: String? = null) : QueueStore {
         if (failWrites) throw IllegalStateException("disk full")
         this.text = text
         writes++
+    }
+}
+
+/**
+ * C1-O1/P2: a hand-driven scheduler, so the coalescing tests assert the exact write count without
+ * sleeping. The production implementation is one coroutine delay on the host scope.
+ */
+private class FakeWriteScheduler(private val clock: () -> Long) : WriteScheduler {
+
+    private class Timer(val dueAt: Long, val action: () -> Unit) {
+        var cancelled = false
+    }
+
+    private val timers = mutableListOf<Timer>()
+
+    /** Timers still waiting to run (scheduled and not cancelled). */
+    val pending: Int
+        get() = timers.count { !it.cancelled }
+
+    override fun schedule(delayMillis: Long, action: () -> Unit): ScheduledWrite {
+        val timer = Timer(clock() + delayMillis, action)
+        timers += timer
+        return ScheduledWrite { timer.cancelled = true }
+    }
+
+    /** Runs every timer due at the current fake time and forgets it. */
+    fun runDue() {
+        val due = timers.filter { !it.cancelled && it.dueAt <= clock() }
+        due.forEach { timer ->
+            timers.remove(timer)
+            timer.action()
+        }
     }
 }
 
