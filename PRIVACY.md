@@ -24,6 +24,8 @@ whether a model fits this phone.
 - **Chats** — conversations, prompts, answers, titles, system prompts and per-conversation settings.
 - **Documents** — files you add to the Library (PDF, DOCX, EPUB, Markdown and plain text), their extracted
   text, chunks and embedding vectors.
+- **Documents are never uploaded** — importing parses, chunks and embeds the file on the phone; only the local
+  text retrieved for a question is added to the on-device model's prompt.
 - **Media** — images, audio clips and their on-device Whisper transcripts that you add to the Library's
   Media segment. Audio is transcribed on the phone and the recording is never uploaded. Each item is kept
   or used once according to your choice; a once-only item is never indexed and is deleted when the app

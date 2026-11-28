@@ -8,23 +8,23 @@ android
 
 ## Stack
 
-Kotlin 2.0.x + Jetpack Compose (Material 3 semantics as the platform floor, not the identity), Gradle 8.10.2 / AGP 8.8.0, compileSdk 36 / targetSdk 36, minSdk 28, debug + release x86_64 for the emulator and arm64-v8a for phones. Established by the planning packet (doc 05 architecture) and the proven Step Zero toolchain — not re-asked; the founder directed frontend work. *Assumption (delegated):* no DI framework, hand-rolled Cordis-shaped container; engine behind an interface with a demo provider until the H3c engines are ported in M2.
+Kotlin 2.0.x + Jetpack Compose (Material 3 semantics as the platform floor, not the identity), Gradle 8.10.2 / AGP 8.8.0, compileSdk 36 / targetSdk 36, minSdk 28, debug + release x86_64 for the emulator and arm64-v8a for phones. Established by the planning packet (doc 05 architecture) and the proven Step Zero toolchain — not re-asked; the founder directed frontend work. *Assumption (delegated):* no DI framework, hand-rolled Cordis-shaped container; engine behind an interface (llama.cpp, Whisper and embeddings shipped; the demo provider stays a config-selectable fallback).
 
 ## Users
 
 *Primary — "Abu Zaid" (inferred from the research packet, doc 04 §2.1):* 27, student/professional in Baghdad, Samsung Galaxy A54-class phone (6 GB RAM, mid-range SoC), metered mobile data, already uses ChatGPT/Claude but dislikes uploads, limits and subscriptions. Wants Arabic answers offline, document Q&A, and voice notes on the bus.
 
-*Secondary — "Sara" (doc 04 §2.2):* 33, professional in Dubai/Baghdad, flagship phone, privacy-sensitive client documents, will pay once for trust, needs an auditable no-network app and Arabic/English mixed documents.
+*Secondary — "Sara" (doc 04 §2.2):* 33, professional in Dubai/Baghdad, flagship phone, privacy-sensitive client documents, will pay once for trust, needs an auditable no-network-by-default app and Arabic/English mixed documents.
 
 *Tertiary — "Omar" (doc 04 §2.3):* 22, developer/power user; imports GGUFs, benchmarks, wants F-Droid and a local API.
 
 ## Product Purpose
 
-Sirrak (سِرِّك, "your secret") is a private, offline, Arabic-first AI assistant for Android. It chats, reads the user's documents with citations, and speaks Arabic — entirely on the device: no account, no cloud, no subscription, no telemetry. Success means a mid-range phone gets a working Arabic model, answers about the user's own PDFs, and dictation, without a byte leaving the phone.
+Sirrak (سِرِّك, "your secret") is a private, offline, Arabic-first AI assistant for Android. It chats, reads the user's documents with citations, and speaks Arabic on the device: no account, no cloud, no subscription, no telemetry. Its only network traffic is three requests the user starts — a model download, a public Hugging Face index search, and a capped GGUF header probe — and chats, documents and reports never leave the phone; imported documents are parsed, indexed and quoted locally, and only retrieved text reaches the on-device model. Success means a mid-range phone gets a working Arabic model, answers about the user's own PDFs, and dictation, with the documents indexed and quoted on the phone.
 
 ## Positioning
 
-The mechanism a neighboring product could not truthfully copy: **a local-first assistant whose first language is Arabic** — RTL-native interface, Arabic typography and voice, dialect-tolerant prompts and eval, document RAG that cites the user's own files, and an auditable zero-network promise — packaged as a free, Apache-2.0, F-Droid-eligible app. PocketPal has no document Q&A and no F-Droid build; cloud assistants cannot make the privacy claim; Arabic-first quality is the moat, not the model.
+The mechanism a neighboring product could not truthfully copy: **a local-first assistant whose first language is Arabic** — RTL-native interface, Arabic typography and voice, dialect-tolerant prompts and eval, document RAG that cites the user's own files, and an auditable promise that the only network traffic is the requests the user starts — packaged as a free, Apache-2.0, F-Droid-eligible app. PocketPal has no document Q&A and no F-Droid build; cloud assistants cannot make the privacy claim; Arabic-first quality is the moat, not the model.
 
 ## Operating Context
 
