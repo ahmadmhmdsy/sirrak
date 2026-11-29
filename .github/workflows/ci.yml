@@ -7,7 +7,10 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    # main is the public branch; feat/** is where the release train lives, so every push there is
+    # verified too instead of waiting for a merge. Tag pushes do not need a separate run: the tag
+    # commit is already a branch push.
+    branches: [ main, 'feat/**' ]
   pull_request:
   workflow_dispatch:
 
