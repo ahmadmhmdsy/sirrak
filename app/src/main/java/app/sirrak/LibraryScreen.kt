@@ -702,7 +702,9 @@ private fun LazyListScope.libraryModelsSegment(
         SectionLabel(stringResource(R.string.library_available_title))
     }
     val visible = entries.filter { entry ->
-        installed.none { model -> model.displayName == entry.displayName || model.path.endsWith(entry.fileName) }
+        // One shared predicate with the download reconciler: if these two rules drift apart, the
+        // stale-card bug (visible card, "already installed" tap) comes back.
+        installed.none { model -> InstalledMatch.entryMatchesModel(entry, model) }
     }
     if (visible.isEmpty()) {
         item(key = "models:available-empty") {

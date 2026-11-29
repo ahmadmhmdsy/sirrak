@@ -56,6 +56,14 @@ data class DownloadTask(
      * resume/retry/start/cancel clears it, so the label disappears the moment the transfer moves.
      */
     val interrupted: Boolean = false,
+    /**
+     * Absolute path of the model file this row became [DownloadTaskPhase.INSTALLED] with, recorded by
+     * the adoption coordinator. It makes the row a reference to the file the store owns instead of a
+     * second, stale copy of the truth: the queue prunes an INSTALLED row when this path disappears
+     * from the store. Additive with a default, so a queue written before it still reads and a row that
+     * predates it is reconciled through the host's conservative matcher instead.
+     */
+    val installedPath: String? = null,
     /** How many times the host actually started a transfer; only [DownloadQueue.start] increments it. */
     val attempts: Int = 0,
     /** Caller-supplied creation time; the list sorts by it within a phase, so it survives restarts. */
@@ -308,6 +316,7 @@ class DownloadQueue(
             phase = DownloadTaskPhase.QUEUED,
             errorCode = null,
             interrupted = false,
+            installedPath = null,
             createdAt = if (task.createdAt > 0L) task.createdAt else now,
             updatedAt = now,
         )
@@ -415,16 +424,37 @@ class DownloadQueue(
     }
 
     /**
-     * Marks a verified task installed with a full bar. Accepts a direct ACTIVE→INSTALLED step for
-     * sources that need no verification, so the queue does not force a fake VERIFYING phase.
+     * Marks a verified task installed with a full bar and records [installedPath] — the store file the
+     * adoption coordinator imported — so the row can later be checked against the store instead of
+     * being trusted forever. Accepts a direct ACTIVE→INSTALLED step for sources that need no
+     * verification, so the queue does not force a fake VERIFYING phase.
      */
-    fun install(id: String): Boolean = transition(id, INSTALLABLE) {
+    fun install(id: String, installedPath: String? = null): Boolean = transition(id, INSTALLABLE) {
         it.copy(
             phase = DownloadTaskPhase.INSTALLED,
             downloadedBytes = it.sizeBytes,
             errorCode = null,
             interrupted = false,
+            installedPath = installedPath ?: it.installedPath,
         )
+    }
+
+    /**
+     * Drops INSTALLED rows whose file [isPresent] says is no longer on the device, writes once, and
+     * returns the removed ids (empty when every installed row is still real). Only INSTALLED rows are
+     * eligible: queued, running, paused and failed transfers are user intent, not references to a
+     * finished file, and must never be pruned by this. The predicate is supplied by the host because
+     * only it knows the model store; the queue stays filesystem-ignorant.
+     */
+    fun reconcileInstalled(isPresent: (DownloadTask) -> Boolean): List<String> {
+        val removed = items
+            .filter { it.phase == DownloadTaskPhase.INSTALLED }
+            .filterNot(isPresent)
+            .map { it.id }
+        if (removed.isEmpty()) return emptyList()
+        items.removeAll { it.id in removed }
+        persist()
+        return removed
     }
 
     /**

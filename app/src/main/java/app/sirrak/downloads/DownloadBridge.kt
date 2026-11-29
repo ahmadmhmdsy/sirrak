@@ -385,18 +385,31 @@ class DownloadBridge(
     fun clearFinished(): Int = mutate { queue.clearFinished() }
 
     /**
-     * Records that the adoption coordinator imported the file. This is the only place a row becomes
-     * INSTALLED; the downloader's own INSTALLED snapshot is not enough, because the import can still
-     * fail. The freed slot is pumped, so a queued download can continue on Wi-Fi.
+     * Records that the adoption coordinator imported the file, and the store path it imported it to.
+     * This is the only place a row becomes INSTALLED; the downloader's own INSTALLED snapshot is not
+     * enough, because the import can still fail. The freed slot is pumped, so a queued download can
+     * continue on Wi-Fi.
      */
-    fun markInstalled(id: String): Boolean {
+    fun markInstalled(id: String, installedPath: String? = null): Boolean {
         val installed = mutate {
-            val ok = queue.install(id)
+            val ok = queue.install(id, installedPath)
             if (ok) tokens.remove(id)
             ok
         }
         if (installed) pump()
         return installed
+    }
+
+    /**
+     * Prunes INSTALLED rows whose file [isPresent] says the model store no longer owns — the stale
+     * catalogue card after a delete. Runs under the same lock as [markInstalled], so an adoption in
+     * flight cannot interleave; it removes rows only, never starts or cancels a transfer, so it needs
+     * no pump. Returns the removed ids (empty when every installed row is still real).
+     */
+    fun reconcileInstalled(isPresent: (DownloadTask) -> Boolean): List<String> = mutate {
+        val removed = queue.reconcileInstalled(isPresent)
+        removed.forEach { tokens.remove(it) }
+        removed
     }
 
     /**
