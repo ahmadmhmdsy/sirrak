@@ -5,6 +5,20 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.3.1] - 2026-11-29
+
+Patch release for one user-facing state-integrity defect: after an installed model was deleted, its catalogue card still said «تم التنزيل والتحقّق.» and could not download the model again. The fix is the council-ruled Option C in [docs/48](docs/48-stale-model-card-council-and-decision-sheet.md) §5: the persisted download row became a validated reference to the model store instead of a second copy of the truth.
+
+### Fixed
+
+- **A deleted model can be downloaded again.** The persisted download row records the store path at adoption (`installedPath`), and a reconciler prunes only `INSTALLED` rows whose file the model store no longer owns. The catalogue card returns to its normal Download state instead of a dead "downloaded and verified" label whose tap answered `AlreadyInstalled`.
+- **Every delete path is covered.** Reconciliation runs after the queue loads — so the first launch after upgrading repairs rows written by 1.1.x–1.3.0 — and on every `ModelStore.models` emission, so deletion from the model page, the Library panel, the storage manager or any future call site cannot leave a ghost row. Queued, paused, running and failed transfers are never touched.
+- **One definition of "on device".** The Library's hide filter and the reconciler now share `InstalledMatch`; a legacy row without a recorded path is judged by the same display-name/file-name rule and is kept on any live match.
+
+### Release
+
+- **Version 1.3.1 (versionCode 19)**, signed minified libre build, arm64 + x86_64, built and verified on the API 36 emulator over an in-place 1.3.0 state without clearing data (FD-16: emulator-verified, no arm64 phone run). 1.3.0 (versionCode 18) remains available with its known issue documented.
+
 ## [1.3.0] - 2026-11-29
 
 The M3a slice of the no-phone 1.3.0 program ([docs/45](docs/45-combined-implementation-plan.md) §M3a, ruled in [docs/43](docs/43-tier-c-solutions-council.md) §7): exported transcripts can come back, a question can be corrected and re-sent, dictation shows its input level and offers a way out of a denied microphone, and a running download says how fast it is going and how long it will take. The D1-measured startup program (M3b) stays parked until an arm64 phone run exists (FD-16); D3's device-aware recommendation stays parked with it.
