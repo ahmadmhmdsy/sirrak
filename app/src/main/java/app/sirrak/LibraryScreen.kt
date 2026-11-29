@@ -132,8 +132,10 @@ fun LibraryScreen(
     // which is unreadable as text and would recompose the running row several times a second, so this
     // samples the live snapshot once a second. The line's own height is reserved where it is drawn,
     // so a tick changes text only and can never resize a row.
+    // Lint forbids reading a StateFlow's value in composition, so the producer starts from null and
+    // fills the first sample itself; the loop's first pass runs immediately.
     val liveProgress by produceState<DownloadProgress?>(
-        initialValue = bridge.progress.value,
+        initialValue = null,
         key1 = bridge,
     ) {
         while (true) {
