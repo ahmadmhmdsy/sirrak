@@ -14,6 +14,7 @@ import app.sirrak.core.runtime.ComposerTextRequests
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.ContextWindowProvider
 import app.sirrak.core.runtime.ConversationLibrary
+import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelIdentity
 import app.sirrak.core.runtime.ModelSettingsStore
 import app.sirrak.core.runtime.ModelStore
@@ -55,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /**
@@ -212,6 +214,23 @@ object AppComposition {
         )
         downloadBridge.load { problems ->
             if (problems.isNotEmpty()) Log.w(TAG, "download queue problems: $problems")
+        }
+        // Stale-card fix: an INSTALLED row is a reference to a model-store file, not a second source of
+        // truth. Reconcile once after load (so the first launch after this upgrade removes a ghost row)
+        // and then on every store emission, which covers deletion through any screen, imports and
+        // orphan cleanup without teaching every call site to update the queue. Only INSTALLED rows are
+        // eligible, so this cannot start, pause or cancel a transfer.
+        fun reconcileDownloadRows(models: List<InstalledModel>) {
+            runCatching {
+                val removed = downloadBridge.reconcileInstalled { task ->
+                    InstalledMatch.isOnDevice(task, models)
+                }
+                if (removed.isNotEmpty()) Log.i(TAG, "removed stale installed download rows: $removed")
+            }.onFailure { Log.w(TAG, "could not reconcile installed download rows", it) }
+        }
+        reconcileDownloadRows(modelStore.models.value)
+        downloadScope.launch {
+            modelStore.models.collect { models -> reconcileDownloadRows(models) }
         }
         // P1-04: a row parked because the link was metered ("waiting for Wi-Fi") has no screen to
         // poke it; the system callback is the only signal that the unmetered link returned. The

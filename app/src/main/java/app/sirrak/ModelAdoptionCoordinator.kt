@@ -66,7 +66,9 @@ class ModelAdoptionCoordinator(
         // The durable queue row is only FINISHED when the import actually happened; clearing before
         // markInstalled matters because that call pumps the next queued transfer.
         if (result.isSuccess) {
-            bridge.markInstalled(progress.entryId)
+            // Record where the store actually put the file: that path is what makes the queue row a
+            // reference the reconciler can later test against the store, instead of trusting forever.
+            bridge.markInstalled(progress.entryId, result.getOrThrow().path)
         } else {
             bridge.markFailed(progress.entryId, "import_failed")
         }

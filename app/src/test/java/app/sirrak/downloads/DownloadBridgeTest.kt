@@ -621,6 +621,45 @@ class DownloadBridgeTest {
         assertEquals(buffered + 1, store.writes)
     }
 
+    @Test
+    fun `markInstalled records the adopted path on the row`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        port.emit(downloadProgress("model-a", DownloadPhase.VERIFYING, bytes = 900))
+
+        assertTrue(bridge.markInstalled("model-a", "/models/Model a.gguf"))
+
+        assertEquals("/models/Model a.gguf", task("model-a").installedPath)
+        assertEquals(DownloadTaskPhase.INSTALLED, task("model-a").phase)
+    }
+
+    @Test
+    fun `reconciling prunes a stale installed row so the entry can be queued again`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        port.emit(downloadProgress("model-a", DownloadPhase.VERIFYING, bytes = 900))
+        assertTrue(bridge.markInstalled("model-a", "/models/Model a.gguf"))
+        assertTrue(bridge.enqueue(first) is EnqueueResult.AlreadyInstalled)
+
+        val removed = bridge.reconcileInstalled { false }
+
+        assertEquals(listOf("model-a"), removed)
+        assertTrue(bridge.tasks().value.isEmpty())
+        assertTrue(bridge.enqueue(first) is EnqueueResult.Added)
+    }
+
+    @Test
+    fun `reconciling keeps an installed row whose file is still present`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        port.emit(downloadProgress("model-a", DownloadPhase.VERIFYING, bytes = 900))
+        assertTrue(bridge.markInstalled("model-a", "/models/Model a.gguf"))
+
+        assertEquals(emptyList<String>(), bridge.reconcileInstalled { true })
+        assertEquals(listOf("model-a"), bridge.tasks().value.map { it.id })
+        assertEquals(DownloadTaskPhase.INSTALLED, task("model-a").phase)
+    }
+
     private fun snapshot(): DownloadQueueSnapshot =
         Json.decodeFromString(store.text ?: error("nothing was written"))
 

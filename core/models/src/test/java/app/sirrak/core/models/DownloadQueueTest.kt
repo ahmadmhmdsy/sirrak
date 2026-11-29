@@ -426,6 +426,87 @@ class DownloadQueueTest {
         assertTrue(restored.tasks().isEmpty())
     }
 
+    @Test
+    fun `install records the adopted file path and it survives a restart`() {
+        queue.enqueue(task("model-a"))
+        queue.start("model-a")
+
+        assertTrue(queue.install("model-a", installedPath = "/data/models/Model a.gguf"))
+        assertEquals("/data/models/Model a.gguf", queue.tasks().single().installedPath)
+
+        val restored = DownloadQueue(store, clock = { now })
+        assertEquals(emptyList<String>(), restored.load())
+        assertEquals("/data/models/Model a.gguf", restored.tasks().single().installedPath)
+    }
+
+    @Test
+    fun `a queue written before the installed path decodes with a null path`() {
+        // Additive field: a 1.3.0 payload has no installedPath and must keep reading.
+        store.text = """
+            {"schemaVersion":1,"tasks":[
+              {"id":"model-a","entryId":"model-a","displayName":"A","repo":"org/models","fileName":"a.gguf","sizeBytes":1000,"downloadedBytes":1000,"phase":"INSTALLED","createdAt":1000,"updatedAt":1000}
+            ]}
+        """.trimIndent()
+
+        assertEquals(emptyList<String>(), queue.load())
+        assertNull(queue.tasks().single().installedPath)
+    }
+
+    @Test
+    fun `reconciling drops only installed rows whose file is gone and persists once`() {
+        queue.enqueue(task("model-a"))
+        queue.start("model-a")
+        queue.install("model-a", "/models/a.gguf")
+        queue.enqueue(task("model-b"))
+        queue.start("model-b")
+        queue.install("model-b", "/models/b.gguf")
+        val writesBefore = store.writes
+
+        val removed = queue.reconcileInstalled { it.id == "model-a" }
+
+        assertEquals(listOf("model-b"), removed)
+        assertEquals(listOf("model-a"), queue.tasks().map { it.id })
+        assertEquals(writesBefore + 1, store.writes)
+
+        val restored = DownloadQueue(store, clock = { now })
+        assertEquals(emptyList<String>(), restored.load())
+        assertEquals(listOf("model-a"), restored.tasks().map { it.id })
+    }
+
+    @Test
+    fun `reconciling never touches rows that are not installed`() {
+        queue.enqueue(task("waiting"))
+        queue.enqueue(task("running"))
+        queue.start("running")
+        queue.pause("running")
+
+        assertEquals(emptyList<String>(), queue.reconcileInstalled { false })
+        assertEquals(listOf("waiting", "running"), queue.tasks().map { it.id })
+        assertEquals(DownloadTaskPhase.PAUSED, queue.tasks().first { it.id == "running" }.phase)
+    }
+
+    @Test
+    fun `reconciling writes nothing when every installed row is present`() {
+        queue.enqueue(task("model-a"))
+        queue.start("model-a")
+        queue.install("model-a", "/models/a.gguf")
+        val writesBefore = store.writes
+
+        assertEquals(emptyList<String>(), queue.reconcileInstalled { true })
+        assertEquals(writesBefore, store.writes)
+        assertEquals(DownloadTaskPhase.INSTALLED, queue.tasks().single().phase)
+    }
+
+    @Test
+    fun `an installed row without a recorded path is still judged by the predicate`() {
+        store.text = snapshotOf(task("model-a", phase = DownloadTaskPhase.INSTALLED))
+        assertEquals(emptyList<String>(), queue.load())
+        assertNull(queue.tasks().single().installedPath)
+
+        assertEquals(listOf("model-a"), queue.reconcileInstalled { false })
+        assertTrue(queue.tasks().isEmpty())
+    }
+
     private fun task(
         id: String,
         entryId: String = id,
