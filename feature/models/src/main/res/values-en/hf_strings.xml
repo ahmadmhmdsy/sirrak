@@ -120,8 +120,41 @@
     <string name="hf_download_notice_installed">This file is already installed.</string>
     <string name="hf_download_notice_rejected">The download could not be added to the list. Try again.</string>
     <string name="hf_download_notice_declined">The download did not start: mobile data was declined. It stays in the list until Wi-Fi.</string>
-    <string name="hf_download_notice_waiting_other">Waiting behind another download.</string>
+    <string name="hf_download_notice_waiting_other">Added to the queue; it starts automatically when the current download finishes.</string>
     <string name="hf_download_notice_offline">Offline-only mode is on; nothing was added.</string>
     <string name="hf_download_notice_start_failed">The download was added but could not start. Retry it from the downloads page.</string>
     <string name="hf_download_open">Show downloads</string>
+
+    <!-- 1.4.0: Hugging Face browser enrichment (approved in docs/50 §4) -->
+    <!-- Task labels for pipeline_tag: one per HfTaskKind, never guessed. -->
+    <string name="hf_task_text_generation">Text generation</string>
+    <string name="hf_task_text2text">Text-to-text generation</string>
+    <string name="hf_task_image_text_to_text">Image and text to text</string>
+    <string name="hf_task_asr">Speech to text</string>
+    <string name="hf_task_tts">Text to speech</string>
+    <string name="hf_task_feature_extraction">Feature extraction</string>
+    <string name="hf_task_sentence_similarity">Sentence similarity</string>
+    <string name="hf_task_summarization">Summarization</string>
+    <string name="hf_task_translation">Translation</string>
+    <string name="hf_task_question_answering">Question answering</string>
+    <string name="hf_task_fill_mask">Fill in the blank</string>
+    <string name="hf_task_image_classification">Image classification</string>
+
+    <!-- Search row enrichment: task, licence, and the honest pre-probe fit hint. -->
+    <string name="hf_search_task_label">Task: %1$s</string>
+    <string name="hf_search_licence_label">Licence: %1$s</string>
+    <string name="hf_search_hint_estimating">Estimating fit…</string>
+    <string name="hf_search_hint_wont_fit">Estimated not to fit this phone</string>
+    <string name="hf_search_hint_likely_fit">May fit — open the repository to verify</string>
+
+    <!-- Repo page: per-file estimates and the structured model card. -->
+    <string name="hf_file_estimate_line">Estimated: %1$s · %2$s</string>
+    <string name="hf_estimate_note">Estimates come from the file size and the header read, not from a memory measurement.</string>
+    <string name="hf_card_summary_title">Model card</string>
+    <string name="hf_card_task">Task</string>
+    <string name="hf_card_licence">Licence</string>
+    <string name="hf_card_languages">Languages</string>
+    <string name="hf_card_base_model">Base model</string>
+    <string name="hf_card_updated">Last updated</string>
+    <string name="hf_card_not_declared">Not declared</string>
 </resources>

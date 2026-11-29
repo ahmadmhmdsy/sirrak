@@ -32,6 +32,8 @@ import app.sirrak.downloads.DownloadBridge
 import app.sirrak.feature.models.HfEnqueueOutcome
 import app.sirrak.feature.models.HfRepoPage
 import app.sirrak.feature.models.HfRepoSession
+import app.sirrak.feature.models.HfRepoFileSource
+import app.sirrak.feature.models.HfRepoPrefetcher
 import app.sirrak.feature.models.HfSearchPage
 import app.sirrak.feature.models.HfSearchSession
 
@@ -105,6 +107,14 @@ class HfPlugin : Plugin {
         scope.provide(HfMeteredPromptHost::class.java, prompt)
 
         val searchSession = HfSearchSession(client)
+        // 1.4.0 hint budget: one session cache of per-repo fit hints, capped per results page and
+        // sharing the existing client, access policy and anonymous budget — no new endpoint or host.
+        val prefetcher = HfRepoPrefetcher(
+            source = object : HfRepoFileSource {
+                override suspend fun files(repoId: String) = client.files(repoId, tokenStore.token.value)
+            },
+            capacity = { deviceProbe.capacity() },
+        )
         // One-entry repo cache: repo -> Downloads -> back must not refetch the same file list, and a
         // plain map would keep every visited repo's state for the whole process.
         var cachedRepo: Pair<String, HfRepoSession>? = null
@@ -114,6 +124,7 @@ class HfPlugin : Plugin {
             PageContribution(PageIds.HF_SEARCH, labelRes = R.string.hf_search_title) {
                 HfSearchPage(
                     session = searchSession,
+                    prefetcher = prefetcher,
                     onOpenRepo = { repoId -> navigator.push(PageIds.HF_REPO, repoId) },
                     onBack = { navigator.back() },
                     onDisableOffline = { offline.setOfflineOnly(false) },
