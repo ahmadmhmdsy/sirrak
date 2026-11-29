@@ -50,6 +50,8 @@
     </plurals>
     <string name="models_delete_dialog_title">حذف النموذج؟</string>
     <string name="models_delete_dialog_body">تُحذف أوزان النموذج من هذا الجهاز. تبقى محادثاتك كما هي.</string>
+    <string name="library_delete_failed_title">تعذّر حذف النموذج</string>
+    <string name="library_delete_failed_body">ما زال ملف %1$s على هذا الجهاز، لذلك بقي النموذج مثبّتًا. أعد المحاولة.</string>
     <string name="models_licence_accept_title">قبول الترخيص</string>
     <string name="models_licence_accept_body">يتطلب %1$s قبول ترخيص %2$s قبل التنزيل.</string>
     <string name="models_licence_accept_action">أوافق وأتابع</string>

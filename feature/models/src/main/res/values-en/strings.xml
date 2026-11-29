@@ -46,6 +46,8 @@
     </plurals>
     <string name="models_delete_dialog_title">Delete model?</string>
     <string name="models_delete_dialog_body">The model weights are deleted from this device. Your conversations stay.</string>
+    <string name="library_delete_failed_title">Couldn\'t delete the model</string>
+    <string name="library_delete_failed_body">The file for %1$s is still on this device, so the model stays installed. Try again.</string>
     <string name="models_licence_accept_title">Accept licence</string>
     <string name="models_licence_accept_body">%1$s requires accepting the %2$s licence before downloading.</string>
     <string name="models_licence_accept_action">I agree and continue</string>
