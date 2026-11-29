@@ -1,8 +1,8 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak `1.1.0` (the UX rework that followed the first hands-on
-review of `1.0.0-rc2`): what was built, how it was verified, what was rejected and which limits are still
-open. They are shipped in the repository because a launch claim is only worth what its evidence is worth.
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `1.3.0`
+release): what was built, how it was verified, what was rejected and which limits are still open. They
+are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
 | Doc | Records |
 |---|---|
@@ -37,6 +37,15 @@ open. They are shipped in the repository because a launch claim is only worth wh
 | [37-arabic-char-chat-28m.md](37-arabic-char-chat-28m.md) | running the 28M char-level Arabic chat model (custom `hourglass-char` GGUF) through a pure-Kotlin runtime with its guard: patch files, verification, speed, release steps, user guide and honest limits |
 | [38-backup-integration.md](38-backup-integration.md) | the 2026-11-26 backup handoff: extracting the release signing material (keystore + properties, certificate fingerprint) and the Nawa research/evidence; what was deliberately not copied; a signed minified release build verified on the emulator; the encrypted offline keystore backup (format, hash, restore steps) and the deletion of both archives |
 | [39-nawa-step-zero-research-archive.md](39-nawa-step-zero-research-archive.md) | the preserved Nawa "Step Zero" research (llama.cpp JNI, LiteRT-LM, EmbeddingGemma RAG, Piper→Whisper voice round trip, one-process assistant loop, PocketPal baseline): the measured tables, what each result decided in the product, and what was dropped — raw files in [research/nawa-step-zero/](research/nawa-step-zero/README.md) |
+| [40-issue-backlog-by-tier.md](40-issue-backlog-by-tier.md) | the issue backlog after 1.1.1/G3, grouped into tiers A–E |
+| [41-tier-a-solutions-council.md](41-tier-a-solutions-council.md) | Tier-A Qiyas Council ruling (Mode C) |
+| [42-tier-b-solutions-council.md](42-tier-b-solutions-council.md) | Tier-B Qiyas Council ruling (Mode C) |
+| [43-tier-c-solutions-council.md](43-tier-c-solutions-council.md) | Tier-C Qiyas Council ruling (Mode C); its C3-O2 import/restore shipped in 1.3.0 and C5 is still open |
+| [44-tier-d-e-solutions-council.md](44-tier-d-e-solutions-council.md) | Tier-D (model/ship) and Tier-E (verification gaps) Qiyas Council ruling (Mode C) |
+| [45-combined-implementation-plan.md](45-combined-implementation-plan.md) | the approved combined implementation plan, milestone matrix and progress log |
+| [46-1.2.0-release-record.md](46-1.2.0-release-record.md) | 1.2.0 release record: artifact, gates, emulator journey, open items |
+| [47-1.3.0-release-record.md](47-1.3.0-release-record.md) | 1.3.0 release record: artifact, gates, seven-leg emulator journey, known issues, public release mechanics |
+| [48-stale-model-card-council-and-decision-sheet.md](48-stale-model-card-council-and-decision-sheet.md) | the deleted-model stale-card defect explained, the Qiyas Council ruling on its fix, the 1.3.1 plan, and the full open-items/approvals decision sheet — awaiting the founder's decisions |
 
 ## What is not published here
 
