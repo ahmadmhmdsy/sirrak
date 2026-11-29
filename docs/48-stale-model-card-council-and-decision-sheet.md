@@ -249,10 +249,10 @@ CI deliberately does **not** run the emulator journeys, screenshot regression, s
 
 ### 7.5 Public access to the latest build
 
-- Release page: <https://github.com/ahmadmhmdsy/sirrak/releases/tag/v1.3.0> (marked `latest`). Download `app-libre-release.apk` for sideloading; it is the same signed 146,298,577-byte file verified on the emulator, and `SHA256SUMS` lets you verify the transfer.
-- The release notes state the emulator-only evidence and the known stale-card issue with its workaround, so nothing is hidden from a future phone tester.
-- When 1.3.1 ships, GitHub `latest` will move to `v1.3.1`; use that for phone testing after A1.
-- `validate-repo.ps1 -SkipLive` now proves the published assets’ GitHub-computed digests match `store/store-spec.json` (the two remaining failures are the disabled account security settings of A3).
+- Release page: <https://github.com/ahmadmhmdsy/sirrak/releases/tag/v1.3.1> (marked `latest` since 29 Nov 2026). Download `app-libre-release.apk` for sideloading; it is the signed file verified on the emulator (§5.4, docs/49 §4), and `SHA256SUMS` lets you verify the transfer. 1.3.0 remains at <https://github.com/ahmadmhmdsy/sirrak/releases/tag/v1.3.0> as history.
+- The release notes state the stale-card fix and the emulator-only evidence (FD-16), so nothing is hidden from a future phone tester.
+- `v1.3.1` is now the release to use for phone testing once A5 has a date.
+- `validate-repo.ps1 -SkipLive` now proves the published assets’ GitHub-computed digests match `store/store-spec.json` (26 checks, 0 failed, A3 included); with the release published the live check is green too.
 
 ---
 
@@ -264,4 +264,4 @@ CI deliberately does **not** run the emulator journeys, screenshot regression, s
 4. **A4 — keep 1.3.1 to the stale-card fix only**, with the other residuals batched for 1.4.0?
 5. **A5 — when will the phone run happen?** Until then everything stays emulator-labelled.
 
-No production code has been written for the fix; the only code changes in this turn are the CI trigger, the cross-platform site pipeline, and the docs/spec/site updates listed in §7.1.
+The asks above were approved on 29 Nov 2026 while this sheet still said no production code had been written for the fix; the resolution in §7.2 records what followed — `239d923` implemented the rule, 1.3.1 shipped, and the release train merged to `main` (docs/49).
