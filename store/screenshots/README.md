@@ -1,26 +1,44 @@
 # Listing screenshots (P3.5)
 
-Captured on the API 36 emulator (`Nawa_Phone`, 1080×2400) from the **final signed `libre` release build 1.2.0**
-(versionCode 17, `SHA-256 06F22124CDBCE4BB3E068D08BF0A170FC91C2C8273F4C26EFA38D4B57D21265A`) on 29 Nov 2026.
-They are real emulator PNGs (`adb shell screencap -p`), not mockups; full portrait resolution 1080×2400, no
-crops and no edits. The UI is Arabic RTL except `08`, which is English LTR captured after switching the in-app
-language with the app's own picker (and switching it back afterwards). No test IME was used: the Arabic prompt
-in `02` came from the app's own suggestion chip. No keyboard, snackbar, pointer or automation overlay is in
-any frame.
+Captured on the API 36 emulator `emulator-5556` (1080×2400 px, portrait, 420 dpi) from the
+**final signed `libre` release build 1.3.0** (versionCode 18,
+`SHA-256 3CAB5E6559B680E1A90E76F00B8A7F73ABA7FDD47488B2E641025D84D3BEB490`, artifact
+`app/build/outputs/apk/libre/release/app-libre-release.apk`) on 29 Nov 2026 (Asia/Baghdad).
+They are raw emulator PNGs (`adb shell screencap -p`), not mockups; full portrait resolution
+1080×2400, no crops and no edits. The UI is Arabic RTL except `08`, which is English LTR captured
+after switching the in-app language with the app's own picker (and switching it back afterwards).
+No test IME was used: the Arabic prompt in `02` came from the app's own suggestion chip. No
+keyboard, snackbar, pointer or automation overlay is in any frame; the status bar and the bottom
+navigation are the emulator's real ones. Numeric values are Latin digits, per the app's digit policy.
 
-Capture provenance and the exact screen of every file: `build/ux-audit/fix-verify/runs/1.2.0-listing-shots/notes.txt`.
+Two frames need their acquisition stated (no number in them is fabricated):
+
+- `04-background-download.png` — a **live transfer**, captured while it was running and advancing:
+  SmolVLM 500M Instruct at 74% · 327 MB of 437 MB · 1.8 م.ب/ث · ~1 min left. To get a real
+  transfer, the installed LFM2.5 350M Instruct model was deleted from Library and SmolVLM 500M was
+  started from the catalogue; the frame is Library → Downloads while the file was actually
+  downloading (pause/cancel controls present). The same transfer also ran its foreground-service
+  notification; the in-app screen was shipped because it shows speed and ETA and stays Arabic.
+- `07-dictation-ar.png` — no Whisper model is installed, so **no live dictation meter exists and
+  none is shown**. The frame shows the app's microphone-permission rationale (title
+  «إذن الميكروفون», body «يبقى الصوت على جهازك ولا يُرسل إلى أي خادم», buttons «ليس الآن» /
+  «السماح») over the chat home. Dismissing it produces the honest denial strip with
+  «فتح الإعدادات»; that strip is the fallback, not a faked recording state.
+
+`06` keeps the About version visible: the licences sheet is open over About, where the
+`1.3.0` version row and the F-Droid distribution channel remain in frame.
 
 | File | Screen | Use |
 | --- | --- | --- |
-| `01-home-ar.png` | Arabic RTL home / new chat: model chip (imported 28M guard model, "جاهز على الجهاز"), the on-device promise, the four «جرّب أن تسأل» suggestions | phone 1 |
-| `02-chat-answer-ar.png` | Arabic RTL chat: the Arabic suggestion question answered on-device by the imported `arabic-char-chat-28m-q8_0-guard` model, answer actions and token meter | phone 2 |
-| `03-model-manager-ar.png` | Library → Models: on-disk model card, the three installed models, and the Qwen2.5 1.5B «لن يعمل» verdict with its memory numbers | phone 3 |
-| `04-background-download.png` | Library → Downloads (substitute for the foreground-service notification: no large download was started for this refresh — see notes); download policy copy and installed models with Latin-digit sizes | phone 4 |
-| `05-privacy-ar.png` | Privacy & data: offline-only switch, on-device network log (2 requests), AI-output reports, policy links, and the note naming the user-started network features | phone 5 |
-| `06-licences-ar.png` | Licences and credits sheet over About (version 1.2.0, F-Droid channel, 23 components, offline texts) | phone 6 |
-| `07-dictation-ar.png` | Voice dictation screen (Settings → الصوت): status/model, import-Whisper row, dictation language and mode, on-device privacy note. The recording strip is unreachable without a Whisper model (substitute — see notes; a composer-with-mic alternative is kept in the run dir) | phone 7 |
-| `08-settings-en.png` | English LTR settings root with the six doors and their live summaries | phone 8 |
+| `01-home-ar.png` | Arabic RTL home / new chat: the LFM2.5 350M Instruct model chip («جاهز على الجهاز»), the on-device promise, and the four «جرّب أن تسأل» suggestion chips | phone 1 |
+| `02-chat-answer-ar.png` | Arabic RTL chat: the suggestion question «ما الفرق بين القياس والاستنباط في أصول الفقه؟» answered on-device by the 1.3.0 engine with LFM2.5 350M Instruct; answer actions, token meter (219 / 1536 رمز تقديري) and speed (≈ 8.6 رمز/ث). The answer text is the model's own output, shown as generated | phone 2 |
+| `03-model-manager-ar.png` | Library → Models: the installed LFM2.5 350M Instruct card (229 MB on disk), the import-GGUF row, and the Qwen2.5 1.5B «لن يعمل» verdict with its memory numbers | phone 3 |
+| `04-background-download.png` | Library → Downloads with a real running download (SmolVLM 500M Instruct, 74%, speed and ETA), pause/cancel actions, and the one-download-at-a-time policy copy — see the acquisition note above | phone 4 |
+| `05-privacy-ar.png` | Privacy & data: offline-only switch, on-device network log (1 request), AI-output reports (0), the policy and security-disclosure links, and the note naming the user-started network features | phone 5 |
+| `06-licences-ar.png` | Licences and credits sheet over About: version 1.3.0, F-Droid channel, 23 components, bundled Apache-2.0 entries and offline licence texts | phone 6 |
+| `07-dictation-ar.png` | The dictation microphone rationale on the chat home without a Whisper model (no meter, no fake recording) — see the acquisition note above | phone 7 |
+| `08-settings-en.png` | English LTR settings root with the six doors and their live summaries; About Sirrak reads 1.3.0 | phone 8 |
 
-For Play: upload phone screenshots in this order, Arabic locale first. The feature graphic and icon are
-ready in `store/graphics/` (generated from `brand.json`, hashes in `manifest.json`, documented in
-`store/graphics/README.md`).
+For Play: upload phone screenshots in this order, Arabic locale first. The feature graphic and icon
+are ready in `store/graphics/` (generated from `brand.json`, hashes in `manifest.json`,
+documented in `store/graphics/README.md`).
