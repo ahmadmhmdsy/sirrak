@@ -120,6 +120,16 @@ class DownloadBridge(
     private val tokens = mutableMapOf<String, String>()
 
     /**
+     * 1.4.0: the user's "download on mobile data" answer covers the whole queue they can see, not one
+     * row. It is memory-only on purpose: a process restart must ask again, because mobile-data consent
+     * is not durable intent. It is cleared when the queue drains and whenever the user pauses, cancels
+     * or removes the active row, so the automatic hand-off can never keep spending data after the user
+     * intervened. [pump] is the only reader; [startWithOutcome] is the only writer.
+     */
+    @Volatile
+    private var meteredConsent = false
+
+    /**
      * P1-16: the codes the last [load] could not restore (corrupt snapshot, unreadable store, skipped
      * rows). A flow rather than only the callback keeps the warning row visible across recomposition
      * and process start; it clears only when the user clears the list or a later load is clean.
@@ -178,6 +188,10 @@ class DownloadBridge(
         }
         mutableRestoreProblems.value = codes
         problems(codes)
+        // 1.4.0: a QUEUED row is durable intent the user already expressed, so a process start on an
+        // unmetered network hands it the free slot without another tap. PAUSED/interrupted rows are
+        // deliberately not started here: those bytes need the user's re-authorisation (B5).
+        pump()
     }
 
     /**
@@ -287,22 +301,52 @@ class DownloadBridge(
             mutate { queue.fail(id, DownloadReasons.IO) }
             return StartOutcome.Failed(mutate { queue.tasks().firstOrNull { it.id == id } })
         }
+        // 1.4.0: the explicit "download on mobile data" answer also authorises the queued rows behind
+        // this one; a metered automatic start after it is still the user's decision, not a new spend.
+        if (decision.onMeteredNetwork && allowMetered) meteredConsent = true
         return decision
     }
 
     /**
-     * Starts the next QUEUED row if, and only if, the queue is idle, the downloader is not busy with
-     * a transfer the bridge has not acknowledged yet, and the connection is unmetered. This is the
-     * only automatic start in the bridge; every other start needs [start]'s explicit consent.
+     * 1.4.0: the queue's automatic hand-off. One transfer at a time stays the rule; when the slot is
+     * free this starts the head of the waiting list, but only on a network the user approved:
+     * an unmetered link always qualifies, a metered one only while [meteredConsent] holds from an
+     * explicit in-process "download on mobile data" answer. A failed or cancelled row never blocks the
+     * rows behind it; a failure is left visible for the user and is not retried silently.
+     *
+     * Idle is the only place [meteredConsent] is dropped here, so consent cannot outlive the queue it
+     * covered; pause/cancel/remove drop it earlier, and a process restart starts without it.
      */
     fun pump() {
-        val next = mutate {
-            if (queue.active() != null) return
-            if (!port.unmetered) return
-            if (portRunning()) return
-            queue.tasks().firstOrNull { it.phase == DownloadTaskPhase.QUEUED } ?: return
+        val plan = mutate {
+            when {
+                queue.active() != null || portRunning() -> PumpPlan.WAITING
+                queue.tasks().none { it.phase == DownloadTaskPhase.QUEUED } -> PumpPlan.IDLE
+                !port.unmetered && !meteredConsent -> PumpPlan.WAITING
+                else -> {
+                    val head = queue.tasks().first { it.phase == DownloadTaskPhase.QUEUED }
+                    PumpPlan.Start(head, allowMetered = !port.unmetered)
+                }
+            }
         }
-        start(next.id, allowMetered = false)
+        when (plan) {
+            PumpPlan.IDLE -> {
+                meteredConsent = false
+                return
+            }
+
+            PumpPlan.WAITING -> return
+
+            is PumpPlan.Start -> {
+                start(plan.task.id, plan.allowMetered)
+                // The start may have failed or raced another caller; only a queue with no work left
+                // drops the consent, so "started the last row" keeps it while that row finishes.
+                val idle = mutate {
+                    queue.active() == null && queue.tasks().none { it.phase == DownloadTaskPhase.QUEUED }
+                }
+                if (idle) meteredConsent = false
+            }
+        }
     }
 
     /**
@@ -333,12 +377,24 @@ class DownloadBridge(
         pump()
     }
 
-    /** Pauses a running task (or parks a queued one) and keeps its bytes for a later resume. */
-    fun pause(id: String): Boolean = mutate {
-        val wasActive = queue.active()?.id == id
-        val paused = queue.pause(id)
-        if (paused && wasActive) port.pause()
-        paused
+    /**
+     * Pauses a running task (or parks a queued one) and keeps its bytes for a later resume. Pausing
+     * the active row is a user intervention, so it also ends the automatic metered consent and frees
+     * the slot for the next waiting row under the remaining policy (unmetered only, in that case).
+     */
+    fun pause(id: String): Boolean {
+        var wasActive = false
+        val paused = mutate {
+            wasActive = queue.active()?.id == id
+            val paused = queue.pause(id)
+            if (paused && wasActive) port.pause()
+            paused
+        }
+        if (paused && wasActive) {
+            meteredConsent = false
+            pump()
+        }
+        return paused
     }
 
     /** Re-queues a paused task; on Wi-Fi it may start again immediately, metered it waits. */
@@ -348,16 +404,24 @@ class DownloadBridge(
         return resumed
     }
 
-    /** Cancels a task, wipes its resume point and hands the slot to the next QUEUED row. */
+    /**
+     * Cancels a task, wipes its resume point and hands the slot to the next QUEUED row. Cancelling
+     * the active row is a user intervention: the automatic metered consent ends, so the remaining
+     * rows auto-start only on an unmetered link.
+     */
     fun cancel(id: String): Boolean {
+        var wasActive = false
         val cancelled = mutate {
-            val wasActive = queue.active()?.id == id
+            wasActive = queue.active()?.id == id
             val ok = queue.cancel(id)
             if (ok) tokens.remove(id)
             if (ok && wasActive) port.cancel()
             ok
         }
-        if (cancelled) pump()
+        if (cancelled) {
+            if (wasActive) meteredConsent = false
+            pump()
+        }
         return cancelled
     }
 
@@ -368,16 +432,20 @@ class DownloadBridge(
         return retried
     }
 
-    /** Removes a row; removing the running one also stops its transfer. */
+    /** Removes a row; removing the running one also stops its transfer and its metered consent. */
     fun remove(id: String): Boolean {
+        var wasActive = false
         val removed = mutate {
-            val wasActive = queue.active()?.id == id
+            wasActive = queue.active()?.id == id
             val ok = queue.remove(id)
             if (ok) tokens.remove(id)
             if (ok && wasActive) port.cancel()
             ok
         }
-        if (removed) pump()
+        if (removed) {
+            if (wasActive) meteredConsent = false
+            pump()
+        }
         return removed
     }
 
@@ -414,11 +482,15 @@ class DownloadBridge(
 
     /**
      * Records that the adoption coordinator could not finish a verified download. [code] is a stable
-     * lowercase reason code (for example `import_failed`), never user-facing text. The queue is not
-     * pumped here: after a failure the user should see the row and decide whether to retry, instead
-     * of the queue walking through every download failing.
+     * lowercase reason code (for example `import_failed`), never user-facing text. 1.4.0: the freed
+     * slot is handed to the next QUEUED row under the same network rule as every other hand-off; the
+     * failed row stays FAILED and visible, and is never retried silently.
      */
-    fun markFailed(id: String, code: String): Boolean = mutate { queue.fail(id, code) }
+    fun markFailed(id: String, code: String): Boolean {
+        val failed = mutate { queue.fail(id, code) }
+        if (failed) pump()
+        return failed
+    }
 
     /** The row for [entryId], so app-side callers can show the same honest failure code the queue keeps. */
     fun task(entryId: String): DownloadTask? = mutate {
@@ -427,6 +499,9 @@ class DownloadBridge(
 
     private fun onProgress(progress: DownloadProgress) {
         mutate { handleProgress(progress) }
+        // A terminal failure frees the single transfer slot; the queue moves on to the next waiting
+        // row, while the failed row keeps its stable reason on screen.
+        if (progress.phase == DownloadPhase.FAILED) pump()
     }
 
     private fun handleProgress(progress: DownloadProgress) {
@@ -519,6 +594,13 @@ class DownloadBridge(
             mutableTasks.value = queue.tasks()
         }
     }
+}
+
+/** What [DownloadBridge.pump] found when it looked at the queue; it is decided under the queue lock. */
+private sealed interface PumpPlan {
+    data object IDLE : PumpPlan
+    data object WAITING : PumpPlan
+    data class Start(val task: DownloadTask, val allowMetered: Boolean) : PumpPlan
 }
 
 /** A scheduled write that has not run yet; [cancel] makes room for a newer, immediate snapshot. */
