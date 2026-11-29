@@ -233,13 +233,14 @@ Run Step Zero (§5.3) on the current emulator state and land the failing tests; 
 
 CI deliberately does **not** run the emulator journeys, screenshot regression, signing or the store validators; those stay local by design (docs 07 and 26) because they need a booted emulator, the release key and the local SDK. So a green CI is necessary but not sufficient for a release; the release record still carries the emulator evidence.
 
-**Run history on the release branch (29 Nov 2026):**
+**Run history on the release branch (29 Nov 2026; `ed302fd` is this document's commit):**
 
 | Run | Commit | Result | Meaning |
 |---|---|---|---|
 | [46273261259](https://github.com/ahmadmhmdsy/sirrak/actions/runs/46273261259) | `cbbe1f9` | cancelled | Expected: a second push landed moments later and CI’s `cancel-in-progress` concurrency superseded it. |
 | [46273734358](https://github.com/ahmadmhmdsy/sirrak/actions/runs/46273734358) | `6277787` | **failure** | A real finding: the site job failed on Linux because the 1.3.0 site builder used `System.Drawing` (GDI+) to downscale screenshots — a portability regression introduced in `a2cb42e` that had never been executed on Linux before. JVM tests, Arabic eval and lint passed. |
-| [46274613835](https://github.com/ahmadmhmdsy/sirrak/actions/runs/46274613835) | `5e4e662` | in progress at the time of writing | The fix (D6) makes the site build a byte copy from committed 720×1280 captures; this run should be the first fully green branch run. The final result is reported with this document. |
+| [46274613835](https://github.com/ahmadmhmdsy/sirrak/actions/runs/46274613835) | `5e4e662` | cancelled | Superseded by the docs push while lint was still running; its JVM, Arabic and site jobs had already passed, which showed D6 fixed the Linux site failure. |
+| [46275074501](https://github.com/ahmadmhmdsy/sirrak/actions/runs/46275074501) | `ed302fd` | **success** | The first fully green branch run: JVM unit tests 2m07s, Arabic eval 1m36s, lint 5m50s, public site 14s — all four jobs success. |
 | [46274706500](https://github.com/ahmadmhmdsy/sirrak/actions/runs/46274706500) | `5e4e662` | **failure** | Manual `pages.yml` dispatch from the branch: “Build and validate” passed, but the `Deploy` job was rejected by the `github-pages` environment’s branch policy (“Branch … is not allowed to deploy to github-pages”). This confirms the site cannot be refreshed without A2. |
 
 ### 7.5 Public access to the latest build
