@@ -39,6 +39,13 @@
     <string name="media_audio_empty">لا مقاطع صوتية بعد.</string>
     <string name="media_image_no_index_note">الصور تُحفظ للعرض فقط في هذا الإصدار: لا يفهرسها المساعد، لذلك يبقى مفتاح الوصول معطّلًا.</string>
 
+    <!-- 1.4.0 media slice: EXIF-correct full-screen viewer copy, docs/51 §9 (approved). -->
+    <string name="media_image_open">عرض «%1$s»</string>
+    <string name="media_image_viewer_close">إغلاق الصورة</string>
+    <string name="media_image_viewer_loading">جارٍ فتح الصورة…</string>
+    <string name="media_image_viewer_failed">تعذّر عرض الصورة. قد يكون الملف تالفًا أو بصيغة غير مدعومة.</string>
+    <string name="media_image_viewer_hint">قرّب بإصبعين للتكبير، وانقر نقرًا مزدوجًا للعودة إلى الملاءمة.</string>
+
     <string name="media_access_toggle">قراءة المساعد لـ «%1$s»</string>
     <string name="media_delete">حذف «%1$s»</string>
     <string name="media_delete_title">حذف العنصر؟</string>

@@ -1,11 +1,15 @@
 package app.sirrak
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,11 +20,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Refresh
@@ -33,8 +39,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -43,14 +51,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.SettingsChoiceRow
 import app.sirrak.core.design.SettingsDivider
@@ -59,6 +75,7 @@ import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
 import app.sirrak.feature.chat.DocumentPicker
 import app.sirrak.media.MediaAccess
+import app.sirrak.media.MediaImageDecoder
 import app.sirrak.media.MediaImportResult
 import app.sirrak.media.MediaKind
 import app.sirrak.media.MediaLibrary
@@ -104,6 +121,7 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
     var notice by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<MediaRecord?>(null) }
     var transcriptFor by remember { mutableStateOf<MediaRecord?>(null) }
+    var viewerFor by remember { mutableStateOf<MediaRecord?>(null) }
 
     val availability = media.transcriptionAvailability()
     val availabilityReason = (availability as? MediaTranscriptionAvailability.Missing)?.reason
@@ -305,6 +323,7 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
                     ImageRow(
                         record = record,
                         file = media.file(record),
+                        onOpen = { viewerFor = record },
                         onDelete = { onDelete(record) },
                     )
                 }
@@ -409,6 +428,14 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
             onClose = { transcriptFor = null },
         )
     }
+
+    viewerFor?.let { record ->
+        ImageViewerDialog(
+            record = record,
+            file = media.file(record),
+            onClose = { viewerFor = null },
+        )
+    }
 }
 
 /** One import awaiting its keep/temporary decision; the picker URI is already resolved to a source. */
@@ -500,9 +527,14 @@ private fun DeleteButton(record: MediaRecord, onDelete: () -> Unit) {
  * fails to decode still lists and can be deleted.
  */
 @Composable
-private fun ImageRow(record: MediaRecord, file: File?, onDelete: () -> Unit) {
+private fun ImageRow(record: MediaRecord, file: File?, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val openLabel = stringResource(R.string.media_image_open, record.displayName)
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MediaThumbnail(file = file)
@@ -537,7 +569,7 @@ private fun MediaThumbnail(file: File?) {
         value = if (file == null) {
             null
         } else {
-            withContext(Dispatchers.IO) { decodeThumbnail(file) }
+            withContext(Dispatchers.IO) { MediaImageDecoder.decodeThumbnail(file) }
         }
     }
     val shape = RoundedCornerShape(10.dp)
@@ -565,6 +597,154 @@ private fun MediaThumbnail(file: File?) {
             }
         }
     }
+}
+
+private sealed class ViewerState {
+    object Loading : ViewerState()
+    class Ready(val bitmap: Bitmap) : ViewerState()
+    object Failed : ViewerState()
+}
+
+/**
+ * Full-screen image viewer over the current screen. Decoding runs off the main thread through
+ * [MediaImageDecoder] (bounded, EXIF-oriented); a null decode is a typed, localised failure, never a
+ * crash. The visible close control and the system BACK both dismiss; the hint is only shown when an
+ * image is actually ready to be pinched.
+ */
+@Composable
+private fun ImageViewerDialog(record: MediaRecord, file: File?, onClose: () -> Unit) {
+    var state by remember(record.id) { mutableStateOf<ViewerState>(ViewerState.Loading) }
+    LaunchedEffect(record.id, file?.path) {
+        state = ViewerState.Loading
+        state = if (file == null) {
+            ViewerState.Failed
+        } else {
+            withContext(Dispatchers.IO) {
+                MediaImageDecoder.decodeForViewer(file)
+                    ?.let { ViewerState.Ready(it) }
+                    ?: ViewerState.Failed
+            }
+        }
+    }
+
+    val ready = state as? ViewerState.Ready
+    DisposableEffect(ready?.bitmap) {
+        onDispose {
+            ready?.bitmap?.let { bitmap -> if (!bitmap.isRecycled) bitmap.recycle() }
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
+            Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+                val current = state
+                when (current) {
+                    ViewerState.Loading -> ViewerStatus(
+                        text = stringResource(R.string.media_image_viewer_loading),
+                    )
+                    ViewerState.Failed -> ViewerStatus(
+                        text = stringResource(R.string.media_image_viewer_failed),
+                    )
+                    is ViewerState.Ready -> ZoomableImage(
+                        bitmap = current.bitmap,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopStart)
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = record.displayName,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.media_image_viewer_close),
+                            tint = Color.White,
+                        )
+                    }
+                }
+                if (current is ViewerState.Ready) {
+                    Text(
+                        text = stringResource(R.string.media_image_viewer_hint),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewerStatus(text: String) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Fit-to-screen image with double-tap reset, pinch zoom bounded to 4x, and pan only while zoomed. */
+@Composable
+private fun ZoomableImage(bitmap: Bitmap, modifier: Modifier = Modifier) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        val nextScale = (scale * zoomChange).coerceIn(1f, 4f)
+        scale = nextScale
+        offset = if (nextScale <= 1f) Offset.Zero else offset + panChange
+    }
+    Image(
+        bitmap = bitmap.asImageBitmap(),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                translationX = offset.x
+                translationY = offset.y
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        scale = 1f
+                        offset = Offset.Zero
+                    },
+                )
+            }
+            .transformable(transformState),
+    )
 }
 
 @Composable
@@ -710,17 +890,3 @@ private fun mediaReasonLabel(reason: String): Int = when (reason) {
     MediaReasons.NOT_TRANSCRIBED -> R.string.media_reason_not_transcribed
     else -> R.string.media_reason_generic
 }
-
-/** Decodes a bounded preview, never the full-size bitmap a camera image can carry. */
-private fun decodeThumbnail(file: File): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.absolutePath, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    var sample = 1
-    while (bounds.outWidth / (sample * 2) >= THUMBNAIL_PX && bounds.outHeight / (sample * 2) >= THUMBNAIL_PX) {
-        sample *= 2
-    }
-    return BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
-}
-
-private const val THUMBNAIL_PX = 96
