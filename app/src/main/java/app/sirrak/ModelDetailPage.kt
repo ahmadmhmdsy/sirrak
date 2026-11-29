@@ -53,6 +53,9 @@ fun ModelDetailPage(
     val overridesByModel by modelControl.modelSettingsState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var pendingDelete by remember { mutableStateOf(false) }
+    // Residual 2 follow-up: a file that survived the unlink keeps this page open with the approved
+    // copy, instead of navigating away as if the model were gone.
+    var deleteFailedName by remember { mutableStateOf<String?>(null) }
 
     val model = models.firstOrNull { it.id == modelId } ?: models.firstOrNull { it.path == modelId }
     val isSelected = model != null && selected?.path == model.path
@@ -211,9 +214,10 @@ fun ModelDetailPage(
             text = { Text(stringResource(R.string.library_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    store.delete(current)
+                    val result = store.delete(current)
                     pendingDelete = false
-                    onBack()
+                    val failedName = deleteFailureModelName(result, current.displayName)
+                    if (failedName == null) onBack() else deleteFailedName = failedName
                 }) { Text(stringResource(R.string.library_delete_confirm)) }
             },
             dismissButton = {
@@ -222,5 +226,9 @@ fun ModelDetailPage(
                 }
             },
         )
+    }
+
+    deleteFailedName?.let { name ->
+        DeleteFailureDialog(modelName = name, onDismiss = { deleteFailedName = null })
     }
 }
