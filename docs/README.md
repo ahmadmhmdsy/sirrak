@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `1.3.0`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `1.3.1`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -45,7 +45,8 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [45-combined-implementation-plan.md](45-combined-implementation-plan.md) | the approved combined implementation plan, milestone matrix and progress log |
 | [46-1.2.0-release-record.md](46-1.2.0-release-record.md) | 1.2.0 release record: artifact, gates, emulator journey, open items |
 | [47-1.3.0-release-record.md](47-1.3.0-release-record.md) | 1.3.0 release record: artifact, gates, seven-leg emulator journey, known issues, public release mechanics |
-| [48-stale-model-card-council-and-decision-sheet.md](48-stale-model-card-council-and-decision-sheet.md) | the deleted-model stale-card defect explained, the Qiyas Council ruling on its fix, the 1.3.1 plan, and the full open-items/approvals decision sheet — awaiting the founder's decisions |
+| [48-stale-model-card-council-and-decision-sheet.md](48-stale-model-card-council-and-decision-sheet.md) | the deleted-model stale-card defect explained, the Qiyas Council ruling on its fix, the 1.3.1 plan, and the full open-items/approvals decision sheet — approved 29 Nov 2026 and shipped in 1.3.1 |
+| [49-1.3.1-release-record.md](49-1.3.1-release-record.md) | 1.3.1 release record: the stale-model-card fix, Step Zero red tests, shipped artifact and gates, in-place upgrade journey, public release and the `main` merge |
 
 ## What is not published here
 

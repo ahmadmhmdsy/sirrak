@@ -153,11 +153,13 @@ On the existing 1.3.0 emulator state (the LFM2.5 350M row is already stale):
 
 ### 5.6 First action after approval
 
-Run Step Zero (§5.3) on the current emulator state and land the failing tests; then implement §5.2. No production code has been touched yet.
+Run Step Zero (§5.3) on the current emulator state and land the failing tests; then implement §5.2. No production code had been touched when this sheet was written.
+
+**Done 29 Nov 2026 (approval: A1–A4 approved, A5 still open):** Step Zero reproduced the ghost LFM2.5 350M row and recorded the red tests; the implementation landed as commit `239d923` with 15 new tests; the shipped release is recorded in [docs/49](49-1.3.1-release-record.md).
 
 ---
 
-## 6. Proposed 1.3.1 release plan (not started)
+## 6. 1.3.1 release plan (approved 29 Nov 2026 and shipped — record in [docs/49](49-1.3.1-release-record.md))
 
 | Item | Proposed |
 |---|---|
@@ -195,11 +197,13 @@ Run Step Zero (§5.3) on the current emulator state and land the failing tests; 
 | **A4** | **Keep 1.3.1 to the stale-card fix only**, and batch the UX/copy residuals into 1.4.0 (§7.3). | **Approve.** A patch should not carry eight unrelated behaviour/copy changes. | Tell me which extras you want in 1.3.1 and I will scope them with their own tests/evidence. |
 | **A5** | **Phone testing.** Tell me when you will test on your own phone; then the D1 kit + M3b (C1-O2 startup program) and the arm64-only evidence rows become possible. | No action now; the repo stays emulator-only and every claim says so. | M3b/D3-O2 stay blocked (FD-16). |
 
+**Resolution, 29 Nov 2026:** the founder answered "approve, proceed, continue until you finish, use goal". **A1 approved** (built, shipped and recorded in [docs/49](49-1.3.1-release-record.md)); **A2 approved and executed** after 1.3.1 was green (PR rebase-merge into `main`); **A3 done** (secret scanning, push protection, Dependabot security updates enabled — `validate-repo.ps1 -SkipLive` is 26/26); **A4 approved** (1.3.1 carries the stale-card fix only); **A5 has no date yet**, so every claim in this release stays emulator-only and M3b/D3-O2 remain blocked.
+
 ### 7.3 Everything still open, with status
 
 | # | Item | State | Recommendation |
 |---|---|---|---|
-| 1 | Stale catalogue card / cannot re-download after deleting an installed model | **Open, P1 functional**; fix designed (§5); 1.3.0 release notes and docs/47 list it | A1 — fix in 1.3.1 |
+| 1 | Stale catalogue card / cannot re-download after deleting an installed model | **Fixed in 1.3.1** (commit `239d923`; Step Zero + 15 new tests; emulator journey in docs/49) | Done — keep the regression tests green |
 | 2 | `FileModelStore.delete` ignores `File.delete()`’s boolean | **Open, latent**; no user-visible repro; the reconciler self-heals when the file is actually gone | 1.4.0 (check result + honest failure message) |
 | 3 | Dictation meter not demonstrated on a device (no Whisper model in the build) | **Accepted evidence gap**, honest in docs/47 and release notes; unit-tested only | Demonstrate when a Whisper model is imported; no code change now |
 | 4 | BACK from conversation history exits to the launcher instead of the chat tab | **Open, UX** | 1.4.0 |
@@ -213,11 +217,11 @@ Run Step Zero (§5.3) on the current emulator state and land the failing tests; 
 | 12 | D3-O2 device-aware onboarding recommendation | **Deferred**, needs D1 phone numbers (FD-16) | Revisit after A5 |
 | 13 | M3b / C1-O2 measured startup program | **Blocked**, needs an arm64 phone run | After A5 |
 | 14 | F-Droid and Play publication | **Blocked on accounts/tooling**: F-Droid recipe still needs a source build of the pinned sherpa-onnx runtime; Play needs closed testing | Not actionable in this repo alone |
-| 15 | `main` 29 commits behind the release branch; live Pages site stuck on the Nov 25 rc2 content | **Open, process** | A2 merge |
-| 16 | Secret scanning / push protection / Dependabot alerts disabled | **Open, account** | A3 |
+| 15 | `main` 29 commits behind the release branch; live Pages site stuck on the Nov 25 rc2 content | **Fixed 29 Nov 2026** by the A2 PR rebase-merge; `main` and the Pages site now carry 1.3.1 | Done |
+| 16 | Secret scanning / push protection / Dependabot alerts disabled | **Fixed 29 Nov 2026** (A3): both scanning settings and Dependabot security updates enabled; `validate-repo.ps1 -SkipLive` 26 checks, 0 failed | Done |
 | 17 | CI did not run on the release branch | **Fixed this turn** (D5); see §7.4 for the run history and the site-linux bug found by the first runs | Keep it on |
 | 18 | No public GitHub release for 1.3.0 | **Fixed** (D1) | Keep the per-release pattern for 1.3.1 |
-| 19 | Store screenshots/About show 1.3.0 | **Correct for 1.3.0** | Recapture 06 for 1.3.1 |
+| 19 | Store screenshots/About show 1.3.0 | **Fixed for 1.3.1**: 06 (About/licences) and 08 (EN About) recaptured from the signed build; the site 720×1280 copies refreshed | Done |
 | 20 | Physical-phone verification | **Pending on you** | A5 |
 
 ### 7.4 CI: why it did not run, and what it does now
