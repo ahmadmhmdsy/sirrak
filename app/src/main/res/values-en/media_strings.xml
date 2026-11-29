@@ -38,6 +38,13 @@
     <string name="media_audio_empty">No audio yet.</string>
     <string name="media_image_no_index_note">Images are stored for viewing only in this release: the assistant cannot index them, so their access switch stays off.</string>
 
+    <!-- 1.4.0 media slice: EXIF-correct full-screen viewer copy, docs/51 §9 (approved). -->
+    <string name="media_image_open">View “%1$s”</string>
+    <string name="media_image_viewer_close">Close image</string>
+    <string name="media_image_viewer_loading">Opening the image…</string>
+    <string name="media_image_viewer_failed">The image could not be opened. The file may be damaged or in an unsupported format.</string>
+    <string name="media_image_viewer_hint">Pinch to zoom; double-tap to fit.</string>
+
     <string name="media_access_toggle">Assistant access to “%1$s”</string>
     <string name="media_delete">Delete “%1$s”</string>
     <string name="media_delete_title">Delete this item?</string>
