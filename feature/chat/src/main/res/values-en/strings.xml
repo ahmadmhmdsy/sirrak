@@ -154,7 +154,7 @@
     <string name="action_share_answer">Share answer</string>
     <string name="action_restore_previous_answer">Restore previous answer</string>
     <string name="answer_truncated">The answer was cut off at the length limit; you can continue it.</string>
-    <string name="answer_interrupted">The answer to your last question was interrupted before it finished.</string>
+    <string name="answer_interrupted">Your last question was saved without an answer. You can generate one now.</string>
     <string name="attachment_truncated">The model reads the first %1$d of %2$d characters; the rest is not sent.</string>
     <string name="citations_retrieved_label">Retrieved excerpts (not cited in the answer)</string>
     <string name="history_open_failed">This conversation could not be opened; its file may be corrupt. You can delete it.</string>

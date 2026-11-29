@@ -13,6 +13,7 @@ import app.sirrak.core.runtime.GenerationParams
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.LocalisedText
+import app.sirrak.core.runtime.ModelDeleteResult
 import app.sirrak.core.runtime.ModelFacts
 import app.sirrak.core.runtime.ModelPreset
 import app.sirrak.core.runtime.ModelPresetsFile
@@ -72,7 +73,10 @@ class AppModelControlServiceTest {
         override suspend fun import(displayName: String, open: () -> InputStream): Result<InstalledModel> =
             Result.failure(UnsupportedOperationException())
         override fun select(model: InstalledModel) { selected.value = model }
-        override fun delete(model: InstalledModel) { models.value = models.value - model }
+        override fun delete(model: InstalledModel): ModelDeleteResult {
+            models.value = models.value - model
+            return ModelDeleteResult(modelFileRemoved = true, projectorRemoved = true)
+        }
     }
 
     private class FakeEngine : InferenceEngine {
