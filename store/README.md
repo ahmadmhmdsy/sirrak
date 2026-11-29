@@ -44,14 +44,15 @@ manifest, and every launch document). Fixing it found and fixed two real launch 
 and English short descriptions were 84/89 characters (limit 80) and the English What's new was 545
 (limit 500).
 
-## Artifacts (1.2.0 release, 28 Nov 2026)
+## Artifacts (1.3.0 release, 29 Nov 2026)
 
 The signing key is present on the release machine (`keystore.properties` + `keystore/sirrak-release.jks`,
 both git-ignored), so each release below is a real signed, minified R8 build.
 
 | Version | Artifact | Path | Size | SHA-256 |
 | --- | --- | --- | --- | --- |
-| **1.2.0** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 146,253,005 B (139.48 MiB) | `06F22124CDBCE4BB3E068D08BF0A170FC91C2C8273F4C26EFA38D4B57D21265A` |
+| **1.3.0** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 146,298,577 B (139.52 MiB) | `3CAB5E6559B680E1A90E76F00B8A7F73ABA7FDD47488B2E641025D84D3BEB490` |
+| 1.2.0 | Signed release APK (libre) | same path at that build | 146,253,005 B (139.48 MiB) | `06F22124CDBCE4BB3E068D08BF0A170FC91C2C8273F4C26EFA38D4B57D21265A` |
 | 1.1.2 | Signed release APK (libre) | same path at that build | 146,215,949 B (139.44 MiB) | `B45E210C6F73097CE831A9F5222EC484996B348CA1B15AC925169067A5738D23` |
 | 1.0.0-rc2 (legacy) | Signed release AAB (play), not rebuilt since | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 64,938,759 B (61.93 MiB) | `BCB25473BEFF23E2EE3AC5E45C570A6C97C92B4A8331FAC70DF5A266C9997FCC` |
 
@@ -61,9 +62,10 @@ Signing certificate (local release key, not F-Droid's): certificate SHA-256
 F-Droid wants. **Every rebuild changes these hashes** — `scripts/release-check.ps1` prints and records
 fresh ones, re-record them here before attaching a release to a store or F-Droid MR.
 
-The 1.2.0 *play* AAB is not attached: the emulator-verified release is the libre APK (FD-16), and the
-play flavour differs only in its `BuildConfig.STORE` value. Screenshots in `screenshots/` and the UI
-baseline in `../scripts/ui-baseline/` predate 1.2.0; provenance notes live in `screenshots/README.md`.
+The 1.3.0 *play* AAB is not attached: the emulator-verified release is the libre APK (FD-16), and the
+play flavour differs only in its `BuildConfig.STORE` value. Screenshots in `screenshots/` are refreshed
+from the signed 1.3.0 release; the UI baseline in `../scripts/ui-baseline/` predates it. Provenance notes
+live in `screenshots/README.md`.
 
 ## Still needed before publishing
 

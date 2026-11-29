@@ -127,7 +127,7 @@ Core: Expert, Engineer, Devil's Advocate, Naive User, Maestro. Dynamic:
 | **D2-O1** 1.1.2 (16) then 1.2.0 (17), each with its own evidence; full clean-install journey for 1.2.0; CHANGELOG, signed minified APK, tag, listing refresh | **SURVIVED** | 1.1.2 then 1.2.0 |
 | D2-O2 single combined release | **DROPPED** | — |
 | **D3-O1** static honest guidance now | **SURVIVED** | 1.2.0 |
-| D3-O2 device-aware recommendation | **DEFERRED with D1 data** | 1.3.0 |
+| D3-O2 device-aware recommendation | **DEFERRED with D1 data — not shipped in 1.3.0 (FD-16: still no phone numbers)** | 1.3.0 → later |
 | D3-O3 curated 28M entry | **CONDITIONAL** — only after a phone fit check, labelled as a toy, founder decision | 1.2.0 or later |
 | **E-O1** bundle gaps into D1 phone run + 1.2.0 acceptance matrix | **SURVIVED** | 1.2.0 |
 | E-O3 documented limits | **FALLBACK** for the B6 ghost only if the phone cannot reproduce it | — |
