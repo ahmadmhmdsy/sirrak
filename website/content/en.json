@@ -260,7 +260,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v1.0.0-rc2 · versionCode 13",
+        "value": "v1.3.0 · versionCode 18",
         "ltr": true
       },
       {
@@ -277,7 +277,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 1.0.0-rc2 libre APK for sideloading; the signed 1.1.0 release is pending"
+        "note": "signed 1.3.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -327,7 +327,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "20 documents, from the M1 shell to the launch checklist"
+        "note": "40 documents, from the M1 shell to the 1.3.0 release record"
       },
       {
         "label": "Architecture",
