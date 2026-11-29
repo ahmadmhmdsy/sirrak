@@ -202,6 +202,9 @@ fun ChatScreen(
     val fallbackTitle = stringResource(R.string.nav_chat)
     val exportUser = stringResource(R.string.export_user_label)
     val exportAssistant = stringResource(R.string.brand_wordmark)
+    // Task-41: the Markdown exit door marks a stopped partial, so an exported transcript cannot
+    // read like a finished answer. Reading it here keeps the export lambda non-composable.
+    val exportStopped = stringResource(R.string.answer_stopped_partial)
     val shareTitle = stringResource(R.string.share_title)
     fun exportTranscript(asJson: Boolean = false) {
         val conversation = store.exportSnapshot() ?: return
@@ -211,7 +214,9 @@ fun ChatScreen(
         val body = if (asJson) {
             ConversationExport.json(conversation)
         } else {
-            ConversationExport.markdown(conversation, title, exportUser, exportAssistant)
+            ConversationExport.markdown(
+                conversation, title, exportUser, exportAssistant, exportStopped,
+            )
         }
         val extension = if (asJson) "json" else "md"
         val mimeType = if (asJson) ConversationFiles.MIME_JSON else ConversationFiles.MIME_MARKDOWN

@@ -147,12 +147,21 @@ object ConversationExport {
         title: String,
         userLabel: String,
         assistantLabel: String,
+        /**
+         * Localised marker rendered under a [ChatTurn.stopped] partial, so a reader can tell an
+         * interrupted answer from a finished one. Null keeps the old label-only transcript for
+         * callers that have no localised copy yet.
+         */
+        stoppedLabel: String? = null,
     ): String {
         val blocks = mutableListOf("# " + title.trim())
         conversation.turns.filter { it.text.isNotBlank() }.forEach { turn ->
             val label = if (turn.role == Role.USER) userLabel else assistantLabel
             blocks += "**" + label + "**"
             blocks += turn.text.trim()
+            if (turn.stopped && !stoppedLabel.isNullOrBlank()) {
+                blocks += "*" + stoppedLabel.trim() + "*"
+            }
         }
         return blocks.joinToString("\n\n") + "\n"
     }
