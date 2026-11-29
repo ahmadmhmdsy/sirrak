@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.InstalledModel
+import app.sirrak.core.runtime.ModelDeleteResult
 import app.sirrak.core.runtime.ModelInfo
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.PageIds
@@ -301,6 +303,9 @@ fun LlamaEngineSettingsSection(
     // M9: projector import validates the file by actually opening its mtmd caps, then either keeps or
     // removes it; the warning is a string resource id so the copy stays in resources.
     var projectorWarning by remember { mutableStateOf<Int?>(null) }
+    // Residual 2 follow-up: a delete that did not remove the file must stay visible as a failure,
+    // never as a row that silently vanished while the model is still installed.
+    var deleteFailedName by remember { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -414,7 +419,10 @@ fun LlamaEngineSettingsSection(
                         model = model,
                         selected = selected?.path == model.path,
                         onSelect = { store.select(model) },
-                        onDelete = { store.delete(model) },
+                        onDelete = {
+                            val result = store.delete(model)
+                            deleteFailedName = deleteFailureModelName(result, model.displayName)
+                        },
                     )
                 }
             }
@@ -428,6 +436,9 @@ fun LlamaEngineSettingsSection(
     }
     Spacer(Modifier.height(16.dp))
     ModelControlSections(modelControl = modelControl, engine = engine, settings = settings)
+    deleteFailedName?.let { name ->
+        DeleteFailureDialog(modelName = name, onDismiss = { deleteFailedName = null })
+    }
 }
 
 @Composable
@@ -456,6 +467,28 @@ private fun InstalledModelRow(
             TextButton(onClick = onDelete) {
                 Text(stringResource(R.string.action_delete))
             }
+        },
+    )
+}
+
+/**
+ * Residual 2 follow-up: the one decision both delete entry points use. A delete only counts as done
+ * when [ModelDeleteResult.modelFileRemoved] is true; a projector-only leftover still counts as
+ * success because the model file is gone and the store logs and sweeps the projector. Returns the
+ * model name to report when the file survived, or null when the row may disappear as before.
+ */
+internal fun deleteFailureModelName(result: ModelDeleteResult, displayName: String): String? =
+    if (result.modelFileRemoved) null else displayName
+
+/** The approved delete-failure copy, shared so the settings panel and the model page say one thing. */
+@Composable
+internal fun DeleteFailureDialog(modelName: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.library_delete_failed_title)) },
+        text = { Text(stringResource(R.string.library_delete_failed_body, modelName)) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_dismiss)) }
         },
     )
 }
