@@ -185,7 +185,7 @@ Dynamic roles for this tier:
 | **C2** motion | **CLOSED — no work** (restraint is the design; OS reduce-motion honoured) | — |
 | **C4** download honesty | **ABSORBED by FD-7 (Tier B)** — no duplicate work | 1.2.0 (via Tier B) |
 | **C3-O1** cheap IA bundle (draft per conversation, lazy "+", row dates, chip doorway, attach-sheet honesty, export entry) | **SURVIVED** | 1.2.0 |
-| C3-O2 deep IA (edit/resend, import/restore, settings vocabulary) — import ranked above edit if only one | **DEFERRED to 1.3.0** | 1.3.0 |
+| C3-O2 deep IA (edit/resend, import/restore, settings vocabulary) — import ranked above edit if only one | **DONE in 1.3.0 (import + edit/resend)**; settings vocabulary not taken | 1.3.0 |
 | **C5-O1** copy system (number helper, copy lint, channel label, unused strings, native EN pass) | **SURVIVED** | 1.2.0 |
 | **C6-O1** a11y verified round (headings, citation target, digits via C5) | **SURVIVED** | 1.2.0 |
 | C6-O2 TalkBack listening pass | **DEFERRED to hardware** | 1.2.0 verification / early 1.3.0 |
@@ -244,7 +244,7 @@ Create 30 conversations on emulator-5556, cold-start with a stopwatch and a meth
 |---|---|---|
 | **1.1.2** | none (Tier A only; C7 docs may change in the repo but no app string ships here) | frozen scope preserved |
 | **1.2.0** | C1-O1, C3-O1, C5-O1, C6-O1, C7 docs + listing refresh at release; C6-O2 listening pass if the phone is available | sit behind FD-7 Tier B and the 28M work; sequence B2/B3 and C1-O1 library changes together |
-| **1.3.0** | C1-O2 measured startup program, C3-O2 deep IA (import/restore above edit/resend), dictation meter/denial, download speed/ETA | after D1 phone data |
+| **1.3.0** | C1-O2 measured startup program, C3-O2 deep IA (import/restore above edit/resend), dictation meter/denial, download speed/ETA | **as shipped 29 Nov:** C3-O2 import/restore + edit/resend, dictation meter/denial and download speed/ETA are in 1.3.0; C1-O2 stays deferred (no arm64 phone, FD-16) — [docs/47](47-1.3.0-release-record.md) |
 
 **Cost order (relative):** C1-O1 M, C3-O1 S-M, C5-O1 M (mostly content), C6-O1 S, C7-O1 S + release M. 1.2.0 grows by roughly the size of Tier B.
 
