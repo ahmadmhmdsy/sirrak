@@ -41,6 +41,21 @@ sealed interface EngineStatus {
 }
 
 /**
+ * M11: what [ModelStore.delete] actually removed from disk. `delete` never reports success for a
+ * file that survived: a failed unlink leaves the model installed, so the caller keeps the row and
+ * the persisted selection and shows an honest failure message instead of pretending it is gone.
+ */
+data class ModelDeleteResult(
+    /** True when the model's GGUF file is gone (deleted now or already absent). */
+    val modelFileRemoved: Boolean,
+    /** True when the attached vision projector is gone too, or the model never had one. */
+    val projectorRemoved: Boolean,
+) {
+    /** True only when every file the model owned is gone. */
+    val complete: Boolean get() = modelFileRemoved && projectorRemoved
+}
+
+/**
  * A model registry provided by the host. Engines never touch storage or URIs: they receive an
  * [InstalledModel] and read its path. Import is stream-based so the registry stays testable and the
  * UI owns the Android storage-access framework.
@@ -57,7 +72,13 @@ interface ModelStore {
 
     fun select(model: InstalledModel)
 
-    fun delete(model: InstalledModel)
+    /**
+     * M11: deletes [model]'s text file first, then its vision projector. Returns what actually
+     * disappeared from disk; a store must not refresh its list or clear the persisted selection
+     * unless [ModelDeleteResult.modelFileRemoved] is true. A failed unlink is reported, never
+     * swallowed, so the UI can say the model is still installed instead of hiding a surviving row.
+     */
+    fun delete(model: InstalledModel): ModelDeleteResult
 
     /**
      * M9: copies a multimodal projector (mmproj GGUF) into private storage and attaches it to [model].
@@ -91,6 +112,34 @@ interface ModelStore {
 
     /** M11: deletes files in the store directory that belong to no model; returns how many. */
     fun deleteOrphanFiles(): Int = 0
+}
+
+/**
+ * M11: the pure file-deletion core behind [ModelStore.delete] (the app store feeds it the real
+ * `File.delete`; tests inject the unlink). The text model is tried first: when it survives, its
+ * projector is deliberately left alone, because deleting the projector of a model that is still
+ * installed would silently strip vision. Files that are already absent count as removed, so a
+ * repeated delete is idempotent; a security refusal is reported as a failure, not as success.
+ */
+object ModelFileDeletion {
+    fun delete(model: InstalledModel, deleteFile: (File) -> Boolean = File::delete): ModelDeleteResult {
+        val modelRemoved = removeIfPresent(File(model.path), deleteFile)
+        if (!modelRemoved) {
+            return ModelDeleteResult(
+                modelFileRemoved = false,
+                projectorRemoved = model.visionProjectorPath?.let { !File(it).exists() } ?: true,
+            )
+        }
+        val projectorRemoved = model.visionProjectorPath?.let { removeIfPresent(File(it), deleteFile) } ?: true
+        return ModelDeleteResult(modelFileRemoved = true, projectorRemoved = projectorRemoved)
+    }
+
+    /** True when [file] is gone; an absent file already satisfies the caller's goal. */
+    private fun removeIfPresent(file: File, deleteFile: (File) -> Boolean): Boolean = try {
+        !file.exists() || deleteFile(file)
+    } catch (_: SecurityException) {
+        false
+    }
 }
 
 /** Stable failure codes shared by engines, the chat store and the UI (never user-visible strings). */

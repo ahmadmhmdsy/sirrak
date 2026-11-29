@@ -1,6 +1,7 @@
 package app.sirrak.feature.chat
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.scrollBy
@@ -116,6 +117,12 @@ fun ChatScreen(
     // (drafts are memory-only, exactly like the transcript's unsaved turns).
     val input = store.draft
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    // C4-O1 (docs/50 row 4): the history surface is a local state of this screen, so the root
+    // navigator BackHandler never sees it and system BACK used to finish the Activity instead of
+    // closing the history. Registered only while history is open: chat BACK still reaches the
+    // navigator/root exactly as before, and Compose hands the gesture to the platform dispatcher
+    // (the predictive-back path) rather than swallowing it in a raw key listener.
+    BackHandler(enabled = showHistory) { showHistory = false }
     var showConversationMenu by remember { mutableStateOf(false) }
     // M10: a dictated transcript arrives as a request, not as a second owner of the text field. It
     // appends to whatever is already typed (one space between), so dictating mid-sentence does not
@@ -654,8 +661,12 @@ fun ChatScreen(
                         }
                     }
                     if (store.interruptedTurn) {
-                        // P1-12: the saved question lost its answer to process death; offer to run it
-                        // again instead of presenting a transcript that looks complete.
+                        // P1-12 / docs/50 row 5: the stored transcript ends on a question with no
+                        // saved answer. That is all the store can know — a process death, a user stop
+                        // before the first token and an imported transcript ending on a question all
+                        // persist the same shape, because failed/stopped answers are not durable turns
+                        // — so the sentence claims only what is stored and never says the answer was
+                        // interrupted. The action offers to generate the missing answer instead.
                         item(key = "interrupted-turn") {
                             Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
                                 Text(

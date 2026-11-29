@@ -27,7 +27,7 @@
     <string name="conversation_system_prompt">تعليمات المحادثة</string>
     <string name="conversation_system_prompt_hint">اتركه فارغًا لاستخدام التعليمات العامة.</string>
     <string name="conversation_stop_sequences">تسلسلات التوقف</string>
-    <string name="conversation_stop_hint">سطر لكل تسلسل، حتى ٤ تسلسلات.</string>
+    <string name="conversation_stop_hint">سطر لكل تسلسل، حتى 4 تسلسلات.</string>
     <string name="history_title">المحادثات</string>
     <string name="history_search">ابحث في محادثاتك…</string>
     <string name="history_empty">لا محادثات بعد. ابدأ بسؤال.</string>
@@ -94,7 +94,7 @@
     <string name="error_engine_process_lost">توقف محرّك الاستدلال المعزول وأُعيد تشغيله بأمان.</string>
     <string name="attachment_document_hint">أضف مستندًا إلى نطاق المحادثة ليُبنى الجواب على مقاطعه.</string>
     <string name="document_error_empty">الملف فارغ.</string>
-    <string name="document_error_too_large">الملف أكبر من الحد الأقصى (٥٠ ميجابايت).</string>
+    <string name="document_error_too_large">الملف أكبر من الحد الأقصى (50 ميجابايت).</string>
     <string name="document_error_unsupported">صيغة الملف غير مدعومة.</string>
     <string name="document_error_corrupt">تعذّرت قراءة الملف؛ قد يكون تالفًا.</string>
     <string name="document_error_encrypted">الملف مشفّر؛ استورد نسخة غير محمية.</string>
@@ -154,7 +154,7 @@
     <string name="action_share_answer">مشاركة الإجابة</string>
     <string name="action_restore_previous_answer">استعادة الإجابة السابقة</string>
     <string name="answer_truncated">اقتُطعت الإجابة لأنها بلغت الحد الأقصى للطول؛ يمكنك متابعتها.</string>
-    <string name="answer_interrupted">انقطعت الإجابة عن سؤالك الأخير قبل اكتمالها.</string>
+    <string name="answer_interrupted">سؤالك الأخير محفوظ دون إجابة. يمكنك توليد إجابة له الآن.</string>
     <string name="attachment_truncated">سيقرأ النموذج أول %1$d حرفًا من أصل %2$d؛ ما بعدها لا يصل إليه.</string>
     <string name="citations_retrieved_label">مقاطع مُسترجَعة (لم يُشر إليها النص)</string>
     <string name="history_open_failed">تعذّر فتح هذه المحادثة؛ قد يكون ملفها تالفًا. يمكنك حذفها.</string>
@@ -165,7 +165,7 @@
     <string name="history_import_conversation">استيراد محادثة</string>
     <string name="history_importing">جارٍ قراءة الملف واستيراده…</string>
     <string name="history_import_done">استُوردت المحادثة: %1$d رسالة.</string>
-    <string name="history_import_too_large">الملف أكبر من ٥ ميجابايت؛ لم يُستورد.</string>
+    <string name="history_import_too_large">الملف أكبر من 5 ميجابايت؛ لم يُستورد.</string>
     <string name="history_import_unreadable">تعذّرت قراءة هذا الملف؛ ليس نسخة احتياطية صالحة من سِرِّك.</string>
     <string name="history_import_empty">لا تحتوي هذه النسخة على رسائل لاستيرادها.</string>
     <string name="history_import_unavailable">يحتاج الاستيراد إلى مكتبة المحادثات؛ وهي غير متاحة هنا.</string>

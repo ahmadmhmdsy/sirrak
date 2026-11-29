@@ -99,6 +99,81 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
+ * C4 rows 6+10 (docs/50 §7.3): the one sentence a start attempt produces. A start and a queue event
+ * are different outcomes even when the bridge reports both through [StartOutcome.Busy]: enqueue pumps
+ * the queue itself, so on an approved network the row this tap asked for already owns the slot when the
+ * caller re-checks it, and Busy then names that same row. Only a different active row means the request
+ * really waits in the queue. Plain data, so the decision is covered by a JVM test.
+ */
+internal sealed interface StartReport {
+    data class Started(val onMeteredNetwork: Boolean) : StartReport
+    data class Queued(val task: DownloadTask) : StartReport
+    data class NeedsConsent(val task: DownloadTask) : StartReport
+    data object None : StartReport
+}
+
+/** Maps one [StartOutcome] plus the queue state read after it to what the screen must say. */
+internal fun classifyStartOutcome(
+    outcome: StartOutcome,
+    activeTask: DownloadTask?,
+    metered: Boolean,
+): StartReport = when (outcome) {
+    is StartOutcome.Started -> StartReport.Started(outcome.onMeteredNetwork)
+    is StartOutcome.MeteredNeedsConsent -> StartReport.NeedsConsent(outcome.task)
+    is StartOutcome.Busy -> {
+        val slotOwner = activeTask
+        val thisRowIsRunning = slotOwner != null &&
+            slotOwner.id == outcome.task.id &&
+            (slotOwner.phase == DownloadTaskPhase.ACTIVE || slotOwner.phase == DownloadTaskPhase.VERIFYING)
+        if (thisRowIsRunning) {
+            // The pump already handed this row the free slot: that is a start with the real network,
+            // never a "another download is running" queue notice.
+            StartReport.Started(onMeteredNetwork = metered)
+        } else {
+            StartReport.Queued(outcome.task)
+        }
+    }
+
+    is StartOutcome.NotQueued, is StartOutcome.Failed -> StartReport.None
+}
+
+/**
+ * C4 row 6 (docs/50 §7.3): the «another download is running» sentence describes a queue state, not the
+ * past, so it must disappear with the state it describes instead of staying until the next request.
+ * Plain state rather than a composable, so the clearing rule is covered by a JVM test.
+ */
+internal class QueuedDownloadNotice {
+    var message: String? by mutableStateOf(null)
+        private set
+    private var blockedBy: String? = null
+
+    /** The request was queued behind the transfer that [activeTaskId] owns. */
+    fun show(text: String, activeTaskId: String?) {
+        message = text
+        blockedBy = activeTaskId
+    }
+
+    /**
+     * Re-reads the queue: the note is spent once the transfer it named is no longer the active one (the
+     * hand-off started it, or it failed or was cancelled) or the queue is empty. Returns true when this
+     * call cleared it.
+     */
+    fun onQueueChanged(activeTaskId: String?, queuedCount: Int): Boolean {
+        if (message == null) return false
+        val activeChanged = activeTaskId != blockedBy
+        val idle = activeTaskId == null && queuedCount == 0
+        if (!activeChanged && !idle) return false
+        clear()
+        return true
+    }
+
+    fun clear() {
+        message = null
+        blockedBy = null
+    }
+}
+
+/**
  * The Library is the app's device shelf, split into three segments the review asked for:
  * النماذج (models), التنزيلات (downloads) and الوسائط (media). The models segment is built from the
  * store and the catalogue, never from the fake reference cards; every card states an honest fit
@@ -160,7 +235,11 @@ fun LibraryScreen(
     var smallerEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var enqueueProblem by remember { mutableStateOf<String?>(null) }
     var startNote by remember { mutableStateOf<String?>(null) }
-    var busyNote by remember { mutableStateOf<String?>(null) }
+    // C4 row 6: the queued-request note is derived queue state, never a sticky sentence.
+    val queuedNotice = remember { QueuedDownloadNotice() }
+    // C4 row 8: a delete that could not unlink the file leaves the model installed; say so instead of
+    // letting the card vanish from the models list while the file stays on the device.
+    var deleteFailed by remember { mutableStateOf<String?>(null) }
     var notificationAsked by rememberSaveable { mutableStateOf(false) }
     var pendingTransfer by remember { mutableStateOf<(() -> Unit)?>(null) }
     val restoreProblems by bridge.restoreProblems().collectAsStateWithLifecycle()
@@ -218,18 +297,27 @@ fun LibraryScreen(
     }
 
     fun reportStart(outcome: StartOutcome) {
-        when (outcome) {
-            is StartOutcome.Started -> startNote = uiContext.getString(
-                if (outcome.onMeteredNetwork) {
+        // Read the queue after the attempt: enqueue pumps, so the row this tap targeted may already be
+        // the active one and its Busy outcome is a start, not a queue event (C4 rows 6+10).
+        when (val report = classifyStartOutcome(outcome, bridge.active(), bridge.metered())) {
+            is StartReport.Started -> startNote = uiContext.getString(
+                if (report.onMeteredNetwork) {
                     R.string.library_download_started_metered
                 } else {
                     R.string.library_download_started_wifi
                 },
             )
 
-            is StartOutcome.MeteredNeedsConsent -> meteredTask = outcome.task
-            is StartOutcome.Busy -> busyNote = uiContext.getString(R.string.library_download_busy)
-            is StartOutcome.NotQueued, is StartOutcome.Failed -> Unit
+            is StartReport.NeedsConsent -> meteredTask = report.task
+            is StartReport.Queued -> {
+                // C4 rows 6+10: the request is in the queue and the hand-off starts it by itself; the
+                // sentence says that and expires with the queue state it describes.
+                queuedNotice.show(
+                    uiContext.getString(R.string.library_download_busy),
+                    bridge.active()?.id,
+                )
+            }
+            StartReport.None -> Unit
         }
     }
 
@@ -241,7 +329,7 @@ fun LibraryScreen(
     fun enqueueAndStart(entry: CatalogueEntry) {
         enqueueProblem = null
         startNote = null
-        busyNote = null
+        queuedNotice.clear()
         when (val result = bridge.enqueue(entry)) {
             is EnqueueResult.Added -> attemptStart(result.task)
             is EnqueueResult.Duplicate -> attemptStart(result.task)
@@ -283,7 +371,7 @@ fun LibraryScreen(
         withNotificationPermission {
             enqueueProblem = null
             startNote = null
-            busyNote = null
+            queuedNotice.clear()
             reportStart(bridge.startWithOutcome(task.id, allowMetered = false))
         }
     }
@@ -293,6 +381,26 @@ fun LibraryScreen(
             delay(4_000)
             startNote = null
         }
+    }
+
+    // C4 row 6: the sentence must not outlive the condition it describes. The timer only bounds how
+    // long it stays on screen; the queue check below is what makes it true.
+    LaunchedEffect(queuedNotice.message) {
+        if (queuedNotice.message != null) {
+            delay(4_000)
+            queuedNotice.clear()
+        }
+    }
+
+    // C4 row 6: the hand-off starting, failing or being cancelled all move the active transfer away
+    // from the one the note named, and every one of those transitions changes the queue signature.
+    LaunchedEffect(queueKey) {
+        queuedNotice.onQueueChanged(
+            activeTaskId = tasks.firstOrNull {
+                it.phase == DownloadTaskPhase.ACTIVE || it.phase == DownloadTaskPhase.VERIFYING
+            }?.id,
+            queuedCount = tasks.count { it.phase == DownloadTaskPhase.QUEUED },
+        )
     }
 
     // P1-23: the in-app face of a running transfer. It stays here across all three segments so a
@@ -380,7 +488,7 @@ fun LibraryScreen(
                     }
                 }
             }
-            busyNote?.let { note ->
+            queuedNotice.message?.let { note ->
                 item(key = "banner:busy-note") {
                     Column {
                         SettingsNote(note)
@@ -439,13 +547,27 @@ fun LibraryScreen(
             text = { Text(stringResource(R.string.library_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    store.delete(model)
+                    // C4 row 8: only a file that really went away may present the model as uninstalled.
+                    val result = store.delete(model)
                     pendingDelete = null
+                    if (!result.modelFileRemoved) deleteFailed = model.displayName
                 }) { Text(stringResource(R.string.library_delete_confirm)) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.library_delete_cancel))
+                }
+            },
+        )
+    }
+    deleteFailed?.let { modelName ->
+        AlertDialog(
+            onDismissRequest = { deleteFailed = null },
+            title = { Text(stringResource(R.string.library_delete_failed_title)) },
+            text = { Text(stringResource(R.string.library_delete_failed_body, modelName)) },
+            confirmButton = {
+                TextButton(onClick = { deleteFailed = null }) {
+                    Text(stringResource(R.string.action_dismiss))
                 }
             },
         )
@@ -525,7 +647,7 @@ fun TightFitConfirmDialog(
                 stringResource(
                     R.string.library_fit_tight_confirm_body,
                     fileBytesLabel,
-                    footprintMb,
+                    SirrakFormat.count(footprintMb),
                 ),
             )
         },
@@ -585,8 +707,8 @@ private fun SmallerModelsDialog(
                 Text(
                     text = stringResource(
                         R.string.library_fit_numbers,
-                        blockedVerdict.footprint.totalBytes / ModelFitEngine.MB,
-                        blockedVerdict.usableRamMb,
+                        SirrakFormat.count(blockedVerdict.footprint.totalBytes / ModelFitEngine.MB),
+                        SirrakFormat.count(blockedVerdict.usableRamMb.toLong()),
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.error,
@@ -604,8 +726,8 @@ private fun SmallerModelsDialog(
                         SettingsNote(
                             stringResource(
                                 R.string.library_fit_numbers,
-                                verdict.footprint.totalBytes / ModelFitEngine.MB,
-                                verdict.usableRamMb,
+                                SirrakFormat.count(verdict.footprint.totalBytes / ModelFitEngine.MB),
+                                SirrakFormat.count(verdict.usableRamMb.toLong()),
                             ),
                         )
                         Spacer(Modifier.height(4.dp))
@@ -1026,7 +1148,11 @@ private fun CatalogueCard(
                     val footprintMb = verdict.footprint.totalBytes / ModelFitEngine.MB
                     if (footprintMb > 0) {
                         Text(
-                            text = stringResource(R.string.library_model_footprint, entry.sizeLabel, footprintMb),
+                            text = stringResource(
+                                R.string.library_model_footprint,
+                                entry.sizeLabel,
+                                SirrakFormat.count(footprintMb),
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1147,7 +1273,8 @@ private fun DownloadTaskBody(
 ) {
     when (task.phase) {
         DownloadTaskPhase.QUEUED -> {
-            ProgressLine(stringResource(R.string.library_download_waiting))
+            // C4 row 10: the row states the queue behaviour, not just "waiting".
+            ProgressLine(stringResource(R.string.library_download_queued_detail))
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onStart) { Text(stringResource(R.string.library_queue_start)) }
@@ -1404,8 +1531,8 @@ private fun fitReasonText(reason: String, verdict: FitVerdict): String? = when (
     // A3(a): "won't run" names both numbers — what the model needs and what is actually free.
     FitReasons.RAM_INSUFFICIENT -> stringResource(
         R.string.library_fit_ram_reason,
-        verdict.footprint.totalBytes / ModelFitEngine.MB,
-        verdict.usableRamMb,
+        SirrakFormat.count(verdict.footprint.totalBytes / ModelFitEngine.MB),
+        SirrakFormat.count(verdict.usableRamMb.toLong()),
     )
     FitReasons.DISK_INSUFFICIENT -> stringResource(R.string.library_fit_disk_reason)
     FitReasons.LOW_RAM_DEVICE -> stringResource(R.string.library_fit_low_ram_reason)

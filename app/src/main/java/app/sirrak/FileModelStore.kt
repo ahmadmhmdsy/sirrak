@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import app.sirrak.core.runtime.GgufFile
 import app.sirrak.core.runtime.InstalledModel
+import app.sirrak.core.runtime.ModelDeleteResult
+import app.sirrak.core.runtime.ModelFileDeletion
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.VisionProjector
 import java.io.File
@@ -60,16 +62,26 @@ class FileModelStore(context: Context) : ModelStore {
         _selected.value = model
     }
 
-    override fun delete(model: InstalledModel) {
-        // The projector belongs to the model: deleting the text model must not leave a ~100 MB
-        // orphan that no list row can reach (and that would silently attach to a future import).
-        model.visionProjectorPath?.let { File(it).delete() }
-        File(model.path).delete()
+    override fun delete(model: InstalledModel): ModelDeleteResult {
+        // docs/48 §7.3: never pretend the delete succeeded. The pure core removes the text model
+        // first so a surviving model keeps its projector; only a file that is really gone may drop
+        // the row and the persisted selection.
+        val result = ModelFileDeletion.delete(model, File::delete)
+        if (!result.modelFileRemoved) {
+            Log.w(TAG, "could not delete the model file: " + File(model.path).name)
+            return result
+        }
+        if (!result.projectorRemoved) {
+            // The model row is legitimately gone; the leftover projector is an unreachable orphan
+            // that the storage manager's orphan sweep can remove later.
+            Log.w(TAG, "could not delete the vision projector for " + File(model.path).name)
+        }
         refresh()
         if (_selected.value?.path == model.path) {
             prefs.edit().remove(KEY_SELECTED_PATH).apply()
             _selected.value = null
         }
+        return result
     }
 
     /**
