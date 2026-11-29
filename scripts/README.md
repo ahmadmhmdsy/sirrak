@@ -11,7 +11,8 @@ scripts, so changing a rule is a data edit.
 | `validate-store.ps1` | files only | listing copy obeys Play limits; screenshots, graphics and launch docs are complete and current |
 | `release-check.ps1` | JDK/SDK (+ emulator unless `-SkipEmulator`) | the whole pre-release gate: Gradle build/lint/tests, signed artifacts + certificate, store assets, screenshots |
 | `store-graphics.ps1` | Chrome or Edge | regenerates the 512×512 icon and 1024×500 feature graphic from `store/graphics/brand.json` |
-| `build-site.ps1` | files only | regenerates the committed bilingual site (`website/dist/`) from `website/site.json`, `website/content/` and `store/graphics/brand.json` |
+| `refresh-site-screenshots.ps1` | Windows + .NET GDI+ | regenerates the committed 720x1280 site captures in `website/assets/screenshots/` from the 1080x2400 originals in `store/screenshots/` |
+| `build-site.ps1` | files only | regenerates the committed bilingual site (`website/dist/`) from `website/site.json`, `website/content/`, `store/graphics/brand.json` and the committed site captures; the screenshot step is a byte copy, so CI runs it on Linux |
 | `validate-site.ps1` | files only | 225 structural checks over the generated site: pages, copy parity, SEO (canonical/hreflang/JSON-LD/sitemap/robots/llms.txt), a11y, brand and committed-output drift |
 | `check-copy.ps1` | files only | Android UI copy: no unused resources, no absolute network/privacy claim, AR/EN name parity |
 | `validate-repo.ps1` | authenticated `gh` + network | the published GitHub facts: description/topics/homepage/license, Pages, secret scanning, branch protection, release assets and digests, live URLs |
@@ -108,6 +109,11 @@ output matches the sources via `git diff --exit-code -- website/dist`.
 pwsh -File scripts/build-site.ps1
 pwsh -File scripts/validate-site.ps1
 ```
+
+The eight 720x1280 captures are committed source assets in `website/assets/screenshots/`, refreshed from
+the 1080x2400 store originals with `scripts/refresh-site-screenshots.ps1` (Windows-only because it uses
+GDI+). The build itself only copies those bytes, so the same inputs produce the same committed output on
+the Windows dev machine and on the Linux CI runner, and CI needs no graphics stack.
 
 Live address: <https://ahmadmhmdsy.github.io/sirrak/>. The `WebsiteContentTest` JVM suite independently
 checks the same contract app-side (data sources, EN/AR parity, brand tokens, URLs, no local paths), so a

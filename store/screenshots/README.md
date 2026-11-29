@@ -42,3 +42,4 @@ Two frames need their acquisition stated (no number in them is fabricated):
 For Play: upload phone screenshots in this order, Arabic locale first. The feature graphic and icon
 are ready in `store/graphics/` (generated from `brand.json`, hashes in `manifest.json`,
 documented in `store/graphics/README.md`).
+`n`n## Site copies`n`nThe public website publishes 720x1280 captures, not the 1080x2400 Play originals. Those copies are`ncommitted under `website/assets/screenshots/` and regenerated from this directory with`n`pwsh -File scripts/refresh-site-screenshots.ps1` (Windows, GDI+), then `scripts/build-site.ps1``ncopies them verbatim. Refresh both folders together whenever a screenshot is replaced.`n
