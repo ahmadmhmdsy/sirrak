@@ -660,6 +660,121 @@ class DownloadBridgeTest {
         assertEquals(DownloadTaskPhase.INSTALLED, task("model-a").phase)
     }
 
+    @Test
+    fun `a finished transfer hands the slot to the next queued row on Wi-Fi`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+        assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
+
+        port.emit(downloadProgress("model-a", DownloadPhase.VERIFYING, bytes = 900))
+        // The adoption coordinator clears the downloader snapshot before it records the install.
+        port.clear()
+        assertTrue(bridge.markInstalled("model-a", "/models/a.gguf"))
+
+        assertEquals(listOf("model-a", "model-b"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.INSTALLED, task("model-a").phase)
+        assertEquals(DownloadTaskPhase.ACTIVE, task("model-b").phase)
+    }
+
+    @Test
+    fun `a failed transfer lets the queue move on without retrying it silently`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+
+        port.emit(downloadProgress("model-a", DownloadPhase.FAILED, reason = DownloadReasons.NETWORK))
+
+        assertEquals(DownloadTaskPhase.FAILED, task("model-a").phase)
+        assertEquals(DownloadReasons.NETWORK, task("model-a").errorCode)
+        assertEquals(listOf("model-a", "model-b"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.ACTIVE, task("model-b").phase)
+    }
+
+    @Test
+    fun `an adoption failure hands the slot to the next queued row`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+
+        assertTrue(bridge.markFailed("model-a", "import_failed"))
+
+        assertEquals(DownloadTaskPhase.FAILED, task("model-a").phase)
+        assertEquals("import_failed", task("model-a").errorCode)
+        assertEquals(DownloadTaskPhase.ACTIVE, task("model-b").phase)
+    }
+
+    @Test
+    fun `load starts the waiting queue on Wi-Fi without another tap`() {
+        store.text = Json.encodeToString(
+            DownloadQueueSnapshot(tasks = listOf(persistedTask("model-a"), persistedTask("model-b"))),
+        )
+        port.unmetered = true
+        val restarted = DownloadBridge(store, port, FakeCatalogue(first, second), { now }, scope, scheduler)
+        restarted.load { }
+
+        assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.ACTIVE, restarted.tasks().value.first { it.id == "model-a" }.phase)
+        assertEquals(DownloadTaskPhase.QUEUED, restarted.tasks().value.first { it.id == "model-b" }.phase)
+    }
+
+    @Test
+    fun `a link that turns metered mid-transfer does not auto-advance without consent`() {
+        port.unmetered = true
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+        assertTrue(task("model-a").phase == DownloadTaskPhase.ACTIVE)
+
+        // Wi-Fi dropped: the next row must not start on mobile data just because it was queued.
+        port.unmetered = false
+        port.clear()
+        assertTrue(bridge.markInstalled("model-a", "/models/a.gguf"))
+
+        assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.QUEUED, task("model-b").phase)
+    }
+
+    @Test
+    fun `a consented metered start also covers the queued rows behind it`() {
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+        assertTrue(bridge.start("model-a", allowMetered = true))
+
+        assertTrue(bridge.markInstalled("model-a", "/models/a.gguf"))
+
+        assertEquals(listOf("model-a", "model-b"), port.starts.map { it.entry.id })
+        assertEquals(listOf(true, true), port.starts.map { it.allowMetered })
+        assertEquals(DownloadTaskPhase.ACTIVE, task("model-b").phase)
+    }
+
+    @Test
+    fun `metered consent ends when the queue drains and is not reused for a later request`() {
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+        assertTrue(bridge.start("model-a", allowMetered = true))
+        assertTrue(bridge.markInstalled("model-a"))
+        assertTrue(bridge.markInstalled("model-b"))
+        assertEquals(DownloadTaskPhase.INSTALLED, task("model-b").phase)
+
+        bridge.enqueue(catalogueEntry("model-c"))
+        bridge.pump()
+
+        assertEquals(listOf("model-a", "model-b"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.QUEUED, task("model-c").phase)
+    }
+
+    @Test
+    fun `cancelling the active metered row ends the automatic consent`() {
+        bridge.enqueue(first)
+        bridge.enqueue(second)
+        assertTrue(bridge.start("model-a", allowMetered = true))
+
+        assertTrue(bridge.cancel("model-a"))
+
+        assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.QUEUED, task("model-b").phase)
+    }
+
     private fun snapshot(): DownloadQueueSnapshot =
         Json.decodeFromString(store.text ?: error("nothing was written"))
 
