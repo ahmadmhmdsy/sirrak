@@ -68,6 +68,7 @@ import app.sirrak.core.models.RecommendationReason
 import app.sirrak.core.models.StorageMath
 import app.sirrak.core.runtime.GgufFile
 import app.sirrak.core.runtime.InstalledModel
+import app.sirrak.core.runtime.ModelDeleteResult
 import app.sirrak.core.runtime.ModelStore
 import java.util.Locale
 
@@ -100,6 +101,7 @@ fun ModelManagerSection(
     var detailEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var consentEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var deleteTarget by remember { mutableStateOf<InstalledModel?>(null) }
+    var deleteFailed by remember { mutableStateOf<InstalledModel?>(null) }
     var pendingEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var showOrphanDialog by remember { mutableStateOf(false) }
     var orphanCount by remember { mutableStateOf<Int?>(null) }
@@ -248,11 +250,31 @@ fun ModelManagerSection(
             body = stringResource(R.string.models_delete_dialog_body),
             confirmLabel = stringResource(R.string.models_action_delete),
             onConfirm = {
-                modelStore.delete(model)
-                refreshKey++
+                val result = modelStore.delete(model)
+                // C4 row 8 / M11: only a model whose GGUF file actually went away may leave the row.
+                // A failed unlink keeps it installed and reports the approved failure copy instead of
+                // pretending the delete worked.
+                if (modelDeleteNext(result) == ModelDeleteNext.REMOVED) {
+                    refreshKey++
+                } else {
+                    deleteFailed = model
+                }
                 deleteTarget = null
             },
             onDismiss = { deleteTarget = null },
+        )
+    }
+
+    deleteFailed?.let { model ->
+        AlertDialog(
+            onDismissRequest = { deleteFailed = null },
+            title = { Text(stringResource(R.string.library_delete_failed_title)) },
+            text = { Text(stringResource(R.string.library_delete_failed_body, model.displayName)) },
+            confirmButton = {
+                TextButton(onClick = { deleteFailed = null }) {
+                    Text(stringResource(R.string.models_cancel))
+                }
+            },
         )
     }
 
@@ -575,6 +597,19 @@ private fun StorageManagerCard(
         )
     }
 }
+
+// ----------------------------------------------------------------------------------- delete honesty
+
+/**
+ * M11 / C4 row 8: what the delete confirmation does next. The model's own GGUF file decides: while
+ * it survives the model is still installed, so its row must stay and the approved failure copy is
+ * shown. A projector that survived does not keep the row, because the model file is what makes the
+ * model installed; the storage manager cleans a stranded projector.
+ */
+internal enum class ModelDeleteNext { REMOVED, KEPT }
+
+internal fun modelDeleteNext(result: ModelDeleteResult): ModelDeleteNext =
+    if (result.modelFileRemoved) ModelDeleteNext.REMOVED else ModelDeleteNext.KEPT
 
 // ------------------------------------------------------------------------------------------ dialogs
 
