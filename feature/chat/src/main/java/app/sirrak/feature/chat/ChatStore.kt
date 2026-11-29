@@ -1230,9 +1230,10 @@ class ChatStore(
     }
 
     /**
-     * One item as a durable turn; null for an answer that is still streaming, waiting, failed or
-     * stopped. [includeStopped] exists only for P1-09's continue action, which needs the partial
-     * answer as the model's own last turn.
+     * One item as a durable turn; null for an answer that is still streaming, waiting or failed. A
+     * stopped partial is a real turn with [ChatTurn.stopped] set: [includeStopped] is for the
+     * persistence/export paths that must keep the marker, and false for the engine history, where a
+     * stopped answer is not a finished one.
      */
     private fun turnOf(item: Item, includeStopped: Boolean = false): ChatTurn? = when (item) {
         is Item.User -> ChatTurn(Role.USER, item.text, item.attachments)
@@ -1288,14 +1289,17 @@ class ChatStore(
     }
 
     /**
-     * Successful turns only, capped by the store contract: what a restart must keep. Attachment
-     * metadata rides on the user turn as stored and the content is never duplicated into the durable
+     * What a restart (and an export) must keep, capped by the store contract. Attachment metadata
+     * rides on the user turn as stored and the content is never duplicated into the durable
      * transcript; only the engine view ([history]) renders it. An attachment-only turn (blank prompt)
-     * is kept because the attachment is the question.
+     * is kept because the attachment is the question. A stopped partial is kept as an assistant turn
+     * with [ChatTurn.stopped] set, so reopening or exporting never turns it into a user turn or
+     * pretends a clean finish.
      */
     private fun persistedTurns(): List<ChatTurn> = items
-        // P1-09: a stopped partial is real text the user chose to keep; losing it on reopen would be
-        // worse than reopening it without the "partial" marker (the turn model has no such field).
+        // P1-09/B3: a stopped partial is real text the user chose to keep, and the turn carries the
+        // stopped flag itself, so it reopens (and exports) as an incomplete answer, never as text the
+        // user wrote.
         .mapNotNull { turnOf(it, includeStopped = true) }
         .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
         .takeLast(ConversationStore.MAX_TURNS)
