@@ -120,8 +120,41 @@
     <string name="hf_download_notice_installed">هذا الملف مثبّت بالفعل.</string>
     <string name="hf_download_notice_rejected">تعذّر إضافة التنزيل إلى القائمة. أعد المحاولة.</string>
     <string name="hf_download_notice_declined">لم يبدأ التنزيل: رفضت بيانات الجوال. سيبقى في القائمة حتى Wi-Fi.</string>
-    <string name="hf_download_notice_waiting_other">في قائمة الانتظار خلف تنزيل آخر.</string>
+    <string name="hf_download_notice_waiting_other">أُضيف إلى قائمة الانتظار؛ سيبدأ تلقائيًا بعد انتهاء التنزيل الحالي.</string>
     <string name="hf_download_notice_offline">وضع عدم الاتصال مفعّل؛ لم يُضَف أي تنزيل.</string>
     <string name="hf_download_notice_start_failed">أُضيف التنزيل لكن تعذّر بدؤه. أعد المحاولة من صفحة التنزيلات.</string>
     <string name="hf_download_open">عرض التنزيلات</string>
+
+    <!-- 1.4.0: Hugging Face browser enrichment (approved in docs/50 §4) -->
+    <!-- Task labels for pipeline_tag: one per HfTaskKind, never guessed. -->
+    <string name="hf_task_text_generation">توليد نص</string>
+    <string name="hf_task_text2text">تحويل نص إلى نص</string>
+    <string name="hf_task_image_text_to_text">صورة ونص إلى نص</string>
+    <string name="hf_task_asr">تحويل الكلام إلى نص</string>
+    <string name="hf_task_tts">تحويل النص إلى كلام</string>
+    <string name="hf_task_feature_extraction">استخراج السمات</string>
+    <string name="hf_task_sentence_similarity">تشابه الجمل</string>
+    <string name="hf_task_summarization">تلخيص</string>
+    <string name="hf_task_translation">ترجمة</string>
+    <string name="hf_task_question_answering">إجابة عن الأسئلة</string>
+    <string name="hf_task_fill_mask">إكمال الفراغات</string>
+    <string name="hf_task_image_classification">تصنيف الصور</string>
+
+    <!-- Search row enrichment: task, licence, and the honest pre-probe fit hint. -->
+    <string name="hf_search_task_label">المهمة: %1$s</string>
+    <string name="hf_search_licence_label">الرخصة: %1$s</string>
+    <string name="hf_search_hint_estimating">جارٍ تقدير التوافق…</string>
+    <string name="hf_search_hint_wont_fit">لا يناسب جهازك تقديرًا</string>
+    <string name="hf_search_hint_likely_fit">قد يناسب — افتح المستودع للتحقق</string>
+
+    <!-- Repo page: per-file estimates and the structured model card. -->
+    <string name="hf_file_estimate_line">التقدير: %1$s · %2$s</string>
+    <string name="hf_estimate_note">التقديرات محسوبة من حجم الملف وترويسة الملف المقروءة، وليست قياسًا للذاكرة.</string>
+    <string name="hf_card_summary_title">بطاقة النموذج</string>
+    <string name="hf_card_task">المهمة</string>
+    <string name="hf_card_licence">الرخصة</string>
+    <string name="hf_card_languages">اللغات</string>
+    <string name="hf_card_base_model">النموذج الأساس</string>
+    <string name="hf_card_updated">آخر تحديث</string>
+    <string name="hf_card_not_declared">غير معلن</string>
 </resources>

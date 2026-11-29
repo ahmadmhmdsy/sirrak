@@ -208,6 +208,10 @@ data class HfModelSummary(
     val gated: Boolean,
     /** The Hub's ISO timestamp, kept raw for sorting and relative formatting in the UI. */
     val lastModified: String?,
+    /** The Hub's `pipeline_tag` (what the model does); null when it was not declared. */
+    val task: String? = null,
+    /** The Hub's tag list; it carries `license:`, `language:` and `base_model:` declarations. */
+    val tags: List<String> = emptyList(),
 )
 
 /**
@@ -242,6 +246,15 @@ data class HfRepoInfo(
     val contextTokens: Int?,
     /** The GGUF chat template; null means a probe has to read it from the file instead. */
     val chatTemplate: String?,
+    /** The Hub's `pipeline_tag`, the same field the search rows carry; null when absent. */
+    val task: String? = null,
+    /** The Hub's tag list (licence/language/base-model declarations); empty when absent. */
+    val tags: List<String> = emptyList(),
+    /** The Hub's ISO timestamp of the last commit, or null. */
+    val lastModified: String? = null,
+    /** Lifetime counts as the card reports them; null means the field was absent, not zero. */
+    val downloads: Long? = null,
+    val likes: Long? = null,
 )
 
 /**
@@ -460,6 +473,13 @@ class HfClient(
                         ?.takeIf { it in 1..Int.MAX_VALUE.toLong() }
                         ?.toInt(),
                     chatTemplate = gguf?.string("chat_template")?.takeIf { it.isNotBlank() },
+                    // The card repeats what the search row said, plus the declaration tags the
+                    // browser needs to describe the model without fetching its README.
+                    task = obj.string("pipeline_tag")?.takeIf { it.isNotBlank() },
+                    tags = obj["tags"].stringList(),
+                    lastModified = obj.string("lastModified")?.takeIf { it.isNotBlank() },
+                    downloads = obj.long("downloads"),
+                    likes = obj.long("likes"),
                 ),
             )
         }
@@ -475,6 +495,8 @@ class HfClient(
             likes = obj.long("likes") ?: 0L,
             gated = obj["gated"].isGated(),
             lastModified = obj.string("lastModified")?.takeIf { it.isNotBlank() },
+            task = obj.string("pipeline_tag")?.takeIf { it.isNotBlank() },
+            tags = obj["tags"].stringList(),
         )
     }
 
@@ -490,6 +512,16 @@ class HfClient(
             // The top-level oid is a git blob id; only lfs.oid is the SHA-256 the downloader verifies.
             sha256 = lfs?.string("oid")?.takeIf { it.isNotBlank() },
         )
+    }
+
+    /** A JSON array of strings, dropping non-strings and blanks; [] when the field is absent. */
+    private fun JsonElement?.stringList(): List<String> {
+        val array = this as? JsonArray ?: return emptyList()
+        return array.mapNotNull { element ->
+            val primitive = element as? JsonPrimitive ?: return@mapNotNull null
+            if (!primitive.isString) return@mapNotNull null
+            primitive.content.takeIf { it.isNotBlank() }
+        }
     }
 
     /**

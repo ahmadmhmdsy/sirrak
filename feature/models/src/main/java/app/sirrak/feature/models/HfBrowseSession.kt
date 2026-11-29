@@ -238,6 +238,17 @@ class HfRepoSession(
 
     fun selectedFile(): HfRepoFile? = files.firstOrNull { it.path == selectedPath }
 
+    /**
+     * Every GGUF file's estimated resident cost on this device, keyed by path. Before a probe the
+     * architecture is unknown, so the estimate stays UNKNOWN and the row shows only its file size.
+     */
+    fun fileEstimates(): Map<String, HfFileEstimate> = HfBrowserEnrichment.fileEstimates(
+        files = files,
+        architecture = if (probePhase == HfProbePhase.DONE) metadata?.architecture else null,
+        capacity = capacity(),
+        engine = fitEngine,
+    )
+
     fun decision(): HfDownloadDecision? = verdict?.let(HfBrowseLogic::downloadDecision)
 
     fun select(file: HfRepoFile) {

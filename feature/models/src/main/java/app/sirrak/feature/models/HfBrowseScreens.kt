@@ -75,12 +75,18 @@ private const val SEARCH_DEBOUNCE_MS = 400L
 @Composable
 fun HfSearchPage(
     session: HfSearchSession,
+    prefetcher: HfRepoPrefetcher,
     onOpenRepo: (String) -> Unit,
     onBack: () -> Unit,
     onDisableOffline: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val query = session.query
+    // 1.4.0: at most eight repo-info calls per results page, two at a time; leaving cancels the rest.
+    val prefetchIds = session.results.map { it.id }
+    LaunchedEffect(prefetchIds) {
+        if (prefetchIds.isNotEmpty()) prefetcher.prefetch(prefetchIds)
+    }
     LaunchedEffect(query) {
         if (query.isNotBlank()) delay(SEARCH_DEBOUNCE_MS)
         session.onDebouncedQuery()
@@ -155,7 +161,7 @@ fun HfSearchPage(
                     onRetry = { scope.launch { session.retry() } },
                 )
                 HfSearchPhase.LOADING_MORE -> {
-                    SearchResults(session, onOpenRepo)
+                    SearchResults(session, prefetcher, onOpenRepo)
                     Spacer(Modifier.height(12.dp))
                     HfLoadingRow(stringResource(R.string.hf_search_more_loading))
                 }
@@ -166,7 +172,7 @@ fun HfSearchPage(
                             body = stringResource(R.string.hf_search_empty),
                         )
                     } else {
-                        SearchResults(session, onOpenRepo)
+                        SearchResults(session, prefetcher, onOpenRepo)
                         Spacer(Modifier.height(12.dp))
                         session.pagingFailure?.let {
                             Text(
@@ -198,16 +204,24 @@ fun HfSearchPage(
 }
 
 @Composable
-private fun SearchResults(session: HfSearchSession, onOpenRepo: (String) -> Unit) {
+private fun SearchResults(
+    session: HfSearchSession,
+    prefetcher: HfRepoPrefetcher,
+    onOpenRepo: (String) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         session.results.forEach { model ->
-            HfModelRow(model = model, onClick = { onOpenRepo(model.id) })
+            HfModelRow(
+                model = model,
+                hint = prefetcher.hintOf(model.id),
+                onClick = { onOpenRepo(model.id) },
+            )
         }
     }
 }
 
 @Composable
-private fun HfModelRow(model: HfModelSummary, onClick: () -> Unit) {
+private fun HfModelRow(model: HfModelSummary, hint: HfRepoHint, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
@@ -221,6 +235,7 @@ private fun HfModelRow(model: HfModelSummary, onClick: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                EnrichedRowLine(model = model)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(
@@ -238,6 +253,7 @@ private fun HfModelRow(model: HfModelSummary, onClick: () -> Unit) {
                         tone = PillTone.WARN,
                     )
                 }
+                HfHintLine(hint = hint)
             }
             Spacer(Modifier.width(12.dp))
             Text(
@@ -247,6 +263,49 @@ private fun HfModelRow(model: HfModelSummary, onClick: () -> Unit) {
             )
         }
     }
+}
+
+/** The task and licence the Hub declared as tags; both are omitted when absent, never guessed. */
+@Composable
+private fun EnrichedRowLine(model: HfModelSummary) {
+    val task = hfTaskKind(model.task)
+    val licence = hfLicenceSlug(model.tags)
+    if (task == null && licence == null) return
+    val line = listOfNotNull(
+        task?.let { stringResource(R.string.hf_search_task_label, stringResource(it.labelRes())) },
+        licence?.let { stringResource(R.string.hf_search_licence_label, it) },
+    ).joinToString(" · ")
+    Spacer(Modifier.height(6.dp))
+    Text(
+        text = line,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/**
+ * The pre-probe hint is deliberately weaker than a verdict: "estimated not to fit" or "may fit, open
+ * the repo". A pending or failed estimate renders nothing — a silent failure must not become noise.
+ */
+@Composable
+private fun HfHintLine(hint: HfRepoHint) {
+    if (hint.state == HfHintState.ESTIMATING) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.hf_search_hint_estimating),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    if (hint.state != HfHintState.READY) return
+    val (text, tone) = when (hint.hint) {
+        HfFitHint.LIKELY_FIT -> stringResource(R.string.hf_search_hint_likely_fit) to PillTone.NEUTRAL
+        HfFitHint.NO_FIT -> stringResource(R.string.hf_search_hint_wont_fit) to PillTone.BLOCK
+        HfFitHint.UNKNOWN, null -> return
+    }
+    Spacer(Modifier.height(8.dp))
+    StatusPill(text = text, tone = tone)
 }
 
 /**
@@ -415,6 +474,10 @@ private fun HfLoadedRepo(
         )
         Spacer(Modifier.height(12.dp))
     }
+    HfBrowserEnrichment.cardSummary(session.info)?.let { summary ->
+        HfCardSummaryCard(summary = summary)
+        Spacer(Modifier.height(12.dp))
+    }
 
     Text(
         text = stringResource(R.string.hf_repo_files_title),
@@ -427,14 +490,25 @@ private fun HfLoadedRepo(
             body = stringResource(R.string.hf_repo_files_empty),
         )
     } else {
+        val estimates = session.fileEstimates()
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             session.files.forEach { file ->
                 HfFileRow(
                     file = file,
+                    estimate = estimates[file.path],
                     selected = session.selectedPath == file.path,
                     onClick = { session.select(file) },
                 )
             }
+        }
+        if (estimates.values.any { it.status != FitStatus.UNKNOWN }) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.hf_estimate_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp),
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -768,7 +842,12 @@ private fun HfTokenCard(
 }
 
 @Composable
-private fun HfFileRow(file: HfRepoFile, selected: Boolean, onClick: () -> Unit) {
+private fun HfFileRow(
+    file: HfRepoFile,
+    estimate: HfFileEstimate?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
@@ -778,20 +857,45 @@ private fun HfFileRow(file: HfRepoFile, selected: Boolean, onClick: () -> Unit) 
             MaterialTheme.colorScheme.surfaceContainerLow
         },
     ) {
-        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                text = file.path,
-                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = sizeLabel(file.sizeBytes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row {
+                Text(
+                    text = file.path,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = sizeLabel(file.sizeBytes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (estimate != null && estimate.status != FitStatus.UNKNOWN) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(
+                            R.string.hf_file_estimate_line,
+                            optionalSize(estimate.totalBytes),
+                            stringResource(R.string.hf_fit_estimate),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    val (statusText, tone) = when (estimate.status) {
+                        FitStatus.RUNS -> stringResource(R.string.hf_fit_status_runs) to PillTone.OK
+                        FitStatus.TIGHT -> stringResource(R.string.hf_fit_status_tight) to PillTone.WARN
+                        FitStatus.WONT_RUN -> stringResource(R.string.hf_fit_status_wont_run) to PillTone.BLOCK
+                        FitStatus.UNKNOWN -> stringResource(R.string.hf_fit_status_unknown) to PillTone.NEUTRAL
+                    }
+                    StatusPill(text = statusText, tone = tone)
+                }
+            }
         }
     }
 }
@@ -928,6 +1032,54 @@ private fun HfKeyValue(label: String, value: String?) {
 @Composable
 private fun HfKeyValue(label: String, value: Int?) {
     HfKeyValue(label = label, value = value?.toString())
+}
+
+/**
+ * The structured model card: only fields the Hub actually declared. Each absent field says so; the
+ * note repeats that this is a summary of metadata, not README prose fetched from the card.
+ */
+@Composable
+private fun HfCardSummaryCard(summary: HfCardSummary) {
+    val notDeclared = stringResource(R.string.hf_card_not_declared)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.hf_card_summary_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            HfKeyValue(
+                label = stringResource(R.string.hf_card_task),
+                value = summary.task?.let { stringResource(it.labelRes()) } ?: notDeclared,
+            )
+            HfKeyValue(
+                label = stringResource(R.string.hf_card_licence),
+                value = summary.licence ?: notDeclared,
+            )
+            HfKeyValue(
+                label = stringResource(R.string.hf_card_languages),
+                value = summary.languages.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: notDeclared,
+            )
+            HfKeyValue(
+                label = stringResource(R.string.hf_card_base_model),
+                value = summary.baseModel ?: notDeclared,
+            )
+            HfKeyValue(
+                label = stringResource(R.string.hf_card_updated),
+                value = summary.lastUpdated?.substringBefore('T') ?: notDeclared,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.hf_estimate_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 /** The em-dash placeholder, kept one string so "unknown" never reads as a measured zero. */
