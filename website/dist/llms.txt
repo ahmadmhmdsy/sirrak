@@ -2,7 +2,7 @@
 
 > Private, offline, Arabic-first AI assistant for Android. Apache-2.0. No account, no cloud, no telemetry.
 
-Version 1.3.1 (candidate) · release date 2026-11-29 · Android 9+. The published signed build is still 1.0.0-rc2; a signed 1.1.0 APK and Play bundle are pending.
+Version 1.4.0 · release date 2026-11-30 · Android 9+. The signed libre APK and Play bundle for this release are attached to the GitHub release.
 
 ## Pages
 

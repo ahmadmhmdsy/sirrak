@@ -1,4 +1,5 @@
-1.3.1 — deleted-model fix.
-- After an installed model is deleted, its catalogue card offers Download again instead of a dead "downloaded and verified" label.
-- The app reconciles old download rows at launch and on every model change, covering deletion from every screen.
-- Queued, paused and running transfers are never touched. Emulator-verified.
+1.4.0 — auto-advancing downloads, smarter browsing, openable images.
+- One transfer at a time, then the next queued download starts by itself; metered data needs consent.
+- Hugging Face cards show the task and licence plus a pre-probe fit hint; the repo page adds a summary and estimates after the probe.
+- Tap an image in Media to open it with correct orientation, pinch zoom and bounded memory.
+- Model deletion is honest on every screen and export file names no longer collide. Emulator-verified.

@@ -5,6 +5,33 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.4.0] - 2026-11-30
+
+The UX/copy train approved for 1.4.0 in [docs/50](docs/50-1.4.0-scope-and-queue-decision.md): the eight residuals batched out of 1.3.1, the download queue's auto-advance contract, the Hugging Face browser enrichment, and the one media slice the Qiyas council allowed into this release — a conditional image viewer ([docs/51](docs/51-media-support-council.md) D1). 1.5.0 keeps the conversation-bound media core, audio downloads and library attachment; OCR and image indexing stay research-only.
+
+### Added
+
+- **The download queue advances by itself.** One transfer runs at a time, as before; when it finishes, fails, is cancelled or paused, the next queued row starts on an approved network without another tap. An explicit metered consent covers the queued batch in memory and ends when the queue drains, pauses or is cancelled; a paused or interrupted row still needs the user's own action. The rule and its consent matrix are [docs/50](docs/50-1.4.0-scope-and-queue-decision.md) §3.
+- **The Hugging Face browser explains a repo before the download.** Search rows carry the Hub-declared task and licence, and a bounded, cached, cancellable prefetch adds only «جارٍ تقدير التوافق…», «لا يناسب جهازك تقديرًا» or «قد يناسب — افتح المستودع للتحقق» — never a claim that it works. The repo page adds a structured model-card summary (task, licence, languages, base model, last update, with «غير معلن» for absent fields), and after a successful header probe shows per-file «تقديري» estimates and RUNS/TIGHT/WONT_RUN chips.
+- **Stored images open.** Tapping an image in Library → Media opens a full-screen viewer with a localised close control and system BACK, fit-to-screen plus 1–4× pinch zoom and double-tap reset. Decoding is bounded to 2048 px and applies all eight EXIF orientations, so a portrait photo is upright in the viewer and in its thumbnail; an undecodable file shows a typed failure sentence instead of a crash.
+
+### Changed
+
+- **A stopped answer is marked in the Markdown export too**, using the same existing sentence as the chat marker; the JSON backup already carried the stopped state and is now pinned by round-trip tests.
+- **The queued-request sentence is derived from the queue**, not stored: «هناك تنزيل آخر قيد التشغيل. أُضيف طلبك إلى قائمة الانتظار وسيبدأ تلقائيًا بعد انتهائه.» disappears when the transfer it described ends, and a start that has already won the slot is reported as started, not as waiting.
+- **Arabic prose uses Latin digits**, and the footprint/fit numbers go through the shared formatter with Arabic grouping and exact AR/EN placeholders.
+
+### Fixed
+
+- **Deleting a model tells the truth on every screen.** The model store now returns whether the GGUF file really went away; the Library, the settings panel, the model page and the models manager keep a surviving model and show the localised failure dialog, and only clear the selection after a real delete. A projector-only leftover counts as the model being gone.
+- **BACK from conversation history returns to the chat** instead of finishing the activity.
+- **One missing-answer semantic**: a question saved without an answer says exactly that and no longer claims the answer was interrupted.
+- **Export file names cannot collide**: title + minute stamp, Windows-safe characters and a 60-character cap, with a -2/-3 counter checked against the Download/Sirrak folder.
+
+### Release
+
+- **Version 1.4.0 (versionCode 20)**, signed minified libre build, arm64 + x86_64, over the preserved 1.3.1 state without clearing data (FD-16: emulator-verified, no arm64 phone run). The image viewer is verified on the signed build; OCR, audio and conversation-bound media are not part of this release.
+
 ## [1.3.1] - 2026-11-29
 
 Patch release for one user-facing state-integrity defect: after an installed model was deleted, its catalogue card still said «تم التنزيل والتحقّق.» and could not download the model again. The fix is the council-ruled Option C in [docs/48](docs/48-stale-model-card-council-and-decision-sheet.md) §5: the persisted download row became a validated reference to the model store instead of a second copy of the truth.

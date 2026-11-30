@@ -78,22 +78,22 @@
       ":app:testLibreDebugUnitTest",
       "testDebugUnitTest"
     ],
-    "jvmTestsMinimum": 744,
+    "jvmTestsMinimum": 950,
     "lintReport": "app/build/reports/lint-results-libreDebug.xml",
     "artifacts": [
       {
         "id": "apk-libre",
         "format": "apk",
         "path": "app/build/outputs/apk/libre/release/app-libre-release.apk",
-        "bytes": 146298577,
-        "sha256": "B4372BF69CD2A50AADDB7462EC508CFF92D55F97C4B51C03BD122007AEE84E03"
+        "bytes": 146364629,
+        "sha256": "8CAD4031D43D379B1B3FF058294B5FAA2FB7E52864EB870AF7820FBCB00A93FA"
       },
       {
         "id": "aab-play",
         "format": "aab",
         "path": "app/build/outputs/bundle/playRelease/app-play-release.aab",
-        "bytes": 65470914,
-        "sha256": "D871E5F1F4763416C7701C2B9481F3BC7D09A51F138FE7E629DDF62F96A27F90"
+        "bytes": 65529965,
+        "sha256": "3AD05ECB562D77F17A687BE94A57B3F378851BD15D26C673E2CC777E41F05A6A"
       }
     ],
     "signing": {
