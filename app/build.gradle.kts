@@ -24,8 +24,8 @@ android {
         applicationId = "app.sirrak"
         minSdk = 28
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.3.1"
+        versionCode = 20
+        versionName = "1.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // The engine ships x86_64 (emulator) and arm64-v8a (phone). Nothing else is built or

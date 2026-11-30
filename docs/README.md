@@ -47,6 +47,9 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [47-1.3.0-release-record.md](47-1.3.0-release-record.md) | 1.3.0 release record: artifact, gates, seven-leg emulator journey, known issues, public release mechanics |
 | [48-stale-model-card-council-and-decision-sheet.md](48-stale-model-card-council-and-decision-sheet.md) | the deleted-model stale-card defect explained, the Qiyas Council ruling on its fix, the 1.3.1 plan, and the full open-items/approvals decision sheet — approved 29 Nov 2026 and shipped in 1.3.1 |
 | [49-1.3.1-release-record.md](49-1.3.1-release-record.md) | 1.3.1 release record: the stale-model-card fix, Step Zero red tests, shipped artifact and gates, in-place upgrade journey, public release and the `main` merge |
+| [50-1.4.0-scope-and-queue-decision.md](50-1.4.0-scope-and-queue-decision.md) | 1.4.0 scope and queue decision sheet: the approved eight residuals, the one-at-a-time queue with automatic hand-off and metered consent, the Hugging Face browser enrichment, and the conditional media slice |
+| [51-media-support-council.md](51-media-support-council.md) | media support Qiyas council: what Media V1 really promises, why the EXIF-correct image viewer is the only safe 1.4.0 slice, the 1.5.0 program and the Lead's D1–D4 decision record |
+| [52-1.4.0-release-record.md](52-1.4.0-release-record.md) | 1.4.0 release record: scope, Step Zero and re-checks, artifact and gates, emulator journey, publication |
 
 ## What is not published here
 

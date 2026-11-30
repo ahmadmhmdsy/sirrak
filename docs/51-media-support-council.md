@@ -1,6 +1,6 @@
 # Sirrak — media support council and 1.4.0 decision draft
 
-**Status:** approved by the Lead on 29 Nov 2026 (D1–D4; record in §13) · **Branch:** feat/1.4.0 · **Date:** 29 Nov 2026
+**Status:** approved by the Lead on 29 Nov 2026 (D1–D4; record in §13) · **D1 shipped in 1.4.0** on 30 Nov 2026 (§14) · **Branch:** feat/1.4.0 · **Date:** 29 Nov 2026
 **Decision owner:** the Lead/founder. This file records the council evidence, the Lead's decision and the 1.4.0/1.5.0 schedule; §12 keeps the decision table as it was presented.
 
 **One-line recommendation:** ship exactly one small media slice in 1.4.0 — an EXIF-correct full-screen image viewer in Library > Media, with the same orientation fix applied to the thumbnail — and move every new media capability (conversation-bound temporary media, attach-from-shelf, audio playback, OCR, image indexing) to a bounded 1.5.0 program. If the 1.4.0 gates slip, cut the viewer to 1.5.0; never cut the eight approved residuals.
@@ -560,3 +560,28 @@ ownership decision, W2 optional afterwards, R1 research only. No calendar date i
 **Non-claims that survive this approval.** Media V1 limits are unchanged unless §7.2 ships: ONCE is
 still purged at app start, images remain unindexed and read-only to the assistant, there is no OCR, no
 audio playback, no shelf-to-chat attach and no phone evidence (FD-16).
+
+## 14. D1 as shipped (30 Nov 2026)
+
+The conditional D1 slice passed its gates and shipped in 1.4.0 as commit `7404c84`, inside the §7.2 file
+set and with no cutline trigger.
+
+- **Code:** `app/src/main/java/app/sirrak/MediaLibrarySection.kt` (clickable image row with the localised
+  action label, full-screen black dialog, fit/1–4× pinch/pan/double-tap reset, visible close control and system
+  BACK, typed loading/failure states, hint only when ready), new
+  `app/src/main/java/app/sirrak/media/MediaImageDecoder.kt` (bounded decode at `VIEWER_MAX_PX = 2048`, all
+  eight EXIF orientations, shared by the 44 dp thumbnail, null on failure), new
+  `app/src/test/java/app/sirrak/media/MediaImageDecoderTest.kt` (4 tests), and the five §9 string pairs
+  written by the copy owner. No new dependency, permission, model, schema, migration or second surface.
+- **Gates:** media decoder tests 4/4 and all media suites 54/54; copy lint PASS (7 modules, 1,984 declared
+  resources, 986 references); full JVM/lint/build gates and the signed-build journey are recorded in
+  [docs/52](52-1.4.0-release-record.md).
+- **Step Zero (before code):** on the installed signed 1.3.1 baseline, whose media files are byte-identical to
+  the 1.4.0 tree (empty diff for `MediaLibrarySection.kt` and `app/src/main/java/app/sirrak/media/` versus
+  `v1.3.1`): the image row was not tappable, the EXIF-6 thumbnail was sideways, the 12 MP image could only be
+  listed, and the corrupt file showed a placeholder with no crash (0 FATAL/0 ANR). Evidence:
+  `build/ux-audit/fix-verify/runs/1.4.0/media-step-zero/`.
+- **Still true after shipping:** Media V1 limits and the §8 non-claims are unchanged. The D2 1.5.0 program
+  (ownership decision, then conversation-bound media) has not started; OCR and image indexing remain research
+  only; there is no phone evidence (FD-16).
+
