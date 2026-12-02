@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `1.3.1`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `1.4.0`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -50,6 +50,8 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [50-1.4.0-scope-and-queue-decision.md](50-1.4.0-scope-and-queue-decision.md) | 1.4.0 scope and queue decision sheet: the approved eight residuals, the one-at-a-time queue with automatic hand-off and metered consent, the Hugging Face browser enrichment, and the conditional media slice |
 | [51-media-support-council.md](51-media-support-council.md) | media support Qiyas council: what Media V1 really promises, why the EXIF-correct image viewer is the only safe 1.4.0 slice, the 1.5.0 program and the Lead's D1–D4 decision record |
 | [52-1.4.0-release-record.md](52-1.4.0-release-record.md) | 1.4.0 release record: scope, Step Zero and re-checks, artifact and gates, emulator journey, publication |
+| [53-ui-ux-review-council.md](53-ui-ux-review-council.md) | the UI/UX review council for 1.5.0: the founder’s three asks, the four review methods on trial, the seated roles, the tight transcript, and the Maestro’s ruling — a two-gate evidence-first review with a nine-reviewer roster |
+| [54-ui-ux-review-1.5.0-plan.md](54-ui-ux-review-1.5.0-plan.md) | the active 1.5.0 review plan and milestones: M0–M6, the evidence matrix, the reviewer schema, pilot acceptance, stop rules and progress log |
 
 ## What is not published here
 
