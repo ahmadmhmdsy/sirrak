@@ -133,4 +133,5 @@ release evidence are a separate record.
 | When | Milestone | Result | Evidence |
 |---|---|---|---|
 | 2 Dec 2026 | M0 | docs/53 and docs/54 written; index updated; commit and push | git log |
-| 2 Dec 2026 | M1 | started: pristine and installed state verified, evidence runner prepared | this log |
+| 2 Dec 2026 | M1 | done: 48 valid screenshots + matching dumps, 57-row manifest, fresh and lived-in profiles, emulator snapshot `review15-lived`; invalid captures marked, missing states recorded, evidence README written | `build/ux-audit/review-1.5/pilot/manifest.csv`, `pilot/README.md` |
+| 2 Dec 2026 | M2 | done — **Gate 1 PASS**: R2 10 findings (3 P1, 5 P2, 2 P3; 2 structural) and R7 9 findings (3 P1, 4 P2, 2 P3; 4 structural) = 19 findings, 6 structural; every finding references existing shots/dumps and resolving code lines; two deviations recorded (no screen recording, so taps are estimates and no times claimed; R7 had code access for `code_ref` although seated blind) | `build/ux-audit/review-1.5/pilot/gate1-acceptance.md`; `build/ux-audit/review-1.5/reports/R2-library-downloads.md`, `R7-first-contact.md` |
