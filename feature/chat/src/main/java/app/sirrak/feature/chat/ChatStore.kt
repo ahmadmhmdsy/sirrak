@@ -29,6 +29,7 @@ import app.sirrak.core.runtime.Conversation
 import app.sirrak.core.runtime.ConversationLibrary
 import app.sirrak.core.runtime.ConversationStore
 import app.sirrak.core.runtime.ConversationSummary
+import app.sirrak.core.runtime.ContextWindowProvider
 import app.sirrak.core.runtime.EngineChunk
 import app.sirrak.core.runtime.EngineReasons
 import app.sirrak.core.runtime.EngineStats
@@ -42,6 +43,7 @@ import app.sirrak.core.runtime.ImagePreparer
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SourceRef
+import app.sirrak.core.runtime.TokenBudget
 import app.sirrak.core.runtime.TokenEstimate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -86,6 +88,13 @@ class ChatStore(
     private val conversations: ConversationLibrary? = null,
     /** Context window of the loaded model, for the prompt meter; config owns the real value. */
     private val contextTokens: Int = ChatBudget.DEFAULT_CONTEXT_TOKENS,
+    /**
+     * AC-2: the window the loaded engine enforces, when the host can report it. The meter and the
+     * refusal message must use that number instead of the config default, which is why the provider
+     * is consulted on every budget computation; the constructor value is the fallback for fake
+     * engines and previews that never load a real model.
+     */
+    private val contextWindow: ContextWindowProvider = ContextWindowProvider { contextTokens },
     /** Wall clock for approximate output speed; injectable so tests are deterministic. */
     private val clock: () -> Long = System::currentTimeMillis,
     /**
@@ -138,6 +147,12 @@ class ChatStore(
             val failed: Boolean,
             /** Stable code the UI maps to a localised message; null when the turn succeeded. */
             val failureReason: String? = null,
+            /**
+             * AC-2: the budget that refused this turn, snapshotted on the failure so the message can
+             * print the enforced prompt budget and total context instead of a hardcoded number. Null
+             * for failures that are not about the window, and for turns restored from disk.
+             */
+            val failedBudget: TokenBudget? = null,
             /**
              * M8 provenance: the numbered sources the model actually cited, snapshotted here so the
              * chips and the tap-through excerpt keep working after the document is deleted. Empty on
@@ -266,7 +281,9 @@ class ChatStore(
      * How full the model's context window the current prompt is. Estimated (see [TokenEstimate]) and
      * labelled as such: the point is to warn before the engine silently drops the oldest turns.
      */
-    var tokenBudget by mutableStateOf(ChatBudget.compute(emptyList(), null, contextTokens, DEFAULT_ANSWER_RESERVE))
+    var tokenBudget by mutableStateOf(
+        ChatBudget.compute(emptyList(), null, effectiveContextTokens(), DEFAULT_ANSWER_RESERVE),
+    )
         private set
 
     /** Approximate output speed of the last completed answer; null until one finishes. */
@@ -347,6 +364,7 @@ class ChatStore(
             detectInterruptedTurn()
         }
         observeRag()
+        observeEngineContext()
         refreshBudget()
     }
 
@@ -603,8 +621,9 @@ class ChatStore(
         val images = user.attachments.filter { it.kind == AttachmentKind.IMAGE }
         // P0-3: refuse the turn before it becomes a blank answer. The engine would otherwise drop the
         // prompt (or all history) and return nothing; a typed, actionable failure is better.
-        if (!promptFits(AttachmentPrompt.compose(user.text, user.attachments))) {
-            items += failedTurn(PROMPT_TOO_LONG)
+        val budget = budgetForPrompt()
+        if (!promptFits(AttachmentPrompt.compose(user.text, user.attachments), budget)) {
+            items += failedTurn(PROMPT_TOO_LONG, budget)
             persist()
             return
         }
@@ -639,20 +658,39 @@ class ChatStore(
      * is checked here — the question with its attachment block plus the system prompt. If even that
      * leaves no room for an answer, the turn fails with a typed, actionable reason.
      */
-    private fun promptFits(prompt: String): Boolean {
+    private fun promptFits(prompt: String, budget: TokenBudget = budgetForPrompt()): Boolean {
         val options = requestOptions()
         val systemTokens = options.systemPrompt?.takeIf { it.isNotBlank() }
             ?.let { TokenEstimate.tokens(it) + TokenEstimate.MESSAGE_OVERHEAD } ?: 0
         val estimated = TokenEstimate.tokens(prompt) + TokenEstimate.MESSAGE_OVERHEAD + systemTokens
-        val promptBudget = ChatBudget.compute(
-            turns = emptyList(),
-            systemPrompt = options.systemPrompt,
-            contextTokens = contextTokens,
-            maxAnswerTokens = options.params.maxTokens,
-        ).promptBudget
         // A window that leaves no room for any prompt is a refusal, not a pass: without that, an
         // over-long question would go to the engine and come back as a blank answer again.
-        return promptBudget > 0 && estimated <= promptBudget
+        return budget.promptBudget > 0 && estimated <= budget.promptBudget
+    }
+
+    /** The budget the next pre-flight would enforce: only the irreducible question and prompt. */
+    private fun budgetForPrompt(): TokenBudget {
+        val options = requestOptions()
+        return ChatBudget.compute(
+            turns = emptyList(),
+            systemPrompt = options.systemPrompt,
+            contextTokens = effectiveContextTokens(),
+            maxAnswerTokens = options.params.maxTokens,
+        )
+    }
+
+    /**
+     * AC-2: the window the loaded engine enforces today, else the configured window. A per-model
+     * context choice on the model page changes the loaded window without changing app.json, so the
+     * meter and any refusal must follow the engine, not the config constant.
+     */
+    private fun effectiveContextTokens(): Int =
+        engine.loadedContextTokens ?: contextWindow.contextTokens()
+
+    /** Recomputes the meter when a model loads/unloads: the enforced window changes under the UI. */
+    private fun observeEngineContext() {
+        val scope = appScope ?: return
+        scope.launch { engine.status.collect { refreshBudget() } }
     }
 
     /**
@@ -706,6 +744,9 @@ class ChatStore(
         if (streaming) return
         val lastUser = items.lastOrNull { it is Item.User } as? Item.User ?: return
         val lastAssistant = items.lastOrNull() as? Item.Assistant
+        // AC-2: a prompt that did not fit cannot be fixed by sending the identical prompt again.
+        // The surface offers a new chat or the trim action instead of a looping retry.
+        if (lastAssistant?.failureReason == PROMPT_TOO_LONG) return
         // history() never contains a failed or stopped answer, so only the question is dropped here.
         val history = history().dropLast(1)
         if (lastAssistant != null) {
@@ -1192,7 +1233,7 @@ class ChatStore(
         val budget = ChatBudget.compute(
             turns = rendered(persistedTurns()) + queued,
             systemPrompt = options.systemPrompt,
-            contextTokens = contextTokens,
+            contextTokens = effectiveContextTokens(),
             maxAnswerTokens = options.params.maxTokens,
         )
         // A grounded request also carries the retrieved source block; charging its ceiling keeps the
@@ -1204,13 +1245,14 @@ class ChatStore(
         }
     }
 
-    private fun failedTurn(reason: String): Item.Assistant = Item.Assistant(
+    private fun failedTurn(reason: String, budget: TokenBudget? = null): Item.Assistant = Item.Assistant(
         id = nextId++,
         text = "",
         streaming = false,
         sources = emptyList(),
         failed = true,
         failureReason = reason,
+        failedBudget = budget,
     )
 
     /**
@@ -1554,7 +1596,18 @@ class ChatStore(
                     }
                     is EngineChunk.Failed -> {
                         update(assistantId) {
-                            it.copy(streaming = false, failed = true, failureReason = chunk.reason)
+                            it.copy(
+                                streaming = false,
+                                failed = true,
+                                failureReason = chunk.reason,
+                                // AC-2: a refusal from the engine prints the same enforced numbers
+                                // as the pre-flight one; no path gets a hardcoded context value.
+                                failedBudget = if (chunk.reason == PROMPT_TOO_LONG) {
+                                    budgetForPrompt()
+                                } else {
+                                    null
+                                },
+                            )
                         }
                         streaming = false
                         endStage()

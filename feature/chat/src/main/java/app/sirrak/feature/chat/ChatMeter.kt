@@ -58,6 +58,15 @@ fun PromptMeter(
                 )
             }
         }
+        // AC-2/C2-C3: the line above is numbers only; this quiet line names the two numbers so a
+        // refusal that prints the same budget cannot read as a different "context" from the meter.
+        Text(
+            text = stringResource(R.string.chat_budget_prompt, budget.promptBudget) +
+                " · " +
+                stringResource(R.string.chat_budget_total, budget.contextTokens),
+            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         if (warning != null) {
             Text(
                 text = warning,

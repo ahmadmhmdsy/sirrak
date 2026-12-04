@@ -23,6 +23,10 @@
     <string name="meter_near">السياق يقترب من الامتلاء؛ قد تُحذف أقدم الرسائل قريبًا.</string>
     <string name="meter_overflow">المحادثة أطول من نافذة السياق؛ أقدم الرسائل لا تُرسل.</string>
     <string name="meter_speed">‎≈ %1$s رمز/ث</string>
+    <!-- AC-2/C2-C3: the meter names the two numbers it already uses, so the error message and the
+         meter cannot disagree about what "context" means. -->
+    <string name="chat_budget_total">إجمالي السياق: %1$d رمز</string>
+    <string name="chat_budget_prompt">المتاح للسؤال: %1$d رمز</string>
     <string name="conversation_settings">إعدادات المحادثة</string>
     <string name="conversation_system_prompt">تعليمات المحادثة</string>
     <string name="conversation_system_prompt_hint">اتركه فارغًا لاستخدام التعليمات العامة.</string>
@@ -116,7 +120,7 @@
     <string name="image_prompt_describe">صف ما في الصورة بالتفصيل.</string>
     <!-- Round-2 fixes: model states (P0-2), typed failures (P0-3), legible wait (P0-6), stop (P1-09), save failure (P0-5) -->
     <string name="error_model_load_failed">تعذّر تحميل النموذج.</string>
-    <string name="error_prompt_too_long">السؤال أو المرفق أطول من نافذة سياق هذا النموذج (نحو 2048 رمزًا).</string>
+    <string name="error_prompt_too_long">لا يتّسع السؤال في نافذة السياق المتاحة (%1$d من أصل %2$d رمز). ابدأ محادثة جديدة أو قصّر السؤال.</string>
     <string name="error_prompt_format_failed">تعذّر تجهيز التعليمات لهذا النموذج.</string>
     <string name="error_no_output">لم يُنتج النموذج نصًا هذه المرة.</string>
     <string name="action_open_library">فتح المكتبة</string>

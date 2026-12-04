@@ -610,8 +610,21 @@ fun ChatScreen(
                                     // chip and the model page.
                                     val copy = engineFailureCopy(reason)
                                     val quiet = reason == ChatStore.STOPPED
+                                    // AC-2: the refusal prints the budget that actually refused
+                                    // this turn, not a hardcoded window size. The numbers come from
+                                    // the same TokenBudget the meter renders.
+                                    val budget = item.failedBudget
+                                    val sentence = if (reason == ChatStore.PROMPT_TOO_LONG && budget != null) {
+                                        stringResource(
+                                            R.string.error_prompt_too_long,
+                                            budget.promptBudget,
+                                            budget.contextTokens,
+                                        )
+                                    } else {
+                                        stringResource(copy.sentence)
+                                    }
                                     Text(
-                                        text = stringResource(copy.sentence),
+                                        text = sentence,
                                         style = MaterialTheme.typography.bodyMedium,
                                         // A user-stopped turn is a state, not an error: keep it quiet.
                                         color = if (quiet) {
@@ -640,8 +653,17 @@ fun ChatScreen(
                                                 Text(stringResource(R.string.action_trim_question))
                                             }
                                         }
-                                        TextButton(onClick = { store.retry(scope) }) {
-                                            Text(stringResource(R.string.action_retry))
+                                        // AC-2: retrying an over-long prompt resends the identical
+                                        // prompt; this failure offers a new chat or the trim action
+                                        // instead, so the only way forward is a shorter question.
+                                        if (reason == ChatStore.PROMPT_TOO_LONG) {
+                                            TextButton(onClick = { store.newConversation() }) {
+                                                Text(stringResource(R.string.action_new_chat))
+                                            }
+                                        } else {
+                                            TextButton(onClick = { store.retry(scope) }) {
+                                                Text(stringResource(R.string.action_retry))
+                                            }
                                         }
                                         // P0-2: the one model route is Library → Models, not Settings.
                                         // B5-4: the mapping decides which failures get the route, so a

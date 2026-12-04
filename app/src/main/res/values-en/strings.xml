@@ -207,6 +207,10 @@
     <string name="engine_vision_import_failed">The vision projector could not be imported.</string>
     <string name="engine_vision_note">The projector is a separate mmproj file. Attach one so the model can read images; its capability is checked before saving.</string>
 
+    <!-- AC-2/C4: names the third number of the prompt budget in the model passport, next to the
+         trained context the file reports. The value comes from the resolved generation settings. -->
+    <string name="chat_budget_reserve">Reserved for the answer: %1$d tokens</string>
+
     <string name="about_channel">Distribution</string>
     <string name="about_channel_libre">F-Droid</string>
     <string name="about_channel_play">Google Play</string>

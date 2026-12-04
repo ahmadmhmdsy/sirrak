@@ -119,6 +119,13 @@ interface InferenceEngine {
     val modelFacts: ModelFacts? get() = null
 
     /**
+     * AC-2: the context window this engine is actually running with, or null when unknown/unloaded.
+     * A per-model context choice changes it without changing app.json, so the prompt budget must read
+     * this value instead of the config default. Engines that cannot report it keep the fallback.
+     */
+    val loadedContextTokens: Int? get() = null
+
+    /**
      * What this engine can consume today. The composer's attachment gate reads it, so a text-only
      * engine honestly disables documents/images/audio instead of accepting a file it cannot read
      * (M7). Engines that gain a capability (mmproj in M9) override this without touching the UI.

@@ -66,6 +66,8 @@ fun EngineModelChip(
     navigator: AppNavigator,
     onLoad: (InstalledModel) -> Unit = {},
     onUnload: () -> Unit = {},
+    /** AC-2/C4: the answer reserve chat actually uses, so the passport names the third number. */
+    answerReserveTokens: () -> Int? = { null },
 ) {
     val status by engine.status.collectAsStateWithLifecycle()
     val selected by store.selected.collectAsStateWithLifecycle()
@@ -102,6 +104,7 @@ fun EngineModelChip(
             status = status,
             onLoad = onLoad,
             onUnload = onUnload,
+            answerReserveTokens = answerReserveTokens,
             onOpenLibrary = { navigator.select("library") },
             onDismiss = { open = false },
         )
@@ -128,6 +131,7 @@ private fun ModelDoorwaySheet(
     status: EngineStatus,
     onLoad: (InstalledModel) -> Unit,
     onUnload: () -> Unit,
+    answerReserveTokens: () -> Int?,
     onOpenLibrary: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -169,6 +173,10 @@ private fun ModelDoorwaySheet(
                                 stringResource(R.string.model_template_model),
                             )
                         }
+                    }
+                    answerReserveTokens()?.let { reserve ->
+                        Spacer(Modifier.height(12.dp))
+                        SettingsNote(stringResource(R.string.chat_budget_reserve, reserve))
                     }
                     Spacer(Modifier.height(16.dp))
                     if (selected != null) {

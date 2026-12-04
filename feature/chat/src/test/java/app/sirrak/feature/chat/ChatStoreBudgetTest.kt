@@ -43,6 +43,10 @@ class ChatStoreBudgetTest {
         override val displayName = "Fake"
         override val status = MutableStateFlow<EngineStatus>(EngineStatus.Ready("Qwen"))
 
+        /** AC-2: what a real engine reports after loading; null keeps the config fallback. */
+        var loadedContext: Int? = null
+        override val loadedContextTokens: Int? get() = loadedContext
+
         override fun stream(prompt: String, history: List<ChatTurn>): Flow<EngineChunk> =
             stream(prompt, history, GenerationOptions())
 
@@ -261,5 +265,55 @@ class ChatStoreBudgetTest {
         assertEquals(ChatStore.PROMPT_TOO_LONG, turn.failureReason)
         assertFalse(turn.streaming)
         assertEquals(0, engine.invocations)
+
+        // AC-2: the refusal carries the enforced budget, so the message can print the same two
+        // numbers the meter shows instead of a hardcoded window size.
+        val budget = turn.failedBudget!!
+        assertEquals(2_048, budget.contextTokens)
+        assertEquals(512, budget.reservedForAnswer)
+        assertEquals(1_536, budget.promptBudget)
+        assertEquals(store.tokenBudget.contextTokens, budget.contextTokens)
+    }
+
+    @Test
+    fun `retrying an over-long prompt does not resend the identical prompt`() = runBlocking {
+        val engine = RecordingEngine()
+        val store = ChatStore(engine, FakeContent(), conversations = FakeLibrary(), contextTokens = 2_048)
+
+        store.send("a".repeat(8_000), this)
+        while (store.streaming) kotlinx.coroutines.yield()
+        assertEquals(0, engine.invocations)
+
+        // AC-2: the old retry re-sent the identical prompt and looped. The store now refuses that
+        // path; the surface offers a new chat or the trim action instead.
+        store.retry(this)
+        while (store.streaming) kotlinx.coroutines.yield()
+        assertEquals(0, engine.invocations)
+    }
+
+    @Test
+    fun `a short hello completes under the shipped context window`() = runBlocking {
+        val engine = RecordingEngine(answer = "Hello! How can I help?")
+        val store = ChatStore(engine, FakeContent(), conversations = FakeLibrary(), contextTokens = 2_048)
+
+        store.send("Hello", this)
+        while (store.streaming) kotlinx.coroutines.yield()
+
+        val turn = store.items.filterIsInstance<ChatStore.Item.Assistant>().single()
+        assertFalse(turn.failed)
+        assertEquals("Hello! How can I help?", turn.text)
+        assertEquals(1, engine.invocations)
+    }
+
+    @Test
+    fun `the budget follows the context the loaded engine reports`() {
+        val engine = RecordingEngine().apply { loadedContext = 512 }
+        val store = ChatStore(engine, FakeContent(), conversations = FakeLibrary(), contextTokens = 2_048)
+
+        // AC-2: a per-model context choice is enforced by the engine; the meter must not keep
+        // showing app.json's 2048 after that choice.
+        assertEquals(512, store.tokenBudget.contextTokens)
+        assertEquals(512, store.tokenBudget.reservedForAnswer)
+        assertEquals(0, store.tokenBudget.promptBudget)
     }
 }

@@ -66,6 +66,11 @@ class LlamaCppEngine(
     private var facts: ModelFacts? = null
     override val modelFacts: ModelFacts? get() = facts
 
+    /** AC-2: the window requested at the last successful load; null while unloaded/failed. */
+    @Volatile
+    private var loadedContext: Int? = null
+    override val loadedContextTokens: Int? get() = loadedContext
+
     private val loadMutex = Mutex()
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -115,6 +120,7 @@ class LlamaCppEngine(
             handle = 0L
             hourglass = null
             facts = null
+            loadedContext = null
             visionReady = false
             visionMarker = ""
             if (previous != 0L) {
@@ -139,6 +145,7 @@ class LlamaCppEngine(
                     _status.value = EngineStatus.Failed(EngineReasons.VISION_PROJECTOR_NO_VISION)
                 loaded > 0L -> {
                     handle = loaded
+                    loadedContext = contextTokens
                     facts = withContext(Dispatchers.Default) { readFacts(loaded) }
                     visionReady = withContext(Dispatchers.Default) {
                         runCatching {
@@ -160,6 +167,7 @@ class LlamaCppEngine(
         handle = 0L
         hourglass = null
         facts = null
+        loadedContext = null
         visionReady = false
         visionMarker = ""
         _status.value = EngineStatus.Unloaded

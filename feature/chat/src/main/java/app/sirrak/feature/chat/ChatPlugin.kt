@@ -68,6 +68,9 @@ class ChatPlugin(
             generationSettings = generationSettings,
             conversations = conversations,
             contextTokens = contextWindow.contextTokens(),
+            // AC-2: the store asks the provider on every budget computation, so a per-model context
+            // choice (or a loaded engine that reports its enforced window) is not frozen at startup.
+            contextWindow = contextWindow,
             attachments = attachments,
             imagePreparer = imagePreparer,
             rag = rag,

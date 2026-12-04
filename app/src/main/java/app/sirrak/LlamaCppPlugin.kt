@@ -122,6 +122,9 @@ class LlamaCppPlugin(
                     }
                 },
                 onUnload = { engine.unload() },
+                // AC-2/C4: the reserve is whatever chat's generation settings resolve, not a
+                // second hardcoded number on the passport.
+                answerReserveTokens = { modelControl.options().params.maxTokens },
             )
         }
         // The model page replaces the old Settings > Model detour: one model, one page, its own

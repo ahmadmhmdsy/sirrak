@@ -23,6 +23,10 @@
     <string name="meter_near">Context nearly full; the oldest messages may be dropped soon.</string>
     <string name="meter_overflow">This conversation is longer than the context window; the oldest messages are not sent.</string>
     <string name="meter_speed">≈ %1$s tokens/s</string>
+    <!-- AC-2/C2-C3: the meter names the two numbers it already uses, so the error message and the
+         meter cannot disagree about what "context" means. -->
+    <string name="chat_budget_total">Total context: %1$d tokens</string>
+    <string name="chat_budget_prompt">Available for the prompt: %1$d tokens</string>
     <string name="conversation_settings">Conversation settings</string>
     <string name="conversation_system_prompt">Conversation prompt</string>
     <string name="conversation_system_prompt_hint">Leave empty to use the global prompt.</string>
@@ -116,7 +120,7 @@
     <string name="image_prompt_describe">Describe what is in the image in detail.</string>
     <!-- Round-2 fixes: model states (P0-2), typed failures (P0-3), legible wait (P0-6), stop (P1-09), save failure (P0-5) -->
     <string name="error_model_load_failed">The model could not be loaded.</string>
-    <string name="error_prompt_too_long">This question or attachment is longer than this model’s context window (about 2,048 tokens).</string>
+    <string name="error_prompt_too_long">The prompt does not fit the available context (%1$d of %2$d tokens). Start a new chat or shorten the prompt.</string>
     <string name="error_prompt_format_failed">The prompt could not be prepared for this model.</string>
     <string name="error_no_output">The model produced no text this time.</string>
     <string name="action_open_library">Open library</string>

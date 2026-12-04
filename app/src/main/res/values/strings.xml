@@ -226,6 +226,10 @@
     <string name="engine_vision_import_failed">تعذّر استيراد ملحق الرؤية.</string>
     <string name="engine_vision_note">ملحق الرؤية ملف mmproj منفصل عن النموذج. أضفه ليقرأ النموذج الصور؛ تُفحص قدرته قبل الحفظ.</string>
 
+    <!-- AC-2/C4: names the third number of the prompt budget in the model passport, next to the
+         trained context the file reports. The value comes from the resolved generation settings. -->
+    <string name="chat_budget_reserve">المحجوز للإجابة: %1$d رمز</string>
+
     <string name="about_channel">قناة التوزيع</string>
     <string name="about_channel_libre">F-Droid</string>
     <string name="about_channel_play">Google Play</string>
