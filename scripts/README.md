@@ -40,7 +40,8 @@ bottom bar at `Tap-Scaled 0.50 0.91` (Library) and `0.16 0.91` (Settings) and th
 `0.17 0.20`; no chip tap and no Back are used, so a root-tab Back can never leave the app mid-run.
 
 Baseline provenance: refreshed on `emulator-5556` (`review36b`, API 36) on 4 Dec 2026 from the 1.5.0
-candidate signed libre build, with the display overridden to the reference size first:
+candidate signed libre build, then refreshed once more on the same day at the 1.5.0 version bump (the
+version row on `settings-top` changes); both refreshes used the reference frame, with the display overridden first:
 `adb shell wm size 720x1280` and `adb shell wm density 320` (the script reads `Override size`, so taps and
 captures use 720x1280 while the AVD is physically 1080x2400); the app was freshly installed and the
 onboarding completed once with no model and no media, then all four screens matched at distance 0.

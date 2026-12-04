@@ -1,5 +1,5 @@
-1.4.0 — auto-advancing downloads, smarter browsing, openable images.
-- One transfer at a time, then the next queued download starts by itself; metered data needs consent.
-- Hugging Face cards show the task and licence plus a pre-probe fit hint; the repo page adds a summary and estimates after the probe.
-- Tap an image in Media to open it with correct orientation, pinch zoom and bounded memory.
-- Model deletion is honest on every screen and export file names no longer collide. Emulator-verified.
+1.5.0 — truth and first run.
+- Chat runs a model on your device: no account, no tracking, and the context window states its real numbers.
+- Library opens on a model that fits this device, with clear estimates of what may or may not fit, and imports your own GGUF file.
+- Import PDF, DOCX, EPUB, Markdown and images with a clear receipt and a keep-or-temporary choice.
+- Typing stays above the keyboard, night colours are measured, and the GitHub APK no longer claims F-Droid. Emulator-verified.

@@ -5,6 +5,39 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.5.0] - 2026-12-23
+
+The truth-and-first-run release approved on 4 Dec 2026 ([docs/55](docs/55-ui-ux-review-change-brief.md); record [docs/56](docs/56-1.5.0-release-record.md)): the P0 prompt refusal is fixed at the emitter, the no-model state and the catalogue end in a labelled acquisition path, the document shelf names its formats and leaves a receipt, the false unmetered and F-Droid claims are gone, and the composer no longer paints under the navigation strip. The signed candidate passes every local gate; the GitHub publication and its unassisted first-contact gate remain separate steps (docs/56 §7).
+
+### Added
+
+- **A labelled way out of the no-model state.** Chat shows «احصل على نموذج» that opens Library → Models, retry stays unavailable until a model is ready, and the onboarding sentence now describes an action that exists.
+- **A fit-first catalogue.** Library → Models opens on the recommended model with C6 «مناسب لجهازك», and a fixed 795 MB capacity fixture keeps a model the device cannot run below a runnable one.
+- **One typed model import.** The import entry opens the C8 sheet that names .gguf and device terms; the picker filters GGUF and rejects ZIP or images before import, with C9 on failure.
+- **A completed download that stays visible.** C14 «جاهز» and C15 «تم التنزيل — جاهز للاستخدام» mark the installed row and survive a relaunch.
+- **A receipt for a saved document.** C12 shows the stored name and size built from the list record, C13 gives failure its own sentence, and the media shelf names the accepted formats with C10 before the picker.
+- **Named budget labels.** C2 «إجمالي السياق», C3 «المتاح للسؤال» and C4 «المحجوز للإجابة» name the three numbers that used to look contradictory.
+
+### Changed
+
+- **The prompt refusal prints the enforced budget.** The P0 message is fixed where the engine emitted it: C5 now prints the prompt budget and total context, the offered recovery no longer re-sends the identical prompt, and no user-visible string contains a hardcoded 2048.
+- **The HF fit hint judges a runnable file.** The two approved hints stay, the estimate now comes from a file the device could run (not the smallest .gguf or an importance matrix), and an unknown estimate leaves the row silent instead of inventing a third label.
+- **The probe note tells the truth.** C16 replaces «عبر اتصال غير محدود» with the 12 MB read, the fields detected and the skip option; the probe still runs only on user action.
+- **The GitHub APK names its channel.** C17 «GitHub (APK)» replaces F-Droid in the shipped libre build; F-Droid stays planned, not published.
+- **The composer stays above the navigation strip.** The bottom bar hides only when the IME actually covers the window, so mic, attach and send stay above the 3-button navigation bar; the phone-only capture for U-02 is recorded separately as an open acceptance condition.
+- **Latin values in Arabic strings are bidi-isolated**, and the night palette was re-measured: the token table passes 28 pairs (worst body 5.90:1, worst UI 3.98:1) and pixel probes stay above 7.58:1.
+
+### Fixed
+
+- **Dead first-run actions are gone**: no-model retry no longer re-enters Unloaded, and the CTA that onboarding promised is rendered.
+- **A ZIP can no longer become an unindexable document**: the format and the file are checked before the retention sheet, and a mismatched pick is refused with C11.
+- **Success and nothing are distinguishable**: a saved document, a completed download and a failed import each have their own sentence.
+- **The probe no longer claims unmetered traffic**, and the About screen no longer claims an F-Droid publication that does not exist.
+
+### Release
+
+- **Version 1.5.0 (versionCode 21)**, signed minified libre build (arm64-v8a + x86_64) and a signed Play AAB, both listed with their sizes and SHA-256 in [docs/56](docs/56-1.5.0-release-record.md) §4 and pinned in `store/store-spec.json`. Emulator-verified on emulator-5556; the physical-phone first-contact gate (AC-17) and the phone capture for U-02 (AC-12) are not claimed until their evidence lands. Release date 2026-12-23; kill-date 2026-12-30.
+
 ## [1.4.0] - 2026-11-30
 
 The UX/copy train approved for 1.4.0 in [docs/50](docs/50-1.4.0-scope-and-queue-decision.md): the eight residuals batched out of 1.3.1, the download queue's auto-advance contract, the Hugging Face browser enrichment, and the one media slice the Qiyas council allowed into this release — a conditional image viewer ([docs/51](docs/51-media-support-council.md) D1). 1.5.0 keeps the conversation-bound media core, audio downloads and library attachment; OCR and image indexing stay research-only.

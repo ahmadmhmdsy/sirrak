@@ -52,7 +52,8 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [52-1.4.0-release-record.md](52-1.4.0-release-record.md) | 1.4.0 release record: scope, Step Zero and re-checks, artifact and gates, emulator journey, publication |
 | [53-ui-ux-review-council.md](53-ui-ux-review-council.md) | the UI/UX review council for 1.5.0: the founder’s three asks, the four review methods on trial, the seated roles, the tight transcript, and the Maestro’s ruling — a two-gate evidence-first review with a nine-reviewer roster |
 | [54-ui-ux-review-1.5.0-plan.md](54-ui-ux-review-1.5.0-plan.md) | the 1.5.0 review plan and its completed progress log: M0–M6, the evidence matrix, the reviewer schema, pilot acceptance, stop rules |
-| [55-ui-ux-review-change-brief.md](55-ui-ux-review-change-brief.md) | the 1.5.0 change brief: 9 page scorecards, the 50-cause ledger, the review-room ruling, phases and 19 acceptance criteria, the 2026-12-30 kill-date and the exact Arabic/English copy table — awaiting the founder’s second approval |
+| [55-ui-ux-review-change-brief.md](55-ui-ux-review-change-brief.md) | the 1.5.0 change brief: 9 page scorecards, the 50-cause ledger, the review-room ruling, phases and 19 acceptance criteria, the 2026-12-30 kill-date and the exact Arabic/English copy table — approved by the founder on 4 Dec 2026 |
+| [56-1.5.0-release-record.md](56-1.5.0-release-record.md) | the 1.5.0 release record: scope M2–M10 and the signed copy, candidate artifacts and digests, every local gate, the AC-16 emulator journey, the still-open physical-phone gate (AC-12/AC-17), the claim table and the publication/rollback plan |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here
