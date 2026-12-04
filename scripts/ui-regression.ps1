@@ -108,7 +108,10 @@ function Tap-Scaled {
 
 Write-Host "Serial: $Serial"
 $size = Invoke-Adb @("shell", "wm", "size")
-$match = [regex]::Match($size, "([0-9]+)x([0-9]+)")
+# An "wm size" override (used to reproduce the Nawa_Phone 720x1280 baseline on a larger AVD)
+# changes what screencap returns, so it must win over the physical size for tap scaling.
+$match = [regex]::Match($size, "Override size: ([0-9]+)x([0-9]+)")
+if (-not $match.Success) { $match = [regex]::Match($size, "([0-9]+)x([0-9]+)") }
 if (-not $match.Success) { throw "could not read screen size: $size" }
 $script:ScreenWidth = [int]$match.Groups[1].Value
 $script:ScreenHeight = [int]$match.Groups[2].Value
@@ -124,18 +127,19 @@ New-Item -ItemType Directory -Force -Path $CurrentDir | Out-Null
 
 $screens = @(
     @{ Name = "home"; Capture = { Save-Screenshot (Join-Path $CurrentDir "home.png") } },
-    @{ Name = "model-picker"; Capture = {
-        # The engine chip moved into the wordmark row when the model manager left Settings; its
-        # centre is now at y=0.166 of the frame (418,212 on a 720x1280 device).
-        Tap-Scaled 0.64 0.166 | Out-Null
-        Start-Sleep -Seconds 2
-        Save-Screenshot (Join-Path $CurrentDir "model-picker.png")
-        Invoke-Adb @("shell", "input", "keyevent", "KEYCODE_BACK") | Out-Null
-    } },
-    @{ Name = "library-empty"; Capture = {
+    @{ Name = "library-models"; Capture = {
+        # 1.5.0: with no model the engine chip is the shopping trip itself (C3-O1.4) and opens
+        # Library -> Models, so the old "model-picker" sheet screen no longer exists here. The four
+        # screens now cover the two Library segments and the Settings doorway that the review touched.
         Tap-Scaled 0.50 0.91 | Out-Null
         Start-Sleep -Seconds 2
-        Save-Screenshot (Join-Path $CurrentDir "library-empty.png")
+        Save-Screenshot (Join-Path $CurrentDir "library-models.png")
+    } },
+    @{ Name = "library-media"; Capture = {
+        # Left segment of the Library segmented control; the empty shelf names the accepted formats (C10).
+        Tap-Scaled 0.17 0.20 | Out-Null
+        Start-Sleep -Seconds 2
+        Save-Screenshot (Join-Path $CurrentDir "library-media.png")
     } },
     @{ Name = "settings-top"; Capture = {
         Tap-Scaled 0.16 0.91 | Out-Null

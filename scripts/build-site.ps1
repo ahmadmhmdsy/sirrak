@@ -10,7 +10,9 @@ param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$nl = [System.Environment]::NewLine
+# LF everywhere: the committed dist is normalised to LF by .gitattributes (eol=lf), so a
+# Windows build must produce the same bytes as CI's Linux build instead of CRLF drift.
+$nl = [char]10
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $siteRoot = Join-Path $repoRoot 'website'

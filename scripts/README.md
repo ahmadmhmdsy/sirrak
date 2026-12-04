@@ -31,17 +31,22 @@ pwsh -File scripts/ui-regression.ps1 -UpdateBaseline  # accept the current scree
 pwsh -File scripts/ui-regression.ps1 -Serial emulator-5556
 ```
 
-Screens covered: `home` (empty conversation), `model-picker` (the no-model doorway sheet opened from the
-header chip — the chip moved out of the composer when model management left Settings), `library-empty`
-(Library tab, models segment) and `settings-top` (Settings root, first doors). Current captures are written
-to `ui-current/` (git-ignored) so a failing run can be reviewed next to `ui-baseline/`. The chip tap is
-`Tap-Scaled 0.64 0.166` (418,212 on 720x1280); the old 0.10 y-fraction now misses the chip.
+Screens covered (1.5.0 set): `home` (no-model conversation, one labelled action and the engine chip),
+`library-models` (Library tab, models segment: the no-model chip is the shopping trip itself and opens
+this page rather than a sheet), `library-media` (Library tab, media segment: C10 format note on the empty
+shelf) and `settings-top` (Settings root, first doors). Current captures are written to `ui-current/`
+(git-ignored) so a failing run can be reviewed next to `ui-baseline/`. The capture navigation taps the
+bottom bar at `Tap-Scaled 0.50 0.91` (Library) and `0.16 0.91` (Settings) and the media segment at
+`0.17 0.20`; no chip tap and no Back are used, so a root-tab Back can never leave the app mid-run.
 
-Baseline provenance: refreshed on the API 36 `Nawa_Phone` AVD (720x1280) on 25 Nov 2026 from
-`1.1.0` candidate debug build `3BDC4213…192E` (versionCode 14, universal APK 223,217,333 B), from a clean
-launch with no model installed; the final artifact `4CD65A60…539A` then re-ran the plain compare and all
-four screens still match at distance 0. The previous baseline was the signed `1.0.0-rc2` release. Refresh the baseline only together with an intended UI
-change, and commit the new PNGs in the same change as the code.
+Baseline provenance: refreshed on `emulator-5556` (`review36b`, API 36) on 4 Dec 2026 from the 1.5.0
+candidate signed libre build, with the display overridden to the reference size first:
+`adb shell wm size 720x1280` and `adb shell wm density 320` (the script reads `Override size`, so taps and
+captures use 720x1280 while the AVD is physically 1080x2400); the app was freshly installed and the
+onboarding completed once with no model and no media, then all four screens matched at distance 0.
+Reset with `adb shell wm size reset` and `adb shell wm density reset`. Refresh the baseline only together
+with an intended UI change, and commit the new PNGs in the same change as the code; the version row on
+`settings-top` changes when `versionName` changes, so refresh once more at the release bump.
 
 ## `validate-store.ps1` — Play/F-Droid listing validator
 
