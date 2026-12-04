@@ -17,9 +17,9 @@ without internet, without an account, without a subscription, and without sendin
 phones home."*
 
 **Positioning statement:** For Arabic-speaking Android users who want AI but will not upload their
-documents or pay a monthly fee, Nawa is an on-device assistant that chats, reads your files and
-speaks Arabic — unlike PocketPal AI, which has no document Q&A and no F-Droid build, and unlike
-cloud assistants, which require your data.
+documents or pay a monthly fee, Sirrak is an on-device assistant that chats, reads your files and
+hears Arabic dictation (answer read-aloud is planned for 1.7) — unlike PocketPal AI, which has no
+document Q&A and no F-Droid build, and unlike cloud assistants, which require your data.
 
 **What we are not:** not a chatbot wrapper, not a cloud service, not a model marketplace, not a
 roleplay platform (v1), not a "fatwa engine", not a PocketPal clone or fork.
@@ -31,7 +31,7 @@ roleplay platform (v1), not a "fatwa engine", not a PocketPal clone or fork.
 2. **Honest about capability.** Every speed number, device label and model limit is measured and
    shown. No "AI magic" marketing; no NPU claims without per-device evidence.
 3. **Arabic is a first language, not a locale.** RTL layout, Arabic typography, Arabic-first prompts,
-   Arabic voices, Arabic eval. English is the second language, not the reference.
+   Arabic voice (from 1.7; dictation today), Arabic eval. English is the second language, not the reference.
 4. **The user owns the data.** Chats and documents stay on-device; export/delete is one tap;
    no analytics SDKs; no cloud sync in v1.
 5. **Fail soft.** A model that does not fit, a device that cannot accelerate, a document that will not
@@ -49,9 +49,9 @@ roleplay platform (v1), not a "fatwa engine", not a PocketPal clone or fork.
 - **Jobs:** (J1) ask questions and get Arabic answers offline; (J2) understand lecture PDFs and
   summarise them in Arabic; (J3) dictate notes by voice in Arabic; (J4) use it on the bus with no
   signal; (J5) not pay a subscription.
-- **Frustrations today:** ChatGPT needs internet and account; PocketPal has no document Q&A and weak
-  Arabic voice; local apps crash on his phone; model choice is confusing; 2 GB downloads on metered
-  data.
+- **Frustrations today:** ChatGPT needs internet and account; PocketPal has no document Q&A and its
+  curated TTS voices are English-labelled, so Arabic read-aloud falls back to the system voice; local
+  apps crash on his phone; model choice is confusing; 2 GB downloads on metered data.
 - **Success for him:** installs, gets a working Arabic model in under 5 minutes on Wi-Fi, asks a
   question about his PDF, gets a cited answer, uses it weekly.
 

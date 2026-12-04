@@ -140,8 +140,10 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
   longer bundles espeak-ng, so the phonemizer AAR is mandatory for Piper/Kokoro and
   `GenerationConfig.phonemeCodepoints` is the API (the 1.x `--vits-data-dir` path is ignored). Models:
   vits-piper-ar_JO-kareem-medium (Piper, ~18 MB int8, 22.05 kHz) for Arabic, Kokoro-82M for English,
-  Android TextToSpeech as fallback. Both AARs are Apache-2.0 and packaged with the app (no JitPack —
-  piper-phonemize must come from the GitHub release).
+  Android TextToSpeech as fallback. sherpa-onnx is Apache-2.0; piper-phonemize links espeak-ng
+  (GPL-3.0-or-later), so the phonemizer path is **not** all-permissive: a licence decision (NOTICE,
+  source offer, About wording) is required before TTS code, and the AAR's own NOTICE must be verified.
+  Both are packaged with the app (no JitPack — piper-phonemize must come from the GitHub release).
 - **Arabic diacritization is a pipeline requirement, not an option:** espeak-ng phonemizes unvocalized
   Arabic wrongly ("سهلة" → `shlt`, "كم" → `kilometer`), so Piper Arabic TTS must be fed diacritized
   text — v1 needs a small Arabic diacritizer (fine-tuned seq2seq) or rule/lexicon fallback before the
