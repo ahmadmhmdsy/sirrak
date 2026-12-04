@@ -73,10 +73,12 @@ import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.bidiIsolated
 import app.sirrak.feature.chat.DocumentPicker
 import app.sirrak.media.MediaAccess
 import app.sirrak.media.MediaImageDecoder
 import app.sirrak.media.MediaImportResult
+import app.sirrak.media.MediaImportTypes
 import app.sirrak.media.MediaKind
 import app.sirrak.media.MediaLibrary
 import app.sirrak.media.MediaPhase
@@ -119,6 +121,9 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
 
     var pending by remember { mutableStateOf<PendingImport?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var importRejected by remember { mutableStateOf(false) }
+    var importFailed by remember { mutableStateOf(false) }
+    var receiptId by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<MediaRecord?>(null) }
     var transcriptFor by remember { mutableStateOf<MediaRecord?>(null) }
     var viewerFor by remember { mutableStateOf<MediaRecord?>(null) }
@@ -130,9 +135,15 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
     val onPicked: (MediaKind, Uri) -> Unit = { kind, uri ->
         media.clearTask()
         notice = null
+        importRejected = false
+        importFailed = false
         val picked = DocumentPicker.source(context, uri)
         if (picked == null) {
             notice = MediaReasons.UNREADABLE
+        } else if (!MediaImportTypes.accepts(kind, picked.displayName)) {
+            // AC-11/M6: name the formats before the retention sheet and refuse a mismatch here,
+            // so a .zip can never become a stored document no extractor can index (U-19).
+            importRejected = true
         } else {
             val source = MediaSource(
                 displayName = picked.displayName,
@@ -162,20 +173,30 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
     val importChosen: (PendingImport, MediaRetention) -> Unit = { chosen, retention ->
         pending = null
         scope.launch {
-            when (chosen.kind) {
+            // AC-11/M7: the receipt is derived from the list state, not from the call's optimism:
+            // a rejected import never leaves a row, so it can never print «أُضيف المستند».
+            val result = when (chosen.kind) {
                 MediaKind.DOCUMENT -> media.importDocument(chosen.source, retention)
                 MediaKind.IMAGE -> media.importImage(chosen.source, retention)
                 MediaKind.AUDIO -> media.importAudio(chosen.source, retention)
+            }
+            when (result) {
+                is MediaImportResult.Imported -> receiptId = result.record.id
+                is MediaImportResult.Rejected -> importFailed = true
             }
         }
     }
 
     val onDelete: (MediaRecord) -> Unit = { record -> pendingDelete = record }
     val interrupted = (task as? MediaTaskState.Failed)?.reason ?: notice
+    val receipt = receiptId?.let { id -> records.firstOrNull { it.id == id } }
 
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         SettingsSection(title = stringResource(R.string.media_title)) {
             SettingsNote(stringResource(R.string.media_intro))
+            // AC-11/M6: the accepted formats are named before the picker opens, so a .zip is
+            // refused by the user's own reading as well as by [MediaImportTypes].
+            SettingsNote(stringResource(R.string.media_import_types))
             if (records.isEmpty()) {
                 SettingsNote(stringResource(R.string.media_empty))
             }
@@ -188,6 +209,9 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
                     {
                         media.clearTask()
                         notice = null
+                        importRejected = false
+                        importFailed = false
+                        receiptId = null
                         documentPicker.launch(DocumentPicker.MIME_TYPES)
                     }
                 },
@@ -201,6 +225,9 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
                     {
                         media.clearTask()
                         notice = null
+                        importRejected = false
+                        importFailed = false
+                        receiptId = null
                         imagePicker.launch(arrayOf("image/*"))
                     }
                 },
@@ -217,6 +244,9 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
                     {
                         media.clearTask()
                         notice = null
+                        importRejected = false
+                        importFailed = false
+                        receiptId = null
                         audioPicker.launch(arrayOf("audio/*"))
                     }
                 },
@@ -229,11 +259,30 @@ fun MediaLibrarySection(media: MediaLibrary, modifier: Modifier = Modifier) {
             } else if (availabilityReason != null) {
                 SettingsNote(stringResource(mediaReasonLabel(availabilityReason)))
             }
+            if (importRejected) {
+                // AC-11/M6: the refusal explains itself and leaves the retention sheet unopened.
+                SettingsNote(stringResource(R.string.media_import_unsupported))
+            }
+            if (importFailed) {
+                // AC-11/M7: a failed add is distinguishable from nothing happening at all.
+                SettingsNote(stringResource(R.string.media_import_failure))
+            }
+            receipt?.let { record ->
+                // AC-11/M7: receipt built from the saved record, with the Latin name and size
+                // isolated so RTL does not reorder them (AC-13).
+                SettingsNote(
+                    stringResource(
+                        R.string.media_import_receipt,
+                        bidiIsolated(record.displayName),
+                        bidiIsolated(MediaText.bytes(record.sizeBytes)),
+                    ),
+                )
+            }
             if (interrupted != null && interrupted != MediaReasons.NO_SPEECH_MODEL) {
                 SettingsNote(stringResource(mediaReasonLabel(interrupted)))
             }
             SettingsNote(
-                stringResource(R.string.media_storage, MediaText.bytes(media.storageBytes())),
+                stringResource(R.string.media_storage, bidiIsolated(MediaText.bytes(media.storageBytes()))),
             )
             SettingsNote(stringResource(R.string.media_import_note))
             SettingsNote(stringResource(R.string.media_once_note))

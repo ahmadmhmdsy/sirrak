@@ -67,6 +67,7 @@ import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
 import app.sirrak.core.design.SirrakFormat
+import app.sirrak.core.design.bidiIsolated
 import app.sirrak.core.design.headingSemantics
 import app.sirrak.core.design.StatusPill
 import app.sirrak.core.models.AndroidDeviceProbe
@@ -1053,10 +1054,13 @@ private fun ActiveDownloadChip(task: DownloadTask, progress: DownloadProgress?, 
         task.phase == DownloadTaskPhase.VERIFYING -> stringResource(R.string.library_download_verifying)
         task.sizeBytes > 0L -> stringResource(
             R.string.library_download_active_chip,
-            task.displayName,
-            DownloadEta.percent(task.fraction),
+            bidiIsolated(task.displayName),
+            bidiIsolated(DownloadEta.percent(task.fraction)),
         )
-        else -> stringResource(R.string.library_download_active_chip_unknown, task.displayName)
+        else -> stringResource(
+            R.string.library_download_active_chip_unknown,
+            bidiIsolated(task.displayName),
+        )
     }
     Surface(
         shape = RoundedCornerShape(50),
@@ -1133,7 +1137,12 @@ private fun InstalledModelCard(
         Column {
             SettingsRow(
                 label = model.displayName,
-                value = if (selected) stringResource(R.string.engine_selected) + " · " + model.sizeLabel else model.sizeLabel,
+                // AC-13/U-42: the Latin size keeps its own order inside the Arabic sentence.
+                value = if (selected) {
+                    stringResource(R.string.engine_selected) + " · " + bidiIsolated(model.sizeLabel)
+                } else {
+                    bidiIsolated(model.sizeLabel)
+                },
                 onClick = onOpen,
                 trailing = {
                     TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }

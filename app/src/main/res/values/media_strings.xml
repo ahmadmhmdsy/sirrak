@@ -14,6 +14,10 @@
     <string name="media_import_audio">استيراد مقطع صوتي وتفريغه</string>
     <string name="media_audio_unavailable_value">غير متاح: %1$s</string>
     <string name="media_import_note">الحد الأقصى للملف 50 ميجابايت، وللمقطع الصوتي 10 دقائق. تُنسخ الملفات إلى مساحة التطبيق الخاصة على هذا الجهاز.</string>
+    <string name="media_import_types">الأنواع المدعومة: PDF وDOCX وEPUB وMarkdown والصور PNG وJPG. ملفات ZIP غير مدعومة.</string>
+    <string name="media_import_unsupported">هذا النوع غير مدعوم هنا. اختر مستندًا أو صورة بالصيغ المدعومة.</string>
+    <string name="media_import_receipt">أُضيف المستند «%1$s» · %2$s</string>
+    <string name="media_import_failure">تعذّر إضافة المستند. تحقّق من المساحة وحاول مرة أخرى.</string>
 
     <string name="media_working_copying">جارٍ نسخ «%1$s»…</string>
     <string name="media_working_decoding">جارٍ فك ترميز «%1$s»…</string>

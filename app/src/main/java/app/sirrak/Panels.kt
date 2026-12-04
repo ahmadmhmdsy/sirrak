@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.ModelChip
+import app.sirrak.core.design.bidiIsolated
 import app.sirrak.core.design.ScreenTitle
 import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsKeyValueRow
@@ -372,7 +373,8 @@ fun LlamaEngineSettingsSection(
             SettingsDivider()
             SettingsRow(
                 label = stringResource(R.string.engine_selected_model),
-                value = selected?.let { it.displayName + " · " + it.sizeLabel }
+                // AC-13/U-42: both Latin fragments are isolated from the Arabic sentence.
+                value = selected?.let { bidiIsolated(it.displayName) + " · " + bidiIsolated(it.sizeLabel) }
                     ?: stringResource(R.string.engine_no_model),
             )
             if (selected != null) {
@@ -456,10 +458,11 @@ private fun InstalledModelRow(
     onSelect: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    // AC-13/U-42: the selected marker is Arabic, the size is Latin — keep each in order.
     val size = if (selected) {
-        stringResource(R.string.engine_selected) + " · " + model.sizeLabel
+        stringResource(R.string.engine_selected) + " · " + bidiIsolated(model.sizeLabel)
     } else {
-        model.sizeLabel
+        bidiIsolated(model.sizeLabel)
     }
     // The vision badge is data-driven: it appears exactly when a paired projector exists on disk.
     val value = if (model.hasVisionProjector) {

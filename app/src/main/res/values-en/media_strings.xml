@@ -13,6 +13,10 @@
     <string name="media_import_audio">Import audio and transcribe it</string>
     <string name="media_audio_unavailable_value">Unavailable: %1$s</string>
     <string name="media_import_note">Files are capped at 50 MB and audio at 10 minutes, and are copied into the app\'s private storage on this device.</string>
+    <string name="media_import_types">Supported types: PDF, DOCX, EPUB, Markdown and PNG/JPG images. ZIP archives are not supported.</string>
+    <string name="media_import_unsupported">This file type is not supported here. Choose a supported document or image.</string>
+    <string name="media_import_receipt">Added “%1$s” · %2$s</string>
+    <string name="media_import_failure">The document could not be added. Check free space and try again.</string>
 
     <string name="media_working_copying">Copying “%1$s”…</string>
     <string name="media_working_decoding">Decoding “%1$s”…</string>

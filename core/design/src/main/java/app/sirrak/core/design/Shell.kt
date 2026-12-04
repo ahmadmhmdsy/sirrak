@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,14 @@ fun SirrakShell(
     val current = destinations.firstOrNull { it.id == navigator.currentId } ?: destinations.first()
     val page = navigator.currentPage
     val motion = LocalSirrakTokens.current.motion
+    // U-02/M9: hide the bottom bar only when the IME actually covers the bottom of the window.
+    // [WindowInsets.Companion.isImeVisible] is a visibility *flag*: while the input method is being
+    // requested but its view has not been laid out yet (a hardware keyboard, or the first frame of
+    // the show animation), it reads true with a zero-height IME inset. Hiding on that flag alone
+    // dropped the bar's bottom padding while nothing covered the navigation strip, so the composer
+    // was painted under it. Requiring a positive height keeps the bar — and its padding — until the
+    // keyboard really occupies that space.
+    val imeCovering = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -76,7 +85,7 @@ fun SirrakShell(
         bottomBar = {
             // A page is a focused surface: it covers the whole window and takes the bottom bar with
             // it, so a half-visible tab bar can never be mistaken for a way out.
-            if (!WindowInsets.isImeVisible && page == null) {
+            if (!imeCovering && page == null) {
                 Column {
                     Hairline()
                     NavigationBar(
