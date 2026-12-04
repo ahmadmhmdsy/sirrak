@@ -138,6 +138,8 @@
     <string name="engine_remedy_lighter_model">اختر نموذجًا أخف يناسب ذاكرة جهازك.</string>
     <string name="engine_remedy_vision_model">اختر من المكتبة نموذجًا يدعم الصور.</string>
     <string name="engine_remedy_trim">اختصر السؤال أو المرفق ثم أعد المحاولة.</string>
+    <!-- C1: the one labelled acquisition action in Chat; the chip stays a status pill beside it. -->
+    <string name="engine_download_cta">احصل على نموذج</string>
     <string name="action_continue">متابعة</string>
     <string name="action_export">تصدير</string>
     <string name="answer_stopped_partial">توقّفت الإجابة هنا، فهي غير مكتملة.</string>

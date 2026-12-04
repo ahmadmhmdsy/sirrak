@@ -57,6 +57,19 @@ object HfBrowseLogic {
         files.filter { it.path.endsWith(".gguf", ignoreCase = true) }.sortedBy { it.path }
 
     /**
+     * AC-7/M8: the GGUF files that could be the model itself, for a fit hint. A repository can also
+     * publish an mmproj projector for a vision model, split the weights into `-00001-of-00004`
+     * shards, or ship an importance matrix for quantization; none is a model this app can download
+     * and run as one file, and a 100 MB projector (or matrix) would make every repo look usable.
+     * The hint judges the smallest runnable file, or stays silent.
+     */
+    fun runnableGgufFiles(files: List<HfRepoFile>): List<HfRepoFile> =
+        ggufFiles(files).filterNot { file ->
+            val name = file.path.substringAfterLast('/').lowercase()
+            name.startsWith("mmproj") || name.contains("imatrix") || SPLIT_SHARD.containsMatchIn(name)
+        }
+
+    /**
      * The quantization label read from the file name ("Q4_K_M", "Q8_0", "IQ2_XXS"), or empty when
      * the name does not carry one. It is a label, not a measurement: the header probe is what proves
      * the file, and an unlabelled file honestly shows no quantization.
@@ -113,4 +126,7 @@ object HfBrowseLogic {
     }
 
     private val QUANTIZATION = Regex("^I?Q[0-9][A-Z0-9_]*$")
+
+    /** llama.cpp split naming: `model-00002-of-00004.gguf`. A shard alone is not a model. */
+    private val SPLIT_SHARD = Regex("-\\d{5}-of-\\d{5}\\.gguf$")
 }

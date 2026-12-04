@@ -244,6 +244,7 @@ class HfBrowserEnrichmentTest {
 
     private class FakeSource(
         private val filesByRepo: Map<String, List<Long>> = emptyMap(),
+        private val namedFilesByRepo: Map<String, List<HfRepoFile>> = emptyMap(),
         private val failing: Set<String> = emptySet(),
         private val blocked: Set<String> = emptySet(),
         private val blocking: Set<String> = emptySet(),
@@ -262,6 +263,7 @@ class HfBrowserEnrichmentTest {
                 if (repoId in blocking) awaitCancellation()
                 if (repoId in failing) return HfResult.Failure("network", retryable = true)
                 if (repoId in blocked) return HfResult.Blocked("offline")
+                namedFilesByRepo[repoId]?.let { return HfResult.Success(it) }
                 val sizes = filesByRepo[repoId].orEmpty()
                 return HfResult.Success(
                     sizes.mapIndexed { index, size ->
@@ -326,6 +328,42 @@ class HfBrowserEnrichmentTest {
         prefetcher.prefetch(listOf("org/fits", "org/huge"))
         assertEquals(HfFitHint.LIKELY_FIT, prefetcher.hintOf("org/fits").hint)
         assertEquals(HfFitHint.NO_FIT, prefetcher.hintOf("org/huge").hint)
+    }
+
+    @Test
+    fun `the hint judges the smallest runnable file, not a projector, a shard or a matrix`() = runBlocking {
+        val source = FakeSource(
+            namedFilesByRepo = mapOf(
+                // A 100 MB projector would make this look usable by the old smallest-file rule;
+                // the 2.5 GB model is the thing that has to run and it cannot.
+                "org/vision" to listOf(
+                    file("mmproj-model-f16.gguf", 100L),
+                    file("model-f16.gguf", 2_500L),
+                    file("model-00001-of-00004.gguf", 650L),
+                ),
+                // Only projectors, shards and an importance matrix: no single runnable model file.
+                "org/shards" to listOf(
+                    file("mmproj-model-f16.gguf", 100L),
+                    file("model-00001-of-00004.gguf", 650L),
+                    file("imatrix_unsloth.gguf", 50L),
+                ),
+                // The live U-26 case: a 27B repo whose smallest file is a matrix, not weights.
+                "org/matrix" to listOf(
+                    file("model-27b-Q4_0.gguf", 16_000L),
+                    file("imatrix_unsloth.gguf", 50L),
+                ),
+            ),
+        )
+        val prefetcher = HfRepoPrefetcher(source, ::capacity)
+        prefetcher.prefetch(listOf("org/vision", "org/shards", "org/matrix"))
+
+        assertEquals(HfFitHint.NO_FIT, prefetcher.hintOf("org/vision").hint)
+        assertEquals(HfHintState.READY, prefetcher.hintOf("org/vision").state)
+        // Silent, not a third state: UNKNOWN renders nothing, like a row with no answer.
+        assertEquals(HfFitHint.UNKNOWN, prefetcher.hintOf("org/shards").hint)
+        // «قد يناسب» must never be built from an auxiliary file beside multi-GB weights.
+        assertEquals(HfFitHint.NO_FIT, prefetcher.hintOf("org/matrix").hint)
+        assertEquals(HfHintState.READY, prefetcher.hintOf("org/matrix").state)
     }
 
     @Test

@@ -53,7 +53,7 @@
     <!-- Capped header probe -->
     <string name="hf_probe_action">فحص الترويسة (حتى 12 ميغابايت)</string>
     <string name="hf_probe_running">جارٍ فحص ترويسة الملف…</string>
-    <string name="hf_probe_note">الفحص يقرأ أول 12 ميغابايت من الملف عبر اتصال غير محدود، ويكشف المعمارية والسياق. يمكنك تخطّيه والتنزيل دون تحقّق.</string>
+    <string name="hf_probe_note">الفحص يقرأ أول 12 ميغابايت من الملف عبر اتصالك، ويكشف المعمارية والسياق. يمكنك تخطّيه والتنزيل دون تحقّق.</string>
     <string name="hf_probe_metered_title">فحص عبر بيانات الجوال؟</string>
     <string name="hf_probe_metered_body">الفحص ينزّل حتى 12 ميغابايت عبر بيانات الجوال. يمكنك الانتظار حتى Wi-Fi أو المتابعة الآن.</string>
     <string name="hf_probe_failure_network">تعذّر فحص الملف. تحقّق من الاتصال وأعد المحاولة.</string>

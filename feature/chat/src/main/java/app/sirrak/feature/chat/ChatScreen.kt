@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.AnswerActions
 import app.sirrak.core.design.AssistantProse
 import app.sirrak.core.design.ChatAnswerContext
@@ -81,6 +83,7 @@ import app.sirrak.core.runtime.AttachmentLimits
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.ComposerTextRequests
 import app.sirrak.core.runtime.EngineReasons
+import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.Slots
@@ -116,6 +119,10 @@ fun ChatScreen(
     // Switching conversations restores each draft, and a configuration change no longer loses it
     // (drafts are memory-only, exactly like the transcript's unsaved turns).
     val input = store.draft
+    // AC-4/M3: the engine chip stays a status pill; this screen adds the one labelled acquisition
+    // action and gates retry on the only state a retry can answer from.
+    val engineStatus by store.engineStatus.collectAsStateWithLifecycle()
+    val engineReady = engineStatus is EngineStatus.Ready
     var showHistory by rememberSaveable { mutableStateOf(false) }
     // C4-O1 (docs/50 row 4): the history surface is a local state of this screen, so the root
     // navigator BackHandler never sees it and system BACK used to finish the Activity instead of
@@ -347,6 +354,17 @@ fun ChatScreen(
                             .verticalScroll(rememberScrollState()),
                     ) {
                         Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+                        // AC-4/M3: on a fresh install the one working door is labelled and reaches
+                        // Library; the header chip keeps its status role beside it.
+                        if (engineStatus is EngineStatus.Unloaded) {
+                            Button(
+                                onClick = onOpenModels,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp),
+                            ) { Text(stringResource(R.string.engine_download_cta)) }
+                            Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+                        }
                         EmptyConversation(
                             promise = stringResource(R.string.empty_promise),
                             privacy = stringResource(R.string.empty_privacy),
@@ -660,7 +678,9 @@ fun ChatScreen(
                                             TextButton(onClick = { store.newConversation() }) {
                                                 Text(stringResource(R.string.action_new_chat))
                                             }
-                                        } else {
+                                        } else if (reason != ChatStore.NO_MODEL || engineReady) {
+                                            // AC-4/M3: with no model, retry can only fail the same
+                                            // way; the labelled action above opens the Library instead.
                                             TextButton(onClick = { store.retry(scope) }) {
                                                 Text(stringResource(R.string.action_retry))
                                             }

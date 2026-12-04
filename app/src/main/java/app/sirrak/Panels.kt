@@ -261,7 +261,7 @@ private fun ModelDoorwaySheet(
                         )
                         Spacer(Modifier.height(16.dp))
                         Button(onClick = { onOpenLibrary(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.engine_download_cta))
+                            Text(stringResource(app.sirrak.feature.chat.R.string.engine_download_cta))
                         }
                     }
                 }

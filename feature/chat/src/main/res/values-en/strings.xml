@@ -138,6 +138,8 @@
     <string name="engine_remedy_lighter_model">Choose a lighter model that fits this device’s memory.</string>
     <string name="engine_remedy_vision_model">Choose a model that supports images from the Library.</string>
     <string name="engine_remedy_trim">Shorten the question or attachment, then try again.</string>
+    <!-- C1: the one labelled acquisition action in Chat; the chip stays a status pill beside it. -->
+    <string name="engine_download_cta">Get a model</string>
     <string name="action_continue">Continue</string>
     <string name="action_export">Export</string>
     <string name="answer_stopped_partial">This answer was stopped and is incomplete.</string>

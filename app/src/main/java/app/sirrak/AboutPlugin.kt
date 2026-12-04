@@ -62,6 +62,14 @@ class AboutPlugin : Plugin {
     }
 }
 
+/**
+ * Maps the build's store token to the About channel label. Kept as a function so a JVM test covers
+ * both flavours: the artefact shipped from GitHub is the `libre` build and must say so, while the
+ * Play build keeps its own name. The raw token never reaches the UI.
+ */
+internal fun aboutChannelLabelRes(store: String): Int =
+    if (store == "play") R.string.about_channel_play else R.string.about_channel_libre
+
 @Composable
 fun AboutSection(licences: LicenceRegistry) {
     var showLicences by remember { mutableStateOf(false) }
@@ -76,11 +84,7 @@ fun AboutSection(licences: LicenceRegistry) {
             // human name here, so no developer id ever reaches the UI.
             SettingsRow(
                 label = stringResource(R.string.about_channel),
-                value = if (BuildConfig.STORE == "play") {
-                    stringResource(R.string.about_channel_play)
-                } else {
-                    stringResource(R.string.about_channel_libre)
-                },
+                value = stringResource(aboutChannelLabelRes(BuildConfig.STORE)),
             )
             SettingsDivider()
             SettingsRow(

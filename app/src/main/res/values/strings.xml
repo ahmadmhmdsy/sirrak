@@ -231,7 +231,7 @@
     <string name="chat_budget_reserve">المحجوز للإجابة: %1$d رمز</string>
 
     <string name="about_channel">قناة التوزيع</string>
-    <string name="about_channel_libre">F-Droid</string>
+    <string name="about_channel_libre">GitHub (APK)</string>
     <string name="about_channel_play">Google Play</string>
 
     <!-- P3.4 background model download notification -->
@@ -281,8 +281,12 @@
     <string name="library_on_device_title">على الجهاز</string>
     <string name="library_on_device_empty">لا نماذج محمّلة. نزّل نموذجًا من الأسفل أو استورد ملفًا.</string>
     <string name="library_available_title">للتنزيل</string>
+    <string name="models_recommended_chip">مناسب لجهازك</string>
+    <string name="model_ready_badge">جاهز</string>
+    <string name="model_downloaded_note">تم التنزيل — جاهز للاستخدام</string>
     <string name="library_available_empty">كل النماذج المقترحة محمّلة.</string>
     <string name="library_import_gguf">استيراد ملف GGUF</string>
+    <string name="library_import_body">اختر ملف GGUF من تطبيق الملفات. ملفات ZIP والصور لا تُقبل. الملف الأكبر من ذاكرة جهازك قد لا يعمل.</string>
     <string name="library_import_failed">تعذّر استيراد الملف: ليس ملف GGUF صالحًا.</string>
     <string name="library_model_meta">%1$s · %2$s · %3$s</string>
     <string name="library_model_quality_limited">نموذج صغير — جودة العربية محدودة</string>
@@ -373,7 +377,6 @@
     <string name="engine_chip_unloaded_body">النموذج محدَّد لكنه غير محمّل. حمّله للبدء.</string>
     <string name="engine_chip_failed">تعذّر التحميل</string>
     <string name="engine_chip_unloaded">لم يُحمَّل</string>
-    <string name="engine_download_cta">احصل على نموذج</string>
     <string name="engine_open_library">افتح المكتبة</string>
     <string name="library_engine_load">حمّل النموذج</string>
     <string name="library_engine_unload">إلغاء تحميل النموذج</string>

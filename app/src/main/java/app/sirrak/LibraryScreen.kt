@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -224,10 +225,16 @@ fun LibraryScreen(
     val queueKey = tasks.map { task -> task.id + ":" + task.phase }
     val capacity: DeviceCapacity = remember(queueKey) { probe.capacity() }
     val entries = remember(catalogue) { catalogue.catalogue().models }
+    // AC-5/M4: the segment opens on a model this device can actually run, not on the first asset row.
+    val catalogueOrder = remember(entries, capacity, fitEngine) {
+        fitFirstCatalogue(entries, capacity, fitEngine)
+    }
 
     var segment by rememberSaveable { mutableIntStateOf(0) }
     var importing by remember { mutableStateOf(false) }
     var importFailed by remember { mutableStateOf(false) }
+    // AC-6/M5: one labelled entry, explained before the system picker takes over.
+    var showImportSheet by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<InstalledModel?>(null) }
     var meteredTask by remember { mutableStateOf<DownloadTask?>(null) }
     var tightEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
@@ -255,6 +262,13 @@ fun LibraryScreen(
         importFailed = false
         scope.launch {
             val name = queryDisplayName(context, uri) ?: "model.gguf"
+            // AC-6: the picker is typed, but a provider may still return a file picked from "All
+            // files"; refuse a name that cannot be a GGUF before copying a byte of it.
+            if (!isGgufFileName(name)) {
+                importing = false
+                importFailed = true
+                return@launch
+            }
             val result = store.import(name) {
                 context.contentResolver.openInputStream(uri) ?: throw IOException("cannot open $uri")
             }
@@ -346,7 +360,7 @@ fun LibraryScreen(
      */
     fun start(entry: CatalogueEntry) {
         withNotificationPermission {
-            val verdict = verdictFor(entry, fitEngine, capacity)
+            val verdict = catalogueVerdict(entry, fitEngine, capacity)
             if (verdict.status == FitStatus.TIGHT) {
                 tightEntry = entry
             } else {
@@ -501,14 +515,12 @@ fun LibraryScreen(
                     installed = installed,
                     selected = selected,
                     status = status,
-                    entries = entries,
+                    order = catalogueOrder,
                     tasks = tasks,
                     progress = liveProgress,
-                    capacity = capacity,
-                    fitEngine = fitEngine,
                     importing = importing,
                     importFailed = importFailed,
-                    onImport = { picker.launch(arrayOf("*/*")) },
+                    onImport = { showImportSheet = true },
                     onOpenModel = { model -> navigator.push(PageIds.MODEL_DETAIL, model.id) },
                     onDelete = { model -> pendingDelete = model },
                     onStart = ::start,
@@ -591,7 +603,7 @@ fun LibraryScreen(
         )
     }
     tightEntry?.let { entry ->
-        val verdict = verdictFor(entry, fitEngine, capacity)
+        val verdict = catalogueVerdict(entry, fitEngine, capacity)
         TightFitConfirmDialog(
             fileBytesLabel = SirrakFormat.bytes(verdict.footprint.fileBytes),
             footprintMb = verdict.footprint.totalBytes / ModelFitEngine.MB,
@@ -609,7 +621,7 @@ fun LibraryScreen(
     smallerEntry?.let { blocked ->
         SmallerModelsDialog(
             blocked = blocked,
-            blockedVerdict = verdictFor(blocked, fitEngine, capacity),
+            blockedVerdict = catalogueVerdict(blocked, fitEngine, capacity),
             entries = entries,
             capacity = capacity,
             fitEngine = fitEngine,
@@ -623,6 +635,25 @@ fun LibraryScreen(
                 navigator.push(PageIds.HF_SEARCH)
             },
             onDismiss = { smallerEntry = null },
+        )
+    }
+    // AC-6/M5: the picker is explained before it opens, in the same device terms as the fit verdicts.
+    if (showImportSheet) {
+        AlertDialog(
+            onDismissRequest = { showImportSheet = false },
+            title = { Text(stringResource(R.string.library_import_gguf)) },
+            text = { Text(stringResource(R.string.library_import_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showImportSheet = false
+                    picker.launch(MODEL_IMPORT_MIME_TYPES)
+                }) { Text(stringResource(R.string.library_import_gguf)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImportSheet = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 }
@@ -683,7 +714,7 @@ private fun SmallerModelsDialog(
     val candidates = remember(entries, capacity, fitEngine, blocked.id) {
         entries
             .filter { it.id != blocked.id }
-            .map { entry -> entry to verdictFor(entry, fitEngine, capacity) }
+            .map { entry -> entry to catalogueVerdict(entry, fitEngine, capacity) }
             .filter { (_, verdict) -> verdict.status != FitStatus.WONT_RUN }
             .sortedBy { (entry, _) -> entry.sizeBytes }
     }
@@ -759,11 +790,9 @@ private fun LazyListScope.libraryModelsSegment(
     installed: List<InstalledModel>,
     selected: InstalledModel?,
     status: EngineStatus,
-    entries: List<CatalogueEntry>,
+    order: DeviceCatalogueOrder,
     tasks: List<DownloadTask>,
     progress: DownloadProgress?,
-    capacity: DeviceCapacity,
-    fitEngine: ModelFitEngine,
     importing: Boolean,
     importFailed: Boolean,
     onImport: () -> Unit,
@@ -790,7 +819,10 @@ private fun LazyListScope.libraryModelsSegment(
                 SettingsRow(label = stringResource(R.string.model_disk), value = selected.sizeLabel)
             }
             SettingsDivider()
-            SettingsRow(label = stringResource(R.string.library_import_gguf), onClick = onImport)
+            // AC-6/M5: import is an action, not a status row; a full-width button says it can be pressed.
+            Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.library_import_gguf))
+            }
             when {
                 importing -> SettingsNote(stringResource(R.string.engine_importing))
                 importFailed -> SettingsNote(stringResource(R.string.library_import_failed))
@@ -815,6 +847,7 @@ private fun LazyListScope.libraryModelsSegment(
                     selected = selected?.path == model.path,
                     onOpen = { onOpenModel(model) },
                     onDelete = { onDelete(model) },
+                    record = completedDownloadFor(tasks, model),
                 )
             }
         }
@@ -823,7 +856,7 @@ private fun LazyListScope.libraryModelsSegment(
     item(key = "models:available-label") {
         SectionLabel(stringResource(R.string.library_available_title))
     }
-    val visible = entries.filter { entry ->
+    val visible = order.entries.filter { entry ->
         // One shared predicate with the download reconciler: if these two rules drift apart, the
         // stale-card bug (visible card, "already installed" tap) comes back.
         installed.none { model -> InstalledMatch.entryMatchesModel(entry, model) }
@@ -841,7 +874,8 @@ private fun LazyListScope.libraryModelsSegment(
                 val task = tasks.firstOrNull { it.entryId == entry.id }
                 CatalogueCard(
                     entry = entry,
-                    verdict = verdictFor(entry, fitEngine, capacity),
+                    verdict = order.verdicts.getValue(entry.id),
+                    recommended = entry.id == order.recommendedId,
                     task = task,
                     progress = progress,
                     onStart = { onStart(entry) },
@@ -940,6 +974,7 @@ private fun LazyListScope.libraryDownloadsSegment(
                     selected = false,
                     onOpen = {},
                     onDelete = { onDelete(model) },
+                    record = completedDownloadFor(tasks, model),
                 )
             }
         }
@@ -1087,6 +1122,8 @@ private fun InstalledModelCard(
     selected: Boolean,
     onOpen: () -> Unit,
     onDelete: () -> Unit,
+    // AC-8: the completed-download record (C14/C15) for this model, when its queue row survived.
+    record: DownloadTask? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -1102,6 +1139,25 @@ private fun InstalledModelCard(
                     TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }
                 },
             )
+            if (record != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusPill(
+                        text = stringResource(R.string.model_ready_badge),
+                        tone = PillTone.OK,
+                    )
+                    Text(
+                        text = stringResource(R.string.model_downloaded_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -1110,6 +1166,7 @@ private fun InstalledModelCard(
 private fun CatalogueCard(
     entry: CatalogueEntry,
     verdict: FitVerdict,
+    recommended: Boolean,
     task: DownloadTask?,
     progress: DownloadProgress?,
     onStart: () -> Unit,
@@ -1166,7 +1223,16 @@ private fun CatalogueCard(
                         )
                     }
                 }
-                StatusPill(text = fitLabel(verdict.status), tone = fitTone(verdict.status))
+                // AC-5/M4: C6 names why this card is first; the fit pill still states the verdict.
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (recommended) {
+                        StatusPill(
+                            text = stringResource(R.string.models_recommended_chip),
+                            tone = PillTone.OK,
+                        )
+                    }
+                    StatusPill(text = fitLabel(verdict.status), tone = fitTone(verdict.status))
+                }
             }
             verdict.reasons.firstOrNull()?.let { reason ->
                 Spacer(Modifier.height(6.dp))
@@ -1492,22 +1558,6 @@ private fun AdoptionBanner(event: ModelAdoptionCoordinator.Event, onDismiss: () 
         }
     }
 }
-
-/**
- * Fit arithmetic is shared with the chip, the model page and the download gate. The card asks about
- * the default context, not the trained window: a 32k-trained model is not expected to run at 32k on a
- * 4 GB phone, and using the trained window here would print "won't run" for models that run fine.
- */
-private fun verdictFor(
-    entry: CatalogueEntry,
-    fitEngine: ModelFitEngine,
-    capacity: DeviceCapacity,
-): FitVerdict = fitEngine.evaluate(
-    fileBytes = entry.sizeBytes,
-    architecture = entry.fitArchitecture(),
-    requestedContext = ModelFitEngine.DEFAULT_CONTEXT,
-    capacity = capacity,
-)
 
 @Composable
 private fun fitLabel(status: FitStatus): String = stringResource(

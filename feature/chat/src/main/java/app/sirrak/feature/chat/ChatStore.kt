@@ -742,6 +742,10 @@ class ChatStore(
 
     fun retry(callerScope: CoroutineScope) {
         if (streaming) return
+        // AC-4/M3: retry is legal only when a model is Ready. From Unloaded or a failed load it
+        // re-sends the question into the same missing model and produces the same failure, which is
+        // the dead end the no-model surface must not offer.
+        if (engine.status.value !is EngineStatus.Ready) return
         val lastUser = items.lastOrNull { it is Item.User } as? Item.User ?: return
         val lastAssistant = items.lastOrNull() as? Item.Assistant
         // AC-2: a prompt that did not fit cannot be fixed by sending the identical prompt again.

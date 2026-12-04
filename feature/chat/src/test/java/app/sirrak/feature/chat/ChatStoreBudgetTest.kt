@@ -316,4 +316,33 @@ class ChatStoreBudgetTest {
         assertEquals(512, store.tokenBudget.reservedForAnswer)
         assertEquals(0, store.tokenBudget.promptBudget)
     }
+
+    @Test
+    fun `retry is unavailable until a model is ready`() = runBlocking {
+        val engine = RecordingEngine()
+        engine.status.value = EngineStatus.Unloaded
+        val store = ChatStore(engine, FakeContent(), conversations = FakeLibrary(), contextTokens = 2_048)
+
+        // A fresh install sends into no model and gets the typed no-model failure, not a retry loop.
+        store.send("Hello", this)
+        while (store.streaming) kotlinx.coroutines.yield()
+
+        val failure = store.items.filterIsInstance<ChatStore.Item.Assistant>().single()
+        assertTrue(failure.failed)
+        assertEquals(ChatStore.NO_MODEL, failure.failureReason)
+        assertEquals(0, engine.invocations)
+
+        // AC-4/M3: retry from Unloaded is refused at the store, so the old dead end cannot re-enter it.
+        store.retry(this)
+        while (store.streaming) kotlinx.coroutines.yield()
+        assertEquals(0, engine.invocations)
+        assertEquals(1, store.items.count { it is ChatStore.Item.Assistant })
+
+        // Once a model is Ready the same retry is legal and answers.
+        engine.status.value = EngineStatus.Ready("Qwen")
+        store.retry(this)
+        while (store.streaming) kotlinx.coroutines.yield()
+        assertEquals(1, engine.invocations)
+        assertFalse(store.items.filterIsInstance<ChatStore.Item.Assistant>().single().failed)
+    }
 }

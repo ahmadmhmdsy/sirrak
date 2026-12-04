@@ -53,7 +53,7 @@
     <!-- Capped header probe -->
     <string name="hf_probe_action">Probe the header (up to 12 MB)</string>
     <string name="hf_probe_running">Probing the file header…</string>
-    <string name="hf_probe_note">The probe reads the first 12 MB of the file over an unmetered connection to learn its architecture and context. You can skip it and download unverified.</string>
+    <string name="hf_probe_note">The check reads the first 12 MB of the file over your connection and detects architecture and context. You can skip it and download without a check.</string>
     <string name="hf_probe_metered_title">Probe using mobile data?</string>
     <string name="hf_probe_metered_body">The probe downloads up to 12 MB over mobile data. You can wait for Wi-Fi or continue now.</string>
     <string name="hf_probe_failure_network">Could not probe the file. Check your connection and try again.</string>

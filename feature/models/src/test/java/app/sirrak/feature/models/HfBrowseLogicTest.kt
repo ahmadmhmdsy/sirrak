@@ -89,6 +89,34 @@ class HfBrowseLogicTest {
         assertEquals(emptyList<HfRepoFile>(), HfBrowseLogic.ggufFiles(listOf(file("README.md"))))
     }
 
+    @Test
+    fun `the fit-hint files exclude projectors, split shards and importance matrices`() {
+        val files = listOf(
+            file("mmproj-model-f16.gguf", 100L),
+            file("model-00001-of-00004.gguf", 400L),
+            file("model-00002-of-00004.gguf", 400L),
+            file("imatrix_unsloth.gguf", 50L),
+            file("sub/MODEL-Q4_K_M.gguf", 1_200L),
+            file("README.md"),
+        )
+
+        assertEquals(
+            listOf("sub/MODEL-Q4_K_M.gguf"),
+            HfBrowseLogic.runnableGgufFiles(files).map { it.path },
+        )
+        // A repo that only publishes shards, a projector or a matrix has no single runnable file.
+        assertEquals(
+            emptyList<HfRepoFile>(),
+            HfBrowseLogic.runnableGgufFiles(
+                listOf(
+                    file("mmproj-model-f16.gguf"),
+                    file("model-00001-of-00004.gguf"),
+                    file("imatrix_unsloth.gguf"),
+                ),
+            ),
+        )
+    }
+
     // ---------------------------------------------------------------- quantization
 
     @Test

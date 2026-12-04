@@ -311,7 +311,8 @@ class HfRepoPrefetcher(
         }
         val hint = when (result) {
             is HfResult.Success -> {
-                val smallest = HfBrowseLogic.ggufFiles(result.value)
+                // AC-7/M8: judge the smallest file that could be the model, not a projector or shard.
+                val smallest = HfBrowseLogic.runnableGgufFiles(result.value)
                     .map { it.sizeBytes }
                     .filter { it > 0L }
                     .minOrNull()

@@ -212,7 +212,7 @@
     <string name="chat_budget_reserve">Reserved for the answer: %1$d tokens</string>
 
     <string name="about_channel">Distribution</string>
-    <string name="about_channel_libre">F-Droid</string>
+    <string name="about_channel_libre">GitHub (APK)</string>
     <string name="about_channel_play">Google Play</string>
 
     <!-- P3.4 background model download notification -->
@@ -259,8 +259,12 @@
     <string name="library_on_device_title">On this device</string>
     <string name="library_on_device_empty">No models installed. Download one below or import a file.</string>
     <string name="library_available_title">Available</string>
+    <string name="models_recommended_chip">Fits your device</string>
+    <string name="model_ready_badge">Ready</string>
+    <string name="model_downloaded_note">Downloaded — ready to use</string>
     <string name="library_available_empty">Every suggested model is already installed.</string>
     <string name="library_import_gguf">Import GGUF file</string>
+    <string name="library_import_body">Choose a GGUF file from Files. ZIP archives and images are not accepted. A file larger than your phone\'s memory may not run.</string>
     <string name="library_import_failed">Import failed: this is not a valid GGUF file.</string>
     <string name="library_model_meta">%1$s · %2$s · %3$s</string>
     <string name="library_model_quality_limited">Small model — limited Arabic quality</string>
@@ -351,7 +355,6 @@
     <string name="engine_chip_unloaded_body">A model is selected but not loaded. Load it to start.</string>
     <string name="engine_chip_failed">Load failed</string>
     <string name="engine_chip_unloaded">Not loaded</string>
-    <string name="engine_download_cta">Get a model</string>
     <string name="engine_open_library">Open the Library</string>
     <string name="library_engine_load">Load the model</string>
     <string name="library_engine_unload">Unload model</string>
