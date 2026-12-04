@@ -1,8 +1,8 @@
 # docs/55 — 1.5.0 UI/UX change brief
 
-**Status: DRAFT FOR SECOND FOUNDER APPROVAL. No implementation has started.** This brief is the output of the review approved on 2 December 2026 (docs/53), executed through the plan in docs/54, and closed by the review-room ruling in §4. The founder's second explicit "go" is required before any code, asset or string changes.
+**Status: APPROVED 2026-12-04 (A1–A5) — implementation started with Phase 1.** This brief is the output of the review approved on 2 December 2026 (docs/53), executed through the plan in docs/54, and closed by the review-room ruling in §4. The founder's second explicit "go" is required before any code, asset or string changes.
 
-- Date: 2026-12-04 (Asia/Baghdad)
+- Date: 2026-12-04 (Asia/Baghdad); founder approved A1–A5 on the same day and authorised implementation
 - Target reviewed: signed 1.4.0, versionCode 20, commit 2e0f488; review artefacts committed under docs/review-1.5
 - Review cycle: 1.5.0; nine reviewers; 66 counted findings; 50 unique causes; review-room session SR-1.5.0-01
 - Evidence root: [docs/review-1.5](review-1.5/README.md) (reports, dedupe, plan audit, room); the screenshots, dumps, recordings and 97-row manifest stay in the local working pack build/ux-audit/review-1.5 (git-ignored)
