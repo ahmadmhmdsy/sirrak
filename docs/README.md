@@ -53,6 +53,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [53-ui-ux-review-council.md](53-ui-ux-review-council.md) | the UI/UX review council for 1.5.0: the founder’s three asks, the four review methods on trial, the seated roles, the tight transcript, and the Maestro’s ruling — a two-gate evidence-first review with a nine-reviewer roster |
 | [54-ui-ux-review-1.5.0-plan.md](54-ui-ux-review-1.5.0-plan.md) | the 1.5.0 review plan and its completed progress log: M0–M6, the evidence matrix, the reviewer schema, pilot acceptance, stop rules |
 | [55-ui-ux-review-change-brief.md](55-ui-ux-review-change-brief.md) | the 1.5.0 change brief: 9 page scorecards, the 50-cause ledger, the review-room ruling, phases and 19 acceptance criteria, the 2026-12-30 kill-date and the exact Arabic/English copy table — awaiting the founder’s second approval |
+| [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here
 

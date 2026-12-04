@@ -3,9 +3,9 @@
 **Status: DRAFT FOR SECOND FOUNDER APPROVAL. No implementation has started.** This brief is the output of the review approved on 2 December 2026 (docs/53), executed through the plan in docs/54, and closed by the review-room ruling in §4. The founder's second explicit "go" is required before any code, asset or string changes.
 
 - Date: 2026-12-04 (Asia/Baghdad)
-- Target reviewed: signed 1.4.0, versionCode 20, commit 2e0f488; HEAD a64a1bd + docs/54
+- Target reviewed: signed 1.4.0, versionCode 20, commit 2e0f488; review artefacts committed under docs/review-1.5
 - Review cycle: 1.5.0; nine reviewers; 66 counted findings; 50 unique causes; review-room session SR-1.5.0-01
-- Evidence root: build/ux-audit/review-1.5 (git-ignored by design); the reports, manifest and room artefacts there are the record
+- Evidence root: [docs/review-1.5](review-1.5/README.md) (reports, dedupe, plan audit, room); the screenshots, dumps, recordings and 97-row manifest stay in the local working pack build/ux-audit/review-1.5 (git-ignored)
 - Prior documents: [docs/53](53-ui-ux-review-council.md) (method and rulings), [docs/54](54-ui-ux-review-1.5.0-plan.md) (milestones and progress log)
 
 ---
@@ -42,11 +42,11 @@ Evidence sources:
 
 | Source | What it is | Where |
 |---|---|---|
-| Nine reviewer reports | R1 chat, R2 library/downloads, R3 media/documents, R4 HF acquisition, R5 settings/model config, R6 onboarding/shell, R7 first contact, R8 a11y/RTL, R9 visual craft | build/ux-audit/review-1.5/reports/ |
-| Pilot pack | 97-row manifest (75 valid), screenshots, dumps, 2 recordings, startup metrics, Gate 1 acceptance | build/ux-audit/review-1.5/pilot/ |
-| Aggregate and dedupe | 66 findings → 50 unique causes; themes, proposed scope, 15 conflict/evidence notes | build/ux-audit/review-1.5/aggregate/dedupe.md |
-| Plan audit | 9 plan-level defects (3 P1) with pointers, independent read-only pass | build/ux-audit/review-1.5/aggregate/plan-audit.md |
-| Review room | session.json, self-contained transcript, ruling; protocol check exits 0 | build/ux-audit/review-1.5/room/ |
+| Nine reviewer reports | R1 chat, R2 library/downloads, R3 media/documents, R4 HF acquisition, R5 settings/model config, R6 onboarding/shell, R7 first contact, R8 a11y/RTL, R9 visual craft | docs/review-1.5/reports/ |
+| Pilot pack (local) | 97-row manifest (75 valid), screenshots, dumps, 2 recordings, startup metrics, Gate 1 acceptance | build/ux-audit/review-1.5/pilot/ |
+| Aggregate and dedupe | 66 findings → 50 unique causes; themes, proposed scope, 15 conflict/evidence notes | docs/review-1.5/aggregate/dedupe.md |
+| Plan audit | 9 plan-level defects (3 P1) with pointers, independent read-only pass | docs/review-1.5/aggregate/plan-audit.md |
+| Review room | session.json, self-contained transcript, ruling; protocol check exits 0 | docs/review-1.5/room/ |
 | Release baseline | signed 1.4.0 APK/AAB, SHA-256, release-check report | build/release-assets/, GitHub release v1.4.0 |
 
 Measured baseline, reused from the 1.4.0 release record: 964 JVM tests green, lint 0 errors / 32 warnings, copy check PASS, store validation 79 checks, site validation 225 checks, release-check.ps1 PASS, validate-repo.ps1 36 passed / 0 failed.
@@ -102,7 +102,7 @@ Twenty-eight P2 and eleven P3 causes carry counted severities after the merge (p
 
 ## 4. The review-room ruling
 
-Full artefact: build/ux-audit/review-1.5/room/session.json, review-room-transcript.html and ruling.md. check_session.py exits 0 (37 blocks, mode full).
+Full artefact: [docs/review-1.5/room](review-1.5/room/) — session.json, review-room-transcript.html and ruling.md. check_session.py exits 0 (37 blocks, mode full).
 
 **Decision.** Ship 1.5.0 as a truth-and-first-run release on **2026-12-23**: diagnose and fix the prompt-refusal contradiction where it is emitted, make one labelled acquisition path that ends in a receipt, remove the false consent and channel claims, and gate the release on a measured first-contact pass. No polish, no search.
 

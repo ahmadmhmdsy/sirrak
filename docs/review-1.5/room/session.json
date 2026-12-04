@@ -1,0 +1,732 @@
+{
+  "title": "sirrak — The Review Room — 1.5.0 scope",
+  "brand": "The Review Room",
+  "target": "Sirrak / signed 1.4.0 (versionCode 20) / commit 2e0f488 / docs 53-54 evidence pack",
+  "session": "session SR-1.5.0-01",
+  "recorded": "2026-12-04 / 14:05 Asia/Baghdad",
+  "stamp": "maestro silent until the room closes",
+  "kicker": "live transcript / objective: should 1.5.0 ship the proposed must-set before any polish?",
+  "headline": "A first-run path that <em>shows three different limits</em>, put on trial.",
+  "lede": "Nine reviewers produced 66 counted findings and 50 unique causes. The plan fixes the P0/P1 set first and defers polish. The room tests whether that order survives the user's first ten minutes.",
+  "mode": "full",
+  "stats": [
+    {
+      "value": "66",
+      "label": "counted findings"
+    },
+    {
+      "value": "50",
+      "label": "unique causes"
+    },
+    {
+      "value": "1",
+      "label": "P0",
+      "tone": "bad"
+    },
+    {
+      "value": "8",
+      "label": "P1",
+      "tone": "bad"
+    }
+  ],
+  "roles": {
+    "expert": {
+      "name": "Nadia Sarraf",
+      "handle": "NS",
+      "desc": "shipped two offline-ML apps / lost one to first run",
+      "color": "#b07bff"
+    },
+    "engineer": {
+      "name": "The Engineer",
+      "handle": "EN",
+      "desc": "owns the 1.5.0 slice and the build",
+      "color": "#5b9dff"
+    },
+    "advocate": {
+      "name": "Devil's Advocate",
+      "handle": "DA",
+      "desc": "rejects the first draft / every draft",
+      "color": "#e4574f"
+    },
+    "customer": {
+      "name": "Abu Zaid",
+      "handle": "AZ",
+      "desc": "first look / a phone with 795 MB free",
+      "color": "#38b88a"
+    },
+    "maestro": {
+      "name": "The Maestro",
+      "handle": "MA",
+      "desc": "silent / observer / ruling",
+      "color": "#e8a33d"
+    }
+  },
+  "sidebar": {
+    "rulings": [
+      {
+        "tag": "NS-1",
+        "text": "The product is a first-run chain, not a feature set: install → model → answer → save."
+      },
+      {
+        "tag": "DA-1",
+        "text": "Fatal: the plan opens on a task that is already done, so the pack it was written against is stale."
+      },
+      {
+        "tag": "AZ-1",
+        "text": "Fatal: the plan fixes the door and leaves the receipt outside the release."
+      },
+      {
+        "tag": "DA-2",
+        "text": "Fatal: the one phone-only P1 is signed off with emulator evidence."
+      },
+      {
+        "tag": "AZ-2",
+        "text": "Fatal: install provenance is false exactly when a user sideloads the APK."
+      }
+    ],
+    "evidence": [
+      "**measured:** 964 JVM tests green at 1.4.0 / lint 0 errors and 32 warnings / release-check PASS / manifest 97 rows, 75 valid / dark renders 72-76 ground #0F1416.",
+      "**measured:** one P0 — a one-word prompt refused while the meter says 157 / 1536, the copy 2048 and the passport 512."
+    ]
+  },
+  "blocks": [
+    {
+      "kind": "beat",
+      "time": "14:05",
+      "title": "The room opens / the evidence pack is on the table"
+    },
+    {
+      "kind": "note",
+      "text": "[recorder] Nine reports, 66 counted findings, 50 unique causes, one P0. The build is the signed 1.4.0 at commit 2e0f488. The room is not reviewing the app again; it is reviewing the proposed 1.5.0 must-set in dedupe §4.1, corrected by §7. The Maestro takes the corner seat and does not speak."
+    },
+    {
+      "kind": "msg",
+      "role": "expert",
+      "label": "The Expert / called first",
+      "time": "14:08",
+      "paras": [
+        "I read the nine reports and the dedupe, not the roadmap. One finding decides whether this release has a thesis: a one-word prompt is refused as too long while the app shows three different limits on one screen — `157 / 1536` in the meter, `2048` in the copy, `512` in the passport.",
+        "That is not a formatting bug. A stranger types the smallest possible question, the product says it is too much, and the recovery button re-sends the same prompt. Everything after that is decoration.",
+        "I am judging every plan against one observable: a stranger with an ordinary phone and 795 MB free can get one true answer and one saved document, using only what is on the screen."
+      ],
+      "foot": "first principles / the promise is the product"
+    },
+    {
+      "kind": "beat",
+      "time": "14:12",
+      "title": "The Engineer presents the plan"
+    },
+    {
+      "kind": "msg",
+      "role": "engineer",
+      "label": "The Engineer / presenting",
+      "time": "14:13",
+      "paras": [
+        "Measured: signed 1.4.0 at `2e0f488`; 964 JVM tests green; lint 0 errors / 32 warnings; `release-check.ps1` passed at 1.4.0. Evidence: 97 manifest rows, 75 valid; nine reports; 66 counted findings, 50 unique causes, one P0, eight P1.",
+        "**Plan v1: fix the must-set only, in the ledger's order.** M1 re-capture dark; M2 one authoritative token budget; M3 a labelled action in the no-model state; M4 fit-first catalogue; M5 one import entry; M6 typed picker; M7 document receipt; M8 HF fit hint; M9 composer above the nav bar; M10 remove the «unmetered» claim.",
+        "Two weeks, one engineer, no polish. Frozen copy stays frozen unless the founder signs a specific string. Risk: M2 may be plumbing, not copy; I sized it M."
+      ],
+      "foot": "draft v1 / ten musts / two weeks"
+    },
+    {
+      "kind": "beat",
+      "time": "14:16",
+      "title": "First attack"
+    },
+    {
+      "kind": "msg",
+      "role": "advocate",
+      "label": "Devil's Advocate",
+      "time": "14:17",
+      "fatal": true,
+      "evidence": [
+        "build/ux-audit/review-1.5/aggregate/dedupe.md §7",
+        "pilot/shots/72-appearance-night-test-ar.png",
+        "pilot/shots/73-settings-night-ar.png",
+        "pilot/manifest.csv rows 66-68"
+      ],
+      "falsification": "open 72-76 and probe the ground; if it is #0F1416, M1 is already done and the plan is spending a task on stale evidence.",
+      "paras": [
+        "Rejected. Your first task is already finished, and you did not notice.",
+        "M1 is «re-capture dark». The pack now has 72-76, all ground `#0F1416`, pixel-verified; 73-76 have dumps; R9-04 is closed as a capture defect, not a product failure. A plan written against the pre-correction pack is a plan that did not read its own evidence.",
+        "The cost is not the wasted task. It is the precedent: M2 is sized M without the logcat that decides whether the refusal is copy or plumbing. The same mistake — planning before locating the mechanism — is in the most expensive item."
+      ],
+      "foot": "fatal flaw: plan built on a stale evidence state"
+    },
+    {
+      "kind": "msg",
+      "role": "customer",
+      "label": "Abu Zaid / first look",
+      "time": "14:20",
+      "fatal": true,
+      "evidence": [
+        "R7-02",
+        "R2-01",
+        "manifest 12, 33 (+xml)",
+        "LibraryScreen.kt"
+      ],
+      "falsification": "fresh install with 795 MB free: if the first card I see can run, and the app tells me when the download is complete and usable, the flaw is false.",
+      "paras": [
+        "I install the APK and the app shows a chip that says «لا يوجد نموذج · غير محمّل». I tap it and nothing tells me what to do.",
+        "Your M3 makes a button and M4 reorders the catalogue. Good. But the plan never says what happens between «download» and «I can ask». In 1.4.0 the Library segment has no completed badge and no installed state; the row can look identical after 229 MB finished. If the receipt is in Should, you are shipping a first contact that ends in a guess."
+      ],
+      "foot": "customer / the path ends before the receipt"
+    },
+    {
+      "kind": "note",
+      "text": "[recorder] The room asks for an independent audit of the plan before the first revision. The auditor works read-only. The room goes quiet while the Engineer reads it."
+    },
+    {
+      "kind": "beat",
+      "time": "14:27",
+      "title": "The audit lands - plan defects with pointers"
+    },
+    {
+      "kind": "note",
+      "text": "[recorder] The audit returns nine plan findings — three P1 — and the room goes quiet for a different reason. It says the P0 is misdiagnosed: 2048, 1536 and 512 are one arithmetic identity, not three budgets, and with the shipped 2048/512 config the store's pre-flight passes «Hello»; the refusal is emitted lower, at the engine path, with a hardcoded 2048. It also says the ninth must item has no row, M6 does not share M5's sheet, M8 would add a third fit state docs/50 does not allow, M4's ordering test has no fixed capacity, M9 has no phone, and the dark-contrast residual has no owner. Full list: `build/ux-audit/review-1.5/aggregate/plan-audit.md`."
+    },
+    {
+      "kind": "msg",
+      "role": "expert",
+      "label": "The Expert / reading the audit",
+      "time": "14:31",
+      "paras": [
+        "The audit does not invalidate the plan; it reclassifies it twice. First, this is a severity list, not a journey. It orders work by the ledger's P0/P1 ranking, not by the user's chain: diagnose, acquire, receive, ask, save.",
+        "**Second, the P0 is not what the ledger says it is.** 2048 is the context, 1536 is the prompt budget after the 512 answer reserve, and 512 is the reserve — one identity, three consistent quantities, none labelled. A plan that makes one number authoritative can be satisfied by deleting the reserve or by relabelling, and still ship with «Hello» refused through the engine. The acceptance must be a one-word send that succeeds and a refusal that prints the enforced limit, not a grep for one constant.",
+        "Two more audit findings change the cut: the ninth must item has no row, so the count was a fiction; and the import plan chains a document picker to a model MIME decision it does not share. This is what the room is for — the plan that left the ledger is not the plan that ships."
+      ],
+      "foot": "audit absorbed / reclassified twice"
+    },
+    {
+      "kind": "beat",
+      "time": "14:34",
+      "title": "The Engineer revises under fire"
+    },
+    {
+      "kind": "msg",
+      "role": "engineer",
+      "label": "The Engineer / revising",
+      "time": "14:35",
+      "revision": true,
+      "paras": [
+        "**Conceded:** M1 is closed. 72-76 are the dark evidence; I remove it from the plan and keep the dark contrast judgement in the brief under a named owner and threshold.",
+        "**Conceded:** M10 was a count with no row. I promote U-28 explicitly as M10 — no «unmetered» claim, probe still asks for consent — with its own acceptance. If the founder refuses the promotion, the cut is eight items and the claim waits; it does not stay a phantom ninth.",
+        "**Conceded:** M2's premise. The three numbers are one identity, not three budgets. Phase 1 fixes the emitter and the message, and the acceptance is a one-word send that completes; a one-constant refactor alone will not close it.",
+        "**Conceded:** M6 is not M5's sheet. Document type validation and its rejection move to the media receipt phase; M5 keeps only the model picker and its guidance.",
+        "**Conceded:** M8 does not add a third hint. On an unknown estimate the row stays silent, as docs/50 §4.2 defines; a third state needs a copy decision and is not in this cut.",
+        "**Conceded:** M4's order needs a fixed capacity fixture; the live reading drifts 795–883 MB and would flip the order between runs.",
+        "**Refused:** the full S2 badge cluster, the S1 row affordance, HF filtering and any recommendation by answer quality. They are P2 or closed rulings, and the plan stays a must-set plus the receipts."
+      ],
+      "foot": "draft v2 / repaired from the audit / one refusal retained"
+    },
+    {
+      "kind": "beat",
+      "time": "14:39",
+      "title": "Second attack"
+    },
+    {
+      "kind": "msg",
+      "role": "advocate",
+      "label": "Devil's Advocate / second attack",
+      "time": "14:40",
+      "fatal": true,
+      "evidence": [
+        "R1-02",
+        "manifest 49, 49b, 49c (valid=no)",
+        "dedupe C5",
+        "ChatScreen.kt:272,238",
+        "Shell.kt:72,79"
+      ],
+      "falsification": "a physical phone with 3-button nav: if the composer clears the nav bar with the keyboard up, the objection is false.",
+      "paras": [
+        "Better. Still signing off on a claim you cannot measure.",
+        "M9 stays in Must as «composer above the nav bar», but the only frames that show it under the nav bar are manifest-invalid; R8 rates it medium-low; the mechanism may be an emulator nav-mode switch. Your acceptance criterion is an emulator bounds check — exactly the class of evidence that produced the false dark claim.",
+        "Either M9's criterion is a physical-device capture before release, owner-gated, or M9 waits for 1.5.1. A release that says «fixed» because an emulator dump moved is a release that lies more politely."
+      ],
+      "foot": "second attack / unverifiable P1 in the must-set"
+    },
+    {
+      "kind": "msg",
+      "role": "customer",
+      "label": "Abu Zaid / second look",
+      "time": "14:43",
+      "fatal": true,
+      "evidence": [
+        "R7-03",
+        "U-09",
+        "U-26",
+        "dumps 04 (+xml)"
+      ],
+      "falsification": "show one non-technical first-run user who, using only on-screen text, picks a GGUF from Hugging Face that runs on their phone; if they can, the flaw is false.",
+      "paras": [
+        "The import door. You will filter the picker to GGUF and stop a .zip from becoming a document. Fine. But I still have to find a file on Hugging Face, and the app tells me «قد يناسب — افتح المستودع للتحقق» — or, after M8, «غير متحقَّق». Neither tells me which file to download.",
+        "Your plan fixes the lie in the fit hint, not the missing guidance. The HF door is a must-set door; if it opens onto a repo page where I choose between 10.44, 11.77 and 12.12 GB files, none of which fit, then the plan has made the door honest and still unusable."
+      ],
+      "foot": "customer / honest verdict, no usable instruction"
+    },
+    {
+      "kind": "beat",
+      "time": "14:46",
+      "title": "The Engineer revises again"
+    },
+    {
+      "kind": "msg",
+      "role": "engineer",
+      "label": "The Engineer / revising",
+      "time": "14:47",
+      "revision": true,
+      "paras": [
+        "**Conceded:** import needs guidance, not only a filter. The pre-pick sheet gets one device-terms line — what to download, what fits this phone, and an example file type — and the repo page says «لا ملف يناسب هذا الجهاز» at the top of the list when every file is blocked.",
+        "**Conceded:** M9's acceptance is a physical-phone capture with 3-button nav before release. If that capture does not exist by 2026-12-22, U-02 is removed from the 1.5.0 claims and reopens as a 1.5.1 blocker.",
+        "**Refused:** HF filtering, browsing or a criteria layer. docs/31 Q3 dropped them, and this release does not reopen a fixed ruling.",
+        "**Conceded:** the document import types are mine too, but they land with the receipt in Phase 3, after the model picker ships in Phase 2; the two flows no longer share a deadline.",
+        "**Refused:** an automatic model recommendation by answer quality. The project has no measurement for it; fit is what can be computed honestly.",
+        "**Plan v3:** four phases, a measured first-contact gate, and no claim the evidence cannot carry."
+      ],
+      "foot": "draft v3 / one refusal defended"
+    },
+    {
+      "kind": "beat",
+      "time": "14:50",
+      "title": "Third attack"
+    },
+    {
+      "kind": "msg",
+      "role": "advocate",
+      "label": "Devil's Advocate / third attack",
+      "time": "14:51",
+      "fatal": true,
+      "evidence": [
+        "docs/54 §7",
+        "build/release-assets/SHA256SUMS",
+        "no rollback or stop rule in plan v3"
+      ],
+      "falsification": "find a dated stop rule in v3, or a rollback path for a bad 1.5.0 APK; if either exists, the flaw is false.",
+      "paras": [
+        "Two things every release plan needs and yours does not have: a date on which the thesis is declared wrong, and a rollback path for the artifact.",
+        "You have a release date and no kill-date. If the first-contact test fails on 22 December, the plan as written releases on 23 December anyway, because nothing in it is falsifiable at the release boundary.",
+        "And if the 1.5.0 APK is worse than 1.4.0, there is no sentence that says how a phone gets back. A release that cannot be withdrawn is not a release plan."
+      ],
+      "foot": "third attack / no kill-date, no rollback"
+    },
+    {
+      "kind": "msg",
+      "role": "customer",
+      "label": "Abu Zaid / third look",
+      "time": "14:53",
+      "fatal": true,
+      "evidence": [
+        "R5-02",
+        "U-31",
+        "AboutPlugin.kt:77-84"
+      ],
+      "falsification": "install the GitHub APK on a clean phone and open About; if it names the channel it came from, the flaw is false.",
+      "paras": [
+        "I install from the GitHub release. The first thing I check is About. It says F-Droid. The app is lying about its own provenance at the exact moment I sideloaded it.",
+        "You put U-31 in Should and tied it to Q4. But first contact includes the install, and this release is a GitHub APK. The one screen that answers «where did this come from» is false in the build I am about to install."
+      ],
+      "foot": "customer / install provenance is first contact"
+    },
+    {
+      "kind": "beat",
+      "time": "14:56",
+      "title": "The closing condition"
+    },
+    {
+      "kind": "msg",
+      "role": "expert",
+      "label": "The Expert / closing the argument",
+      "time": "14:57",
+      "paras": [
+        "One condition before the Maestro speaks, and it is external: on 2026-12-22 the founder installs the 1.5.0 GitHub APK on his phone, and one person who has not seen the app does the same. With 795 MB free, no ADB and no verbal help, that person must reach one complete answer and one saved document within ten minutes, and be able to say which model is running.",
+        "If that fails, the correct conclusion is not «ship anyway». It is that 1.5.x is an acquisition release, and the next version narrows to the path that failed, not to new surfaces."
+      ],
+      "foot": "argument exhausted / dated first-contact test"
+    },
+    {
+      "kind": "verdict_open",
+      "title": "The Maestro's ruling - the implementable answer",
+      "subtitle": "built from the corrections above / no summary of the debate"
+    },
+    {
+      "kind": "section",
+      "kicker": "0 / the decision",
+      "title": "Ship 1.5.0 as a truth-and-first-run release on 2026-12-23; no polish, no search.",
+      "paras": [
+        "The plan's risk was never that it fixed too little. It was that it fixed a severity list in ledger order and called the result a journey. The release must make one path true: install, acquire a model that runs, get a receipt, ask, save.",
+        "Phase 1 proves where the «Hello» refusal is emitted before anyone changes a number: the audit shows the three figures are one identity, so a single-constant refactor can look done while the P0 still reproduces.",
+        "Scope: the P0 budget contradiction, one labelled acquisition path ordered by fit, a typed picker with guidance, a document receipt, the HF fit hint, the composer inset with a phone capture or no claim, the false «unmetered» string, and the About channel. Everything else waits with a trigger."
+      ],
+      "callout": {
+        "label": "",
+        "text": "A green suite is a claim about the repository. A stranger's first ten minutes are a claim about the product."
+      }
+    },
+    {
+      "kind": "table",
+      "kicker": "1 / preconditions",
+      "title": "",
+      "headers": [
+        "check",
+        "command / evidence",
+        "state"
+      ],
+      "rows": [
+        [
+          "clean tree",
+          "`git status --porcelain`; only docs/54 and docs/55 in flight",
+          "in flight"
+        ],
+        [
+          "baseline gate",
+          "`scripts/release-check.ps1` at 1.4.0 — PASS, 964 tests, lint 0 errors",
+          "verified"
+        ],
+        [
+          "refusing layer",
+          "logcat from one «Hello» turn: `prompt=… max=… n_ctx=…`",
+          "open"
+        ],
+        [
+          "dark evidence",
+          "shots 72-76, ground #0F1416, dumps 73-76; contrast judged under AC-14",
+          "captured"
+        ],
+        [
+          "R4 patch",
+          "5 counted findings + U-50; R4-04/05 observation-only",
+          "verified"
+        ],
+        [
+          "copy table",
+          "docs/53 §0 freeze list + the exact copy table docs/53 §4.5 requires; one founder signature per string",
+          "owner action"
+        ],
+        [
+          "capacity fixture",
+          "a fixed 795 MB budget seam for fit tests; live readings recorded, never used as the fixture",
+          "open"
+        ],
+        [
+          "phone available",
+          "founder's Android phone with 3-button navigation, USB debugging",
+          "owner action"
+        ],
+        [
+          "phone claims",
+          "none asserted until a physical capture exists",
+          "policy"
+        ]
+      ]
+    },
+    {
+      "kind": "phase",
+      "num": "1",
+      "title": "Diagnose the budget contradiction and freeze the copy",
+      "when": "2026-12-04 → 2026-12-06",
+      "steps": [
+        {
+          "head": "Capture the refusal",
+          "text": "Run one «Hello» turn on the emulator with `logcat -s Sirrak:V` and record the line that contains `prompt=`, `max=` and `n_ctx=`. Confirm whether the emitter is the pre-flight or `LlamaCppEngine.chunkForStatus`; the shipped 2048/512 config already makes the pre-flight pass."
+        },
+        {
+          "head": "Fix the message and the emitter",
+          "text": "Make the refusal carry the enforced limit, not the literal 2048; label the reserve and the prompt budget where the meter shows them. Do not delete the answer reserve to force a single number."
+        },
+        {
+          "head": "Freeze the copy and the table",
+          "text": "Write the exact Arabic/English copy table docs/53 §4.5 requires — units, «لا», «مؤقت», plurals, the onboarding promise — and cite the freeze in docs/53 §0, not §4.5. Get one founder signature per string."
+        }
+      ],
+      "accept": [
+        "AC-1: one logcat line from a «Hello» turn names prompt, max and n_ctx; the emitter is identified in the record.",
+        "AC-2: a «Hello» turn completes; if a too-long message is ever shown, it prints the enforced limit (not 2048) and the recovery does not re-send the same prompt.",
+        "AC-3: the copy table is committed with the founder's decision per string and the docs/53 §0 freeze cited correctly."
+      ]
+    },
+    {
+      "kind": "phase",
+      "num": "2",
+      "title": "Make one acquisition path that ends in a receipt",
+      "when": "2026-12-07 → 2026-12-13",
+      "steps": [
+        {
+          "head": "No-model state",
+          "text": "Gate «إعادة المحاولة» on Ready; render one labelled action at the chip (the onboarding promise «احصل على نموذج» must point at a real control)."
+        },
+        {
+          "head": "Catalogue order",
+          "text": "Order by device fit against a fixed capacity fixture, put the recommended model first with a «مناسب لجهازك» chip, and label the first card with what it is. No criteria sheet."
+        },
+        {
+          "head": "Model import",
+          "text": "One model-import entry, a picker filtered to accepted model types, and a pre-pick sheet that names the requirement in device terms and says what to download."
+        },
+        {
+          "head": "Fit hint",
+          "text": "Compute the HF hint from the runnable model file; classify projector and shard files; keep the two approved hints; when the estimate is unknown, leave the row silent — no third state."
+        },
+        {
+          "head": "Consent copy",
+          "text": "Remove the «عبر اتصال غير محدود» / 'unmetered' claim; the probe still asks for metered consent on the same sheet."
+        },
+        {
+          "head": "Download receipt",
+          "text": "Show a completed record and a readiness statement after a download, driven by the model list and engine status."
+        },
+        {
+          "head": "Channel truth",
+          "text": "About names the channel this artifact actually ships through (GitHub APK); a Play or F-Droid build gets its own string later."
+        }
+      ],
+      "accept": [
+        "AC-4: fresh install, no model: the chip has an action, «إعادة المحاولة» is disabled unless the engine is Ready, and a dump proves both.",
+        "AC-5: with the fixed 795 MB fixture, the first catalogue card is runnable and labelled; the 27B-first ordering is gone and the test does not read live memory.",
+        "AC-6: the model picker lists only accepted model types; the pre-pick sheet names the requirement in device terms.",
+        "AC-7: a 27B fixture returns a negative hint, never «قد يناسب»; an unknown estimate renders no hint (docs/50's two approved hints only).",
+        "AC-8: after a completed download, the Library row and the chat chip both say the model is installed/ready without a manual refresh.",
+        "AC-9: `grep -i unmetered app/src/main/res/values*/strings.xml` returns nothing; the APK strings dump contains no such phrase.",
+        "AC-10: About on the GitHub APK names GitHub and contains no F-Droid claim."
+      ]
+    },
+    {
+      "kind": "phase",
+      "num": "3",
+      "title": "Receipts, type validation and the RTL claim",
+      "when": "2026-12-14 → 2026-12-18",
+      "steps": [
+        {
+          "head": "Document import types",
+          "text": "Name the accepted document formats before the sheet; a .zip or mismatched file is refused with a visible reason. The media and model pickers remain separate flows."
+        },
+        {
+          "head": "Document receipt",
+          "text": "Replace the pre-import close with a result-driven confirmation built from the document list: name, size and «أُضيف» or a failure reason. Do not assert storage before the list shows it."
+        },
+        {
+          "head": "Composer inset",
+          "text": "Apply the navigation-bar inset to the chat scaffold and verify with the keyboard open; capture the same state on a physical phone with 3-button nav."
+        },
+        {
+          "head": "Bidi at the format layer",
+          "text": "Use the existing `bidiIsolated` helper where Latin values are interpolated: `MediaLibrarySection.kt:236`, `LibraryScreen.kt:1099`, `SettingsPlugin.kt:56-60`."
+        },
+        {
+          "head": "Dark contrast judgement",
+          "text": "Judge the Must surfaces against the 72-76 night captures at the 4.5:1 body threshold; record every pair and open a fix row for any failure before release."
+        }
+      ],
+      "accept": [
+        "AC-11: a .zip or mismatched document is refused with a visible reason; a saved document shows a receipt with name, size and «أُضيف», peeling back to the visible list row.",
+        "AC-12: a physical-phone capture with the keyboard open shows the composer above the nav bar; if the capture is missing, U-02 is not claimed fixed in the release notes.",
+        "AC-13: the three cited call sites render «513 kB» / «36 MB» / «100%» with the number on the Arabic side of the unit; screenshot at 100% and 130%.",
+        "AC-14: every new or re-copied Must surface meets 4.5:1 in the night pack, or its failure is a named fix row before release."
+      ]
+    },
+    {
+      "kind": "phase",
+      "num": "4",
+      "title": "Verify and run the first-contact test",
+      "when": "2026-12-19 → 2026-12-22",
+      "steps": [
+        {
+          "head": "Gate",
+          "text": "Run the full gate: build, 964+ tests, lint 0 errors, copy check, release check, emulator UI regression."
+        },
+        {
+          "head": "Emulator journey",
+          "text": "Fresh data: no model → catalogue → download → answer → save document. Capture each step with dumps."
+        },
+        {
+          "head": "Phone journey",
+          "text": "Founder installs the GitHub APK on his phone; one person who has not seen the app repeats the journey with no help."
+        }
+      ],
+      "accept": [
+        "AC-15: `scripts/release-check.ps1` passes with all tests green and lint 0 errors on the 1.5.0 build.",
+        "AC-16: the emulator journey reaches one complete answer and one saved document from fresh data, with screenshots and dumps for each state.",
+        "AC-17: the phone stranger reaches the same two outcomes within ten minutes without ADB, and their capture is named in the evidence pack."
+      ]
+    },
+    {
+      "kind": "phase",
+      "num": "5",
+      "title": "Release 1.5.0",
+      "when": "2026-12-23",
+      "steps": [
+        {
+          "head": "Artifact",
+          "text": "Bump to 1.5.0 (versionCode 21), build the signed libre APK, write SHA-256 sums."
+        },
+        {
+          "head": "Publish",
+          "text": "Tag `v1.5.0`, publish the GitHub release APK, update the site and store listing only where the release changes copy."
+        },
+        {
+          "head": "Record",
+          "text": "Append the release evidence and the first-contact result to the review record; no phone claim without its capture."
+        }
+      ],
+      "accept": [
+        "AC-18: the GitHub release `v1.5.0` hosts an APK whose SHA-256 matches `SHA256SUMS` and installs over 1.4.0.",
+        "AC-19: the release notes list only outcomes with evidence rows AC-1…AC-17; anything unproven is listed as not claimed."
+      ]
+    },
+    {
+      "kind": "table",
+      "kicker": "3 / what waits, and why",
+      "title": "",
+      "headers": [
+        "item",
+        "when",
+        "the evidence that reopens it"
+      ],
+      "rows": [
+        [
+          "P2 polish S1-S12 (row affordance, badges, hierarchy, selection idiom)",
+          "1.5.x",
+          "the first post-release polish gate, after the first-contact result"
+        ],
+        [
+          "HF filtering, browsing or a criteria layer",
+          "1.5.1",
+          "the founder reopens docs/31 Q3 with a measured user request; not this release"
+        ],
+        [
+          "Third search-hint state «غير متحقَّق»",
+          "copy pass",
+          "a signed copy table that adds a third label; docs/50 defines two, so silence stays until then"
+        ],
+        [
+          "Full download badge cluster (in-progress, paused, failed states)",
+          "1.5.x",
+          "a user report that shows a download with no visible state"
+        ],
+        [
+          "R4-07 repo-page sticky action",
+          "1.5.x",
+          "the first repo-page dead-end report, or the next Library pass"
+        ],
+        [
+          "Streaming stats one rate and converging ETA",
+          "1.5.x",
+          "the engine exposes real token counts and prefill timing"
+        ],
+        [
+          "U-02 composer inset, if the phone capture fails",
+          "1.5.1",
+          "a physical capture that shows the composer under the nav bar"
+        ],
+        [
+          "Media shelf redesign and composed rows",
+          "1.5.x",
+          "the first populated Media state, or U-19 follow-up"
+        ],
+        [
+          "200% text size and effective size display",
+          "accessibility pass",
+          "a system at 200% on the founder's phone"
+        ],
+        [
+          "Arabic plurals and unit family",
+          "copy pass",
+          "a signed copy list, same gate as AC-3"
+        ],
+        [
+          "Dark contrast certification",
+          "this brief",
+          "judge 72-76 under AC-14; no recapture"
+        ]
+      ],
+      "note": "After release is never a sentence. It is a version and a trigger."
+    },
+    {
+      "kind": "table",
+      "kicker": "4 / task rows",
+      "title": "",
+      "headers": [
+        "id",
+        "title",
+        "owner",
+        "scope",
+        "gate"
+      ],
+      "rows": [
+        [
+          "T-01",
+          "Diagnose and fix the refusal",
+          "Lead + chat/engine",
+          "logcat, emitter, typed limit, copy table",
+          "AC-1…AC-3"
+        ],
+        [
+          "T-02",
+          "Acquisition path",
+          "Engineer",
+          "chat, library, models, HF, strings",
+          "AC-4…AC-10"
+        ],
+        [
+          "T-03",
+          "Receipts, types, insets, RTL, dark",
+          "Engineer",
+          "media, chat scaffold, format helpers, night pairs",
+          "AC-11…AC-14"
+        ],
+        [
+          "T-04",
+          "Copy sign-off",
+          "Founder",
+          "the exact table",
+          "AC-3"
+        ],
+        [
+          "T-05",
+          "Verify and first contact",
+          "Lead",
+          "release-check, emulator, phone",
+          "AC-15…AC-17"
+        ],
+        [
+          "T-06",
+          "Release",
+          "Lead",
+          "tag, GitHub release, site",
+          "AC-18, AC-19"
+        ]
+      ]
+    },
+    {
+      "kind": "commands",
+      "kicker": "5 / the run of commands",
+      "title": "",
+      "code": "cd E:\\android_apps\\sirrak\ngit status --porcelain\n.\\gradlew.bat :app:assembleLibreRelease :app:lintLibreRelease\n.\\scripts\\check-copy.ps1\n.\\scripts\\validate-repo.ps1\n.\\scripts\\release-check.ps1 -SkipBuild -Serial emulator-5556\nadb -s emulator-5556 install -r app\\build\\outputs\\apk\\libre\\release\\app-libre-release.apk\nadb -s emulator-5556 shell pm clear app.sirrak\nadb -s emulator-5556 shell am start -n app.sirrak/.MainActivity\npython \"C:\\Users\\AhmadMhmoud\\.agents\\skills\\review-room\\scripts\\check_session.py\" build\\ux-audit\\review-1.5\\room\\session.json --html build\\ux-audit\\review-1.5\\room\\review-room-transcript.html"
+    },
+    {
+      "kind": "scope",
+      "kicker": "6 / the scope fence",
+      "items": [
+        "No new endpoint, permission, privacy claim, OCR claim or index claim; the offline promise and the user-started traffic rule stand.",
+        "No HF filters, repo browsing, criteria search or a Library index; docs/31 Q3 stays closed.",
+        "No P2 polish and no visual redesign; the Girih & Ink tokens are not extended.",
+        "No frozen 1.4.0 string changes without the founder's signature per string; making the onboarding promise true means rendering the control, not rewriting the sentence.",
+        "No phone, Play or battery claim from emulator evidence; a phone claim needs its capture.",
+        "No architecture rewrite and no new module; the release is a set of state, copy and layout fixes in existing files."
+      ]
+    },
+    {
+      "kind": "section",
+      "kicker": "7 / the kill-criterion",
+      "title": "2026-12-30 - the date the thesis is tested.",
+      "paras": [
+        "On 2026-12-30, if the unassisted stranger has not reached one complete answer and one saved document from a fresh GitHub APK within ten minutes, the correct conclusion is that 1.5.x is an acquisition release that failed its first contact.",
+        "The next release then narrows to the path that failed — model acquisition and its receipt — and adds no surface, polish or search feature until a stranger completes the path."
+      ]
+    }
+  ],
+  "footer": [
+    "session SR-1.5.0-01 / 2026-12-04 / target: signed 1.4.0 at 2e0f488 + docs 53-54 evidence",
+    "kill-criterion: 2026-12-30 - an unassisted stranger reaches one answer and one saved document from a fresh GitHub APK",
+    "regenerate with: python scripts/build_transcript.py build/ux-audit/review-1.5/room/session.json --out build/ux-audit/review-1.5/room/review-room-transcript.html"
+  ]
+}
