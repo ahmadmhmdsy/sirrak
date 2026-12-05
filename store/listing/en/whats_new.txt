@@ -1,5 +1,4 @@
-1.5.0 — truth and first run.
-- Chat runs a model on your device: no account, no tracking, and the context window states its real numbers.
-- Library opens on a model that fits this device, with clear estimates of what may or may not fit, and imports your own GGUF file.
-- Import PDF, DOCX, EPUB, Markdown and images with a clear receipt and a keep-or-temporary choice.
-- Night colours are measured, and the GitHub APK no longer claims F-Droid. Emulator-verified.
+1.5.1 — follow the conversation after sending.
+- Sending a question after scrolling up now moves the conversation to your new message instead of leaving it off-screen. The defect was found in the first emulator run after 1.5.0.
+- Dismissing the keyboard after an answer no longer pushes the newest answer off-screen.
+- Nothing else changes in features or privacy. Emulator-verified; no physical-phone claim.

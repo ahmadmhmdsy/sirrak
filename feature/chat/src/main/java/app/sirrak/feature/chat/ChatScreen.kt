@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -58,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
@@ -253,6 +256,10 @@ fun ChatScreen(
     // P1-05: follow the stream only while the reader is at the bottom. A user who scrolled up to
     // read is never yanked back by the next token; the "latest" pill resumes following when asked.
     var followLatest by rememberSaveable { mutableStateOf(true) }
+    // The IME opening or closing changes the transcript viewport underneath the list. While the
+    // reader is following, re-pin to the true bottom after that layout change; otherwise closing the
+    // keyboard could leave the newest answer just below the fold without any user scroll.
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress to listState.canScrollForward }
             .collect { (scrolling, canScrollForward) ->
@@ -260,7 +267,7 @@ fun ChatScreen(
                 if (scrolling) followLatest = !canScrollForward
             }
     }
-    LaunchedEffect(store.items.size, streamingLength, followLatest) {
+    LaunchedEffect(store.items.size, streamingLength, followLatest, imeVisible) {
         if (followLatest && store.items.isNotEmpty()) {
             listState.scrollToItem(store.items.lastIndex)
             // scrollToItem pins the item's top; the answer is often taller than the viewport, so
@@ -376,7 +383,12 @@ fun ChatScreen(
                                     SuggestionCard(
                                         prompt = suggestion.prompt,
                                         gloss = suggestion.gloss,
-                                        onClick = { store.send(suggestion.prompt, scope) },
+                                        onClick = {
+                                            // Sending is the reader's own gesture, so it resumes
+                                            // following even if they had scrolled up to read.
+                                            followLatest = true
+                                            store.send(suggestion.prompt, scope)
+                                        },
                                     )
                                 }
                             },
@@ -834,6 +846,10 @@ fun ChatScreen(
                 // The store clears the draft as part of a real send (and only when it is what was
                 // sent), so a suggestion card cannot wipe unrelated half-written text.
                 if (input.isNotBlank() || store.pendingAttachments.isNotEmpty()) {
+                    // Sending is the reader's own gesture, so it resumes following even if they
+                    // had scrolled up to read; otherwise the new turn lands below the fold and
+                    // the send looks like nothing happened (found in 1.5.0 first contact).
+                    followLatest = true
                     store.send(input, scope)
                 }
             },

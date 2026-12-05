@@ -5,6 +5,15 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.5.1] - 2026-12-05
+
+Hotfix for a defect found in the first emulator run of the published 1.5.0 APK. The full acceptance record is [docs/56](docs/56-1.5.0-release-record.md) §13.
+
+### Fixed
+
+- **Sending after scrolling up follows the new turn.** Chat kept `followLatest` false after the reader scrolled away from the tail, so a question sent from that position was appended below the fold; the reader saw only the meter change and the answer was not visible until the conversation was reopened. A send is now the reader's own gesture and resumes following, while the P1-05 rule still keeps streamed tokens from yanking a reader who only scrolls. Reproduced on emulator-5556 before the fix and verified there after it.
+- **Closing the keyboard no longer loses the bottom of the conversation.** The follow effect now also keys on IME visibility, so a layout change under the list re-pins the true bottom while following; before the fix, dismissing the keyboard could leave the newest answer just below the fold with no user scroll. Verified on emulator-5556: the same conversation is byte-identical before opening and after closing the keyboard.
+
 ## [1.5.0] - 2026-12-05
 
 The truth-and-first-run release approved on 4 Dec 2026 ([docs/55](docs/55-ui-ux-review-change-brief.md); record [docs/56](docs/56-1.5.0-release-record.md)): the P0 prompt refusal is fixed at the emitter, the no-model state and the catalogue end in a labelled acquisition path, the document shelf names its formats and leaves a receipt, the false unmetered and F-Droid claims are gone, and the composer keeps clear of the system navigation strip on the emulator. Published 5 Dec 2026 on the founder's emulator-only decision; the physical-phone claims were removed rather than presumed (docs/56 §7, §12).
