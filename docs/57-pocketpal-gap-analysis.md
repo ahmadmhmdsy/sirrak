@@ -868,19 +868,20 @@ NPU (1.8+), languages, marketplace, leaderboard upload, remote rules.
 | *docs/04-product-spec.md:20-22* | "speaks Arabic", stale "Nawa" agent name → "hears Arabic dictation (answer read-aloud is planned for 1.7)", "Sirrak" | **Done 2026-12-04** |
 | *docs/04:33-34* | principle 3 "Arabic voices" → "Arabic voice (from 1.7; dictation today)" | **Done 2026-12-04** |
 | *docs/04:52-53* | "PocketPal … weak Arabic voice" → "no document Q&A; its curated TTS voices are English-labelled, so Arabic read-aloud falls back to the system voice" | **Done 2026-12-04** |
-| *docs/05:139-144* | "Both AARs are Apache-2.0" → sherpa-onnx Apache-2.0, piper-phonemize links espeak-ng (GPL-3.0-or-later), licence decision before TTS code, verify AAR NOTICE | **Done 2026-12-04** |
-| *docs/06-roadmap.md:16-17,207-217,389-390* | P4/P5 still labelled v1.1/v1.2 with TTS/voice/personas/benchmark/local API/MCP; replace with released-version mapping: 1.6 evidence (this doc §10.2), 1.7 voice-or-fallback, 1.8+ tools/API, 1.9+ MCP, 2.0 locales only with a maintainer | Pending next planning commit (not 1.5.0) |
-| *docs/17-customization-council.md* | Prior verdicts on TTS/voice, personas and tools are superseded by docs/57 §9–10 and docs/58: TTS-A1 2027-01-15 / A2 2027-01-29, 1.7 2027-03-15, Play after gate | Pending 1.6 scoping commit |
+| *docs/05:139-146* | "Both AARs are Apache-2.0" corrected 2026-12-04; **decision 2026-12-05: GPL espeak-ng route refused**, own Apache-2.0 G2P + CC0/CC-BY voice, fallback if the clean route fails (docs/59 §4) | **Done 2026-12-05** |
+| *docs/06-roadmap.md:16-17,207-217,389-390* | P4/P5 relabelled to 1.6/1.7/1.8/1.9 with the docs/58 mapping; NPU/leaderboard removed from the phase gates | **Done 2026-12-05** |
+| *docs/17-customization-council.md* | Dated supersede note added: TTS-A1 2027-01-15 / A2 2027-01-29 (no GPL), 1.7 2027-03-15, personas/tools 1.8, assistant role deferred, Play production founder-gated | **Done 2026-12-05** |
 | *website/content*, *store/* | Checked 2026-12-04: no "speaks Arabic" / TTS claim; site says Arabic voice dictation only, store copy names no voice | Verified; no change needed for 1.5.0 |
 | *website/content* docs note | "48 documents" must become 49 if this document is published with the site; 50 with docs/58 | Before final 1.5.0 site rebuild, if published |
-| *docs/04-product-spec.md* SET-3/SET-6 | GPU/NPU still "P0", leaderboard upload still "P1", TTS rows still imply v1.1; retire or reclassify | Pending Part 0, P0.3 (docs/58 §4) |
+| *docs/04-product-spec.md* SET-3/SET-6 | GPU/NPU now OUT for 1.x; leaderboard upload REFUSED; TTS/voice rows licence-clean and gated; J6–J10, screen inventory, AGT block and open questions relabelled; six pre-existing broken inline-code guillemets fixed | **Done 2026-12-05** |
 | *docs/57 §10.2–10.4* | This section corrected 2026-12-05: 14 core days, eval split, TTS A1/A2, Play frozen AAB, date 2027-01-28 | **Done 2026-12-05** |
-| *docs/58-pocketpal-parity-plan.md* | Binding plan: gap ledger 7 funded / 1 conditional / 6 refused; Part 0 inputs; 1.6 W1–W7; 1.7 pass/fallback; 1.8 | **Committed 2026-12-05** |
+| *docs/58-pocketpal-parity-plan.md* | Binding plan: gap ledger 7 funded / 1 conditional / 6 refused; Part 0 inputs; 1.6 W1–W7; 1.7 pass/fallback; 1.8; §13 approval amendment | **Committed 2026-12-05** |
+| *docs/59-decision-record-licence-and-refusals.md* | Approved record: six wins/five parity, deliberate non-copy rationale, licence posture (GPL refused), candidate additions, open founder inputs | **Committed 2026-12-05** |
 
 These are documentation corrections, not 1.5.0 code changes: the release itself is frozen and its gate is
-unchanged. The corrections in the first six rows landed in the same commit as this document. The roadmap and
-council-doc updates are deliberately deferred to the 1.6 scoping commit so that the 1.5.0 release record
-(docs/56) stays the record of what shipped. No public surface claimed read-aloud; the site copy already says
+unchanged. The corrections in the first six rows landed in the same commit as this document. The roadmap,
+council-doc and spec updates were completed on 2026-12-05 in the Part 0 doc-truth pass, so the 1.5.0 release
+record (docs/56) still records exactly what shipped. No public surface claimed read-aloud; the site copy says
 Arabic voice *dictation*, which is true.
 
 ### 10.7 Founder decisions requested (with recommendations)

@@ -1,7 +1,10 @@
 # 58 — PocketPal parity-and-beat plan: gaps, solutions, parts and gates
 
-**Status:** binding execution plan after council round 2 (2026-12-05). Supersedes docs/57 §10 where the two
-differ on dates, work-package sizing, the TTS gate and the Play window; docs/57 remains the evidence base.
+**Status:** binding execution plan after council round 2 (2026-12-05), **approved by the founder the same
+day** — the six measured wins, the five parity targets and the deliberate non-copy list are the agreed plan;
+production/Play rollout remains founder-gated until he confirms the feature set is complete (docs/59 §1–§2).
+Supersedes docs/57 §10 where the two differ on dates, work-package sizing, the TTS gate and the Play window;
+docs/57 remains the evidence base.
 **Scope:** 1.5.0 tail, 1.6, 1.7, 1.8 and the continuous gates. **No code starts until Part 0 closes and the
 1.5.0 gate passes.** **Legal:** facts and ideas only; no PocketPal code, wording or assets; no public
 comparison without the clearance review (docs/57 §11).
@@ -211,7 +214,7 @@ silently late.
 | P0.1 | **Device in hand**: A54-class, ≥6 GB, arm64, battery temperature readable | founder | — | Serial in *adb devices*; a model runs; *dumpsys battery* works; due **2026-12-15** |
 | P0.2 | **Names**: stranger A for AC-17; five naive testers (need 3 passes); five blind listeners (3 Iraqi); one second eval rater; consent recorded | founder | 0.5 | Names + dates in *build/research/council2/inputs.md*; due **12-19** |
 | P0.3 | **Doc-truth pass**: docs/04 SET-3 GPU/NPU "P0", SET-6 leaderboard "P1", TTS-in-v1.1 rows; docs/06 1.1/1.2 labels; docs/17 verdicts; PRODUCT.md v1.1 list | founder + Lead | 0.5 | One commit; *check-copy* green; no doc claims a capability 1.5.0 lacks |
-| P0.4 | **Licence posture**: espeak-ng/GPL-3.0 phonemizer yes/no with NOTICE + source offer; voice shortlist CC-BY/CC0 only; CC-BY-NC/ND never; OpenRAIL pass-through; voice host = huggingface.co | founder + licence memo | 0.5 | One paragraph in docs/05 + a registry rule; due **2027-01-08** for TTS-A1 |
+| P0.4 | **Licence posture — decided 2026-12-05:** no GPL, no NC/ND, no OpenRAIL voice; own Apache-2.0 Arabic G2P + CC0/CC-BY voice on the Apache-2.0 sherpa runtime; voice host = huggingface.co; licence matrix before any TTS code | founder + licence memo | 0.5 | docs/05 and docs/59 §4 record the decision and the permissive-only route; TTS-A1 proves licence-clean before code; due **2027-01-08** |
 | P0.5 | **Re-synthesize the 20 rating WAVs** (the repo holds only the empty CSV) and put them in the listeners' hands | founder | 0.5 | 20 WAVs + sheet; five listeners scheduled |
 | P0.6 | **Budgets and rules**: support ≤5 h/week until Play is stable; APK ceiling +25 MB for voice; December availability; never-gate list in writing; scope/date approval | founder | 0.5 | Written in the 1.6 scoping commit |
 | P0.7 | **Play facts**: account (personal/org), merchant and jurisdiction, AI-content reporting requirement | founder | 0.5 | Written answer; no listing work before it |
@@ -260,12 +263,15 @@ W1, W3, W6 or W7** — they are the ways the app can lie, lose data or fail a st
 **Fail branch (9–11 d):** eval page (1.5) + five curated persona records (3) + three deterministic tools (3.5)
 + benchmark variance polish (1) + moat-repair seed (2). Voice leaves the headline and 1.8 absorbs it.
 
-**Play, both branches:** submit the **frozen 1.6 AAB** to closed testing **2027-01-26 → 02-09**, 12+ testers
-including Arabic-only users, support ≤5 h/week; no production rollout before 1.7. Gate D7: ≥20 stranger
-installs, crash-free ≥99.5%, ANR <0.5%, tester rating ≥4.0, support <5/day. If D7 fails, stay on GitHub.
+**Play, both branches:** production/rollout is **founder-gated until he confirms the feature set is complete**
+(2026-12-05); dates in this plan do not authorise a production push. A closed test of the **frozen 1.6 AAB**
+(2027-01-26 → 02-09) is optional preparation if the listing work is worth doing, 12+ testers including
+Arabic-only users, support ≤5 h/week. Gate D7: ≥20 stranger installs, crash-free ≥99.5%, ANR <0.5%, tester
+rating ≥4.0, support <5/day. If D7 fails, stay on GitHub.
 
-**Gates:** TTS-A1 (01-15), TTS-A2 (01-29), TTS-B (fresh install in airplane mode shows download-or-not-installed,
-never a spinner or dead button), S0-3/S0-4 (voice), S0-6 (eval), D7 (Play).
+**Gates:** TTS-A1 (01-15; **licence-clean matrix first**), TTS-A2 (01-29), TTS-B (fresh install in airplane
+mode shows download-or-not-installed, never a spinner or dead button), S0-3/S0-4 (voice, **no GPL/NC/ND**),
+S0-6 (eval), D7 (Play, optional until the founder releases production).
 
 ### Part 3 — 1.8 "fix the moat before widening it" (late May 2027; ≈16.5 d)
 
@@ -401,7 +407,7 @@ to 1.6.1 (February).
 |---|---|---|---|---|
 | R1 | **No phone** | Blocks AC-12 (12-22), AC-17 (12-30), measured cards, benchmark, TTS-A2, dogfood, Play | Buy or borrow by 12-15; if none by 01-05, ship 1.6 with zero published speed numbers and say so | No physical serial in adb on 12-15 |
 | R2 | **Founder hours / context switching** | 1.6 + 1.7 + 1.8 + 1.5 tail in one quarter; Play support eats the same hours | Fixed scope, pre-agreed drop order, one release in flight, no unplanned hotfix | Under 20 h/week for two consecutive weeks |
-| R3 | **espeak-ng GPL inside Apache-2.0** | piper-phonemize links GPL-3.0-or-later; About wording must not imply all-permissive | Decide in Part 0; if refused, TTS-A fails on licence and 1.7 is the fallback | No written decision by 2027-01-15 |
+| R3 | **Permissive voice quality** | The GPL espeak-ng route is refused (decided 2026-12-05), so the permissive G2P + CC0/CC-BY voice must clear intelligibility on its own; a weak voice costs the 1.7 headline | TTS-A1 licence matrix first, then DER/listening; if no route passes, 1.7 is the fallback and no voice claim is made | No licence-clean route by 2027-01-29 |
 | R4 | **Diacritizer quality/runtime** | The voice claim rests on it; a new runtime duplicates libonnxruntime.so or contends for the model slot | DER decides; TTS-A names the runtime; common-word gate 18/20 | No route ≤5% inside +25 MB |
 | R5 | **Eval credibility** | 40 items and two raters are founder writing time; a weak eval is worse than none | Method-only fallback with the automated subset; no aggregate, no cross-app ranking | κ <0.6 after two rewrites |
 | R6 | **Scope creep from the gap list** | Fourteen gaps are fourteen temptations | The drop list is part of the release definition; a new item must name what it displaces | A 1.6 item outside W1–W7/C1–C4 |
@@ -415,6 +421,10 @@ to 1.6.1 (February).
 ## 8. Founder decisions and inputs
 
 ### 8.1 Must have before code (G0, due 2026-12-19)
+
+**Status 2026-12-05:** approved — scope and dates (#8), licence posture (#3: no GPL, permissive-only route),
+claim discipline (#10), doc-truth pass (#9) and the never-gate list (#6). **Still open:** device (#1), named
+people (#2), budgets (#4), December availability (#5), Play facts (#7).
 
 | # | Input | Recommendation | Why |
 |---|---|---|---|
@@ -522,6 +532,23 @@ no hand-edited claim surface; no public comparison.
 **What this document is not:** not a promise that every PocketPal feature will exist in Sirrak, not a public
 comparison, not a store-copy source, and not a substitute for the 1.5.0 gate. It is the contract for the next
 three releases, and the founder's approval is its first gate.
+
+---
+
+## 13. Amendment — founder approval and decisions (2026-12-05)
+
+The founder approved the plan and said "apply it all" with two standing conditions: **nothing that limits or
+restricts him** (licence posture, docs/59 §4) and **no production until the feature set is finished and
+confirmed**. Recorded here so the plan cannot drift:
+
+| # | Decision | Effect on the plan |
+|---|---|---|
+| A1 | **Approved:** six measured wins, five parity targets, the gap ledger (7 funded / 1 conditional / 6 refused) | Parts 1–3 proceed as written; docs/59 §3 records the full non-copy rationale |
+| A2 | **Approved:** proceed with every recommendation that needs no founder action | Doc-truth and the licence decision were completed 2026-12-05 (P0.3/P0.4); claim inventory, eval relabel and TTS-A1 desk are next |
+| A3 | **Production is founder-gated:** no Play production rollout or "finished" announcement until he confirms the feature set | D5's dates are planning, not authorisation; closed testing is optional preparation |
+| A4 | **Licence: no GPL, no NC/ND, no OpenRAIL for voice.** Own Apache-2.0 Arabic G2P + CC0/CC-BY voice on the Apache-2.0 sherpa runtime; piper-phonemize/espeak-ng refused | P0.4 decided; Task 6 (diacritizer) re-scoped; no TTS code before the licence matrix. docs/59 §4 |
+| A5 | **Additions accepted for evaluation, not committed to 1.6:** provenance line on answers, model A/B on one prompt, local conversation search, diagnostics export, thermal guard | docs/59 §5 candidate backlog; any adoption names what it displaces (R6) |
+| A6 | **Open inputs unchanged:** device by 2026-12-15, named people by 12-19, budgets, December availability, Play account facts | G0 remains the gate; without them the plan still dates but cannot prove its wins |
 
 
 

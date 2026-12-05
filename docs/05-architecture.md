@@ -136,19 +136,22 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
   Plan: ship a base-class size for dictation and streaming, and only promote small (or a
   distil/fine-tuned Arabic Whisper) after phone measurements; accuracy/latency/memory is a measured
   trade-off, not a guess.
-- **TTS:** sherpa-onnx **v2.0.1** + **piper-phonemize 1.5.9** — both pinned AARs. sherpa-onnx ≥ 2.0 no
-  longer bundles espeak-ng, so the phonemizer AAR is mandatory for Piper/Kokoro and
-  `GenerationConfig.phonemeCodepoints` is the API (the 1.x `--vits-data-dir` path is ignored). Models:
-  vits-piper-ar_JO-kareem-medium (Piper, ~18 MB int8, 22.05 kHz) for Arabic, Kokoro-82M for English,
-  Android TextToSpeech as fallback. sherpa-onnx is Apache-2.0; piper-phonemize links espeak-ng
-  (GPL-3.0-or-later), so the phonemizer path is **not** all-permissive: a licence decision (NOTICE,
-  source offer, About wording) is required before TTS code, and the AAR's own NOTICE must be verified.
-  Both are packaged with the app (no JitPack — piper-phonemize must come from the GitHub release).
-- **Arabic diacritization is a pipeline requirement, not an option:** espeak-ng phonemizes unvocalized
-  Arabic wrongly ("سهلة" → `shlt`, "كم" → `kilometer`), so Piper Arabic TTS must be fed diacritized
-  text — v1 needs a small Arabic diacritizer (fine-tuned seq2seq) or rule/lexicon fallback before the
-  TTS engine. Validated in the H3b round-trip (doc 10 §3.7); this is why the product's TTS feature
-  (Phase 4) is scheduled after the text/RAG wedge.
+- **TTS — decision 2026-12-05 (founder): no GPL, no restrictive component.** The read-aloud path may
+  use **only** licence-clean parts: sherpa-onnx **v2.0.1** (Apache-2.0, already in the APK via
+  `:engine:whisper`), our **own Apache-2.0 Arabic grapheme-to-phoneme rules + exception lexicon**,
+  and a voice model whose licence is CC0/CC-BY (attribution only). **`piper-phonemize` / espeak-ng
+  (GPL-3.0-or-later) is refused and will not be added** — it would make the combined app a GPLv3
+  work, force source of the whole under GPLv3 and forbid extra restrictions (docs/59 §4). Kokoro
+  (Apache-2.0) remains a candidate only if its licence and Arabic coverage check out; Android
+  `TextToSpeech` is never the silent default (it may route to a network voice and is not offline).
+  The voice pack is downloaded on demand from the declared Hugging Face host, with SHA-256, a registry
+  row before the button, and a visible "synthetic speech" line. If no licence-clean route passes
+  TTS-A1/A2, 1.7 ships the fallback branch and no read-aloud claim is made.
+- **Arabic diacritization is a pipeline requirement, not an option:** unvocalized Arabic needs short
+  vowels before phonemization. Routes considered: our own rules+lexicon diacritizer, a small
+  seq2seq model on a permissively licensed runtime, or the existing llama slot. The espeak-ng route is
+  excluded by the licence decision above. The chosen route is measured on a 100-word gold set in
+  TTS-A1/A2 (doc 58 §4, docs/59 §4); no unvocalized Arabic voice ever ships.
 - **Voice mode (v1.1):** audio record → VAD (WebRTC VAD or sherpa VAD) → STT → chat → TTS, with
   barge-in via audio focus; streaming ASR + endpointing are product work (the spike used file-based
   non-streaming decode).

@@ -3,6 +3,11 @@
 **Product:** Nawa (نواة) · **Start:** 18 November 2026 (Step Zero Day 1) · **v1.0 target:** week 12–13 (mid-February 2027)
 · **Owner:** solo builder · **Status:** execution plan; public name **Sirrak** approved 18 Nov 2026 — formal clearance + domain pending (doc 08 rev 2, ADR-13); emulator expansion first (doc 07). Step Zero Day 1-2 hello-token milestone reached on the emulator 18 Nov 2026 (doc 10); H1/H2 real numbers and human voice WER wait for the phone, while H2 API, H3a retrieval, the H3b voice round-trip and the H3c integrated voice→retrieval→LLM→TTS loop are already proved on the emulator (doc 10 §3.5-§3.8). The P1 frontend shell was pulled forward and built on 18 Nov 2026 (doc 13) — five modules, demo engine, 18 green tests, R8 release 2.8 MiB.
 
+**Release-name amendment (2026-12-05):** the old v1.1/v1.2 labels are retired. Phase 4/5 now map to
+*docs/58*: 1.6 evidence (2027-01-28), 1.7 read-aloud-or-fallback (2027-03-15, TTS-A gated), 1.8
+personas/tools/moat (late May 2027), 1.9 conditional local API/MCP. Leaderboard upload and GPU/NPU packs
+are refused/deferred; production rollout is founder-gated until the feature set is confirmed.
+
 ---
 
 ## 1. Timeline at a glance
@@ -13,8 +18,8 @@
 | **P1 — Core skeleton** | 3–5 | 3 weeks | Engine service, chat, model manager, storage | Alpha: chat works on 2 devices |
 | **P2 — Features** | 6–9 | 4 weeks | RAG, vision, Arabic dictation, Arabic UX, downloads hardening | Beta: 6 core jobs work |
 | **P3 — Polish & launch** | 10–12 | 3 weeks | Performance, policy, closed beta, store assets | v1.0 on Play + GitHub + F-Droid |
-| **P4 — v1.1** | 13–18 | 6 weeks | TTS, voice mode, assistant role, benchmark, NPU packs, personas | v1.1 release |
-| **P5 — Growth** | 19–24 | 6 weeks | Local API, MCP, community, Arabic eval publication | v1.2 + retention decision |
+| **P4 — 1.6/1.7** | 13–18 | 6 weeks | Evidence release (measured cards, retry, fence, eval), then read-aloud-or-fallback | 1.6 (2027-01-28), 1.7 (2027-03-15) |
+| **P5 — 1.8/1.9** | 19–24 | 6 weeks | Moat repair, personas, explicit tools; conditional local API/MCP | 1.8 (late May 2027); 1.9 conditional |
 
 Calendar assumption: 25–35 productive hours/week; no full-time. If availability drops below 20 h/week,
 stretch by 30–40% rather than cut quality gates.
@@ -119,11 +124,11 @@ re-measure on phone day before locking prompt/turn UX (doc 10 §3.8).
 | 10 | Decision memo + update this roadmap; confirm the test device has arrived (order by Day 2) |
 
 **Kill/pivot rules:** H4 fails → stop and re-scope. H1 fails → Plan B (fork LM Playground) confirmed
-before P1. H2 fails → NPU becomes v1.2, message on CPU/GPU. H3 voice fails → Arabic text/RAG wedge,
+before P1. H2 fails → NPU stays deferred (not 1.x), message on CPU. H3 voice fails → Arabic text/RAG wedge,
 voice beta. (Early signal: synthetic MSA WER 15% at whisper-small is viable; Iraqi 46.8% and
 RTF 0.82 mean the dialect/phone numbers decide — do not build the voice UI before that.) H3c adds a
 latency rule: do not ship grounded voice answers until arm64 prefill for a ≤120-token context is
-measured — if TTFT cannot get under a few seconds, ship text-first with voice as read-aloud (v1.1)
+measured — if TTFT cannot get under a few seconds, ship text-first with voice as read-aloud (1.7, gated)
 and keep the grounded RAG answer in text.
 
 ---
@@ -204,18 +209,17 @@ requirement).
 
 ---
 
-## 6. Phase 4 — v1.1 (weeks 13–18)
+## 6. Phase 4 — 1.6/1.7 (was "v1.1"; weeks 13–18 equivalent)
 
 | Weeks | Deliverable |
 |---|---|
-| 13–14 | TTS: Piper Arabic + Kokoro English + system fallback; voice selection; auto-read |
-| 15 | Hands-free voice mode (VAD, barge-in, continuous), foreground service, battery/thermal tuning |
-| 16 | Default-assistant role + QS tile + share target; Assistant settings + privacy UX |
-| 17 | Benchmark screen + optional public leaderboard upload; sustained vs burst numbers |
-| 18 | NPU packs (LiteRT-LM) on supported SoCs with capability matrix; personas (local presets); v1.1 release |
+| 13–14 | **1.6 evidence:** claim single-sourcing, model cards with a measured range, non-destructive retry, untrusted-text fence, honest retrieval eval, first-contact fixes, reliability loop |
+| 15 | **1.6 release (2027-01-28)**; TTS-A1 desk verdict (2027-01-15); Play closed test on the frozen 1.6 AAB if useful |
+| 16–17 | **1.7 pass:** licence-clean voice pack, engine, foreground playback, per-answer UI, diacritizer (no GPL component) — or the fallback branch (eval page, personas, tools) |
+| 18 | **1.7 release (2027-03-15, set on the TTS-A2 verdict 2027-01-29)** |
 
-**v1.1 gate:** voice usage ≥15% of active users; crash-free ≥99.5%; NPU does not regress battery;
-leaderboard opt-in rate ≥5%.
+**1.7 gate:** TTS-A1/A2 licence-clean and measured (or fallback); crash-free ≥99.5% on the phone;
+claims page green. Play production remains founder-gated until the feature set is confirmed.
 
 ---
 
@@ -255,11 +259,11 @@ leaderboard opt-in rate ≥5%.
 | Device farm (release testing) | 0–25 | optional; only when needed |
 | **Subtotal** | **~1–65** | |
 
-**Time cost:** 13 weeks x 30 h = ~390 hours to v1.0; v1.1 +180 h; growth +180 h. Opportunity cost at
+**Time cost:** 13 weeks x 30 h = ~390 hours to v1.0; 1.6 + ~90 h, 1.7 + ~130 h, 1.8 + ~100 h. Opportunity cost at
 15 USD/h is ~5,900 USD to v1.0 — the dominant cost. Treat the project as a strategic asset (skills,
 portfolio, community, possible product), not a short-term income source.
 
-### Revenue model (v1.1+)
+### Revenue model (later, founder-gated)
 
 | Option | Price | Notes |
 |---|---|---|
@@ -328,12 +332,12 @@ effort. Publish this in the README.
 |---|---|---|
 | Step Zero H1 fails | week 3 | Plan B fork decision within 3 days |
 | Native build failures eat Phase 1 | weeks 3–5 | fall back to prebuilt libs; timebox 3 days |
-| Arabic PDF extraction worse than expected | week 6 | OCR route in v1.1; scope "text-layer PDFs" for v1 |
+| Arabic PDF extraction worse than expected | week 6 | OCR is a 1.8 decision; scope "text-layer PDFs" for now |
 | Play review rejection (AI policy) | week 11–12 | pre-submission checklist + in-app reporting |
 | Trademark conflict on name | week 10–11 | doc 08 Round 3 shortlist (Sirrak → Najwi → Qalman); formal search by week 10; rename before package ID |
 | Closed-testing rule blocks launch | week 11–12 | recruit 12–20 testers by week 6; create Play account when app is beta-ready |
 | Thermal throttling ruins benchmarks | week 10 | sustained measurements; honest copy |
-| Burnout / availability drop | any | phase gates; cut v1.1 scope, never v1.0 quality |
+| Burnout / availability drop | any | phase gates; cut 1.7 scope, never 1.5/1.6 quality |
 
 ---
 
@@ -386,8 +390,8 @@ of `common/» into the APK. It is a test, not a milestone: fail = park, no sunk 
 | P1 | weeks 3–5: engine + chat + model manager + onboarding | weeks 3–7: **M4 → M5 → M6** (control/reading layer) + existing engine work; model manager and onboarding move into P2's M11 |
 | P2 Features | weeks 6–9 | **M7 attachments foundation → M8 RAG → M9 vision → M10 dictation (closed 21 Nov 2026) → M11 model manager + onboarding (closed 21 Nov 2026)**; end-of-P2 beta gate unchanged |
 | P3 Polish & launch | weeks 10–12 | unchanged; adds the launch gates named in §3.5 A16/A19/A20 of doc 17 |
-| P4 v1.1 | weeks 13–18 | **M12 skills/tools + assistant role** (T5/T6 gated; previously SET-7/SET-9 without a tool runtime), **M13 TTS/voice**, full personas, benchmark, NPU |
-| P5 Growth | weeks 19–24 | unchanged; MCP stays conditional (v1.2) |
+| P4 1.6/1.7 | weeks 13–18 | **1.6 evidence release** (W1–W7 in docs/58), then **1.7 read-aloud-or-fallback** (TTS-A gated, no GPL component); tools/personas move to 1.8 |
+| P5 1.8/1.9 | weeks 19–24 | **1.8 moat repair**: RAG single copy, personas, explicit tools, checks; local API/MCP conditional at 1.9 |
 
 **Time reality:** M4–M6 ≈ 13–17 working days in the plan; in fact M4, M5 and M6 all closed on 19 Nov.
 The v1.0 target was **re-checked at the M6 gate on 19 Nov 2026: the gate passed**, so the themes-to-v1.0.1
@@ -409,9 +413,9 @@ Budget (§8), device matrix (§9), Arabic eval (§10) and operations (§11) do n
 | T1 theme packs | 0.5 d | M4 as specced | 3 packs; if still failing, mode-only |
 | T2 per-model settings | 1 d | M5 as specced | Kotlin presets + log-only (no fake slider) |
 | T3 template display/override | 0.5 d | M5 CHT-9/10 | display-only in v1.0 |
-| T4 custom Jinja `common/chat» build | 1–2 d | custom template + tool parsing in v1.1 | park; tools become explicit buttons |
-| T5 BFCL-lite tool gate (v1.1) | 1 d | AGT-2/3 in v1.1 | <50% no tools; 50–70% explicit-action skills only |
-| T6 assistant role probe (v1.1) | 0.5 d | AGT-5 scope confirmed | QS tile + share target only; role marked phone-day verification |
+| T4 custom Jinja `common/chat` build | 1–2 d | custom template + tool parsing in 1.8 | park; tools become explicit buttons |
+| T5 BFCL-lite tool gate (1.8) | 1 d | AGT-2/3 in 1.8 | <50% no tools; 50–70% explicit-action skills only |
+| T6 assistant role probe | deferred | no assistant role in 1.x | remains out of scope |
 
 ### 14.4 Gate changes (added to the existing gates; nothing removed)
 
@@ -455,14 +459,14 @@ is publishing work with accounts, URLs and review queues, not feature work.
 
 ### 15.1 What P3 delivered
 
-| Increment | Result | Where
+| Increment | Result | Where |
 |---|---|---|
 | P3.1 | Privacy surfaces: local network audit, offline-only switch enforced before sockets, local-first AI-output report queue + explicit share | doc 26 §P3.1 |
 | P3.2 | Licence/NOTICE registry (23 components, About screen), privacy policy + security disclosure drafts | doc 26 §P3.2 |
 | P3.3 | Accessibility/RTL/touch-target audit fixes (48 dp, 200 % text, TalkBack labels, contrast) | doc 26 §P3.3 |
 | P3.4 | targetSdk 36 + edge-to-edge, generated baseline profile, `dataSync` foreground download service | doc 26 §P3.4 |
 | P3.5 | Release signing, `libre`/`play` flavours, signed APK + AAB, F-Droid metadata, Play listing/data-safety/screenshots | doc 26 §P3.5 |
-| P3.6 | Gradle wrapper + GitHub CI, 24-case Arabic eval in CI, lint 0 errors, screenshot regression gate, plurals/ExifInterface/cleanup fixes, launch checklist | doc 26 §P3.6 |
+| P3.6 | Gradle wrapper + GitHub CI, 24-case **deterministic retrieval** eval in CI (model-free), lint 0 errors, screenshot regression gate, plurals/ExifInterface/cleanup fixes, launch checklist | doc 26 §P3.6 |
 | P3.7 | CycloneDX 1.5 SBOM from the licence registry (drift-tested), generated store icon + feature graphic (drift-tested), `validate-store.ps1` (79 checks) + `release-check.ps1` one-command gate, rebuilt signed artifacts re-recorded | doc 26 §P3.7 |
 
 Evidence at the close: 567 green JVM tests (0 failures, 0 errors), Arabic eval 24/24, lint 0 errors /

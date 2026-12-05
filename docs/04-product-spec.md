@@ -27,7 +27,8 @@ roleplay platform (v1), not a "fatwa engine", not a PocketPal clone or fork.
 ### 1.1 Product principles (used to settle every design argument)
 
 1. **Offline is the default, not a mode.** Every core flow works in airplane mode. Network is only
-   for fetching models and (opt-in) web search/leaderboard.
+   for fetching models and searching the model catalogue; there is no web search, no leaderboard and
+   no remote rules fetch (docs/57 §5, docs/58 §3).
 2. **Honest about capability.** Every speed number, device label and model limit is measured and
    shown. No "AI magic" marketing; no NPU claims without per-device evidence.
 3. **Arabic is a first language, not a locale.** RTL layout, Arabic typography, Arabic-first prompts,
@@ -79,26 +80,28 @@ roleplay platform (v1), not a "fatwa engine", not a PocketPal clone or fork.
 | J3 | Dictate in Arabic | P0 | STT (Whisper) |
 | J4 | Understand an image/screenshot | P0 | Vision |
 | J5 | Get a working model without breaking my phone/data plan | P0 | Model manager + recommender |
-| J6 | Hear answers read aloud in Arabic | P1 (v1.1) | TTS |
-| J7 | Hands-free conversation | P1 (v1.1) | Voice mode |
-| J8 | Custom assistant personality/system prompt | P1 (v1.1) | Personas (local) |
-| J9 | Know if my phone/model is fast | P2 (v1.1) | Benchmark |
-| J10 | Summon it from anywhere / make it my assistant | P2 (v1.1) | Assistant role, QS tile, share target |
-| J11 | Serve models to other apps | P2 (v1.2) | Local API |
-| J12 | Generate images | Out (v1.2+) | Image gen |
+| J6 | Hear answers read aloud in Arabic | P1 (**1.7, gated on TTS-A**) | TTS |
+| J7 | Hands-free conversation | **OUT for 1.x (deferred)** | Voice mode |
+| J8 | Custom assistant personality/system prompt | P2 (**1.8**) | Personas (local records) |
+| J9 | Know if my phone/model is fast | P1 (**1.6 range on card**; screen conditional) | Benchmark |
+| J10 | Summon it from anywhere / make it my assistant | **OUT for 1.x (deferred)** | Assistant role, QS tile, share target |
+| J11 | Serve models to other apps | P2 (**1.9, conditional**) | Local API |
+| J12 | Generate images | Out (not planned) | Image gen |
 
 ---
 
 ## 3. Functional requirements
 
-Priority legend: **P0** = v1.0 must ship; **P1** = v1.1; **P2** = later; **OUT** = not planned.
+Priority legend (revised 2026-12-05): **P0** = shipped by 1.5.0; **P1/P2** = planned, mapped in
+*docs/58* to 1.6 (evidence), 1.7 (read-aloud or fallback), 1.8 (personas/tools/moat), 1.9 (conditional
+local API); **OUT** = refused or deferred with a reason. The old v1.1/v1.2 labels are retired.
 
 ### 3.1 Onboarding and first run (P0)
 
 | ID | Requirement | Acceptance |
 |---|---|---|
 | ONB-1 | 3 screens max: privacy promise, pick language (Arabic default if system locale is Arabic), pick a model | completes in under 60 s; skip path exists |
-| ONB-2 | Device capability check: RAM, storage, SoC, Android version, GPU/NPU hints | shows "Recommended model for your phone" and a warning if storage < 3x model size |
+| ONB-2 | Device capability check: RAM, storage, SoC, Android version, CPU abi | shows "Recommended model for your phone" and a warning if storage < 3x model size |
 | ONB-3 | Download flow with size, speed estimate from benchmark DB, Wi-Fi-only default, pause/resume, background notification | survives kill/restart; no partial corrupt file accepted |
 | ONB-4 | Model licence consent for gated models (Gemma/Llama) with links; never auto-accept | consent stored with model record |
 | ONB-5 | "Try without a model" path → UI tour + sample prompts; clear call to action | user reaches chat screen |
@@ -137,8 +140,8 @@ Priority legend: **P0** = v1.0 must ship; **P1** = v1.1; **P2** = later; **OUT**
 | RAG-4 | Local vector index (sqlite-vec or equivalent) + BM25 hybrid; citations to page/paragraph | answers cite source chunk/page |
 | RAG-5 | Library screen: documents, size, chunks, last indexed, delete/reindex | reindex on model change warning |
 | RAG-6 | Per-document chat: "ask this document" and cross-document "ask library" | scope selector in composer |
-| RAG-7 | Arabic PDFs: text layer first; OCR fallback in v1.1; scanned PDF message | explains limitation |
-| RAG-8 | No document content leaves device; index encrypted at rest (optional v1.1) | verify with network monitor |
+| RAG-7 | Arabic PDFs: text layer first; OCR is a 1.8 decision; scanned PDF message | explains limitation |
+| RAG-8 | No document content leaves device; index encryption at rest is a 1.8 decision | verify with network monitor |
 
 ### 3.5 Vision (P0)
 
@@ -148,18 +151,18 @@ Priority legend: **P0** = v1.0 must ship; **P1** = v1.1; **P2** = later; **OUT**
 | VIS-2 | Supports a VL model (Gemma 4 E2B/E4B or Qwen3.5 VL) via mmproj or litertlm | model selection warns if no VL |
 | VIS-3 | Image pre-processing: resize/EXIF rotate, size limit | no OOM on 12 MP photo |
 | VIS-4 | OCR-style "extract text" prompt shortcut (Arabic/English) | reasonable accuracy on screenshots |
-| VIS-5 | Multi-image per message (v1.1) | — |
+| VIS-5 | Multi-image per message (1.8+) | — |
 
-### 3.6 Speech (P0 dictation / P1 TTS+voice mode)
+### 3.6 Speech (P0 dictation; read-aloud gated for 1.7; hands-free deferred)
 
 | ID | Requirement | Acceptance |
 |---|---|---|
 | STT-1 | Hold-to-dictate + toggle; Whisper small/base; Arabic + English + auto | WER target per Step Zero H3 |
 | STT-2 | Audio never leaves device; permission requested with rationale | verified |
-| STT-3 | Live partial transcript (v1.1); language picker | — |
-| TTS-1 | Read answer aloud: Piper Arabic voice (bundled optional pack), Kokoro English, system TTS fallback | offline; speed control |
+| STT-3 | Live partial transcript (1.8+); language picker | — |
+| TTS-1 | Read answer aloud: a **licence-clean** Arabic voice pack (CC0/CC-BY; no GPL phonemizer — docs/59 §4), downloaded on demand; system TTS never the silent default | offline; speed control; licence shown |
 | TTS-2 | Voice selection, speed, auto-read toggle | persisted |
-| VM-1 | Hands-free mode: continuous STT → LLM → TTS with barge-in | v1.1 |
+| VM-1 | Hands-free mode: continuous STT → LLM → TTS with barge-in | **deferred beyond 1.x** |
 | VM-2 | Wake-word optional; push-to-talk default (battery/privacy) | documented |
 
 ### 3.7 Arabic-first UX (P0)
@@ -190,13 +193,13 @@ Priority legend: **P0** = v1.0 must ship; **P1** = v1.1; **P2** = later; **OUT**
 |---|---|---|
 | SET-1 | Generation defaults per model (temp, top-p, top-k, repeat penalty, max tokens) | P0 |
 | SET-2 | Theme (system/light/dark), font size, language | P0 |
-| SET-3 | Backend selection: CPU / GPU (OpenCL) / NPU pack; show detected capability | P0 |
+| SET-3 | Backend selection: **CPU only in 1.x**; GPU/NPU packs deferred (docs/58 G10, revisit 1.8+) | OUT for 1.x |
 | SET-4 | Offload layers slider, threads, batch size; "auto" recommended | P1 |
-| SET-5 | Benchmark screen: prompt-processing and decode tok/s, memory; save result | P1 |
-| SET-6 | Optional public leaderboard upload (anonymous device/model metadata) | P1 |
-| SET-7 | Personas: local system-prompt presets only (no marketplace) | P1 |
-| SET-8 | Local API server with bearer token, loopback default | P2 (v1.2) |
-| SET-9 | Default assistant role, QS tile, share target | P1 |
+| SET-5 | Benchmark: pp512/tg128 tok/s range and memory, saved per model; range on the model card | P1 (1.6; screen conditional) |
+| SET-6 | Public leaderboard upload — **refused**: no backend, no device metadata, contradicts the privacy claim | OUT |
+| SET-7 | Personas: portable local JSON records (no marketplace, no accounts) | P2 (1.8) |
+| SET-8 | Local API server with bearer token, loopback default | P2 (1.9, conditional) |
+| SET-9 | Default assistant role, QS tile, share target | OUT for 1.x (deferred) |
 | SET-10 | Import/export settings + chat backup | P1 |
 
 ### 3.10 Content and safety (P0)
@@ -246,10 +249,10 @@ model load fails → diagnostics screen (backend, memory) + fallback model sugge
 |---|---|
 | Model does not fit RAM | block download, show estimated need vs available, suggest smaller quant/model |
 | Model load crash | catch, log locally, offer diagnostics + alternate backend/model; never loop-crash |
-| Document parse fails | show reason (scanned PDF, protected, corrupt), offer OCR (v1.1) |
+| Document parse fails | show reason (scanned PDF, protected, corrupt); OCR is a 1.8 decision, not a promise |
 | Thermal throttle | show "device warm — slowing down" instead of silent slowdown |
 | Storage full mid-index | pause, keep partial, ask to free space |
-| No network | everything works except model download/search/leaderboard; explicit banner |
+| No network | everything works except model download and catalogue search; explicit banner |
 
 ---
 
@@ -269,13 +272,13 @@ model load fails → diagnostics screen (backend, memory) + fallback model sugge
 | 10 | Document detail / chunks preview | citations source |
 | 11 | Settings root | sections |
 | 12 | Settings: generation defaults | per model |
-| 13 | Settings: backends/performance | CPU/GPU/NPU, threads |
+| 13 | Settings: performance | CPU, threads, offload layers |
 | 14 | Settings: language/theme/typography | Arabic options |
 | 15 | Privacy & network audit | call list, offline toggle |
 | 16 | About / licences / report AI output | policy compliance |
-| 17 | Benchmark (v1.1) | opt-in upload |
-| 18 | Personas (v1.1) | local presets |
-| 19 | Voice mode (v1.1) | full screen |
+| 17 | Benchmark / measurement (1.6, conditional) | local only; no upload |
+| 18 | Personas (1.8) | local records, no marketplace |
+| 19 | Read-aloud controls (1.7, gated) | foreground only; hands-free deferred |
 | 20 | Diagnostics | export report for bug reports |
 
 Design language: calm, utilitarian, Arabic-first typography, no gradients/glassmorphism excess; dark
@@ -326,8 +329,8 @@ vitals), (d) closed-beta surveys, (e) GitHub issues/stars.
 ## 8. Out of scope for v1.0 (explicit)
 
 - iOS, desktop, web.
-- Persona marketplace/PalsHub-like UGC; image generation; MCP client; local API server; default
-  assistant role (v1.1); multi-image; OCR for scanned PDFs (v1.1); model fine-tuning; cloud sync;
+- Persona marketplace/PalsHub-like UGC; image generation; MCP client; local API server (1.9 conditional);
+  default assistant role (deferred, not 1.x); multi-image; OCR for scanned PDFs (1.8 decision); model fine-tuning; cloud sync;
   accounts; subscriptions; ads; analytics; voice cloning; Quran/tafsir content; prayer times;
   game/manga roleplay features; LoRA import; speculative decoding; parallel decoding; vision video.
 
@@ -336,8 +339,8 @@ vitals), (d) closed-beta surveys, (e) GitHub issues/stars.
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | P1 | Default model: Qwen3.5-2B vs LFM2.5-1.2B vs Gemma 4 E2B (licence/size/Arabic quality) | Expert | Step Zero |
-| P2 | Arabic TTS: Piper ar_JO quality vs Supertonic vs system fallback | Expert | H3 |
-| P3 | OCR approach for Arabic scanned PDFs (ML Kit vs Tesseract vs PaddleOCR) | Engineer | v1.1 planning |
+| P2 | Arabic TTS route: character/token-based VITS voice vs own rule-based G2P + permissive voice; **no GPL phonemizer**; if none passes TTS-A, 1.7 ships without voice | Expert | TTS-A1 2027-01-15 |
+| P3 | OCR approach for Arabic scanned PDFs (licence-clean only; ML Kit vs Tesseract vs PaddleOCR) | Engineer | 1.8 planning (2027-03) |
 | P4 | EmbeddingGemma 2 270M vs 440M for Arabic RAG | Engineer | RAG spike |
 | P5 | Whether to show tok/s by default (may confuse users) | Naive User feedback | closed beta |
 | P6 | Name/trademark final choice | Policy Guardian | before code freeze |
@@ -354,15 +357,15 @@ only where stated.
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| SET-11 | Per-model generation settings: temperature, top_p, top_k, max tokens (Simple) + repeat penalty/last-n, min_p, typical_p, presence/frequency penalty, seed, stop sequences, sampling mode (Advanced); layered over GGUF `general.sampling.*» and family presets; reset; validation; effective values visible and logged | P0 | M5 |
+| SET-11 | Per-model generation settings: temperature, top_p, top_k, max tokens (Simple) + repeat penalty/last-n, min_p, typical_p, presence/frequency penalty, seed, stop sequences, sampling mode (Advanced); layered over GGUF `general.sampling.*` and family presets; reset; validation; effective values visible and logged | P0 | M5 |
 | SET-12 | Model facts surfaced: architecture, n_ctx_train, parameter count, template source, sampling metadata, fingerprint; "model default" vs "preset default" never conflated | P0 | M5 |
 | SET-13 | Sampler ranges/step/defaults and Simple/Advanced/Experimental layering (mirostat/XTC/DRY/top_n_sigma hidden in v1.0) | P0 | M5 |
 | SET-14 | System prompt: global editor with reset-to-app-default; per-model override; app default stays Arabic-first | P0 | M5 |
-| SET-15 | `ModelSettings» persistence keyed by model fingerprint (rename/reimport safe), schemaVersion + migration, corrupt-file recovery | P0 | M5 |
+| SET-15 | `ModelSettings` persistence keyed by model fingerprint (rename/reimport safe), schemaVersion + migration, corrupt-file recovery | P0 | M5 |
 | SET-16 | Prompt presets (personas-lite): built-in local assets (general, Arabic writing tutor, translator, summarizer, code explainer, study quiz), duplicate/edit/delete locally, applied per chat; no marketplace, no downloads | P1 | M5 |
 | SET-1 (as amended) | "Generation defaults per model" is superseded by SET-11..13; the ID stays reserved | — | — |
 | SET-2 (as amended) | "Theme (system/light/dark), font size, language" becomes: mode control (existing) + theme packs THM-1..5 (M4) + font scale THM-6 (M6) | P0 | M4/M6 |
-| SET-7 (as amended) | Personas stay local prompt presets (no marketplace); the v1.0 subset is SET-16, full personas stay v1.1 | P1 | M5/v1.1 |
+| SET-7 (as amended) | Personas stay local prompt presets/records (no marketplace); the v1.0 subset is SET-16, full personas land in 1.8 | P2 | M5 / 1.8 |
 
 ### 10.2 Themes (§3.9 addition, new THM block)
 
@@ -384,7 +387,7 @@ lapis-as-action rule are fixed, and RTL/dark evidence is part of each pack's acc
 |---|---|---|---|
 | CHT-9 | Chat-template source display (model template / none-fallback) with hash preview; formatted-prompt preview through the same formatter used for generation | P0 | M5 |
 | CHT-10 | Forced built-in template override behind Advanced with warning and reset-to-model-default; unsupported name shows an error, never a silent fallback | P1 | M5 |
-| CHT-11 | Custom Jinja template override, verified on save via `common_chat_verify_template», only after the T4 build test passes | P2 | v1.1 (conditional) |
+| CHT-11 | Custom Jinja template override, verified on save via `common_chat_verify_template`, only after the T4 build test passes | P2 | 1.8 (conditional) |
 | CHT-12 | Per-conversation system prompt/template-adjacent overrides (prompt only; template stays per-model), layered above global/per-model | P1 | M6 |
 | CHT-5 (clarified) | "Per-conversation overrides" now explicitly includes the system prompt and generation params; requires conversation identity from CHT-4 | P0 | M6 |
 
@@ -392,38 +395,38 @@ lapis-as-action rule are fixed, and RTL/dark evidence is part of each pack's acc
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| INP-1 | `Attachment» model in `core:runtime» (document/image/audio-transcript/shared text): play name, MIME, size, local copy, optional extracted text, metadata; delete cascades with the conversation; no orphan files | P0 | M7 |
+| INP-1 | `Attachment` model in `core:runtime` (document/image/audio-transcript/shared text): play name, MIME, size, local copy, optional extracted text, metadata; delete cascades with the conversation; no orphan files | P0 | M7 |
 | INP-2 | Composer attach sheet gated by the selected model's capability, with honest "why disabled" copy and a route to choose a capable model; no ghost buttons | P0 | M7 |
 | INP-3 | Document import → extraction → RAG (RAG-1..8); citations tap-through; document scope per conversation | P0 | M8 |
 | INP-4 | Image input via a supported VL model + mmproj (libmtmd); capability gate; unsupported model → disabled with reason | P0 | M9 |
 | INP-5 | Audio recording → offline dictation into the composer (STT-1..3); audio is never sent to the LLM | P0 | M10 |
-| INP-6 | Share-intent text/image/file → attachment (v1.1); size/MIME validation; EXIF strip | P1 | v1.1 |
+| INP-6 | Share-intent text/image/file → attachment (1.8+); size/MIME validation; EXIF strip | P2 | 1.8+ |
 
-Audio-as-model-input, video input, OCR of scanned PDFs (v1.1) and any cloud upload remain out of scope.
+Audio-as-model-input, video input, OCR of scanned PDFs (1.8 decision) and any cloud upload remain out of scope.
 
 ### 10.5 Agent, assistant and skills (§3 new AGT block; SET-9 scope clarified)
 
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
-| AGT-1 | Skill bundles: named prompt + parameter preset (+ optional tool allowlist and doc scope); selectable in chat; visible active skill. v1.0 subset = prompt+params (SET-16) | P0/P1 | M5 (lite) / v1.1 |
-| AGT-2 | Local deterministic tools only: clock/date, calculator, unit conversion, document search (conversation scope), conversation search; no network, no accessibility, no shell | P1 | v1.1 (T5) |
-| AGT-3 | Grammar-constrained tool JSON, visible tool cards (requested → running → result/error), ≤3 calls/turn, 5 s/tool, honest failure ("couldn't use the tool"), tool output labelled as data | P1 | v1.1 (T5) |
-| AGT-4 | Per-tool-category permission panel with revoke; document search asks once per conversation scope; nothing leaves the device | P1 | v1.1 |
-| AGT-5 | Default-assistant role (`ROLE_ASSISTANT» via `RoleManager»), QS tile, share target, `ACTION_ASSIST» entry, session overlay via `VoiceInteractionService»; push-to-talk only | P1 | v1.1 (T6) |
-| AGT-6 | Assistant access contract: only the explicit invocation's `AssistContent»/selected text/voice/attachments; no AccessibilityService/screen reading, no background observation, no persistence unless the user sends/saves, clipboard only on explicit paste | P1 | v1.1 |
-| AGT-7 | MCP client (conditional): user-added servers only, per-tool permission, no auto-connect, audit log | P2 | v1.2 |
+| AGT-1 | Skill bundles: named prompt + parameter preset (+ optional tool allowlist and doc scope); selectable in chat; visible active skill. v1.0 subset = prompt+params (SET-16) | P0/P2 | shipped (lite) / 1.8 |
+| AGT-2 | Local deterministic tools only: clock/date, calculator, unit conversion, document search (conversation scope), conversation search; no network, no accessibility, no shell | P2 | 1.8 (buttons; T5 gates the loop) |
+| AGT-3 | Grammar-constrained tool JSON, visible tool cards (requested → running → result/error), ≤3 calls/turn, 5 s/tool, honest failure ("couldn't use the tool"), tool output labelled as data | P2 | 1.8 (conditional on T5) |
+| AGT-4 | Per-tool-category permission panel with revoke; document search asks once per conversation scope; nothing leaves the device | P2 | 1.8 |
+| AGT-5 | Default-assistant role (`ROLE_ASSISTANT` via `RoleManager`), QS tile, share target, `ACTION_ASSIST` entry, session overlay via `VoiceInteractionService`; push-to-talk only | OUT for 1.x | deferred |
+| AGT-6 | Assistant access contract: only the explicit invocation's `AssistContent`/selected text/voice/attachments; no AccessibilityService/screen reading, no background observation, no persistence unless the user sends/saves, clipboard only on explicit paste | OUT for 1.x | deferred |
+| AGT-7 | MCP client (conditional): user-added servers only, per-tool permission, no auto-connect, audit log | P2 | 1.9+ (conditional) |
 
 **Never:** free-form autonomous agents, accessibility screen control, background actions, always-listening
-wake word, network tools in v1.1, autonomous app actions.
+wake word, network tools (never), autonomous app actions.
 
 ### 10.6 Amendments to §8 "Out of scope for v1.0"
 
 - **Moved into v1.0:** curated theme packs (THM-1..5, M4); prompt presets (SET-16, M5); per-model
   settings/template display (SET-11..15, CHT-9/10, M5); conversations/search/export/markdown are already
-  P0 and remain so (M6). SET-9's default-assistant role stays v1.1.
-- **Moved into v1.1:** in-app skill bundles with local tools (AGT-1..4, gated by T5); assistant role
-  (AGT-5/6, T6). Audio-as-model-input, video, screen control, free-form agents, MCP remain out of scope
-  for v1.0 (MCP conditional at v1.2).
+  P0 and remain so (M6). SET-9's default-assistant role is deferred beyond 1.x.
+- **Moved later:** in-app skill bundles with local tools (AGT-1..4, gated by T5) land in 1.8; the
+  assistant role (AGT-5/6) is deferred beyond 1.x. Audio-as-model-input, video, screen control and
+  free-form agents remain out; MCP is conditional at 1.9+.
 - **No change:** no accounts, no cloud, no telemetry, no image generation, no LoRA/fine-tuning, no persona
   marketplace, no subscription.
 
@@ -433,7 +436,7 @@ wake word, network tools in v1.1, autonomous app actions.
 |---|---|---|---|
 | P8 | Theme pack final set and names (5 proposed: Girih & Ink, Lapis Night, Turquoise Dawn, Madder Dusk, Paper/High-Contrast) | Curator + founder | M4 kickoff |
 | P9 | Whether "skill" to the founder means prompt preset (our v1.0 reading) or a file-type input — the answer renames the UI | Founder | before M5 UI |
-| P10 | T5 outcome decides whether tool-calling skills ship in v1.1 or tools become explicit buttons | Engineer | v1.1 planning |
+| P10 | T5 outcome decides whether tool-calling skills ship in 1.8 or tools stay explicit buttons | Engineer | 1.8 planning |
 | P11 | Model download hosting/network policy for M11 (Hugging Face direct vs GitHub releases vs mirror; downloads-only network) | Founder + Engineer | before M11 |
 | P12 | Test phone purchase/borrow timing (blocks phone H1–H3, thermal, assistant-role device verification, dictation WER) | Founder | now |
 
