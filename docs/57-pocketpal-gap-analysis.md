@@ -5,6 +5,11 @@ copy, store copy or marketing. The clearance memo (*clearance-memo.md*, 2026-12-
 only and requires legal review before any public PocketPal comparison; this file is committed for the
 record but is not to be excerpted publicly (site, store, social, README) until that review is done.
 
+**Superseded for execution details (2026-12-05):** *docs/58-pocketpal-parity-plan.md* is the binding plan.
+Where the two differ — the 1.6 date and sizing (14 core days, plan 2027-01-28), the eval label (deterministic
+retrieval, model-free), the TTS gate split (A1 2027-01-15 / A2 2027-01-29), Play on the frozen 1.6 AAB
+(01-26→02-09) and AC-17 placement in the 1.5.0 gate — docs/58 rules. This document remains the evidence base.
+
 **Date:** 2026-12-04 · **Reviewer:** Lead (Maestro), with three parallel research tasks and a Qiyas council
 (strategist, engineer, adversary). **Evidence root:** *build/research/pocketpal/* (git-ignored): source clone
 of tag *v1.25.1* (commit *f83a9095*), the universal GitHub release APK *app-prod-release.apk*
@@ -57,9 +62,10 @@ shallow cloning is the lawful and more reliable route.
 9. **Legal position.** Source and black-box only. MIT would allow code reuse with notice, but our policy is
    stricter: facts and ideas only, no PocketPal code, wording, UI text, images, catalogue data, voices or
    marketplace content in Sirrak. The repository clone and captures stay git-ignored.
-10. **The one question for the founder:** approve the 1.6 evidence release and the TTS-A decision date
-    (2027-01-15), and choose when Play closed testing starts (recommended: after AC-17 plus 30 days of phone
-    dogfood, not before). §10 lists every decision with a recommendation.
+10. **The one question for the founder:** approve the plan in *docs/58* (§8 lists the ten inputs due
+    2026-12-19: device, named people, licence posture, budgets, December availability, Play facts, scope and
+    dates). TTS-A splits into A1 2027-01-15 and A2 2027-01-29; Play closed-tests the frozen 1.6 AAB
+    2027-01-26→02-09. §10 lists every decision with a recommendation.
 
 ---
 
@@ -229,7 +235,7 @@ Verdict key: **PP ahead** = PocketPal does more or better today; **SRK ahead** =
 | 8 | Hands-free voice | Full cascade with barge-in (Plus) | None | **PP ahead** (deliberately deferred) |
 | 9 | Personas | Pals (12 fields) + PalsHub marketplace (accounts, premium) | Seven bilingual presets + per-conversation prompt | **PP ahead**, marketplace is a trap |
 | 10 | Tools / agent | Talents + AgentRunner caps; web search and URL reading (network) | None | **PP ahead**; tools deferred, web search rejected |
-| 11 | Benchmark / evals | In-app benchmark + Glicko-2 leaderboard + public eval study | Token meter (estimated), 24-case Arabic eval in CI, no published page | **PP ahead — the transferable gap** |
+| 11 | Benchmark / evals | In-app benchmark + Glicko-2 leaderboard + public eval study | Token meter (estimated), 24-case deterministic retrieval eval in CI (model-free), no published page | **PP ahead — the transferable gap** |
 | 12 | Privacy / claims | No analytics SDK, but CDN call at launch and a contradicted store claim | Network audit page, offline switch, three declared endpoints, single claim discipline | **SRK ahead** |
 | 13 | Languages / RTL | 16 locales, Arabic 100% strings, but per-app Arabic renders LTR | AR/EN only, real per-app RTL, Arabic typography and glossary | **SRK ahead on the claim**, PP ahead on count |
 | 14 | Distribution / monetisation | GitHub + Play (1M+) + App Store; honest two-feature Plus | GitHub only; Play AAB built, no listing; free | **PP ahead** |
@@ -340,7 +346,7 @@ PocketPal publishes: an in-app benchmark with a fixed config (pp=512, tg=128), a
 eligibility (13k+ runs, 419 devices, ≥3 models/≥5 matches, score=rating−2×RD, recomputed every 6h, opt-in
 submission), and a ferret-bench eval page with a frozen config hash, Wilson confidence intervals, verified judge,
 public transcripts and a "what this doesn't tell you" section. This is the strongest trust artefact in the
-category and the reason 10,000 people trust a 3.0★ app. Sirrak has a 24-case Arabic eval in CI and a token meter
+category and the reason 10,000 people trust a 3.0★ app. Sirrak has a 24-case deterministic retrieval eval in CI (model-free: it measures normalisation and retrieval, not model output) and a token meter
 that is *an estimate labelled approximate* (ChatBudget.kt:69-75). The gap is not a leaderboard — no backend, no
 device id, no upload — it is a **local benchmark with a range** (M5) and **a published eval with a method,
 limits and per-item results** (M6). Cheap, compounding, and the only marketing a privacy app may do. **Gap G3.**
@@ -410,7 +416,7 @@ already solved in Sirrak, deliberately out of scope, or a trap (section 6).
 | # | Gap | What "done" looks like | Effort | Ruling |
 |---|---|---|---|---|
 | G1 | **First-contact completion** | A stranger installs, gets a model, asks one question and saves one document in 10 minutes, unassisted, on a phone | 0 code + 2 test days (AC-17) | Do first; blocks Play |
-| G2 | **Arabic read-aloud** | Tap a cited answer, hear it in Arabic, understand it; airplane-mode-honest voice state; licence recorded | 21–24 + 3 gate days | 1.7, gated on TTS-A by 2027-01-15 |
+| G2 | **Arabic read-aloud** | Tap a cited answer, hear it in Arabic, understand it; airplane-mode-honest voice state; licence recorded | 21–24.5 + 3 gate days | 1.7, gated on TTS-A1 2027-01-15 and TTS-A2 2027-01-29; target 2027-03-15 |
 | G3 | **Evidence surfaces** | Model cards with measured tok/s (range), quant, RAM fit, licence source, Arabic note; a local benchmark; a published 40-item Arabic eval with method, limits and per-item results | 2 + 4 + 2.5 + 3 days | 1.6 (benchmark, cards), eval page 1.6/1.6.1 |
 | G4 | **Non-destructive retry with another model** | Keep the current answer and its model; retry on a chosen fitting model; on failure restore the original and explain | 2.5 days | 1.6 (M8) |
 | G5 | **Play distribution** | Listing, data-safety answers generated from M9, 12+ testers × 14 days, crash-free ≥99.5% | 2 days + calendar | Prepare 1.6; open after gate |
@@ -801,27 +807,26 @@ work starts.
 
 ### 10.2 1.6 — "the evidence release"
 
-Target 2027-01-21 (slip 2027-01-28); ≈15 product days + 3 gate days. No new engine, permission, endpoint,
-download or licence.
+Target **2027-01-28** (2027-01-21 only at 35 h/week with a worked December); **14 core product days (W1–W7 in docs/58 §4)** + conditional C1–C4 + 3 gate days. No new engine, permission, endpoint, download or licence. The row days below are superseded where docs/58 differs: E5 is 1 day, E6 splits into deterministic CI (1) and a device protocol (1.5, conditional), E3 folds into the model-card range with no new module, and E9 splits into A1/A2.
 
 | Item | What ships | Acceptance | Days |
 |---|---|---|---|
 | **E1. Claim single-sourcing (M9)** | Endpoint registry is the single source; audit page, site, About and Play data-safety answers generated from it; divergence test | Zero mismatches in the preflight; test fails when a declared endpoint has no page entry; AI-content reporting present | 2.5 |
 | **E2. Model cards (M7)** | Licence chip with source ("declared by publisher"), quant, RAM fit, context, measured tok/s range on this phone, Arabic note only when measured | Every catalogue and HF card renders the fields; unknown licence shows "unknown" and does not auto-download | 2 |
-| **E3. Local benchmark (M5)** | pp512/tg128, native counters, three runs, median + spread, cold run separate, battery temperature recorded, "measured on this phone", emulator labelled shape-only and never published | Spread ≤15%; otherwise show a range and no single-number claim; new small module, not a settings door | 4 |
+| **E3. Local benchmark (M5)** | pp512/tg128, native counters, three runs, median + spread, cold run separate, battery temperature recorded, "measured on this phone", emulator labelled shape-only and never published | Spread ≤15%; otherwise show a range and no single-number claim; page in *:feature:models*, **no new module**; the measured range lands on the model card first (W2), the screen is conditional (C3) | 3.5 (with E2) |
 | **E4. Retry with another model (M8)** | Keep the current answer and its model; retry on a chosen fitting model; on load failure restore the original and explain | Old answer never deleted; refused models filtered by fit; failure path tested | 2.5 |
-| **E5. Untrusted-text fence** | Fence retrieved document text and tool output (nonce-delimited, instructions to the model to treat as data) | Fence present on RAG citations; injection cases in tests; no behavioural regression | 1.5 |
-| **E6. Arabic eval items + CI** | Grow the 24-case suite toward 60 automated items in four buckets; freeze config hash; temperature 0 | No regression >2%; per-item JSON artifacts stored | 2.5 |
+| **E5. Untrusted-text fence** | Fence retrieved document text and tool output (nonce-delimited, instructions to the model to treat as data) | Fence present on RAG citations; injection cases in tests; no behavioural regression; the untrusted-source instruction already exists (*RagPrompt.kt:23-28*) | 1 |
+| **E6. Arabic eval honesty (split)** | E6a: grow the **deterministic retrieval/text** suite (model-free) from 24 to ≥40 cases; publish items, n and limits. E6b (conditional/1.7): device model-output protocol, 40 frozen prompts, two raters on 20% | No regression >2%; a test proves the suite never constructs an engine; the page labels retrieval vs model output; per-item JSON stored | 1 + 1.5 conditional |
 | **E7. First-contact fixes** | Notification rationale + denied path that still shows progress; pre-download line naming size, time on this connection and expected first-token speed; fit-first audit with a stranger | AC-17 evidence with a stranger; the three fixes captured on the phone | 2 |
 | **E8. Reliability loop** | 30-minute session loop: no silent model unload, no lost answer, stop is a state, background-return and cold-relaunch paths captured | Loop passes on the phone; screenshots/record committed; no phantom row | 1.5 |
-| **E9. TTS-A research gate** | Licence decision (espeak-ng question), diacritizer route chosen and measured DER, phone intelligibility protocol ready | Decision recorded by 2027-01-15; no code shipped in 1.6 | 3 (gate days) |
+| **E9. TTS-A research gate** | Licence decision (espeak-ng question), diacritizer route chosen and measured DER, phone intelligibility protocol ready | A1 desk decision by **2027-01-15**; A2 phone prototype by **2027-01-29**; no shipped code in 1.6 | 2–8 conditional |
 
 Out of 1.6: TTS, personas, tools, local API, MCP, NPU, languages, marketplace, leaderboard upload, remote rules,
 any new permission or service.
 
 ### 10.3 1.7 — "read-aloud, or the fallback"
 
-Target mid-March 2027; ≈24–28 days. The release opens with TTS-A.
+Target **2027-03-15**, set on the TTS-A2 verdict (2027-01-29); 21–24.5 days + 3 gate days. The release opens with TTS-A1 (01-15) and A2 (01-29).
 
 | Branch | Ships | Gate |
 |---|---|---|
@@ -835,6 +840,8 @@ NPU (1.8+), languages, marketplace, leaderboard upload, remote rules.
 
 - **Prepare in 1.6:** listing copy from the site source, screenshots from the phone build, data-safety answers
   generated by E1, AI-content reporting, tester pool of 12+ including Arabic-only users, support window defined.
+- **Frozen build:** the closed test runs the **frozen 1.6 AAB from 2027-01-26 to 02-09**; the 1.7 build is not the
+  tested artefact and no production rollout precedes 1.7.
 - **Open only after:** AC-17 stranger pass; 30 days of phone dogfood; crash-free ≥99.5%; ANR <0.5%; ≥20 stranger
   installs in test; tester rating ≥4.0; support <5 requests/day; M9 answers live and matching the app.
 - **If the gate fails:** do not open the listing. A 3.0★ first hundred is worse than no listing.
@@ -863,9 +870,12 @@ NPU (1.8+), languages, marketplace, leaderboard upload, remote rules.
 | *docs/04:52-53* | "PocketPal … weak Arabic voice" → "no document Q&A; its curated TTS voices are English-labelled, so Arabic read-aloud falls back to the system voice" | **Done 2026-12-04** |
 | *docs/05:139-144* | "Both AARs are Apache-2.0" → sherpa-onnx Apache-2.0, piper-phonemize links espeak-ng (GPL-3.0-or-later), licence decision before TTS code, verify AAR NOTICE | **Done 2026-12-04** |
 | *docs/06-roadmap.md:16-17,207-217,389-390* | P4/P5 still labelled v1.1/v1.2 with TTS/voice/personas/benchmark/local API/MCP; replace with released-version mapping: 1.6 evidence (this doc §10.2), 1.7 voice-or-fallback, 1.8+ tools/API, 1.9+ MCP, 2.0 locales only with a maintainer | Pending next planning commit (not 1.5.0) |
-| *docs/17-customization-council.md* | Prior verdicts on TTS/voice, personas and tools are superseded by docs/57 §9–10: TTS gate 2027-01-15, 1.7 mid-March, Play after gate | Pending 1.6 scoping commit |
+| *docs/17-customization-council.md* | Prior verdicts on TTS/voice, personas and tools are superseded by docs/57 §9–10 and docs/58: TTS-A1 2027-01-15 / A2 2027-01-29, 1.7 2027-03-15, Play after gate | Pending 1.6 scoping commit |
 | *website/content*, *store/* | Checked 2026-12-04: no "speaks Arabic" / TTS claim; site says Arabic voice dictation only, store copy names no voice | Verified; no change needed for 1.5.0 |
-| *website/content* docs note | "48 documents" must become 49 if this document is published with the site (main is not pushed yet) | Before final 1.5.0 site rebuild, if docs/57 is pushed |
+| *website/content* docs note | "48 documents" must become 49 if this document is published with the site; 50 with docs/58 | Before final 1.5.0 site rebuild, if published |
+| *docs/04-product-spec.md* SET-3/SET-6 | GPU/NPU still "P0", leaderboard upload still "P1", TTS rows still imply v1.1; retire or reclassify | Pending Part 0, P0.3 (docs/58 §4) |
+| *docs/57 §10.2–10.4* | This section corrected 2026-12-05: 14 core days, eval split, TTS A1/A2, Play frozen AAB, date 2027-01-28 | **Done 2026-12-05** |
+| *docs/58-pocketpal-parity-plan.md* | Binding plan: gap ledger 7 funded / 1 conditional / 6 refused; Part 0 inputs; 1.6 W1–W7; 1.7 pass/fallback; 1.8 | **Committed 2026-12-05** |
 
 These are documentation corrections, not 1.5.0 code changes: the release itself is frozen and its gate is
 unchanged. The corrections in the first six rows landed in the same commit as this document. The roadmap and
@@ -876,10 +886,10 @@ Arabic voice *dictation*, which is true.
 ### 10.7 Founder decisions requested (with recommendations)
 
 1. **Approve 1.6 as the evidence release (no new emotional feature).** *Recommended: yes.* It is the only scope
-   that fits 15 product days and produces the numbers 1.7 needs. If January needs a visible win, the alternative
+   that fits 14 core days and produces the numbers 1.7 needs. If January needs a visible win, the alternative
    is 1.6 = E1+E2+E4 (7 days) with TTS pulled forward at the cost of measuring before shipping — not recommended.
-2. **Approve the TTS-A decision date of 2027-01-15 and the rule that failure means no neural voice in 1.7.**
-   *Recommended: yes.* A voice that misreads short vowels is worse than no voice for this brand.
+2. **Approve the TTS-A split (A1 desk 2027-01-15, A2 phone 2027-01-29) and the rule that failure means no
+   neural voice in 1.7.** *Recommended: yes.* A voice that misreads short vowels is worse than no voice for this brand.
 3. **Accept that the Arabic voice is a licence decision before it is an engineering one** (espeak-ng GPL,
    voice-model terms, diacritizer route). *Recommended: yes; the decision belongs to the founder, with the
    engineer's licence memo as input.*
@@ -892,6 +902,12 @@ Arabic voice *dictation*, which is true.
    subject. *Recommended: name them before 1.7 scoping; the council cannot supply evidence it does not have.*
 7. **Confirm the roadmap labels** (1.6/1.7 and the 2027 dates) and retire the 1.1/1.2 phase labels that now
    collide with shipped versions (docs/17 §F.6).
+
+**The full must-have list is docs/58 §8.1, due 2026-12-19:** a device in hand by 2026-12-15; named stranger A,
+five naive testers, five blind listeners and a second rater; the espeak-ng/GPL posture; support ≤5 h/week and an
+APK ceiling (+25 MB for voice); December availability; the Play account/merchant/jurisdiction facts; approval of
+the 1.6/1.7 scope and dates; and the doc-truth pass. Two of these block everything: **the phone** and **the
+people**.
 
 ---
 
