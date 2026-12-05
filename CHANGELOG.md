@@ -5,9 +5,9 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
-## [1.5.0] - 2026-12-23
+## [1.5.0] - 2026-12-05
 
-The truth-and-first-run release approved on 4 Dec 2026 ([docs/55](docs/55-ui-ux-review-change-brief.md); record [docs/56](docs/56-1.5.0-release-record.md)): the P0 prompt refusal is fixed at the emitter, the no-model state and the catalogue end in a labelled acquisition path, the document shelf names its formats and leaves a receipt, the false unmetered and F-Droid claims are gone, and the composer no longer paints under the navigation strip. The signed candidate passes every local gate; the GitHub publication and its unassisted first-contact gate remain separate steps (docs/56 §7).
+The truth-and-first-run release approved on 4 Dec 2026 ([docs/55](docs/55-ui-ux-review-change-brief.md); record [docs/56](docs/56-1.5.0-release-record.md)): the P0 prompt refusal is fixed at the emitter, the no-model state and the catalogue end in a labelled acquisition path, the document shelf names its formats and leaves a receipt, the false unmetered and F-Droid claims are gone, and the composer keeps clear of the system navigation strip on the emulator. Published 5 Dec 2026 on the founder's emulator-only decision; the physical-phone claims were removed rather than presumed (docs/56 §7, §12).
 
 ### Added
 
@@ -24,7 +24,7 @@ The truth-and-first-run release approved on 4 Dec 2026 ([docs/55](docs/55-ui-ux-
 - **The HF fit hint judges a runnable file.** The two approved hints stay, the estimate now comes from a file the device could run (not the smallest .gguf or an importance matrix), and an unknown estimate leaves the row silent instead of inventing a third label.
 - **The probe note tells the truth.** C16 replaces «عبر اتصال غير محدود» with the 12 MB read, the fields detected and the skip option; the probe still runs only on user action.
 - **The GitHub APK names its channel.** C17 «GitHub (APK)» replaces F-Droid in the shipped libre build; F-Droid stays planned, not published.
-- **The composer stays above the navigation strip.** The bottom bar hides only when the IME actually covers the window, so mic, attach and send stay above the 3-button navigation bar; the phone-only capture for U-02 is recorded separately as an open acceptance condition.
+- **The composer stays clear of the navigation strip on the emulator.** The bottom bar hides only when the IME actually covers the window, so mic, attach and send stay above the 3-button navigation bar in emulator captures. The physical-phone capture for U-02 is impossible under the 2026-12-05 decision, so no phone claim is made; the claim reopens only if the founder's own test exposes a defect.
 - **Latin values in Arabic strings are bidi-isolated**, and the night palette was re-measured: the token table passes 28 pairs (worst body 5.90:1, worst UI 3.98:1) and pixel probes stay above 7.58:1.
 
 ### Fixed
@@ -36,7 +36,7 @@ The truth-and-first-run release approved on 4 Dec 2026 ([docs/55](docs/55-ui-ux-
 
 ### Release
 
-- **Version 1.5.0 (versionCode 21)**, signed minified libre build (arm64-v8a + x86_64) and a signed Play AAB, both listed with their sizes and SHA-256 in [docs/56](docs/56-1.5.0-release-record.md) §4 and pinned in `store/store-spec.json`. Emulator-verified on emulator-5556; the physical-phone first-contact gate (AC-17) and the phone capture for U-02 (AC-12) are not claimed until their evidence lands. Release date 2026-12-23; kill-date 2026-12-30.
+- **Version 1.5.0 (versionCode 21)**, signed minified libre build (arm64-v8a + x86_64) and a signed Play AAB, both listed with their sizes and SHA-256 in [docs/56](docs/56-1.5.0-release-record.md) §4 and pinned in `store/store-spec.json`. Emulator-verified on emulator-5556 from the published GitHub APK; no physical-phone claim is made under the 2026-12-05 decision. Released 2026-12-05.
 
 ## [1.4.0] - 2026-11-30
 

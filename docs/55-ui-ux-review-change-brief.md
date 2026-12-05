@@ -8,6 +8,14 @@
 - Evidence root: [docs/review-1.5](review-1.5/README.md) (reports, dedupe, plan audit, room); the screenshots, dumps, recordings and 97-row manifest stay in the local working pack build/ux-audit/review-1.5 (git-ignored)
 - Prior documents: [docs/53](53-ui-ux-review-council.md) (method and rulings), [docs/54](54-ui-ux-review-1.5.0-plan.md) (milestones and progress log)
 
+**Amendment 2026-12-05 (founder, binding): the physical phone is out of every remaining gate.** The founder
+decided that no phone will be provided: the emulator is the only device for evidence, the app is finished through
+2.0, and the founder may test the published APK on his own phone afterwards. Therefore AC-12's phone capture will
+not arrive and the U-02 claim is **removed from 1.5.0 release copy** (the emulator check remains evidence, not a
+claim); AC-17 becomes an **emulator first-contact from the published GitHub APK**; and the 2026-12-23 release date /
+2026-12-30 kill-date are replaced by publication on gate-green emulator evidence (docs/56 §7, §12). Everything
+else in this brief stands.
+
 ---
 
 ## 0. What the founder is asked to approve
@@ -18,8 +26,8 @@ One reply is enough; each item is separate, so a partial yes is possible.
 |---|---|---|
 | A1 | The 1.5.0 must-set in §5.1, including the promotion of U-28 as M10 (remove the false "unmetered" claim) | approve |
 | A2 | The exact copy table in §6, including three changed strings that carry false claims (error_prompt_too_long, hf_probe_note, about_channel_libre) | approve |
-| A3 | The phone gate: M9 (composer inset) is claimed fixed only with a physical-phone capture; otherwise it leaves the 1.5.0 claims and reopens in 1.5.1 | approve |
-| A4 | The release gate and kill-date: 2026-12-23 release only if the 2026-12-22 first-contact test passes; 2026-12-30 is the kill-date | approve |
+| A3 | The phone gate: M9 (composer inset) is claimed fixed only with a physical-phone capture; otherwise it leaves the 1.5.0 claims and reopens in 1.5.1 | approve — **waived 2026-12-05: no phone; claim removed** |
+| A4 | The release gate and kill-date: 2026-12-23 release only if the 2026-12-22 first-contact test passes; 2026-12-30 is the kill-date | approve — **amended 2026-12-05: emulator gate, publish when green** |
 | A5 | Implementation start after A1–A4 ("go") | wait for this brief |
 
 Until A5, the repository stays at 1.4.0 plus documentation. No UI, string, endpoint or permission change has been made in this cycle.
@@ -149,16 +157,16 @@ An AC is met only with evidence in the repository (test name, capture ID, or com
 | AC-9 | hf_probe_note contains neither «غير محدود» nor "unmetered"; the probe still runs only on user action and its copy matches C16. Evidence: string grep, check-copy.ps1 PASS, capture. |
 | AC-10 | About reads C17 for the GitHub APK; the shipped libre APK contains no «F-Droid» channel claim; the play flavour still reads Google Play. Evidence: capture of About, flavour-specific string test. |
 | AC-11 | Document import names the accepted formats before the picker; a mismatched file is rejected with C11 before the retention sheet; a valid import shows C12 and the row appears; failure shows C13. Evidence: three captures (types, rejection, receipt); persistence check after relaunch. |
-| AC-12 | The composer, mic, attach and send are fully above the system navigation bar while the keyboard is open, on a physical-phone capture. Emulator-only evidence does not satisfy this AC; if the capture is missing by 2026-12-22, U-02 leaves the 1.5.0 claims. Evidence: phone capture, tagged needs-phone, in build/ux-audit/review-1.5/phone/. |
+| AC-12 | **Superseded 2026-12-05 (founder): not claimed.** The composer, mic, attach and send are fully above the system navigation bar while the keyboard is open, verified on the emulator; the physical-phone capture that this AC required is not possible and the U-02 claim is removed from 1.5.0 copy. It reopens in a later release only if the founder's own phone test finds a defect. Original evidence path is no longer required. |
 | AC-13 | Interpolated Latin values in Arabic strings are bidi-isolated; the three U-42 strings and C5/C12 show no reversal in an RTL capture. Evidence: capture + dump, bidi test. |
 | AC-14 | Night-theme body text meets 4.5:1 and large text/UI meets 3:1, measured from 72–76 plus post-fix night captures; failures are fixed or named as deferred rows with a trigger. Evidence: pixel/contrast probes recorded next to the captures. |
 | AC-15 | Full gate green: all JVM tests (baseline 964 plus new), lint 0 errors / no new warnings beyond the 32, copy check PASS, store validation 79, site validation 225, release-check.ps1 PASS, validate-repo.ps1 36/0. Evidence: saved command outputs in the release record. |
 | AC-16 | On emulator-5556 from a fresh install: no model → Library → recommended download → Ready → «Hello» answers → import a PDF → receipt → relaunch shows the document. Evidence: capture series + dumps + manifest rows. |
-| AC-17 | On a physical phone from the GitHub APK, the founder and one unassisted stranger each reach one complete answer and one saved document within ten minutes, without Lead guidance; the session is recorded or transcribed. Evidence: phone/first-contact.md. |
+| AC-17 | **Revised 2026-12-05 (founder): emulator first contact.** From the published GitHub APK on emulator-5556 with a clean app state, a run without Lead guidance reaches one complete answer and one saved document within ten minutes; the run is captured and transcribed into the release record. The founder's own phone test after publication is feedback, not a gate. Evidence: docs/56 §7 and build/ux-audit/review-1.5/emulator/. |
 | AC-18 | Signed 1.5.0 APK (versionCode 21, libre) is attached to the GitHub release with SHA-256 and release notes that state only the truth-and-first-run scope. Evidence: release URL, checksums, release-check.ps1 -Serial emulator-5556 PASS. |
 | AC-19 | Site and docs are updated (docs/56 release record, download link, CHANGELOG); no claim rests on untested needs-phone evidence or on the host-GPU performance readings. Evidence: site check, docs links, claim table. |
 
-**Kill-date: 2026-12-30.** If the unassisted stranger has not reached one complete answer and one saved document from a fresh GitHub APK within ten minutes by that date, 1.5.x is an acquisition release that failed its first contact; the next version narrows to the failed path and adds no surface, polish or search feature.
+**Kill-date: superseded 2026-12-05.** It depended on a phone stranger who will not exist. The release now publishes only when the emulator gate (AC-15/AC-16/AC-17-revised/AC-18/AC-19) is green. If the founder's own phone test after publication finds a first-contact blocker, 1.5.1 narrows to that path and adds no surface, polish or search feature.
 
 **What waits** (full table in the ruling): P2 polish S1–S12 (1.5.x), HF filtering/criteria (1.5.1, only if the founder reopens docs/31 Q3), full download badges (1.5.x), R4-07 sticky action (1.5.x), streaming stats (when the engine exposes real counts), U-02 if the phone capture fails (1.5.1 blocker), Media redesign (first populated state), 200% text (accessibility pass), plurals (copy pass), third HF hint state (signed copy table).
 

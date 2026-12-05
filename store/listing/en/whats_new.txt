@@ -2,4 +2,4 @@
 - Chat runs a model on your device: no account, no tracking, and the context window states its real numbers.
 - Library opens on a model that fits this device, with clear estimates of what may or may not fit, and imports your own GGUF file.
 - Import PDF, DOCX, EPUB, Markdown and images with a clear receipt and a keep-or-temporary choice.
-- Typing stays above the keyboard, night colours are measured, and the GitHub APK no longer claims F-Droid. Emulator-verified.
+- Night colours are measured, and the GitHub APK no longer claims F-Droid. Emulator-verified.
