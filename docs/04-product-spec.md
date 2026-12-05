@@ -83,10 +83,11 @@ roleplay platform (v1), not a "fatwa engine", not a PocketPal clone or fork.
 | J6 | Hear answers read aloud in Arabic | P1 (**1.7, gated on TTS-A**) | TTS |
 | J7 | Hands-free conversation | **OUT for 1.x (deferred)** | Voice mode |
 | J8 | Custom assistant personality/system prompt | P2 (**1.8**) | Personas (local records) |
-| J9 | Know if my phone/model is fast | P1 (**1.6 range on card**; screen conditional) | Benchmark |
-| J10 | Summon it from anywhere / make it my assistant | **OUT for 1.x (deferred)** | Assistant role, QS tile, share target |
+| J9 | Know if my phone/model is fast | P1 (**1.6 range + thermal recording**; GPU 2.0 conditional) | Benchmark |
+| J10 | Summon it from anywhere / make it my assistant | **Split (2026-12-05):** share target + QS tile **1.8**; ACTION_ASSIST entry **1.9**; default role **2.0** | Assistant role, QS tile, share target |
 | J11 | Serve models to other apps | P2 (**1.9, conditional**) | Local API |
-| J12 | Generate images | Out (not planned) | Image gen |
+| J12 | Generate images | **2.0 spike only, user-imported model, no curated model** (licence rule; may not ship) | Image gen |
+| J13 | Know what this model can do *on this phone* | **1.8 win target** (licence, measured range, tool capability) | Model card + capability registry |
 
 ---
 
@@ -193,13 +194,13 @@ local API); **OUT** = refused or deferred with a reason. The old v1.1/v1.2 label
 |---|---|---|
 | SET-1 | Generation defaults per model (temp, top-p, top-k, repeat penalty, max tokens) | P0 |
 | SET-2 | Theme (system/light/dark), font size, language | P0 |
-| SET-3 | Backend selection: **CPU only in 1.x**; GPU/NPU packs deferred (docs/58 G10, revisit 1.8+) | OUT for 1.x |
+| SET-3 | Backend selection: **CPU only in 1.x**; GPU is a **2.0 conditional experiment** (two devices, measured A/B, real backend reported); **NPU refused** (vendor binaries contradict the licence rule) | OUT for 1.x; GPU 2.0 |
 | SET-4 | Offload layers slider, threads, batch size; "auto" recommended | P1 |
 | SET-5 | Benchmark: pp512/tg128 tok/s range and memory, saved per model; range on the model card | P1 (1.6; screen conditional) |
 | SET-6 | Public leaderboard upload — **refused**: no backend, no device metadata, contradicts the privacy claim | OUT |
 | SET-7 | Personas: portable local JSON records (no marketplace, no accounts) | P2 (1.8) |
 | SET-8 | Local API server with bearer token, loopback default | P2 (1.9, conditional) |
-| SET-9 | Default assistant role, QS tile, share target | OUT for 1.x (deferred) |
+| SET-9 | Share target + QS tile (1.8); ACTION_ASSIST entry (1.9); default assistant role (2.0, matrix + Play pre-review); no overlay, no screen reading | P2 (split) |
 | SET-10 | Import/export settings + chat backup | P1 |
 
 ### 3.10 Content and safety (P0)
@@ -329,8 +330,9 @@ vitals), (d) closed-beta surveys, (e) GitHub issues/stars.
 ## 8. Out of scope for v1.0 (explicit)
 
 - iOS, desktop, web.
-- Persona marketplace/PalsHub-like UGC; image generation; MCP client; local API server (1.9 conditional);
-  default assistant role (deferred, not 1.x); multi-image; OCR for scanned PDFs (1.8 decision); model fine-tuning; cloud sync;
+- Persona marketplace/PalsHub-like UGC; image generation in 1.x (2.0 spike only, user-imported model); MCP client;
+  local API server (1.9 conditional); default assistant role (2.0, not 1.x); autonomous background actions
+  (refused); multi-image; OCR for scanned PDFs (1.8 decision); model fine-tuning; cloud sync;
   accounts; subscriptions; ads; analytics; voice cloning; Quran/tafsir content; prayer times;
   game/manga roleplay features; LoRA import; speculative decoding; parallel decoding; vision video.
 
@@ -409,26 +411,28 @@ Audio-as-model-input, video input, OCR of scanned PDFs (1.8 decision) and any cl
 | ID | Requirement | Priority | Milestone |
 |---|---|---|---|
 | AGT-1 | Skill bundles: named prompt + parameter preset (+ optional tool allowlist and doc scope); selectable in chat; visible active skill. v1.0 subset = prompt+params (SET-16) | P0/P2 | shipped (lite) / 1.8 |
-| AGT-2 | Local deterministic tools only: clock/date, calculator, unit conversion, document search (conversation scope), conversation search; no network, no accessibility, no shell | P2 | 1.8 (buttons; T5 gates the loop) |
-| AGT-3 | Grammar-constrained tool JSON, visible tool cards (requested → running → result/error), ≤3 calls/turn, 5 s/tool, honest failure ("couldn't use the tool"), tool output labelled as data | P2 | 1.8 (conditional on T5) |
+| AGT-2 | Local deterministic tools only: clock/date, calculator, unit conversion, document search (conversation scope), conversation search; no network, no accessibility, no shell. **Tool platform in 1.8** (registry, allowlist, executor, three tools, capability probe, three-state flag) | P2 | 1.8 (buttons; T5 gates the loop) |
+| AGT-3 | Grammar-constrained tool JSON, visible tool cards (requested → running → result/error), ≤3 calls/turn, 5 s/tool, honest failure ("couldn't use the tool"), tool output labelled as data. **Loop only if T5 passes on two models** (1.9) | P2 | 1.9 (conditional on T5) |
 | AGT-4 | Per-tool-category permission panel with revoke; document search asks once per conversation scope; nothing leaves the device | P2 | 1.8 |
-| AGT-5 | Default-assistant role (`ROLE_ASSISTANT` via `RoleManager`), QS tile, share target, `ACTION_ASSIST` entry, session overlay via `VoiceInteractionService`; push-to-talk only | OUT for 1.x | deferred |
-| AGT-6 | Assistant access contract: only the explicit invocation's `AssistContent`/selected text/voice/attachments; no AccessibilityService/screen reading, no background observation, no persistence unless the user sends/saves, clipboard only on explicit paste | OUT for 1.x | deferred |
+| AGT-5 | **Split (2026-12-05):** share target + QS tile (1.8, 2 d); `ACTION_ASSIST` entry (1.9, no role request, no overlay); default-assistant role (`ROLE_ASSISTANT` via `RoleManager`) with a session surface (2.0, 4-8 d, device matrix + Play pre-review); push-to-talk only | P2 (split) | 1.8 / 1.9 / 2.0 |
+| AGT-6 | Assistant access contract: only the explicit invocation's `AssistContent`/selected text/voice/attachments; no AccessibilityService/screen reading, no background observation, no persistence unless the user sends/saves, clipboard only on explicit paste. **The contract is written down at 1.8 and enforced from the first entry point; the role adds no exception.** | P2 | 1.8+ |
 | AGT-7 | MCP client (conditional): user-added servers only, per-tool permission, no auto-connect, audit log | P2 | 1.9+ (conditional) |
 
-**Never:** free-form autonomous agents, accessibility screen control, background actions, always-listening
-wake word, network tools (never), autonomous app actions.
+**Never:** free-form autonomous agents, accessibility screen control, **autonomous/background inference**
+(bounded continuation of an already-streaming answer at 2.0 is the only allowed shape), always-listening wake
+word, network tools (never), autonomous app actions. **NPU packs and downloaded native code packs are refused.**
 
 ### 10.6 Amendments to §8 "Out of scope for v1.0"
 
 - **Moved into v1.0:** curated theme packs (THM-1..5, M4); prompt presets (SET-16, M5); per-model
   settings/template display (SET-11..15, CHT-9/10, M5); conversations/search/export/markdown are already
-  P0 and remain so (M6). SET-9's default-assistant role is deferred beyond 1.x.
-- **Moved later:** in-app skill bundles with local tools (AGT-1..4, gated by T5) land in 1.8; the
-  assistant role (AGT-5/6) is deferred beyond 1.x. Audio-as-model-input, video, screen control and
-  free-form agents remain out; MCP is conditional at 1.9+.
-- **No change:** no accounts, no cloud, no telemetry, no image generation, no LoRA/fine-tuning, no persona
-  marketplace, no subscription.
+  P0 and remain so (M6). SET-9's default-assistant role is a 2.0 question; its share target and QS tile land in 1.8.
+- **Moved later:** in-app skill bundles with local tools (AGT-1..4) land in 1.8 as a **tool platform with
+  explicit buttons**; the model-chosen loop is a 1.9 candidate gated by T5 on two models; the assistant role is a
+  2.0 question (share target and QS tile in 1.8, ACTION_ASSIST entry in 1.9). Audio-as-model-input, video, screen
+  control and free-form agents remain out; MCP is conditional at 1.9+.
+- **No change:** no accounts, no cloud, no telemetry, no image generation in 1.x (2.0 spike only, user-imported
+  model), no LoRA/fine-tuning, no persona marketplace, no subscription.
 
 ### 10.7 New open questions (§9 additions)
 

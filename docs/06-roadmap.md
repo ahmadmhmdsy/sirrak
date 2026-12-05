@@ -3,10 +3,12 @@
 **Product:** Nawa (نواة) · **Start:** 18 November 2026 (Step Zero Day 1) · **v1.0 target:** week 12–13 (mid-February 2027)
 · **Owner:** solo builder · **Status:** execution plan; public name **Sirrak** approved 18 Nov 2026 — formal clearance + domain pending (doc 08 rev 2, ADR-13); emulator expansion first (doc 07). Step Zero Day 1-2 hello-token milestone reached on the emulator 18 Nov 2026 (doc 10); H1/H2 real numbers and human voice WER wait for the phone, while H2 API, H3a retrieval, the H3b voice round-trip and the H3c integrated voice→retrieval→LLM→TTS loop are already proved on the emulator (doc 10 §3.5-§3.8). The P1 frontend shell was pulled forward and built on 18 Nov 2026 (doc 13) — five modules, demo engine, 18 green tests, R8 release 2.8 MiB.
 
-**Release-name amendment (2026-12-05):** the old v1.1/v1.2 labels are retired. Phase 4/5 now map to
-*docs/58*: 1.6 evidence (2027-01-28), 1.7 read-aloud-or-fallback (2027-03-15, TTS-A gated), 1.8
-personas/tools/moat (late May 2027), 1.9 conditional local API/MCP. Leaderboard upload and GPU/NPU packs
-are refused/deferred; production rollout is founder-gated until the feature set is confirmed.
+**Release-name amendment (2026-12-05, revised by council round 3):** the old v1.1/v1.2 labels are retired.
+Phase 4/5 now map to *docs/58*: 1.6 evidence (2027-01-28), 1.7 read-aloud-or-fallback (2027-03-15, TTS-A gated),
+1.8 moat + tool platform + share/QS entry (late May 2027), 1.9 measured release with A-2/A-7 and the loop only if
+T5 passes (target 2027-09-15), 2.0 platform release in 2028 H1 (GPU A/B on two devices, assistant role, image
+spike, bounded continuation — one major surface per release). Leaderboard upload and NPU packs are refused; GPU is
+a 2.0 conditional experiment; production rollout is founder-gated until the feature set is confirmed.
 
 ---
 
@@ -19,7 +21,8 @@ are refused/deferred; production rollout is founder-gated until the feature set 
 | **P2 — Features** | 6–9 | 4 weeks | RAG, vision, Arabic dictation, Arabic UX, downloads hardening | Beta: 6 core jobs work |
 | **P3 — Polish & launch** | 10–12 | 3 weeks | Performance, policy, closed beta, store assets | v1.0 on Play + GitHub + F-Droid |
 | **P4 — 1.6/1.7** | 13–18 | 6 weeks | Evidence release (measured cards, retry, fence, eval), then read-aloud-or-fallback | 1.6 (2027-01-28), 1.7 (2027-03-15) |
-| **P5 — 1.8/1.9** | 19–24 | 6 weeks | Moat repair, personas, explicit tools; conditional local API/MCP | 1.8 (late May 2027); 1.9 conditional |
+| **P5 — 1.8/1.9** | 19–24 | 6 weeks | Moat repair, personas, tool platform, share/QS, additions; loop only if T5 passes | 1.8 (late May 2027); 1.9 (target 2027-09-15) |
+| **P6 — 2.0** | 2028 H1 | ~20 weeks | GPU A/B on two devices, assistant role, image spike, bounded continuation | One major surface per release; two-device evidence; Play pre-review |
 
 Calendar assumption: 25–35 productive hours/week; no full-time. If availability drops below 20 h/week,
 stretch by 30–40% rather than cut quality gates.
@@ -52,8 +55,10 @@ phone. A new disposable spike, `nawa-litert` (Java-only harness, `litertlm-andro
 Qwen3-0.6B pack) loads and generates Arabic on the x86_64 CPU backend: 5.1-5.8 tok/s decode, peak RSS
 ~1.9 GB, 3 cold runs (doc 10 §3.5). It also surfaced the Qwen3 `thought`-channel gotcha — without
 `enable_thinking=false` the token budget is consumed by hidden reasoning and `Message.contents` stays
-empty, which matters for the product's "no raw chain-of-thought" UI rule. The Gemma 4 E2B pack, NPU
-backend and CPU-vs-NPU comparison stay phone-day items (no vendor NPU on the emulator; 6 GB RAM).
+empty, which matters for the product's "no raw chain-of-thought" UI rule. **Amendment 2026-12-05:** the
+Gemma 4 E2B pack and CPU-vs-NPU comparison are superseded by council round 3 — **NPU is refused** (vendor
+binaries contradict the licence rule); no 1.x or 1.9 acceleration work. GPU is a **2.0 conditional experiment**
+on two devices (docs/58 §14.3 C). This paragraph is the historical Step Zero record, not a current plan item.
 
 **H3a early progress — 18 Nov 2026:** the RAG half of H3 was proved on the emulator without the
 phone. The LiteRT spike gained an `EmbeddingEngine` retrieval harness: EmbeddingGemma-2 270M
@@ -90,8 +95,10 @@ re-measure on phone day before locking prompt/turn UX (doc 10 §3.8).
 
 1. **H1 spike:** Kotlin + Compose hello-token app with llama.cpp JNI; Qwen3.5-2B Q4_K_M; 2k context;
    measure prefill, decode, TTFT, peak RSS on the target device; same model on PocketPal for baseline.
-2. **H2 spike:** LiteRT-LM integration on one Snapdragon 8 Gen 2+/MediaTek device with Gemma 4 E2B
-   .litertlm; CPU vs NPU comparison; backend actually used. (Emulator hello-world already proved the
+2. **H2 spike (superseded 2026-12-05):** the NPU half is refused by council round 3 (redistribution-restricted
+   vendor binaries); the LiteRT CPU path is a fallback-engine question only. Historical: LiteRT-LM integration on
+   one Snapdragon 8 Gen 2+/MediaTek device with Gemma 4 E2B .litertlm; CPU vs NPU comparison; backend actually
+   used. (Emulator hello-world already proved the
    API path with Qwen3-0.6B on CPU — doc 10 §3.5; the E2B pack, NPU and arm64 runs are phone-day.)
 3. **H3 spike:** Arabic voice and RAG — Whisper-small WER on 20 Iraqi/Gulf/MSA sentences; Piper
    ar_JO TTS rated by 5 native listeners; EmbeddingGemma RAG on 3 Arabic PDFs, 20 questions. (RAG
@@ -115,8 +122,8 @@ re-measure on phone day before locking prompt/turn UX (doc 10 §3.8).
 | 1 | Create the `nawa-spike` project; Gradle + CMake + llama.cpp submodule pinned; NDK build works; x86_64 dev ABI build — **done 18 Nov 2026** |
 | 2 | JNI load + generate on **Nawa_Phone with the small model**; single screen; log tok/s and memory; fix crashes — **fully done 18 Nov 2026**: hello-token (0.5B), 1.5B functional model, TTFT + peak-RSS logging, H1 harness (3 runs; doc 10), Arabic-instruction RTL sample, arm64 link validated |
 | 3 | Run H1 on target device once the phone arrives (3 runs warm); PocketPal baseline on same model/device; write numbers — until then, emulator smoke only (harness + shape numbers ready; PocketPal v1.24.0 baseline method proved on the emulator: 3.81 tok/s / 15.1 s TTFT vs our 6.1-6.3 tok/s / 4.0 s TTFT, uncontrolled settings — doc 10 §3.4; phone order still pending) |
-| 4 | LiteRT-LM HelloWorld; download Gemma 4 E2B pack; first NPU attempt — **HelloWorld done early on the emulator, 18 Nov 2026** (LiteRT-LM 0.19.1 CPU, Qwen3-0.6B pack, Arabic output; doc 10 §3.5); E2B pack + NPU still phone-day |
-| 5 | H2 measurements CPU vs NPU; record backend; fallback behaviour — pending phone (emulator x86_64 CPU shape only: 5.1-5.8 tok/s, peak RSS ~1.9 GB, doc 10 §3.5) |
+| 4 | LiteRT-LM HelloWorld; download Gemma 4 E2B pack; first NPU attempt — **HelloWorld done early on the emulator, 18 Nov 2026** (LiteRT-LM 0.19.1 CPU, Qwen3-0.6B pack, Arabic output; doc 10 §3.5); **NPU attempt cancelled by round 3 (refused); E2B pack is CPU-fallback only** |
+| 5 | H2 measurements CPU vs NPU; record backend; fallback behaviour — **cancelled: NPU refused (2026-12-05).** Only the CPU LiteRT fallback remains, and only if the llama.cpp path fails. Emulator x86_64 CPU shape: 5.1-5.8 tok/s, peak RSS ~1.9 GB (doc 10 §3.5) |
 | 6 | Whisper-small Arabic WER harness + 20 recorded sentences; Piper ar_JO synthesis samples — **round-trip done on the emulator 18 Nov 2026** (TTS → 16 kHz WAV → Whisper int8 → Arabic WER on the 20 doc-11 sentences; whisper-small **27.4% overall / 15.0% MSA** with diacritized TTS, base 46.6%, Piper RTF 0.34, small RTF 0.82; doc 10 §3.7); the 20 human recordings + phone still pending |
 | 7 | Listener ratings (5 people) + Arabic RAG mini-spike (EmbeddingGemma, 3 PDFs, 20 questions) — **RAG half done early on the emulator, 18 Nov 2026** (EmbeddingGemma-2 270M: 8 docs incl. 5 adjacent distractors, 20 Arabic Q top-1 20/20, 4/4 cross-lingual, ~160–200 ms/query, RSS 572 MB; doc 10 §3.6); **voice round-trip also done** (doc 10 §3.7); **integrated voice→retrieval→LLM→TTS loop done on the emulator** (whisper-small 3/3 retrieval hits, ~57 s/turn, 1.39 GB peak; doc 10 §3.8); listener ratings still need people + real TTS samples |
 | 8 | H4 interviews (5 users) + demos |
@@ -124,7 +131,8 @@ re-measure on phone day before locking prompt/turn UX (doc 10 §3.8).
 | 10 | Decision memo + update this roadmap; confirm the test device has arrived (order by Day 2) |
 
 **Kill/pivot rules:** H4 fails → stop and re-scope. H1 fails → Plan B (fork LM Playground) confirmed
-before P1. H2 fails → NPU stays deferred (not 1.x), message on CPU. H3 voice fails → Arabic text/RAG wedge,
+before P1. H2 fails → **NPU is already refused by round 3; the CPU path is the product, no acceleration claim.**
+H3 voice fails → Arabic text/RAG wedge,
 voice beta. (Early signal: synthetic MSA WER 15% at whisper-small is viable; Iraqi 46.8% and
 RTF 0.82 mean the dialect/phone numbers decide — do not build the voice UI before that.) H3c adds a
 latency rule: do not ship grounded voice answers until arm64 prefill for a ≤120-token context is
@@ -241,7 +249,7 @@ claims page green. Play production remains founder-gated until the feature set i
 | Item | Cost (USD) | Notes |
 |---|---|---|
 | Test phone 1 (mid-range Snapdragon 7-series/8 GB, used) | 250–350 | Primary H1/target device |
-| Test phone 2 (flagship Snapdragon 8 Gen 2+/used) | 300–450 | NPU/vision path; optional at start |
+| Test phone 2 (Snapdragon/Adreno, used) | 300–450 | **GPU 2.0 measured A/B (two-device evidence rule); optional until 2027-09** — NPU needs no phone because NPU is refused |
 | Play developer account | 25 | one-time |
 | Domain (sirrak.app; fallback getsirrak.app — doc 08) | 12–40 | **RDAP 404 (unregistered) for sirrak.app/.com/.ai/.chat on 18 Nov 2026**; buy sirrak.app (+ sirrak.com defensive) before package ID |
 | Trademark search (basic) | 0–150 | self-search then counsel if needed |
@@ -267,7 +275,7 @@ portfolio, community, possible product), not a short-term income source.
 
 | Option | Price | Notes |
 |---|---|---|
-| Pro one-time (optional extras: voice pack, image gen later, local API, advanced benchmark export) | 7.99–14.99 USD | no subscription for core; Play Billing |
+| Pro one-time (optional extras: voice pack later, local API, advanced benchmark export; **image generation not in 1.x**) | 7.99–14.99 USD | no subscription for core; Play Billing; a paid APK is out (docs/59 §8.6) |
 | Donations/sponsors | voluntary | GitHub Sponsors, Open Collective |
 | Licensed content packs (later) | TBD | requires licences + scholar review |
 | **Not doing** | ads, data sale, subscriptions, paid model access | trust + halal constraints |
@@ -282,8 +290,8 @@ from a small base; the value is in retention/community/portfolio, not quick reve
 | Device class | Example | Role | Tests |
 |---|---|---|---|
 | Mid-range (primary) | Snapdragon 7-series / Exynos 1480, 6–8 GB | H1 target, day-to-day | everything, performance budget |
-| Flagship Qualcomm | Snapdragon 8 Gen 2/3/Elite, 12–16 GB | H2 NPU, heavy models | NPU packs, vision, benchmark |
-| MediaTek | Dimensity 8300/9300, 8–12 GB | NPU breadth | LiteRT NPU path, fallback |
+| Flagship Qualcomm | Snapdragon 8 Gen 2/3/Elite, 12–16 GB | GPU 2.0 A/B, heavy models | GPU measured A/B (two devices), vision, benchmark; **no NPU** |
+| MediaTek | Dimensity 8300/9300, 8–12 GB | GPU fallback only | no NPU path; GPU only if the 2.0 A/B covers it |
 | Low-end (guard) | 4 GB RAM, Helio G-series | crash safety | 0.8B models only, graceful limits |
 | Emulator (dev) | Nawa_Phone on D: — x86_64 API 36.1, 16 GB data / 8 GB sdcard / 6 GB RAM (doc 07) | fast iteration | UI/RAG/unit tests, RTL and screenshot matrix (never performance) |
 
@@ -347,7 +355,7 @@ effort. Publish this in the README.
 a meaningful minority, zero data incidents, an Arabic eval suite others cite, a codebase one person
 can maintain.
 
-**Stretch:** 100k+ installs, F-Droid listing, assistant-role adoption, a small Pro revenue stream,
+**Stretch:** 100k+ installs, F-Droid listing, assistant-role adoption (2.0), a small Pro revenue stream,
 community contributions to Arabic eval/catalogue, and a recognised "private Arabic AI" brand.
 
 **Failure that is still worth it:** a clean Apache-2.0 codebase, a documented Arabic eval, an honest
@@ -391,7 +399,8 @@ of `common/» into the APK. It is a test, not a milestone: fail = park, no sunk 
 | P2 Features | weeks 6–9 | **M7 attachments foundation → M8 RAG → M9 vision → M10 dictation (closed 21 Nov 2026) → M11 model manager + onboarding (closed 21 Nov 2026)**; end-of-P2 beta gate unchanged |
 | P3 Polish & launch | weeks 10–12 | unchanged; adds the launch gates named in §3.5 A16/A19/A20 of doc 17 |
 | P4 1.6/1.7 | weeks 13–18 | **1.6 evidence release** (W1–W7 in docs/58), then **1.7 read-aloud-or-fallback** (TTS-A gated, no GPL component); tools/personas move to 1.8 |
-| P5 1.8/1.9 | weeks 19–24 | **1.8 moat repair**: RAG single copy, personas, explicit tools, checks; local API/MCP conditional at 1.9 |
+| P5 1.8/1.9 | weeks 19–24+ | **1.8 moat + tool platform**: RAG single copy, personas, tool platform (registry/allowlist/executor/three tools/flag), share target + QS tile, A-3 fix, A-4 diagnostics, T5 on two models; **1.9 measured release**: loop only if T5 passes, A-2, A-7, ACTION_ASSIST, local API conditional (target 2027-09-15) |
+| P6 2.0 | 2028 H1 | **GPU measured A/B** (two devices), **assistant role** (matrix + Play pre-review), **image-generation spike** (user-imported model only), **bounded continuation** — one major surface per release; NPU refused |
 
 **Time reality:** M4–M6 ≈ 13–17 working days in the plan; in fact M4, M5 and M6 all closed on 19 Nov.
 The v1.0 target was **re-checked at the M6 gate on 19 Nov 2026: the gate passed**, so the themes-to-v1.0.1
@@ -413,9 +422,9 @@ Budget (§8), device matrix (§9), Arabic eval (§10) and operations (§11) do n
 | T1 theme packs | 0.5 d | M4 as specced | 3 packs; if still failing, mode-only |
 | T2 per-model settings | 1 d | M5 as specced | Kotlin presets + log-only (no fake slider) |
 | T3 template display/override | 0.5 d | M5 CHT-9/10 | display-only in v1.0 |
-| T4 custom Jinja `common/chat` build | 1–2 d | custom template + tool parsing in 1.8 | park; tools become explicit buttons |
-| T5 BFCL-lite tool gate (1.8) | 1 d | AGT-2/3 in 1.8 | <50% no tools; 50–70% explicit-action skills only |
-| T6 assistant role probe | deferred | no assistant role in 1.x | remains out of scope |
+| T4 custom Jinja `common/chat` build | 1–2 d | no vendored `common/chat`; grammar is added to the existing sampler chain at 1.9 | park; tools stay explicit buttons in 1.8 |
+| T5 BFCL-lite tool gate (1.8, raised to 1.5 d) | 1.5 d | **two shipped models, 40 Arabic prompts each, format ≥90%, decision ≥70%, 0 allowlist violations** | below gate: no model-chosen loop; ship 1.9 without it (fixtures remain as evidence) |
+| T6 assistant role probe | 2.0 | share target + QS tile in 1.8, ACTION_ASSIST in 1.9 | role in 2.0 only, after device matrix + Play pre-review; no overlay/screen reading |
 
 ### 14.4 Gate changes (added to the existing gates; nothing removed)
 

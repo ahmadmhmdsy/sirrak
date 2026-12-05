@@ -1,10 +1,13 @@
 # 17 — Customization, model control and agent scope: Qiyas Council Mode C
 
-**Superseded in timing (2026-12-05):** forward-looking verdicts here on TTS/voice (M13), personas and
-tools are re-timed by *docs/58*: read-aloud is 1.7 behind TTS-A with **no GPL component** (docs/59 §4),
-personas/tools are 1.8, hands-free and the assistant role are deferred beyond 1.x, and the local
-API/MCP are conditional at 1.9. The decisions on themes, model control, attachments and the refusal of
-a persona marketplace still stand.
+**Superseded in timing (2026-12-05, revised by council round 3):** forward-looking verdicts here on TTS/voice
+(M13), personas and tools are re-timed by *docs/58*: read-aloud is 1.7 behind TTS-A with **no GPL component**
+(docs/59 §4, §8); personas and the **tool platform (explicit buttons)** are 1.8; the model-chosen tool loop is a
+**1.9 candidate gated by T5 on two models** (not refused); hands-free stays refused; the assistant role is **split**
+— share target + QS tile 1.8, ACTION_ASSIST entry 1.9, ROLE_ASSISTANT 2.0; autonomous background actions are
+refused; GPU is a 2.0 conditional experiment and NPU is refused; image generation is a 2.0 spike only. The local
+API is conditional at 1.9. The decisions on themes, model control, attachments and the refusal of a persona
+marketplace still stand.
 
 **Date:** 19 Nov 2026 · **Mode:** C (merged — Qiyas + Closed Council) · **Chair:** Maestro, silent until
 the stop condition · **Product:** Sirrak (سِرِّك), app `.`, milestone M3 closed

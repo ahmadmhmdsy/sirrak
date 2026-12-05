@@ -10,6 +10,15 @@ Where the two differ — the 1.6 date and sizing (14 core days, plan 2027-01-28)
 retrieval, model-free), the TTS gate split (A1 2027-01-15 / A2 2027-01-29), Play on the frozen 1.6 AAB
 (01-26→02-09) and AC-17 placement in the 1.5.0 gate — docs/58 rules. This document remains the evidence base.
 
+**Amended after council round 3 (2026-12-05):** the round-3 rulings revise several forward-looking verdicts in
+this document: the **tool platform with explicit buttons is approved for 1.8** and the model-chosen loop is a
+**1.9 candidate gated by T5 on two models** (not refused); **GPU is a 2.0 conditional experiment on two measured
+devices, NPU is refused**; the assistant role is **split** (share target + QS tile 1.8, ACTION_ASSIST 1.9,
+ROLE_ASSISTANT 2.0), autonomous background actions are refused, and image generation is a 2.0 spike with a
+user-imported model only; additions A-1/A-5 recording stay in 1.6, A-2/A-7 move to 1.9, A-3 is a 1.8 defect fix,
+A-4 and A-6 stay in 1.8/1.7. The rulings and the creator's amendment are in *docs/58 §14* and *docs/59 §8*;
+where this document differs, those documents rule. The evidence base below is unchanged.
+
 **Date:** 2026-12-04 · **Reviewer:** Lead (Maestro), with three parallel research tasks and a Qiyas council
 (strategist, engineer, adversary). **Evidence root:** *build/research/pocketpal/* (git-ignored): source clone
 of tag *v1.25.1* (commit *f83a9095*), the universal GitHub release APK *app-prod-release.apk*
@@ -424,7 +433,7 @@ already solved in Sirrak, deliberately out of scope, or a trap (section 6).
 | G7 | **Deterministic local tools** | Calculator, date/time (Hijri↔Gregorian), unit conversion behind explicit buttons, recomputed deterministically, no network | 3.5 days | 1.8 (M4 buttons); model-selected only after T5 |
 | G8 | **Local OpenAI-compatible server** | Loopback-only, per-install key, caps, read deadline, published threat model, opt-in developer feature | 8–10 days | 1.8/1.9 (M11) |
 | G9 | **Hands-free voice** | VAD→ASR→LLM→TTS with barge-in, phone battery budget, Iraqi ASR ≤25% | 12–16 days | 1.9 or never (M2) |
-| G10 | **GPU/NPU acceleration** | Optional per-SoC packs, capability-checked, measured on two devices | 18–25 days | Reject 1.6/1.7 (M13); revisit at 1.8+ |
+| G10 | **GPU/NPU acceleration** | **Round 3: GPU-only, 2.0 conditional (8-12 d, two devices); NPU refused.** Historical text follows. Optional per-SoC packs, capability-checked, measured on two devices | 18–25 days | Reject 1.6/1.7 (M13); revisit at 1.8+ |
 | G11 | **MCP client** | Local-only transport, allowlisted tools, no remote server | 9–12 days | 1.9+ after tools (M12) |
 | G12 | **16 locales** | Verified locale QA, font coverage, RTL/LTR matrix, 100% strings | 3 days per locale forever | Reject (M14) |
 | G13 | **Marketplace / accounts** | — | 25+ days | Never (M15) |
@@ -875,8 +884,12 @@ NPU (1.8+), languages, marketplace, leaderboard upload, remote rules.
 | *website/content* docs note | "48 documents" must become 49 if this document is published with the site; 50 with docs/58 | Before final 1.5.0 site rebuild, if published |
 | *docs/04-product-spec.md* SET-3/SET-6 | GPU/NPU now OUT for 1.x; leaderboard upload REFUSED; TTS/voice rows licence-clean and gated; J6–J10, screen inventory, AGT block and open questions relabelled; six pre-existing broken inline-code guillemets fixed | **Done 2026-12-05** |
 | *docs/57 §10.2–10.4* | This section corrected 2026-12-05: 14 core days, eval split, TTS A1/A2, Play frozen AAB, date 2027-01-28 | **Done 2026-12-05** |
-| *docs/58-pocketpal-parity-plan.md* | Binding plan: gap ledger 7 funded / 1 conditional / 6 refused; Part 0 inputs; 1.6 W1–W7; 1.7 pass/fallback; 1.8; §13 approval amendment | **Committed 2026-12-05** |
-| *docs/59-decision-record-licence-and-refusals.md* | Approved record: six wins/five parity, deliberate non-copy rationale, licence posture (GPL refused), candidate additions, open founder inputs | **Committed 2026-12-05** |
+| *docs/58-pocketpal-parity-plan.md* | Binding plan: gap ledger 7 funded / 1 conditional / 6 refused; Part 0 inputs; 1.6 W1–W7; 1.7 pass/fallback; 1.8; §13 approval amendment; **§14 council round 3** (§14.3 rulings A–F, §14.4 revised release table, §14.7 six founder questions) | **Committed 2026-12-05** |
+| *docs/59-decision-record-licence-and-refusals.md* | Approved record: six wins/five parity, deliberate non-copy rationale, licence posture (GPL refused), candidate additions, open founder inputs; **§8 round-3 addendum** (licence rule as code, voice four gates, four directions, dates, commercial posture) | **Committed 2026-12-05** |
+| *docs/04-product-spec.md* SET-3/SET-9/AGT-2..6 | Round 3 revised 2026-12-05: GPU 2.0 conditional / NPU refused; assistant split (share+QS 1.8, ACTION_ASSIST 1.9, role 2.0); tool platform 1.8, loop 1.9 gated by T5; image gen 2.0 spike; J9 thermal, J10/J12, out-of-scope and 10.5/10.6 aligned | **Done 2026-12-05** |
+| *docs/06-roadmap.md* | Round 3 revised 2026-12-05: P6 2.0 row, 1.9 target 2027-09-15, T4/T5/T6 re-scoped (T5 1.5 d, two models), H2/NPU plan items marked superseded, device matrix and budget reflect GPU 2.0/two devices | **Done 2026-12-05** |
+| *docs/17-customization-council.md* | Supersede note extended 2026-12-05: tool platform 1.8, loop 1.9 gated, assistant split 1.8/1.9/2.0, background refused, GPU 2.0/NPU refused, image 2.0 spike | **Done 2026-12-05** |
+| *PRODUCT.md* | Forward plan updated 2026-12-05: 1.6/1.7/1.8/1.9/2.0, GPU 2.0 conditional/NPU refused, tool platform, assistant split, image spike, refused background autonomy | **Done 2026-12-05** |
 
 These are documentation corrections, not 1.5.0 code changes: the release itself is frozen and its gate is
 unchanged. The corrections in the first six rows landed in the same commit as this document. The roadmap,

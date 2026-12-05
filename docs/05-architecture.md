@@ -19,8 +19,9 @@
    screen-off/voice mode runs in a foreground service with wake lock and notification.
 5. **No analytics, no cloud.** No Firebase, Crashlytics, Supabase, ads or tracking SDKs in the free
    flavour. Crash reports are local and user-exported.
-6. **Two engines maximum in v1.** llama.cpp (GGUF breadth, CPU/GPU) + LiteRT-LM (NPU packs).
-   Whisper/ONNX are separate speech modules, not LLM engines.
+6. **Two engines maximum in v1.** llama.cpp primary (GGUF breadth, CPU; GPU a 2.0 experiment) and LiteRT-LM
+   only as a CPU fallback experiment — **NPU packs are refused** (council round 3). Whisper/ONNX are separate
+   speech modules, not LLM engines.
 7. **Every third-party binary has a licence and a NOTICE entry**; the app has an in-app third-party
    licences screen generated from a checked-in SBOM.
 8. **Arabic is a module, not an afterthought.** Arabic prompt templates, eval harness, typography
@@ -106,7 +107,7 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
 - **Memory safety:** compute model size + kv cache + compute buffer estimate; refuse load if it
   exceeds available RAM x 0.8; use mmap where possible.
 
-### 3.3 LiteRT-LM engine (NPU packs)
+### 3.3 LiteRT-LM engine (CPU fallback; NPU refused)
 
 - Dependency: com.google.ai.edge.litertlm:litertlm-android (verify current coordinates at build).
 - **Spike pin, 18 Nov 2026:** `litertlm-android:0.19.1` (latest on Google Maven; Apache-2.0). It ships
@@ -120,12 +121,17 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
   get plain answers, and never render hidden reasoning in the chat UI.
 - Model packs: .litertlm files from Hugging Face litert-community (Gemma 4 E2B/E4B, Qwen3.5,
   EmbeddingGemma, Kokoro, whisper variants) — catalogue metadata bundled, files downloaded on demand.
-- NPU path selected by vendor (Qualcomm QNN, MediaTek NeuroPilot, Tensor TPU) via LiteRT accelerator
-  runtime; app reads device SoC and enables only what the capability matrix proves.
-- **Honesty rule:** if the NPU backend initialises but falls back to CPU at runtime, report the actual
+- **Acceleration decision (council round 3, 2026-12-05): NPU refused; GPU conditional at 2.0.** Vendor
+  accelerator runtimes (QNN/NeuroPilot/Ethos) are redistribution- or benchmark-restricted, per-SoC context
+  binaries are version-locked, and the libre build may carry no vendor blob — decision A and an NPU pack cannot
+  both be true. A redistributable, device-agnostic delegate is the only thing that reopens NPU, at 2.1 or later.
+  GPU is an 8–12 day 2.0 experiment only: CPU baseline vs GPU, prefill and decode as separate ranges, two devices,
+  thermal/battery recorded, CPU fallback on any init failure, and the **actual** backend reported — no claim
+  without two devices, no downloaded .so (executable-code download under Play policy).
+- **Honesty rule (unchanged):** if an accelerator initialises but falls back to CPU at runtime, report the actual
   backend in Settings and in benchmark output.
-- **Licensing:** LiteRT-LM is Apache-2.0; vendor accelerator binaries may carry their own terms —
-  keep them out of the F-Droid flavour (see section 11).
+- **Licensing:** LiteRT-LM is Apache-2.0; vendor accelerator binaries may carry their own terms — keep them out of
+  the F-Droid flavour (section 11), and out of libre entirely.
 
 ### 3.4 Speech engines
 
@@ -136,17 +142,21 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
   Plan: ship a base-class size for dictation and streaming, and only promote small (or a
   distil/fine-tuned Arabic Whisper) after phone measurements; accuracy/latency/memory is a measured
   trade-off, not a guess.
-- **TTS — decision 2026-12-05 (founder): no GPL, no restrictive component.** The read-aloud path may
-  use **only** licence-clean parts: sherpa-onnx **v2.0.1** (Apache-2.0, already in the APK via
-  `:engine:whisper`), our **own Apache-2.0 Arabic grapheme-to-phoneme rules + exception lexicon**,
-  and a voice model whose licence is CC0/CC-BY (attribution only). **`piper-phonemize` / espeak-ng
-  (GPL-3.0-or-later) is refused and will not be added** — it would make the combined app a GPLv3
-  work, force source of the whole under GPLv3 and forbid extra restrictions (docs/59 §4). Kokoro
-  (Apache-2.0) remains a candidate only if its licence and Arabic coverage check out; Android
-  `TextToSpeech` is never the silent default (it may route to a network voice and is not offline).
-  The voice pack is downloaded on demand from the declared Hugging Face host, with SHA-256, a registry
-  row before the button, and a visible "synthetic speech" line. If no licence-clean route passes
-  TTS-A1/A2, 1.7 ships the fallback branch and no read-aloud claim is made.
+- **TTS — decision 2026-12-05 (founder): no GPL, no restrictive component; commercial use allowed.** The
+  read-aloud path may use **only** licence-clean parts: sherpa-onnx **v2.0.1** (Apache-2.0, already in the APK via
+  `:engine:whisper`), our **own Apache-2.0 Arabic grapheme-to-phoneme rules + exception lexicon**, and a voice
+  model whose licence is CC0/CC-BY (attribution only) with a **named, commercially usable training corpus**.
+  **`piper-phonemize` / espeak-ng (GPL-3.0-or-later) is refused and will not be added** — it would make the
+  combined app a GPLv3 work, force source of the whole under GPLv3 and forbid extra restrictions (docs/59 §4,
+  §8). **Round-3 correction:** the shipped sherpa-onnx 2.0.1 AAR contains **no phonemizer** (no espeak symbols or
+  data, no piper_phonemize), so our G2P must match the voice's token inventory exactly, or the voice must be
+  character-based; that inventory match is a hard TTS-A1 gate before any DER/listening work. First candidate:
+  **ar_JO-clartts-medium** (dataset card: Attribution 4.0 International; Piper voices repo MIT; about 63 MB);
+  kareem is excluded until its corpus licence is named. Kokoro (Apache-2.0) remains a candidate only if its
+  licence and Arabic coverage check out; Android `TextToSpeech` is never the silent default (it may route to a
+  network voice and is not offline). The voice pack is downloaded on demand from the declared Hugging Face host,
+  with SHA-256, a registry row before the button, and a visible "synthetic speech" line. If no licence-clean route
+  passes all four gates, 1.7 ships the fallback branch and no read-aloud claim is made.
 - **Arabic diacritization is a pipeline requirement, not an option:** unvocalized Arabic needs short
   vowels before phonemization. Routes considered: our own rules+lexicon diacritizer, a small
   seq2seq model on a permissively licensed runtime, or the existing llama slot. The espeak-ng route is
@@ -279,8 +289,9 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
   versionCode scheme MMmmpp.
 - **Native build:** CMake 3.22+ via Android SDK; llama.cpp and whisper.cpp as git submodules pinned to
   commits; build arm64-v8a only; LTO release; strip symbols; keep debug symbols in debug.
-- **Flavours:** play (Play Billing plus vendor NPU runtime allowed) and libre (F-Droid/GitHub; no
-  proprietary blobs, no Play Billing, NPU packs only if open and redistributable, else hidden).
+- **Flavours:** play (Play Billing) and libre (F-Droid/GitHub; no Play Billing). **No flavour carries a vendor
+  NPU runtime** — NPU packs are refused (council round 3, docs/59 §8.4); GPU is a 2.0 conditional experiment and
+  a downloaded .so is never allowed.
 - **Signing:** release keystore offline plus Play App Signing; GitHub release builds signed with a
   separate key; build steps documented.
 - **CI:** GitHub Actions: lint, unit tests, Compose screenshot tests (Roborazzi or Paparazzi), native
@@ -293,7 +304,7 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
 |---|---|
 | Domain | JUnit + Kotest for use cases, recommender rules, chunking, citation parsing |
 | Data | Room migration tests, DAO tests, download resume tests (MockWebServer), storage tests |
-| Engine | instrumented tests on emulator (CPU) plus physical devices (GPU/NPU); golden prompts |
+| Engine | instrumented tests on emulator (CPU) plus physical devices; GPU only in the 2.0 A/B (two devices); **no NPU**; golden prompts |
 | RAG | golden PDFs (Arabic + English) → chunk/retrieval eval; citation correctness |
 | UI | Compose screenshot tests (light/dark/RTL/font scale), navigation tests |
 | E2E | Maestro/UI Automator on 2 devices: onboarding → mocked download → chat → RAG → dictation |
@@ -346,13 +357,13 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
 
 | Flavour | Stores | Contains | Excludes |
 |---|---|---|---|
-| play | Google Play | Play Billing (Pro later), vendor NPU runtime allowed, Play In-App Updates | — |
-| libre | GitHub Releases, F-Droid | no Play Billing, no proprietary blobs, NPU packs only if redistributable/open; all core features free | Play Services, vendor blobs, crash SDKs |
+| play | Google Play | Play Billing (supporter purchase later), Play In-App Updates; **no NPU runtime** | vendor NPU blobs (refused) |
+| libre | GitHub Releases, F-Droid | no Play Billing, no proprietary blobs, **no NPU packs**; all core features free | Play Services, vendor blobs, crash SDKs |
 | dev | internal | debug menus, benchmark tools, verbose logs | — |
 
 - **F-Droid requirements:** buildable from source, no proprietary dependencies, no tracking, metadata
-  in repo, reproducible builds where possible; NPU vendor binaries break this, so they are excluded
-  from the libre flavour (CPU/GPU only there).
+  in repo, reproducible builds where possible; NPU vendor binaries break this and are refused in every
+  flavour (council round 3), so the libre build stays CPU-only until a 2.0 GPU decision.
 - **Play requirements:** Data safety form, AI content reporting, content rating, privacy policy,
   target API level, closed testing for new personal accounts (12 testers/14 days — verify current).
 
@@ -363,8 +374,8 @@ target; the growth path from M1 to it (engine, data, speech, RAG modules) is rec
 | ADR | Decision | Alternatives rejected | Reason |
 |---|---|---|---|
 | ADR-1 | Kotlin + Compose native | React Native (PocketPal stack), Flutter | Deep Android integration, no bridge tax, solo-maintainable; RN would inherit PocketPal's ceiling |
-| ADR-2 | llama.cpp primary engine | LiteRT-LM only, MLC, ExecuTorch | GGUF breadth + CPU/GPU maturity + vision/embeddings; NPU added via LiteRT |
-| ADR-3 | LiteRT-LM for NPU packs | llama.cpp Hexagon only | Cross-vendor NPU support (Qualcomm+MediaTek+Tensor) and maintained format |
+| ADR-2 | llama.cpp primary engine | LiteRT-LM only, MLC, ExecuTorch | GGUF breadth + CPU maturity + vision/embeddings; **no NPU** (refused 2026-12-05), GPU 2.0 conditional |
+| ADR-3 | LiteRT-LM as a CPU fallback only | vendor NPU runtimes (QNN/NeuroPilot/Ethos) | **NPU refused** 2026-12-05: redistribution/benchmark-restricted binaries contradict the licence rule; revisit only with a fully redistributable delegate at 2.1+ |
 | ADR-4 | Inference in separate process | Same process | Native crashes must not kill UI; reliability drives ratings |
 | ADR-5 | Room + sqlite-vec for RAG | ObjectBox, HNSW lib, cloud | Simple, transactional, offline, licence-clean |
 | ADR-6 | EmbeddingGemma 2 | MiniLM, bge-m3, cloud embeddings | On-device quality for Arabic/English, Apache-2.0, small |

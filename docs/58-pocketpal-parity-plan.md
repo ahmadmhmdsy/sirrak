@@ -1,8 +1,9 @@
 # 58 — PocketPal parity-and-beat plan: gaps, solutions, parts and gates
 
-**Status:** binding execution plan after council round 2 (2026-12-05), **approved by the founder the same
-day** — the six measured wins, the five parity targets and the deliberate non-copy list are the agreed plan;
-production/Play rollout remains founder-gated until he confirms the feature set is complete (docs/59 §1–§2).
+**Status:** binding execution plan after council round 2 (2026-12-05) and **amended by council round 3 the
+same day** (§14; founder's four new directions and the seven additions) — the six measured wins, the five parity
+targets and the deliberate non-copy list remain the agreed plan; production/Play rollout remains founder-gated
+until he confirms the feature set is complete (docs/59 §1–§2, §8).
 Supersedes docs/57 §10 where the two differ on dates, work-package sizing, the TTS gate and the Play window;
 docs/57 remains the evidence base.
 **Scope:** 1.5.0 tail, 1.6, 1.7, 1.8 and the continuous gates. **No code starts until Part 0 closes and the
@@ -28,8 +29,9 @@ What is winnable, and what this plan does:
    answers, real per-app RTL, download integrity, one true claim set, licence visibility, non-destructive chat
    operations.
 3. **Deliberate non-parity, stated with the competitor's own failure as evidence:** no marketplace/accounts, no
-   hands-free voice, no model-chosen tool loop, no leaderboard upload, no 16 locales, no NPU chase. These are
-   refused, not postponed.
+   hands-free voice, no leaderboard upload, no 16 locales, no NPU chase. The model-chosen tool loop is **gated by
+   measurement** (1.9, not refused); GPU is a **2.0 conditional experiment** (council round 3, §14); assistant
+   role and image generation are **2.0 platform questions**, not 1.x features.
 4. **Zero overclaims.** "Beat" is defined as six re-runnable measured advantages plus no sentence ahead of its
    evidence. It is never defined by installs, stars, rating or cadence — none of which a plan can schedule.
 
@@ -49,7 +51,9 @@ TTS-A2) is a phone artefact. A device must be in hand by **2026-12-15**.
 | **Part 0 — inputs** | 2026-12-06 → 12-19 | Device, named outsiders, licence posture, doc-truth pass, WAVs, budgets, scope approval | G0 |
 | **Part 1 — 1.6 "the evidence release"** | code 12-24 → plan **2027-01-28** | W1–W7 (14 founder-days): one claim set, measured model cards, non-destructive retry, fence, honest eval, first-contact fixes, reliability loop | S0-8, S0-5, S0-1, S0-6a |
 | **Part 2 — 1.7 "read-aloud or the fallback"** | A1 01-15, A2 01-29, ship **2027-03-15** | Voice pass (21–24.5 d) or fallback (9–11 d); Play closed test of the frozen 1.6 AAB 01-26→02-09 | TTS-A1/A2, TTS-B, S0-3/4, D7 |
-| **Part 3 — 1.8 "fix the moat before widening it"** | late May 2027 | RAG debt, personas-as-records, explicit tools, artefact checks, T5 measurement | APK ≤ +20 MB, no new permission |
+| **Part 3 — 1.8 "fix the moat before widening it"** | late May 2027 | RAG debt, personas-as-records, tool **platform** (explicit buttons), licence-class gate, share target + QS tile, A-3 fix, A-4 diagnostics, T5 on ≥2 models | APK ≤ +20 MB, no new permission |
+| **Part 4 — 1.9 "the measured release"** | target Q4 2027 (09-15), conditional | Model-chosen loop **only if T5 passes**, A-2, A-7, ACTION_ASSIST entry, local API if requested | T5 re-run; no new permission |
+| **Part 5 — 2.0 "the platform release"** | 2028 H1 | GPU A/B on two devices, assistant role, image-generation spike, bounded background continuation — one major surface per release | Two-device evidence; clean model; Play pre-review |
 
 **What I need from the founder before any code** (detail in §8): a device; named strangers/listeners/rater;
 the espeak-ng GPL posture; support and APK budgets; December availability; the never-gate list in writing; Play
@@ -188,7 +192,7 @@ this generation, with the reason. Effort is founder-days at 5–6 productive hou
 | G7 | Deterministic local tools | Calculator, date/time (Hijri↔Gregorian), units behind explicit buttons; deterministic recompute; no network | 1.8 (or 1.7 fallback) | 3.5 | Recompute test per tool; 0 allowlist violations | **FUNDED** |
 | G8 | Local OpenAI-compatible server | Loopback-only, per-install key, caps, read deadline, published threat model, opt-in developer feature | 1.9 | 8–10 | Threat model + security review | **COND** |
 | G9 | Hands-free voice | VAD→ASR→LLM→TTS with barge-in, battery budget, Iraqi ASR ≤25% | 1.9 or never | 12–16 | Phone battery test; WER | **DEFERRED** |
-| G10 | GPU/NPU | Optional per-SoC packs, capability-checked, after a CPU baseline on the phone | 1.8+ | 18–25 | Two-device measurement | **DEFERRED** |
+| G10 | GPU/NPU | **GPU** measured A/B, capability-checked, after a CPU baseline on the phone, two devices; **NPU refused** (round 3) | GPU 2.0; NPU never | 8–12 GPU | Two-device measurement; real backend reported | **PARTIALLY FUNDED (GPU)** |
 | G11 | MCP client | Local-only transport, allowlisted tools, no remote server | 1.9+ | 9–12 | Security review; no network transport | **DEFERRED** |
 | G12 | 16 locales | Verified locale QA, font coverage, RTL matrix, 100% strings | 2.0 at the earliest | 3/locale forever | A named maintainer per locale | **REFUSED now** |
 | G13 | Marketplace/accounts | — | never | 25+ | — | **REFUSED** |
@@ -430,7 +434,7 @@ people (#2), budgets (#4), December availability (#5), Play facts (#7).
 |---|---|---|---|
 | 1 | **Device in hand** | Buy or borrow a used A54-class (≥6 GB, arm64) by 2026-12-15 | Two 1.5.0 gates and every measurement claim depend on it; the emulator is shape-only |
 | 2 | **Named people** | Stranger A + five naive testers, five blind listeners (3 Iraqi), one second rater, with consent, by 12-19 | A solo founder cannot be judge and subject; each win in §2 is someone else's observation |
-| 3 | **Licence posture** | Accept GPL-3.0 phonemizer **with** exact NOTICE, source offer and corrected About; CC-BY-NC/ND voices never; OpenRAIL pass-through | A licence surprise in March costs a release; a decision in December costs a paragraph |
+| 3 | **Licence posture — decided 2026-12-05 (round 3):** no GPL/LGPL/AGPL, no NC/ND/SA, no OpenRAIL, no vendor field-of-use in anything Sirrak ships; four questions per asset (redistribute / modify / commercial / credit) + corpus provenance + voice inventory match; user-imported weights are pass-through | A licence surprise in March costs a release; a rule that cannot be tested (and would outlaw the OFL fonts already shipped) is worse than none (docs/59 §8) |
 | 4 | **Support and size budgets** | ≤5 h/week until Play is stable; APK +25 MB ceiling for voice | These two numbers decide whether TTS, Play and 1.7 exist |
 | 5 | **December availability** | State the working weeks and the holiday break | 1.6 is 4.7 weeks of work in a 4.3-week window; a hidden break makes 01-28 a false promise |
 | 6 | **Never-gate list in writing** | Chat, downloads, documents/RAG, dictation, read-aloud, audit, export/delete, security updates | A written rule survives a bad quarter |
@@ -485,12 +489,12 @@ about capacity, and it should be rewritten from the observation rather than defe
 | docs/57 §10.3 | TTS-A splits into A1 (01-15 desk) and A2 (01-29 phone); 1.7 target 2027-03-15, set on the A2 verdict | With this commit |
 | docs/57 §10.4 | Play closed-tests the **frozen 1.6 AAB** (01-26→02-09), not the 1.7 dev build | With this commit |
 | docs/57 §10.7 | Add the phone-now item, the names, the GPL posture, the budgets and the December availability; keep the rest | With this commit |
-| docs/04-product-spec.md | SET-3 GPU/NPU is still "P0"; SET-6 leaderboard upload is still "P1"; TTS rows still imply v1.1 — retire or reclassify | Part 0, P0.3 |
-| docs/06-roadmap.md | 1.1/1.2 phase labels collide with shipped versions; map to 1.6/1.7/1.8/1.9 as in this plan | Part 0, P0.3 |
-| docs/17-customization-council.md | Prior TTS/persona/tool verdicts superseded by docs/57 §9–10 and this plan | Part 0, P0.3 |
-| PRODUCT.md | v1.1 list and "Arabic voice" phrasing already corrected for 1.5.0; align the forward plan to 1.7 | Part 0, P0.3 |
+| docs/04-product-spec.md | SET-3 GPU/NPU is still "P0"; SET-6 leaderboard upload is still "P1"; TTS rows still imply v1.1 — retire or reclassify | Done 2026-12-05; round-3 rows revised |
+| docs/06-roadmap.md | 1.1/1.2 phase labels collide with shipped versions; map to 1.6/1.7/1.8/1.9 as in this plan | Done 2026-12-05; adds P6 2.0 and round-3 T4/T5/T6 |
+| docs/17-customization-council.md | Prior TTS/persona/tool verdicts superseded by docs/57 §9–10 and this plan | Done 2026-12-05; round-3 supersede note |
+| PRODUCT.md | v1.1 list and "Arabic voice" phrasing already corrected for 1.5.0; align the forward plan to 1.7 | Done 2026-12-05; forward plan now through 2.0 |
 | website/content docs note | "48 documents" becomes 49 if docs/57 is published; 50 if docs/58 is too | Before the 1.5.0 site rebuild, if published |
-| docs/05 | Already corrected 2026-12-04: piper-phonemize/espeak-ng is GPL-3.0-or-later; licence decision before code | Done |
+| docs/05 | Already corrected 2026-12-04: piper-phonemize/espeak-ng is GPL-3.0-or-later; licence decision before code | Done; NPU refusal aligned 2026-12-05 |
 
 ---
 
@@ -522,7 +526,8 @@ no hand-edited claim surface; no public comparison.
 | Artefact | Path | Role |
 |---|---|---|
 | Evidence base | docs/57-pocketpal-gap-analysis.md | 16-aspect comparison, G1–G14, council round 1 |
-| Council round 2 | build/research/pocketpal/council2/{strategy,engineering,adversary}.md | The three memos this plan adjudicates |
+| Council round 2 | build/research/pocketpal/council2/{strategy,engineering,adversary}.md | The three memos that produced §4–§7 |
+| Council round 3 | build/research/pocketpal/council3/{strategy,engineering,adversary}.md | The three memos this §14 adjudicates |
 | Findings A/B/C | build/research/pocketpal/findings-{repo,ux,ecosystem}.md | Source, emulator and public-artefact evidence |
 | Sirrak baseline | build/research/pocketpal/sirrak-baseline.md | 1.5.0 capability inventory |
 | Clearance memo | build/research/pocketpal/clearance-memo.md | Facts-and-ideas rule, no decompilation |
@@ -549,7 +554,220 @@ confirmed**. Recorded here so the plan cannot drift:
 | A4 | **Licence: no GPL, no NC/ND, no OpenRAIL for voice.** Own Apache-2.0 Arabic G2P + CC0/CC-BY voice on the Apache-2.0 sherpa runtime; piper-phonemize/espeak-ng refused | P0.4 decided; Task 6 (diacritizer) re-scoped; no TTS code before the licence matrix. docs/59 §4 |
 | A5 | **Additions accepted for evaluation, not committed to 1.6:** provenance line on answers, model A/B on one prompt, local conversation search, diagnostics export, thermal guard | docs/59 §5 candidate backlog; any adoption names what it displaces (R6) |
 | A6 | **Open inputs unchanged:** device by 2026-12-15, named people by 12-19, budgets, December availability, Play account facts | G0 remains the gate; without them the plan still dates but cannot prove its wins |
+---
 
+## 14. Amendment — council round 3: the founder's four directions and the seven additions (2026-12-05)
 
+**Status:** binding where it differs from §0, §4 Part 3 and docs/59 §5. The founder approved four new directions
+and all seven additions; three seats were asked what to fund, when, and what to refuse. The memos are
+*build/research/pocketpal/council3/{strategy,engineering,adversary}.md*; this section is the Maestro's ruling.
+The ruling is deliberately smaller than the ask: **the four directions are funded as infrastructure and gates,
+not as four parallel feature streams in January.** 1.6 and 1.7 keep their dates and their scope. Nothing below
+re-opens the founder gate on production.
 
+### 14.1 The five inputs
 
+| # | Founder's direction (2026-12-05) | Planning translation |
+|---|---|---|
+| **A** | GPL refused finally; he may use the app **commercially** and distribute it; anything needed but restricted must be replaced by research, a new build, or our own work | A testable **licence-class rule** over every shipped byte, its corpus and its proxy, not a slogan; user-imported weights stay pass-through |
+| **B** | Wants the **model-choice tool and agent loop infrastructure** now, because a better per-device model may exist later | Build the capability registry, typed tool contracts, allowlist executor and measurement fixtures; the model-chosen **loop** ships only after T5 proves itself on at least two models |
+| **C** | GPU/NPU acceleration "a plus for next version" | **GPU: 2.0 conditional** on a second, measured device; **NPU: refused** while vendor binaries are redistribution-restricted |
+| **D** | Assistant role, background actions, image generation: "I think it's needed" | **Decompose:** share target + QS tile (1.8), ACTION_ASSIST entry (1.9), ROLE_ASSISTANT (2.0); autonomous background **refused**; image generation **2.0 spike only** and only under the licence rule |
+| **E** | Approve all seven additions A-1..A-7 from docs/59 §5 | All seven are scheduled, re-scoped, or shown to be already shipped — see 14.3 E |
+
+### 14.2 The seats and the Maestro's ruling
+
+| Question | Strategist | Engineer | Adversary | **Maestro** |
+|---|---|---|---|---|
+| 1.6 | 14 d unchanged; A-1/A-5 absorbed; C3 dropped; C1 required | 14.5 d (A-5 inside W2) | 14.75 d, A-1 only if on schedule | **14 d unchanged; A-1 and thermal recording inside W2/W7 acceptance; C1 required, C3 dropped** |
+| 1.7 | Pass branch + A-6 only | Unchanged; A-6 is a swap | Unchanged; zero additions | **Unchanged; A-6 (0.5-1 d) inside close-out** |
+| Tool infrastructure (B) | Substrate 2.5 d on top of 3.5 d buttons in 1.8; loop 1.9 | Platform 7 d in 1.8 (replaces 3.5 d), loop 7 d in 1.9, T5 on two models | Capability descriptor + fixtures only (4 d); no executor | **Platform 7 d in 1.8 (buttons need the executor); T5 1.5 d on two models; loop 7 d in 1.9, gated** |
+| 1.8 size | 25 d | 25.5 d | 18.5 d core, optional A-7 | **25.5 d; holds at 25 h/week or more; drop order A-4, share target, A-3 fix** |
+| GPU / NPU (C) | GPU 4-6 d at 1.9/2.0; NPU refused | GPU 8-12 d at 2.0; NPU effectively refused; A54 is Mali | GPU 2.0 only, two devices; NPU refused | **GPU 2.0 conditional on a second measured device; NPU refused** |
+| Assistant role (D1) | Two slices 2.5 d in 1.8; role 2.0 | Share/tile 1.8; role 2.0; bounded continuation 2.0 | Share/tile/ACTION_ASSIST 1.9; role 2.0 | **Share target 0.5-1 d + QS tile 1-1.5 d in 1.8; ACTION_ASSIST entry 1.9; ROLE_ASSISTANT 2.0** |
+| Background (D2) | Refused 1.x | Bounded continuation 4-6 d at 2.0 | Refused | **Autonomous background refused; bounded continuation 2.0 optional only** |
+| Image generation (D3) | 2.0 with preconditions | 3 d spike at 2.0, product only if it passes | Refused under the rule | **2.0 spike only; user-imported model, no curated model; no 1.x** |
+| E additions | A-1/A-5 absorbed; A-3 shipped; A-6 1.7; A-2/A-7/A-4 1.8 | A-2/A-7 to 1.9; A-3 a defect fix; A-4 1.8 | A-1/A-4/A-5-recording/A-6 only; A-2/A-7 1.9; A-3 refused as specified | **All seven scheduled or re-scoped — 14.3 E; no new January day** |
+
+### 14.3 Rulings
+
+**A — licence rule accepted, tightened, and made testable (about 1.5 d, 0.5 in Part 0, 1.0 inside W1/W2).**
+The rule is four questions per asset, plus a corpus field for trained assets, plus an inventory test for a voice:
+**may we redistribute it, may we modify or quantise it, may we use it commercially, what must we credit or pass
+through.** "No GPL" alone would outlaw the two OFL fonts already shipped; "no restrictions" would outlaw Play's
+own terms. The rule binds code and Sirrak-selected assets; user-imported weights are pass-through and must never
+be redistributed, including in a backup archive. The mechanism is: a licence class in *licences.json*, catalogue
+licence **ids** (not free text) validated against the registry, a *BundledAssetCoverageTest*, a dependency report
+in *release-check.ps1*, and the existing NOTICE/SBOM generation. The audit already found one live drift to fix:
+*models_catalogue.json:74* carries "LFM Open License v1.0" and the registry has no LFM row; W2's schema test now
+compares ids, so this class of drift fails the build.
+
+**A — the voice chain has four gates, and DER is the last.** (1) corpus provenance: the training corpus must be
+named and commercially usable, not just the voice card; (2) inventory compatibility: sherpa-onnx 2.0.1 **contains
+no phonemizer** (verified: no espeak symbols or data, no piper_phonemize in the AAR), so our G2P's phoneme set must
+match the voice's token inventory exactly, or the voice must be character-based; (3) redistribution: CC-BY, not
+CC-BY-ND, not research-only; (4) DER/listening/RTF/memory. The first clean candidate found on 2026-12-05 is
+**ar_JO-clartts-medium** (Piper voice; dataset card states Attribution 4.0 International; Piper voices repo MIT;
+about 63 MB, above the 30 MB target, so an int8/fp16 derivative or a raised download budget is a TTS-A1 decision).
+The kareem voice is **excluded** until its dataset licence is named. TTS-A1 becomes a required 1.6 obligation due
+2027-01-15, not a droppable conditional.
+
+**B — fund the tool platform in 1.8; the loop is a measurement, not a promise (1.8: 7 d; 1.9: 7 d; T5: 1.5 d).**
+The loop is a router in front of an executor the explicit buttons already need, so the platform is funded first:
+a new :core:tools module (the sixteenth, if the build-time module count is accepted) with ToolSpec (typed
+arguments, 5 s timeout, network = false constant with a test), ToolAllowlist per conversation, a serial
+ToolExecutor with no engine access, three deterministic tools (calculator, dates with method printed, units),
+tool cards, a capability probe over the shipped model template, and a three-state local flag (OFF, BUTTONS,
+LOOP; unknown resolves to BUTTONS; no remote flag, ever). The model-chosen loop arrives in 1.9 with a
+hand-written grammar in the existing sampler chain, a controller (at most three calls per turn, no nesting, no
+result-triggered call), and W4's fence at a second call site. **Entry gate:** T5 on **two** shipped models, 40
+Arabic prompts each, per-item JSON: format at least 90%, decision at least 70%, 0 allowlist violations. If it
+fails, the loop is cancelled (not deferred) and 1.9 ships A-2, A-7 and the optional local API; the fixtures stay as
+evidence. T5 was raised from 1 d to 1.5 d because a one-model gate can only ever be satisfied by whoever wrote it.
+The recommender needs no new tool: ModelRecommender exists; W2's measured range is added as a preference (prefer
+a measured model among those that already fit) and the card says "estimated" when it falls back.
+
+**C — GPU is a 2.0 experiment; NPU is refused.**
+The reference phone in the plan is an A54-class Exynos 1380 (Mali-G68), while the llama.cpp Android GPU path in
+2026 is an Adreno/OpenCL (and experimental Vulkan) story; the current build has no GPU backend at all
+(*CMakeLists.txt:31-33* sets GGML_NATIVE, GGML_OPENMP and GGML_BACKEND_DL off and enables no Vulkan/OpenCL
+backend). A GPU number from a Mali phone says nothing about an Adreno phone, and a claim from one device is
+forbidden by the plan's own evidence rule. Therefore: **2.0, 8-12 d, measured A/B (CPU baseline vs GPU), prefill
+and decode reported separately as ranges, thermal/battery recorded, CPU fallback on any init failure, the real
+backend shown in Settings, and no claim without two devices.** If the founder's actual phone (P0.1) is
+Snapdragon/Adreno, the spike may move to the 1.9 tail and compete with A-2 for days — that is the only
+acceleration work in 2027. **NPU is refused**: QNN/NeuroPilot/Ethos delegate binaries are redistribution- or
+benchmark-restricted, per-SoC context binaries are version-locked and hundreds of MB, and the LiteRT NPU AAR wraps
+a vendor stack whose NOTICE must be read before any future claim. Decision A and an NPU pack cannot both be true
+in the libre build; a fully redistributable delegate would be the falsifier that reverses this.
+
+**D — assistant role and image generation are decomposed; background compute is refused.**
+- **1.8 (2 d):** ACTION_SEND text/file share target into the existing attachment seam (AttachmentKind.SHARED_TEXT
+  already exists) and a QS tile that opens a new dictation/chat; no runtime permission, no new endpoint. These are
+  the cheapest "it is my assistant" affordances and they serve jobs J2/J3 already funded.
+- **1.9 (about 1 d):** an activity handling ACTION_ASSIST (invoked only when the user has chosen Sirrak); no role
+  request, no overlay, no VoiceInteractionService, no screen reading.
+- **2.0 (4-8 d):** ROLE_ASSISTANT with a session surface, an explicit no-screen-reading contract, a device matrix
+  and a Play pre-review. The role changes the threat model and Play posture in the release that opens Play; it is
+  not a two-day manifest entry.
+- **Background actions:** autonomous/background inference is **refused** — Android 15 caps dataSync and
+  mediaProcessing foreground services (six hours per 24 at targetSdk 35+, and this app targets 36), there is no
+  honest FGS type for model inference, and a resident 1.5 GB model is the low-memory killer's first target on
+  6 GB. The only honest shape is **bounded continuation** at 2.0 (4-6 d): finish the answer already streaming for
+  at most five minutes with a visible notification and a hard stop; nothing scheduled, nothing autonomous, no
+  screen reading.
+- **Image generation:** no 1.x. The engine is clean (stable-diffusion.cpp MIT, MNN Apache-2.0) and the models are
+  not: every family that fits 6 GB is OpenRAIL or non-commercial (SD 1.5/SDXL/turbo), while the clean family
+  (FLUX.1-schnell, Apache-2.0) is 12B. The lawful shape is the GGUF shape — **engine plus the user's own file, no
+  curated model, no recommendation, no weight download, licence shown before the first run** — and even that is a
+  **2.0 three-day spike** (512x512, eight steps, RSS/thermal/time recorded) before any 8-12 d product path. The
+  spike is allowed to fail; a failure is the deliverable. Safety/Play AI-content obligations and CSAM/NSFW
+  liability are part of the 2.0 decision, not a footnote.
+
+**E — all seven additions are scheduled, re-scoped, or already shipped.**
+
+| Id | Addition | Ruling | Slot | Effort |
+|---|---|---|---|---|
+| A-1 | Answer provenance line | Accept; folds into W3's model attribution (the message currently stores no model) | 1.6 W2/W3 acceptance | 0.5 |
+| A-2 | Model A/B on one prompt | Accept; a view over W3's previousAttempt, sequential only | 1.9 | 2 |
+| A-3 | Local conversation search | **Already ships** (ChatStore.searchConversations, wired in ChatHistory.kt:148); fund only the defect fix (one file read per query, off-main, 250 ms debounce, snippets) | 1.8 | 1 |
+| A-4 | Diagnostics export | Accept; bounded ring buffer, whitelist, canary test (no prompts, paths, tokens or chat text) | 1.8 | 1.5 |
+| A-5 | Thermal/battery guard | Accept in two halves: thermal/battery **recording** in W2's benchmark (a number without thermal state is not a measurement); pacing at 1.8 | 1.6 W2 + 1.8 | 0.25 + 1 |
+| A-6 | Citation-first reading | Accept; citation tap-through already exists, so the work is the return path and play-from-excerpt | 1.7 close-out | 0.5-1 |
+| A-7 | Full local backup/restore | Accept; conversations already export/import, so the work is documents, extracted text and the index — and **never weights or voice packs** (redistribution rule) | 1.9 | 3 |
+
+**F — dates and capacity.** 1.6 stays 14 core days and 2027-01-28; 1.7 stays 2027-03-15; 1.8 becomes **25.5
+founder-days** and holds late May only at 25 h/week or more (drop order A-4, share target, A-3 fix); 1.9 targets
+**2027-09-15** (Q4) with 12-13 d without the local API and 20-23 d with it; 2.0 is **2028 H1**, one major surface
+per release, and 2.1 absorbs whatever is left. The founder-day arithmetic from the seats: the four directions plus
+E are 30-45 build-days if taken at face value, 73-107 if taken with the evidence rules; the plan can hold them
+across 2027-2028 and cannot hold them in January. That is the ruling, not a refusal.
+
+### 14.4 Revised release table
+
+| Release | Window | Effort | Content | Gate |
+|---|---|---|---|---|
+| **1.6 evidence** | 12-24 to **2027-01-28** | 14 core + 3 gate | W1-W7; licence-class gate and catalogue-id drift fix inside W1/W2; A-1 provenance and A-5 thermal recording inside W2/W3; C1 required; C3 dropped | S0-8, S0-5, S0-1, S0-6a |
+| **1.7 voice-or-fallback** | 01-29 to **2027-03-15** | 21-24.5 + 3 gate | Voice pass or fallback; A-6 inside close-out; TTS-A1 four gates | TTS-A1 01-15, TTS-A2 01-29, TTS-B |
+| **1.8 moat + platform** | 03-16 to **2027-05-28** | **25.5** | RAG debt 6, personas 3, tool platform 7, share/tile 2, A-3 fix 1, A-4 1.5, checks 1, licence audit 0.5, T5 1.5, wrap 2 | APK +20 MB at most, no new permission, storage test, T5 |
+| **1.9 measured release** | 06-07 to **2027-09-15** | 12-13 (20-23 with API) | Loop 7 only if T5 passes; A-2 2; A-7 3; ACTION_ASSIST 1; local API 8-10 conditional | T5 re-run; no new permission; G8 threat model |
+| **2.0 platform** | **2028 H1** | 18-25 | GPU A/B 8-12 (two devices); assistant role 4-8; image spike 3 and product 8-12 only if clean; bounded continuation 4-6 — one major surface per release | Two-device evidence; clean model; Play pre-review |
+| **2.1** | 2028 H2 | — | Whatever 2.0 did not take; NPU only if a redistributable delegate appears | Same |
+
+### 14.5 What this does to the ledger and the scorecard
+
+- G10 (GPU/NPU) moves from **DEFERRED 1.8+** to **PARTIALLY FUNDED, 2.0 conditional (GPU only; NPU refused)**.
+- G9 hands-free, G11 MCP, G12 16 locales, G13 marketplace/accounts, G14 leaderboard upload remain **refused**;
+  the tool loop is no longer a non-parity refusal — it is a **gated 1.9 candidate**.
+- J10 assistant becomes **2.0 role, 1.8/1.9 entry points**; J12 image generation becomes **2.0 spike under the
+  licence rule**; J9 speed gains **A-5 thermal recording**; a new job **J13 "know what this model can do here"**
+  is a 1.8 win target (licence, speed range, tool capability on the card and in the registry).
+- Commercial posture: a **paid APK is out** (an offline app cannot verify a purchase; F-Droid parity dies). The
+  coherent shape is **free core everywhere + an optional Play supporter purchase**, with libre absent rather
+  than locked, no billing dependency in libre, and a trademark search for "Sirrak" before any Play listing.
+  If the founder wants a paid build instead, the F-Droid/libre split is rewritten first, not after.
+
+### 14.6 What is refused, deferred, or conditional — one place
+
+**Refused now (would contradict the licence rule or the evidence rule):** NPU packs; vendor accelerator binaries
+in libre; downloaded .so packs (executable-code download under Play policy); autonomous/background inference
+and screen reading; image generation in 1.x; ROLE_ASSISTANT/overlay in 1.x-1.9; a paid APK; any remote feature
+flag; hands-free; MCP; 16 locales; marketplace/accounts; leaderboard upload.
+
+**Deferred with a named slot and gate:** model-chosen loop (1.9, T5 on two models); A-2/A-7 (1.9); assistant role
+(2.0, matrix + Play pre-review); bounded continuation (2.0); image spike (2.0); GPU (2.0, two devices); NPU (2.1
+at most, redistributable delegate required).
+
+**Conditional on founder answers (14.7):** licence scope (bundled vs downloaded), tool platform timing, assistant
+role timing, image-generation model policy, second device for GPU, additions re-slot.
+
+### 14.7 What must be asked of the founder — with recommendations
+
+1. **Do you accept that 1.6 and 1.7 stay frozen, and the four directions become a 1.8 platform release, a 1.9
+   measured release and a 2028 platform release?** *Recommendation: yes.* At 25-35 h/week the additions are
+   15-21 weeks; taking them in January costs the 01-29 voice verdict and the evidence release.
+2. **Does the licence rule bind only what we bundle/select, with user-imported weights pass-through?**
+   *Recommendation: yes.* Applying it to downloads would delete the catalogue; applying it to every shipped byte
+   is achievable in about 1.5 days and protects F-Droid, the commercial option and the voice path. A backup must
+   never contain weights or voice packs.
+3. **Do you accept "GPU yes, NPU no" and the need for a second measured device?** *Recommendation: yes.* GPU is
+   8-12 d at 2.0, measured on two devices; NPU contradicts the licence rule. If your phone is Snapdragon/Adreno,
+   say so and the GPU spike moves to the 1.9 tail; otherwise it stays 2.0.
+4. **Do you accept the tool platform in 1.8 and the loop only after T5 passes on at least two models?**
+   *Recommendation: yes.* The platform is what explicit buttons need; the loop ships when measurement earns it,
+   and is cancelled rather than shipped dark if it fails.
+5. **Do you accept the assistant substitute now (share target, QS tile, ACTION_ASSIST) and the role/image
+   generation/background at 2.0?** *Recommendation: yes.* The role needs a device matrix and a Play pre-review;
+   image generation has no licence-clean model that fits 6 GB, so even the 2.0 spike is user-imported and may fail.
+6. **Do you accept E's re-slot — A-2/A-7 at 1.9, A-3 as a defect fix, A-1/A-5 inside 1.6 — and the price of
+   dropping C3?** *Recommendation: yes.* Paying for all seven inside January would cost the voice gate; nothing is
+   refused, only ordered.
+
+### 14.8 Tripwires and falsifiers
+
+| Observation | What it falsifies | Action |
+|---|---|---|
+| Any 1.6 item outside W1-W7, C1, A-1/A-5 recording | January has slack | Refuse it; 1.6 stays 14 d |
+| No redistributable, inventory-matched voice by 2027-01-15 | TTS-A1 passes | Fallback; no read-aloud claim; 1.7 date holds |
+| The diacritizer corpus has no commercial licence | A cheap voice route | Voice leaves 1.7; do not substitute a restricted corpus |
+| A catalogue licence id not in the registry, or a GPL row bundled | The licence rule is enforceable | Build fails; fix the registry before any release |
+| A vendor .so in libre, or a downloaded .so in any flavour | Licence/Play posture | Stop the release; re-run W1 |
+| T5 under 90% format or under 70% decision on two models | The loop is ready | Cancel the loop; ship 1.9 without it |
+| A GPU result shown without a device label or from one device | The evidence rule | Block the claim, not the code |
+| An image model bundled or recommended outside the allowlist | The image path is lawful | Unreleasable; the spike is the deliverable |
+| Support over 5 h/week for two weeks | 1.8 can absorb the additions | Freeze scope; reliability release; re-date 1.9 |
+| Founder hours under 20/week for two weeks | 25.5 d in 1.8 fits | Drop A-4, then share target; re-date 1.9 rather than compress a gate |
+
+### 14.9 No-regret work that starts now (no founder answer needed)
+
+1. **Part 0 / W1 claim-surface inventory**: every endpoint, download, permission and claim in the tree; this is the
+   input to the licence-class gate and the one claim set.
+2. **Licence-class schema and the LFM drift fix**: add class/redistributable/modifiable/commercial/credit/corpus
+   fields and make catalogue licences reference ids; the audit and coverage tests fail the build, not the release.
+3. **TTS-A1 prechecks before any synthesis**: corpus provenance, inventory match (read the voice's token file,
+   assert our G2P alphabet is a subset), redistribution; the clartts candidate is the first to test, kareem is out
+   until its corpus is named. The sherpa AAR has no phonemizer: the route is our G2P matched to the voice inventory
+   or a character-based voice, not "our G2P + a Piper voice" by assumption.
+4. **W3/A-1 shared data shape**: the message model has no answering-model field today; add it once for retry,
+   provenance and export.
+5. **1.5.0 tail unchanged**: AC-17 first-contact evidence, AC-12 phone capture by 12-22, publication/tag on 12-23.
