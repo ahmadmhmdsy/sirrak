@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "source": "app/src/main/assets/config/app.json",
+  "generatedBy": "scripts/claims.ps1",
+  "comment": "Generated claim set. Do not edit by hand; run scripts/claims.ps1 after changing app.json.",
+  "endpointCount": 3,
+  "endpoints": [
+    {
+      "id": "model_download",
+      "host": "huggingface.co",
+      "purpose": "Download the AI model you choose",
+      "whenUsed": "Only when you start a model download",
+      "userInitiated": true
+    },
+    {
+      "id": "hf_search",
+      "host": "huggingface.co",
+      "purpose": "Search the public Hugging Face model index and read a repository's file list you asked for",
+      "whenUsed": "Only when you open Hugging Face search, ask for more results, or open a repository you picked",
+      "userInitiated": true
+    },
+    {
+      "id": "hf_probe",
+      "host": "huggingface.co",
+      "purpose": "Read a capped byte range (at most 12 MB) of the GGUF header of the model you inspect",
+      "whenUsed": "Only when you tap probe on a model file before downloading it",
+      "userInitiated": true
+    }
+  ]
+}

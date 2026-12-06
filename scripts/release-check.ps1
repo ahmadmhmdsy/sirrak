@@ -149,6 +149,11 @@ $validator = Join-Path $PSScriptRoot 'validate-store.ps1'
 & $validator -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
 Add-Result 'store-assets' ($LASTEXITCODE -eq 0) 'store listing + graphics + launch docs'
 
+# ---- 5b. Claim set (docs/58 W1) ---------------------------------------------------------------
+$claims = Join-Path $PSScriptRoot 'claims.ps1'
+& $claims -RepoRoot $RepoRoot -Check | ForEach-Object { Write-Host $_ }
+Add-Result 'claim-set' ($LASTEXITCODE -eq 0) 'endpoint registry, generated claim files and public copy agree'
+
 # ---- 6. Public site ----------------------------------------------------------------------------
 $siteConfig = $release.publicSite
 $siteBuilder = if ($siteConfig -and $siteConfig.buildScript) { Join-Path $RepoRoot $siteConfig.buildScript } else { Join-Path $PSScriptRoot 'build-site.ps1' }
