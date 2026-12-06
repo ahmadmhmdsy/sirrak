@@ -6,6 +6,7 @@ import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.Conversation
 import app.sirrak.core.runtime.ConversationStore
+import app.sirrak.core.runtime.PreviousAttempt
 import app.sirrak.core.runtime.Role
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -336,6 +337,32 @@ class FileConversationLibraryTest {
         assertTrue("the retrieved-set label must round-trip", answer.citationsRetrieved)
         assertEquals(listOf(2, 1), answer.citationNumbers)
         assertEquals("ملف.pdf", answer.citations.single().documentName)
+    }
+
+    @Test
+    fun `a retried answer keeps its model name and previous attempt across a reopen`() {
+        val library = library()
+        val created = library.create()
+        val attempt = PreviousAttempt(
+            text = "جواب أول",
+            modelName = "LFM2.5 350M",
+            stopped = true,
+            truncated = true,
+        )
+        val savedTurns = listOf(
+            ChatTurn(Role.USER, "سؤال"),
+            ChatTurn(
+                role = Role.ASSISTANT,
+                text = "جواب ثانٍ",
+                modelName = "qwen2.5 0.5b instruct",
+                previousAttempt = attempt,
+            ),
+        )
+        assertTrue(library.save(created.copy(turns = savedTurns)))
+
+        val answer = library().find(created.id)!!.turns.last()
+        assertEquals("qwen2.5 0.5b instruct", answer.modelName)
+        assertEquals(attempt, answer.previousAttempt)
     }
 
     @Test

@@ -5,7 +5,32 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
-## [1.5.1] - 2026-12-05
+## [1.6.0] - 2026-12-06
+
+The evidence release (plan [docs/58](docs/58-pocketpal-parity-plan.md); record [docs/56](docs/56-1.5.0-release-record.md) §14): every public claim is checkable, and every model card answers the buying question before a download starts. Published on the founder's emulator-only decision: every device claim below is an emulator claim, and no physical-phone behaviour is asserted.
+
+### Added
+
+- **A model card that answers the buying question.** Before download, a card names the licence with its source link, the quantization, the context window, the languages, the repository and the download size. On this device it adds a measured tokens-per-second range from three stored runs, the first-token time, the date and the device label; a spread wider than 15% shows a range instead of a single number, and a result older than 90 days from another device is marked stale. A model the catalogue cannot identify keeps every unknown visibly unknown.
+- **Retry on another model without destroying the first answer.** A finished answer offers a picker filtered to models that fit this device. The app moves the engine to the chosen model, keeps the replaced answer as data on the turn, and shows both answers with the model that produced each one; a refused, failed-to-load or failed-to-generate retry restores the old answer and prints a typed reason. The engine returns to the original model after the attempt.
+- **A nonce-delimited fence for document sources.** Answers built from the Library place every retrieved source in a per-request fenced block with an explicit instruction that the block is data. Six Arabic and English injection cases and a golden prompt pin the behaviour; the 24 legacy retrieval cases are unchanged.
+- **A public evaluation page.** The deterministic retrieval/text suite grew from 24 to 42 cases and the site publishes every item, n, the configuration hash, the pass criteria and a "what this does not measure" section. The page fails the build when n differs from 40 and exposes the SHA-256 of the frozen items.
+
+### Changed
+
+- **One claim set, generated.** The endpoint registry, policy version and flavour now generate the site enumeration, the store answer sheet and the audit rows; a divergence test and a regeneration diff in the release check fail when a claim drifts. Play's console form cannot be generated, so it is transcribed, dated and hash-pinned in the repository.
+- **A catalogue ordered by fit and honest about time.** Blocked models stay below runnable ones, the recommended model carries its verdict, a model with no declared licence cannot be downloaded automatically, and a catalogue row estimates the first token from the connection's own bandwidth while saying that it is only an estimate.
+- **Notification permission explained in place.** A denied `POST_NOTIFICATIONS` shows its rationale next to the downloads that would use it instead of failing silently.
+
+### Fixed
+
+- **The previous attempt survives success, failure, a restart and an export.** The JSON backup writes both attempts with their model names; a 1.5.0 backup still imports (the absent fields read as unknown); Markdown export marks the previous attempt.
+
+### Unchanged
+
+- Privacy, accounts and telemetry are unchanged: the same three user-started network features, no new endpoint, permission, engine or licence.
+
+
 
 Hotfix for a defect found in the first emulator run of the published 1.5.0 APK. The full acceptance record is [docs/56](docs/56-1.5.0-release-record.md) §13.
 

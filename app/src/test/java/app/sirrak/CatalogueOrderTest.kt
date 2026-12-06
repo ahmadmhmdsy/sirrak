@@ -41,9 +41,10 @@ class CatalogueOrderTest {
 
         assertEquals("lfm2.5-350m-instruct-q4_k_m", order.recommendedId)
         assertEquals(order.recommendedId, order.entries.first().id)
-        // The curated LFM entry has no kv-heads in the header yet, so the honest verdict is UNKNOWN,
-        // never "runs"; what matters for AC-5 is that it is not on the blocked list.
-        assertEquals(FitStatus.UNKNOWN, order.verdicts.getValue(order.entries.first().id).status)
+        // The curated LFM entry now carries the kv-heads its GGUF header declares per layer (the
+        // largest value, 8), so the verdict is measured rather than unknown: it still opens the
+        // catalogue because it fits the 795 MB budget.
+        assertEquals(FitStatus.RUNS, order.verdicts.getValue(order.entries.first().id).status)
 
         // The 1.1 GB Qwen is on the device's blocked list, and it cannot appear before a runnable card.
         assertEquals(

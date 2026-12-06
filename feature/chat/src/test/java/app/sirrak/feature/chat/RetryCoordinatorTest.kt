@@ -52,6 +52,11 @@ class RetryCoordinatorTest {
         }
 
         override fun stop() = Unit
+
+        /** Simulates a load: the engine's ready label is the model's display name. */
+        fun loadModel(label: String) {
+            status.value = EngineStatus.Ready(label)
+        }
     }
 
     private class FakeContent : ContentRepository {
@@ -64,10 +69,11 @@ class RetryCoordinatorTest {
         private val installed: List<RetryCandidate>,
         private val switchWorks: Boolean = true,
         private val onSwitch: (String) -> Unit = {},
+        startingModelId: String? = "a",
     ) : RetryModelHost {
         var switchedTo: String? = null
         var switchedBackTo: String? = null
-        private var current = "a"
+        private var current = startingModelId
         override fun candidates(): List<RetryCandidate> = installed
         override fun currentModelId(): String? = current
         override suspend fun switchTo(modelId: String): Boolean {
@@ -120,8 +126,9 @@ class RetryCoordinatorTest {
                 candidate("c", RetryFit.UNKNOWN),
                 candidate("d", RetryFit.TIGHT),
             ),
+            startingModelId = "z",
         )
-        val store = answeredStore(host)
+        val store = answeredStore(host, ScriptedEngine(displayName = "Engine X"))
 
         val offered = store.retryCandidates()
 
@@ -153,7 +160,7 @@ class RetryCoordinatorTest {
         val engine = ScriptedEngine(mutableListOf("جواب أول", "جواب ثانٍ"))
         val host = FakeHost(
             listOf(candidate("a", RetryFit.FITS), candidate("b", RetryFit.FITS)),
-            onSwitch = { id -> engine.displayName = if (id == "b") "Model B" else "Model A" },
+            onSwitch = { id -> engine.loadModel(if (id == "b") "Model B" else "Model A") },
         )
         val store = answeredStore(host, engine)
         store.send("سؤال", this)
@@ -172,6 +179,30 @@ class RetryCoordinatorTest {
     }
 
     @Test
+    fun `the retried answer names the loaded model, never the backend`() = runBlocking {
+        // The engine's own name is the backend ("llama.cpp"); the model label is what a reader
+        // cares about, and it is the same label the engine chip shows.
+        val engine = ScriptedEngine(mutableListOf("جواب أول", "جواب ثانٍ"), displayName = "llama.cpp")
+        engine.loadModel("qwen2.5 0.5b instruct")
+        val host = FakeHost(
+            listOf(candidate("a", RetryFit.FITS), candidate("b", RetryFit.FITS)),
+            onSwitch = { id ->
+                engine.loadModel(if (id == "b") "LFM2.5 350M" else "qwen2.5 0.5b instruct")
+            },
+        )
+        val store = answeredStore(host, engine)
+        store.send("سؤال", this)
+        store.awaitIdle()
+
+        store.retryWithAnotherModel(this, "b")
+        store.awaitRetrySettled()
+
+        val last = store.items.last() as ChatStore.Item.Assistant
+        assertEquals("LFM2.5 350M", last.modelName)
+        assertEquals("qwen2.5 0.5b instruct", last.previousAttempt?.modelName)
+    }
+
+    @Test
     fun `a generation failure restores the old answer`() = runBlocking {
         val engine = ScriptedEngine(mutableListOf("جواب أول"))
         val host = FakeHost(listOf(candidate("a", RetryFit.FITS), candidate("b", RetryFit.FITS)))
@@ -187,6 +218,28 @@ class RetryCoordinatorTest {
         assertEquals("جواب أول", last.text)
         assertEquals(ChatStore.RETRY_FAILED, (store.retryState as ChatStore.RetryState.Failed).reason)
         assertEquals("a", host.switchedBackTo)
+    }
+
+    @Test
+    fun `the model that already answered is never offered`() {
+        val candidates = listOf(
+            candidate("a", RetryFit.FITS),
+            candidate("b", RetryFit.FITS),
+        )
+        assertEquals(listOf("b"), RetryCoordinator.selectable(candidates, currentModelId = "a").map { it.modelId })
+    }
+
+    @Test
+    fun `an imported file name still excludes the loaded model`() {
+        val candidates = listOf(
+            RetryCandidate("a", "qwen2.5 0.5b instruct", RetryFit.FITS),
+            RetryCandidate("b", "LFM2.5 350M Instruct", RetryFit.FITS),
+        )
+        val offered = RetryCoordinator.selectable(
+            candidates,
+            loadedDisplayName = "qwen2.5 0.5b instruct q4 k m 2",
+        )
+        assertEquals(listOf("b"), offered.map { it.modelId })
     }
 
     @Test

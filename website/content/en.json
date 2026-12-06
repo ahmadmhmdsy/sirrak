@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 1.5.1",
-      "Signed download: 1.5.1 · 140 MiB · Android 9+",
+      "Version 1.6.0",
+      "Signed download: 1.6.0 · 140 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -230,12 +230,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v1.5.1 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v1.6.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 1.5.1 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 1.6.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -264,7 +264,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v1.5.1 · versionCode 22",
+        "value": "v1.6.0 · versionCode 23",
         "ltr": true
       },
       {
@@ -281,7 +281,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 1.5.1 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 1.6.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",

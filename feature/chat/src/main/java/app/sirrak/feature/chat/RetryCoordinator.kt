@@ -55,9 +55,36 @@ interface RetryModelHost {
  */
 object RetryCoordinator {
 
-    /** The picker's rows: only models that fit, de-duplicated by id, in the host's order. */
-    fun selectable(candidates: List<RetryCandidate>): List<RetryCandidate> =
-        candidates.filter { it.selectable }.distinctBy { it.modelId }
+    /**
+     * The picker's rows: only models that fit, de-duplicated by id, in the host's order, and never
+     * the model that already holds the answer. The loaded model is matched by id and by display
+     * name because an imported file can be described by the catalogue while the engine reports the
+     * file's own name (for example "… instruct q4 k m 2"); that mismatch must not offer a retry on
+     * the model the answer came from.
+     */
+    fun selectable(
+        candidates: List<RetryCandidate>,
+        currentModelId: String? = null,
+        loadedDisplayName: String? = null,
+    ): List<RetryCandidate> = candidates.filter { candidate ->
+        candidate.selectable &&
+            candidate.modelId != currentModelId &&
+            !sameLoadedModel(candidate.displayName, loadedDisplayName)
+    }.distinctBy { it.modelId }
+
+    /** True when [displayName] names the model the engine reports as loaded. */
+    private fun sameLoadedModel(displayName: String, loadedDisplayName: String?): Boolean {
+        val loaded = normalizeName(loadedDisplayName ?: return false)
+        val candidate = normalizeName(displayName)
+        if (loaded.isEmpty() || candidate.isEmpty()) return false
+        return loaded.startsWith(candidate) || candidate.startsWith(loaded)
+    }
+
+    private fun normalizeName(name: String): String = name
+        .lowercase()
+        .removeSuffix(".gguf")
+        .replace(Regex("[^a-z0-9.]+"), " ")
+        .trim()
 
     /**
      * A retry is offered only when a host exists, some other model fits, and the last turn is a

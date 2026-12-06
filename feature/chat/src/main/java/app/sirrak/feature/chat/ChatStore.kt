@@ -820,15 +820,23 @@ class ChatStore(
     }
 
     /** docs/58 W3: the rows the retry picker offers; empty hides the action. */
-    fun retryCandidates(): List<RetryCandidate> =
-        RetryCoordinator.selectable(retryHost?.candidates().orEmpty())
+    fun retryCandidates(): List<RetryCandidate> {
+        val host = retryHost ?: return emptyList()
+        return RetryCoordinator.selectable(
+            host.candidates(),
+            currentModelId = host.currentModelId(),
+            // The engine's own display name is the backend ("llama.cpp"), not the file: the loaded
+            // model is what its Ready status labels.
+            loadedDisplayName = (engine.status.value as? EngineStatus.Ready)?.label,
+        )
+    }
 
     /** docs/58 W3: true when the last finished answer may be re-asked on another model. */
     fun retryCanOffer(): Boolean {
         val last = items.lastOrNull() as? Item.Assistant ?: return false
         val finished = !last.streaming && !last.failed && !last.stopped && !last.waitingForModel &&
             last.text.isNotBlank()
-        return RetryCoordinator.canOffer(retryHost, finished)
+        return finished && retryCandidates().isNotEmpty()
     }
 
     /**
@@ -854,9 +862,13 @@ class ChatStore(
             retryState = RetryState.Failed(RETRY_NOT_ALLOWED)
             return
         }
+        // The model that wrote the old answer is the loaded model's own label; engine.displayName
+        // is the backend's name and would mislabel the attempt as "llama.cpp".
+        val loadedLabel = (engine.status.value as? EngineStatus.Ready)?.label
+            ?.takeIf { name -> name.isNotBlank() }
         val previous = RetryCoordinator.previousAttempt(
             answerText = lastAssistant.text,
-            modelName = lastAssistant.modelName ?: engine.displayName,
+            modelName = lastAssistant.modelName ?: loadedLabel ?: engine.displayName,
             stopped = lastAssistant.stopped,
             truncated = lastAssistant.truncated,
         )
@@ -1817,10 +1829,14 @@ class ChatStore(
                     citationsRetrieved = provenance.retrieved,
                     truncated = truncated,
                     // docs/58 W3: a retried answer names the model that produced it, so the
-                    // provenance label survives a later switch and travels into exports. Ordinary
+                    // provenance label survives a later switch and travels into exports. The
+                    // loaded model's own display name is the label; engine.displayName is the
+                    // backend name ("llama.cpp"), which would name the wrong thing. Ordinary
                     // answers keep null, preserving every pre-1.6 transcript and its tests.
                     modelName = if (it.previousAttempt != null) {
-                        engine.displayName.takeIf { name -> name.isNotBlank() }
+                        val modelLabel = (engine.status.value as? EngineStatus.Ready)?.label
+                            ?.takeIf { name -> name.isNotBlank() }
+                        (modelLabel ?: engine.displayName).takeIf { name -> name.isNotBlank() }
                     } else {
                         it.modelName
                     },

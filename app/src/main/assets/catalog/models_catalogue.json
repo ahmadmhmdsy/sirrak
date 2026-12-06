@@ -68,6 +68,7 @@
       "architecture": "lfm2",
       "layerCount": 16,
       "headCount": 16,
+      "kvHeadCount": 8,
       "embeddingLength": 1024,
       "ramMb": 550,
       "minRamMb": 2048,

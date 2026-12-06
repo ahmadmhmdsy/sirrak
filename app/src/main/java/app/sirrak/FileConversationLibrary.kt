@@ -12,6 +12,7 @@ import app.sirrak.core.runtime.ConversationSearch
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.GenerationOverrides
+import app.sirrak.core.runtime.PreviousAttempt
 import app.sirrak.core.runtime.Role
 import java.io.File
 import java.util.UUID
@@ -312,6 +313,8 @@ class FileConversationLibrary(
                     truncated = turn.truncated,
                     citationsRetrieved = turn.citationsRetrieved,
                     citationNumbers = turn.citationNumbers,
+                    modelName = turn.modelName,
+                    previousAttempt = turn.previousAttempt?.let(::previousAttemptToJson),
                 )
             },
         )
@@ -561,6 +564,10 @@ class FileConversationLibrary(
         val citationsRetrieved: Boolean = false,
         /** P1-10: the source number each citation was written as, aligned with the citation list. */
         val citationNumbers: List<Int> = emptyList(),
+        /** docs/58 W3: the model that wrote this answer, so its provenance survives a reopen. */
+        val modelName: String? = null,
+        /** docs/58 W3: the attempt a retry replaced, raw JSON with the same tolerant-read rule. */
+        val previousAttempt: JsonElement? = null,
     ) {
         fun toTurn(
             attachments: List<Attachment> = emptyList(),
@@ -576,6 +583,8 @@ class FileConversationLibrary(
                 truncated = truncated,
                 citationsRetrieved = citationsRetrieved,
                 citationNumbers = citationNumbers,
+                modelName = modelName?.trim()?.takeIf { it.isNotEmpty() },
+                previousAttempt = previousAttemptFromJson(previousAttempt),
             )
             else -> null
         }
@@ -601,4 +610,30 @@ class FileConversationLibrary(
         private val WHITESPACE = Regex("\\s+")
         private val PREVIEW_MARKER = Regex("^(#{1,6}\\s+|>\\s?|[-*•]\\s+|\\d+[.)]\\s+)")
     }
+}
+
+// ---- previous attempt transcripts (file scope: nested DTOs read them) ------------------------
+
+/**
+ * docs/58 W3: the replaced attempt travels as data on the surviving answer. It is written as an
+ * object so a future field can be added without turning an old transcript unreadable.
+ */
+private fun previousAttemptToJson(attempt: PreviousAttempt): JsonElement = buildJsonObject {
+    put("text", attempt.text)
+    put("modelName", attempt.modelName)
+    put("stopped", attempt.stopped)
+    put("truncated", attempt.truncated)
+}
+
+/** Tolerant read: a missing, malformed or blank attempt is no attempt, never a failed load. */
+private fun previousAttemptFromJson(element: JsonElement?): PreviousAttempt? {
+    val stored = runCatching { element?.jsonObject }.getOrNull() ?: return null
+    val text = stored["text"]?.jsonPrimitive?.contentOrNull ?: return null
+    if (text.isBlank()) return null
+    return PreviousAttempt(
+        text = text,
+        modelName = stored["modelName"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+        stopped = stored["stopped"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+        truncated = stored["truncated"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+    )
 }

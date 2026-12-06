@@ -1,4 +1,6 @@
-1.5.1 — follow the conversation after sending.
-- Sending a question after scrolling up now moves the conversation to your new message instead of leaving it off-screen. The defect was found in the first emulator run after 1.5.0.
-- Dismissing the keyboard after an answer no longer pushes the newest answer off-screen.
-- Nothing else changes in features or privacy. Emulator-verified; no physical-phone claim.
+1.6.0 — the evidence release.
+- Model cards name licence, source, quant, context and a device-measured tok/s range.
+- Retry on another model: both attempts stay, failures are typed, the old answer is restored.
+- Document sources sit in a nonce fence, so document text cannot pose as an instruction.
+- A public eval page lists the 42 deterministic cases and what they do not measure.
+- Undeclared-licence models cannot auto-download; privacy is unchanged.
