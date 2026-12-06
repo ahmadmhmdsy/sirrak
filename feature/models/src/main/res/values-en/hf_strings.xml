@@ -96,6 +96,7 @@
     <string name="hf_fit_math_note">Footprint = file + runtime overhead + KV cache. The numbers are estimates, not measurements.</string>
     <string name="hf_fit_unverified_note">The file has not been probed, so it cannot be judged yet; download is allowed but running is not guaranteed.</string>
     <string name="hf_fit_blocked_note">Download is blocked by the verdict above.</string>
+    <string name="hf_licence_blocked_note">The repository declares no licence, so the download does not start automatically. Open the repository to check its licence.</string>
     <string name="hf_fit_reason_low_ram">Low-RAM device: a file this large is likely to be killed.</string>
     <string name="hf_fit_reason_ram">Free memory is not enough for this file.</string>
     <string name="hf_fit_reason_tight">Free memory is close to the limit; the system may stop the app mid-chat.</string>

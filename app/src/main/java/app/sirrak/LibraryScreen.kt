@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +100,7 @@ import app.sirrak.downloads.StartOutcome
 import app.sirrak.media.MediaLibrary
 import java.io.IOException
 import kotlinx.coroutines.delay
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
@@ -191,6 +194,7 @@ fun LibraryScreen(
     bridge: DownloadBridge,
     adoption: ModelAdoptionCoordinator,
     fitEngine: ModelFitEngine,
+    timingStore: ModelTimingStore,
     probe: AndroidDeviceProbe,
     rag: RagService? = null,
     navigator: AppNavigator,
@@ -221,6 +225,16 @@ fun LibraryScreen(
         }
     }
     val adoptionEvent by adoption.events.collectAsStateWithLifecycle()
+    // docs/58 W2: one summary map for every card. It is derived from the persisted records so a
+    // measurement made on the model page reaches the shelf without a second source of truth.
+    val timingRecords by timingStore.timings.collectAsStateWithLifecycle()
+    val timingSummaries = remember(timingRecords) {
+        val now = System.currentTimeMillis()
+        val device = ModelTimingStore.deviceLabel()
+        timingRecords.mapValues { (_, record) ->
+            ModelTimingMath.summarize(record, now, device)
+        }
+    }
     // Memory changes while the screen is open; re-measuring when the queue changes phase is cheap and
     // keeps the verdict honest instead of freezing the boot-time snapshot.
     val queueKey = tasks.map { task -> task.id + ":" + task.phase }
@@ -256,6 +270,14 @@ fun LibraryScreen(
     // follow the device locale, not the in-app language. Snackbar strings must come from the
     // composition-local (activity) context so an Arabic UI never shows an English sentence.
     val uiContext = LocalContext.current
+    // docs/58 W6: the pre-download line uses this connection's own downstream estimate (Android's
+    // capability figure), never a device or model claim. Null stays null: no number is invented.
+    val connectionBytesPerSecond = remember(context) { downstreamBytesPerSecond(context) }
+    val notificationsDenied = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) != PackageManager.PERMISSION_GRANTED
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -429,6 +451,16 @@ fun LibraryScreen(
         activeDownload?.let { task ->
             Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                 ActiveDownloadChip(task = task, progress = liveProgress, onClick = { segment = 1 })
+                // W6 denied path: with the notification refused the chip above is the only progress
+                // surface, and this sentence says so instead of leaving the user with a silent download.
+                if (notificationsDenied) {
+                    Text(
+                        text = stringResource(R.string.library_download_notifications_off),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
         }
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -531,6 +563,9 @@ fun LibraryScreen(
                     onRetryTask = { id -> withNotificationPermission { bridge.retry(id) } },
                     onRemoveTask = { id -> bridge.remove(id) },
                     hasHuggingFaceSearch = hasHuggingFaceSearch,
+                    timingSummaries = timingSummaries,
+                    connectionBytesPerSecond = connectionBytesPerSecond,
+                    showNotificationRationale = notificationsDenied,
                     onOpenHuggingFace = { navigator.push(PageIds.HF_SEARCH) },
                     onTrySmaller = { entry -> smallerEntry = entry },
                 )
@@ -806,6 +841,9 @@ private fun LazyListScope.libraryModelsSegment(
     onRetryTask: (String) -> Unit,
     onRemoveTask: (String) -> Unit,
     hasHuggingFaceSearch: Boolean,
+    timingSummaries: Map<String, TimingSummary>,
+    connectionBytesPerSecond: Long?,
+    showNotificationRationale: Boolean,
     onOpenHuggingFace: () -> Unit,
     onTrySmaller: (CatalogueEntry) -> Unit,
 ) {
@@ -843,12 +881,17 @@ private fun LazyListScope.libraryModelsSegment(
         itemsIndexed(installed, key = { _, model -> "installed:" + model.path }) { index, model ->
             Column {
                 if (index > 0) Spacer(Modifier.height(8.dp))
+                val fileName = model.path.substringAfterLast('/')
                 InstalledModelCard(
                     model = model,
                     selected = selected?.path == model.path,
                     onOpen = { onOpenModel(model) },
                     onDelete = { onDelete(model) },
                     record = completedDownloadFor(tasks, model),
+                    catalogueEntry = order.entries.firstOrNull { entry ->
+                        InstalledMatch.entryMatchesModel(entry, model)
+                    },
+                    timing = timingSummaries[fileName],
                 )
             }
         }
@@ -856,6 +899,11 @@ private fun LazyListScope.libraryModelsSegment(
     item(key = "models:on-device-gap") { Spacer(Modifier.height(20.dp)) }
     item(key = "models:available-label") {
         SectionLabel(stringResource(R.string.library_available_title))
+    }
+    if (showNotificationRationale) {
+        item(key = "models:notifications-rationale") {
+            SettingsNote(stringResource(R.string.library_notifications_rationale))
+        }
     }
     val visible = order.entries.filter { entry ->
         // One shared predicate with the download reconciler: if these two rules drift apart, the
@@ -879,6 +927,8 @@ private fun LazyListScope.libraryModelsSegment(
                     recommended = entry.id == order.recommendedId,
                     task = task,
                     progress = progress,
+                    timing = timingSummaries[entry.fileName],
+                    connectionBytesPerSecond = connectionBytesPerSecond,
                     onStart = { onStart(entry) },
                     onPause = { task?.let { onPauseTask(it.id) } },
                     onResume = { task?.let { onResumeTask(it.id) } },
@@ -1121,6 +1171,75 @@ private fun RestoreProblemCard(onClear: () -> Unit) {
 }
 
 @Composable
+private fun ModelEvidenceLines(
+    entry: CatalogueEntry?,
+    timing: TimingSummary?,
+    modifier: Modifier = Modifier,
+    onOpenSource: (() -> Unit)? = null,
+) {
+    if (entry == null && (timing == null || timing.state == TimingState.NONE)) return
+    Column(modifier) {
+        if (entry != null) {
+            val licenceUnknown = entry.licence.isBlank()
+            Text(
+                text = if (licenceUnknown) {
+                    stringResource(R.string.library_model_licence_unknown)
+                } else {
+                    stringResource(R.string.library_model_licence_line, entry.licence, entry.repo)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (licenceUnknown) {
+                    MaterialTheme.colorScheme.tertiary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = if (!licenceUnknown && onOpenSource != null) {
+                    Modifier.clickable(onClick = onOpenSource)
+                } else {
+                    Modifier
+                },
+            )
+            if (entry.contextTokens > 0) {
+                Text(
+                    text = stringResource(
+                        R.string.library_model_context_line,
+                        SirrakFormat.count(entry.contextTokens.toLong(), Locale.getDefault()),
+                        entry.languages.joinToString(" · ").ifBlank { "—" },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        val summary = timing?.takeIf { it.state != TimingState.NONE }
+        if (summary != null) {
+            val value = summary.tokensPerSecondRange?.let { range ->
+                bidiIsolated(ModelTimingFormat.range(range))
+            } ?: summary.tokensPerSecond?.let { bidiIsolated(ModelTimingFormat.tokensPerSecond(it)) }
+            if (value != null) {
+                Text(
+                    text = if (summary.state == TimingState.STALE) {
+                        stringResource(R.string.library_model_measured_stale, value)
+                    } else {
+                        stringResource(
+                            R.string.library_model_measured,
+                            value,
+                            bidiIsolated(ModelTimingFormat.ttft(summary.ttftMs) ?: "—"),
+                        )
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (summary.state == TimingState.STALE) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun InstalledModelCard(
     model: InstalledModel,
     selected: Boolean,
@@ -1128,6 +1247,9 @@ private fun InstalledModelCard(
     onDelete: () -> Unit,
     // AC-8: the completed-download record (C14/C15) for this model, when its queue row survived.
     record: DownloadTask? = null,
+    // docs/58 W2: the curated entry this file matches (licence/context) and its stored measurement.
+    catalogueEntry: CatalogueEntry? = null,
+    timing: TimingSummary? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -1167,6 +1289,11 @@ private fun InstalledModelCard(
                     )
                 }
             }
+            ModelEvidenceLines(
+                entry = catalogueEntry,
+                timing = timing,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
         }
     }
 }
@@ -1178,6 +1305,8 @@ private fun CatalogueCard(
     recommended: Boolean,
     task: DownloadTask?,
     progress: DownloadProgress?,
+    timing: TimingSummary?,
+    connectionBytesPerSecond: Long?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -1186,6 +1315,7 @@ private fun CatalogueCard(
     onRemove: () -> Unit,
     onTrySmaller: () -> Unit,
 ) {
+    val uriHandler = LocalUriHandler.current
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -1219,6 +1349,47 @@ private fun CatalogueCard(
                                 entry.sizeLabel,
                                 SirrakFormat.count(footprintMb),
                             ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    // docs/58 W2: licence, context and a stored measurement when one exists. A source
+                    // row opens the repository page where the licence was declared.
+                    ModelEvidenceLines(
+                        entry = entry,
+                        timing = timing,
+                        onOpenSource = {
+                            runCatching {
+                                uriHandler.openUri(entry.licenceUrl ?: ("https://huggingface.co/" + entry.repo))
+                            }
+                        },
+                    )
+                    // docs/58 W6: the decision line a stranger needs before downloading. The time is
+                    // this connection's own Android estimate, labelled as an estimate; the first-token
+                    // line is an explicit unknown until W2 measures it on this device.
+                    if (connectionBytesPerSecond != null && entry.sizeBytes > 0L) {
+                        val duration = DownloadEta.duration(
+                            DownloadEta.secondsRemaining(0L, entry.sizeBytes, connectionBytesPerSecond),
+                        )
+                        if (duration != null) {
+                            val amount = SirrakFormat.count(duration.amount, Locale.getDefault())
+                            val unit = stringResource(
+                                when (duration.unit) {
+                                    DownloadEta.DurationUnit.SECONDS -> R.string.library_estimate_seconds
+                                    DownloadEta.DurationUnit.MINUTES -> R.string.library_estimate_minutes
+                                },
+                                amount,
+                            )
+                            Text(
+                                text = stringResource(R.string.library_model_estimate, unit),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (timing == null || timing.state == TimingState.NONE) {
+                        Text(
+                            text = stringResource(R.string.library_model_first_token_unknown),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1626,3 +1797,16 @@ private fun queryDisplayName(context: Context, uri: Uri): String? =
             val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
         }
+
+/**
+ * docs/58 W6: Android's own downstream-bandwidth estimate for the active network, in bytes/s. It is
+ * a capability figure, not a measurement of this app or device, so the UI always labels it an
+ * estimate and shows nothing when the platform has no answer.
+ */
+private fun downstreamBytesPerSecond(context: Context): Long? {
+    val manager = context.getSystemService(ConnectivityManager::class.java) ?: return null
+    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return null
+    val kbps = capabilities.linkDownstreamBandwidthKbps
+    if (kbps <= 0) return null
+    return kbps.toLong() * 1000L / 8L
+}

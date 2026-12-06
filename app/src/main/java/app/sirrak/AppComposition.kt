@@ -142,6 +142,8 @@ object AppComposition {
         val deviceProbe = AndroidDeviceProbe(application)
         context.provideService(AndroidDeviceProbe::class.java, deviceProbe, owner = "host:device-capacity")
         context.provideService(ModelFitEngine::class.java, ModelFitEngine(), owner = "host:model-fit")
+        // docs/58 W2: one three-run timing store for the Library cards and the model page.
+        context.provideService(ModelTimingStore::class.java, ModelTimingStore(application), owner = "host:model-timings")
         context.provideService(
             DeviceProfileProvider::class.java,
             AndroidDeviceProfiler(application),

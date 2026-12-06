@@ -108,4 +108,31 @@ class CatalogueOrderTest {
             ?: throw AssertionError("catalogue asset not found from ${File(".").absolutePath}")
         return CatalogueJson.parse(file.readText()).getOrThrow()
     }
+    @Test
+    fun `the fit-first order holds across device classes`() {
+        // docs/58 W6 fit-first audit: the property is asserted for every plausible budget, not just
+        // the one screenshot device, so a future catalogue edit cannot put a blocked card first.
+        listOf(2_048, 3_072, 4_096, 6_144, 8_192).forEach { totalMb ->
+            val device = capacity.copy(
+                totalRamMb = totalMb,
+                availableRamMb = totalMb * 3 / 4,
+                availableStorageBytes = 64L * 1024 * 1024 * 1024,
+            )
+            val order = fitFirstCatalogue(catalogue().models, device, fitEngine)
+            val statuses = order.entries.map { order.verdicts.getValue(it.id).status }
+            val firstBlocked = statuses.indexOfFirst { it == FitStatus.WONT_RUN }
+            if (firstBlocked >= 0) {
+                assertTrue(
+                    totalMb.toString() + " MB: a blocked card precedes a usable one",
+                    statuses.drop(firstBlocked).all { it == FitStatus.WONT_RUN },
+                )
+            }
+            order.recommendedId?.let { id ->
+                assertTrue(
+                    totalMb.toString() + " MB: the recommended card is blocked",
+                    order.verdicts.getValue(id).status != FitStatus.WONT_RUN,
+                )
+            }
+        }
+    }
 }

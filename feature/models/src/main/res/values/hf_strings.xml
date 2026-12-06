@@ -96,6 +96,7 @@
     <string name="hf_fit_math_note">الأثر = الملف + أعباء المحرك + ذاكرة KV. الأرقام تقديرية، لا قياس.</string>
     <string name="hf_fit_unverified_note">لم نفحص الملف بعد، فلا يمكن الحكم عليه؛ يمكنك التنزيل لكن التشغيل غير مضمون.</string>
     <string name="hf_fit_blocked_note">التنزيل محجوب بسبب الحكم أعلاه.</string>
+    <string name="hf_licence_blocked_note">لم تُعلن رخصة في صفحة المستودع، فلا يبدأ التنزيل تلقائيًا. افتح المستودع للتحقق من الرخصة.</string>
     <string name="hf_fit_reason_low_ram">جهاز منخفض الذاكرة: ملف بهذا الحجم غالبًا يُوقف.</string>
     <string name="hf_fit_reason_ram">الذاكرة الحرة لا تكفي لهذا الملف.</string>
     <string name="hf_fit_reason_tight">الذاكرة الحرة قريبة من الحد؛ قد يوقف النظام التطبيق أثناء المحادثة.</string>

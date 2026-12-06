@@ -45,6 +45,7 @@ class LlamaCppPlugin(
         AppNavigator::class.java,
         ModelSettingsStore::class.java,
         ModelIdentity::class.java,
+        ModelTimingStore::class.java,
         PresetRepository::class.java,
         SettingsService::class.java,
     )
@@ -53,6 +54,7 @@ class LlamaCppPlugin(
         val store = scope.service(ModelStore::class.java)
         val navigator = scope.service(AppNavigator::class.java)
         val settingsService = scope.service(SettingsService::class.java)
+        val timingStore = scope.service(ModelTimingStore::class.java)
         val fallbackSystemPrompt = context.getString(R.string.engine_system_prompt)
         val engine = LlamaCppEngine(
             engineDisplayName = context.getString(R.string.engine_llamacpp_name),
@@ -138,6 +140,7 @@ class LlamaCppPlugin(
                         modelId = argument,
                         store = store,
                         engine = engine,
+                        timingStore = timingStore,
                         modelControl = modelControl,
                         settings = settingsService,
                         onBack = { navigator.back() },

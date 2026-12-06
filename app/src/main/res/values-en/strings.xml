@@ -237,6 +237,15 @@
     <!-- UX rework 1.1.0: model page. -->
     <string name="action_back">Back</string>
     <string name="model_page_title">Model page</string>
+    <string name="model_timing_title">Measured on this device</string>
+    <string name="model_timing_none">This model has not been measured on this device yet. A measurement is three short runs, stored on the device.</string>
+    <string name="model_timing_measure">Measure on this device</string>
+    <string name="model_timing_measuring">Measuring… three runs</string>
+    <string name="model_timing_failed">The measurement could not finish. Make sure the model is loaded and try again.</string>
+    <string name="model_timing_single">%1$s tok/s · first token %2$s s</string>
+    <string name="model_timing_range">%1$s–%2$s tok/s · first token %3$s s</string>
+    <string name="model_timing_evidence">Measured on %1$s on %2$s · %3$s runs · context %4$s</string>
+    <string name="model_timing_stale">This measurement is old or from another device. Measure again to update it.</string>
     <string name="model_page_missing">This model is not on the device.</string>
     <string name="model_page_select">Use this model</string>
     <string name="model_page_settings_title">This model\'s settings</string>
@@ -310,6 +319,17 @@
     <string name="library_fit_arch_reason">This file\'s architecture is not supported by the engine.</string>
     <string name="library_fit_unknown_reason">The app has not checked this file\'s header yet, so it cannot judge it.</string>
     <string name="library_model_footprint">Download %1$s · needs about %2$s MB</string>
+    <string name="library_model_estimate">On this connection: about %1$s</string>
+    <string name="library_model_first_token_unknown">First token after download: not measured yet</string>
+    <string name="library_model_measured">Measured on this device: %1$s tok/s · first token %2$s s</string>
+    <string name="library_model_measured_stale">Old or other-device measurement: %1$s tok/s — measure again from the model page.</string>
+    <string name="library_model_licence_line">Licence: %1$s · source: %2$s</string>
+    <string name="library_model_licence_unknown">Licence: not declared — it will not auto-download.</string>
+    <string name="library_model_context_line">Context: %1$s tokens · languages: %2$s</string>
+    <string name="library_estimate_seconds">%1$s s</string>
+    <string name="library_estimate_minutes">%1$s min</string>
+    <string name="library_notifications_rationale">Android may ask for notification permission so model-download progress can show outside the app. If you decline, progress stays visible at the top of this screen.</string>
+    <string name="library_download_notifications_off">Notifications are off; progress stays visible here.</string>
     <string name="library_fit_try_smaller">Try a smaller model</string>
     <string name="library_fit_smaller_title">Lighter models that run here</string>
     <string name="library_fit_smaller_body">These models need less memory than the one that will not run. The numbers are estimates from the memory available now.</string>

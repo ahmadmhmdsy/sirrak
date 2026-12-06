@@ -20,6 +20,9 @@ enum class HfDownloadDecision {
 
     /** No header was read: download is allowed, but the screen must state it is unverified. */
     ALLOWED_UNVERIFIED,
+
+    /** The repository declares no licence: docs/58 W2 forbids an automatic download. */
+    BLOCKED_LICENCE,
 }
 
 /** How the persisted download queue took one synthetic entry; the screen explains each case. */
@@ -117,12 +120,22 @@ object HfBrowseLogic {
         )
     }
 
-    /** The one rule the download button follows; the screen only decides how to phrase it. */
-    fun downloadDecision(verdict: FitVerdict): HfDownloadDecision = when (verdict.status) {
-        FitStatus.RUNS -> HfDownloadDecision.ALLOWED
-        FitStatus.TIGHT -> HfDownloadDecision.CONFIRM_TIGHT
-        FitStatus.WONT_RUN -> HfDownloadDecision.BLOCKED
-        FitStatus.UNKNOWN -> HfDownloadDecision.ALLOWED_UNVERIFIED
+    /**
+     * The one rule the download button follows; the screen only decides how to phrase it.
+     *
+     * docs/58 W2: an unknown licence is a blocking state before any fit arithmetic, because the app
+     * cannot know what the user would be accepting. The default keeps the historical call sites (and
+     * their tests) explicit: a caller that has no licence information says so by passing false.
+     */
+    fun downloadDecision(
+        verdict: FitVerdict,
+        licenceKnown: Boolean = true,
+    ): HfDownloadDecision = when {
+        !licenceKnown -> HfDownloadDecision.BLOCKED_LICENCE
+        verdict.status == FitStatus.RUNS -> HfDownloadDecision.ALLOWED
+        verdict.status == FitStatus.TIGHT -> HfDownloadDecision.CONFIRM_TIGHT
+        verdict.status == FitStatus.WONT_RUN -> HfDownloadDecision.BLOCKED
+        else -> HfDownloadDecision.ALLOWED_UNVERIFIED
     }
 
     private val QUANTIZATION = Regex("^I?Q[0-9][A-Z0-9_]*$")

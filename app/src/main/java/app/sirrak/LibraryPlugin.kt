@@ -37,6 +37,7 @@ class LibraryPlugin(
         add(ModelCatalogueProvider::class.java)
         add(DownloadBridge::class.java)
         add(ModelFitEngine::class.java)
+        add(ModelTimingStore::class.java)
         add(AndroidDeviceProbe::class.java)
         add(ModelAdoptionCoordinator::class.java)
         add(InferenceEngine::class.java)
@@ -51,6 +52,7 @@ class LibraryPlugin(
         val bridge = scope.service(DownloadBridge::class.java)
         val adoption = scope.service(ModelAdoptionCoordinator::class.java)
         val fitEngine = scope.service(ModelFitEngine::class.java)
+        val timingStore = scope.service(ModelTimingStore::class.java)
         val probe = scope.service(AndroidDeviceProbe::class.java)
         val navigator = scope.service(AppNavigator::class.java)
         // P5: the media shelf is built here because AppComposition predates it and must not learn
@@ -83,6 +85,7 @@ class LibraryPlugin(
                         bridge = bridge,
                         adoption = adoption,
                         fitEngine = fitEngine,
+                        timingStore = timingStore,
                         probe = probe,
                         rag = rag,
                         navigator = navigator,

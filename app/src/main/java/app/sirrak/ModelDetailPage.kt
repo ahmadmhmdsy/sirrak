@@ -26,11 +26,20 @@ import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.SirrakFormat
+import app.sirrak.core.design.bidiIsolated
+import app.sirrak.core.runtime.EngineChunk
+import app.sirrak.core.runtime.EngineStats
 import app.sirrak.core.runtime.EngineStatus
+import app.sirrak.core.runtime.GenerationOptions
+import app.sirrak.core.runtime.GenerationParams
+import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.feature.chat.engineFailureCopy
+import java.util.Locale
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /**
@@ -43,6 +52,7 @@ fun ModelDetailPage(
     modelId: String?,
     store: ModelStore,
     engine: LlamaCppEngine,
+    timingStore: ModelTimingStore,
     modelControl: AppModelControlService,
     settings: SettingsService,
     onBack: () -> Unit,
@@ -56,9 +66,22 @@ fun ModelDetailPage(
     // Residual 2 follow-up: a file that survived the unlink keeps this page open with the approved
     // copy, instead of navigating away as if the model were gone.
     var deleteFailedName by remember { mutableStateOf<String?>(null) }
+    // docs/58 W2: the measurement is an explicit user action with visible progress and an honest
+    // failure; the numbers come from the engine's own stats, never from a heuristic.
+    var measuring by remember { mutableStateOf(false) }
+    var measureFailed by remember { mutableStateOf(false) }
 
     val model = models.firstOrNull { it.id == modelId } ?: models.firstOrNull { it.path == modelId }
     val isSelected = model != null && selected?.path == model.path
+    val timingRecords by timingStore.timings.collectAsStateWithLifecycle()
+    val timingFileName = model?.path?.substringAfterLast('/')
+    val timingSummary = remember(timingRecords, timingFileName) {
+        ModelTimingMath.summarize(
+            timing = timingFileName?.let { timingRecords[it] },
+            nowEpochMs = System.currentTimeMillis(),
+            currentDeviceLabel = ModelTimingStore.deviceLabel(),
+        )
+    }
     val modelKey = remember(isSelected, model?.path, selected?.path) {
         if (isSelected) modelControl.currentKey() else null
     }
@@ -72,6 +95,57 @@ fun ModelDetailPage(
     val choices = remember(modelKey, status) { modelControl.contextChoices(modelKey) }
     val hasStoredContext = remember(modelKey, overridesByModel) {
         modelControl.storedContextTokens(modelKey) != null
+    }
+
+    // docs/58 W2: three runs of one fixed prompt with greedy decoding. The numbers are the engine's
+    // own stats (ttft/generated tokens/tok-s); missing stats are a failure, never a filled-in guess.
+    fun measure(target: InstalledModel) {
+        if (measuring) return
+        measureFailed = false
+        measuring = true
+        scope.launch {
+            try {
+                if (store.selected.value?.path != target.path) store.select(target)
+                if (engine.status.value !is EngineStatus.Ready) {
+                    engine.load(target, modelControl.requestedContextTokens(modelControl.keyFor(target)))
+                }
+                val runs = mutableListOf<TimingRun>()
+                repeat(MEASUREMENT_RUNS) {
+                    var stats: EngineStats? = null
+                    engine.stream(MEASUREMENT_PROMPT, emptyList(), MEASUREMENT_OPTIONS).collect { chunk ->
+                        when (chunk) {
+                            is EngineChunk.Completed -> stats = chunk.stats
+                            is EngineChunk.Failed -> error("engine:" + chunk.reason)
+                            is EngineChunk.Delta -> Unit
+                        }
+                    }
+                    val measured = stats ?: error("engine:no-stats")
+                    if (measured.generatedTokens <= 0 || measured.tokensPerSecond <= 0.0 || measured.ttftMs <= 0.0) {
+                        error("engine:incomplete-stats")
+                    }
+                    runs += TimingRun(
+                        ttftMs = measured.ttftMs.toLong(),
+                        tokensPerSecond = measured.tokensPerSecond,
+                        generatedTokens = measured.generatedTokens,
+                        measuredAtEpochMs = System.currentTimeMillis(),
+                    )
+                }
+                timingStore.record(
+                    StoredModelTiming(
+                        fileName = target.path.substringAfterLast('/'),
+                        deviceLabel = ModelTimingStore.deviceLabel(),
+                        engineLabel = engine.displayName,
+                        contextTokens = engine.loadedContextTokens ?: 0,
+                        runs = runs,
+                    ),
+                )
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                measureFailed = true
+            } finally {
+                measuring = false
+            }
+        }
     }
 
     PageScaffold(
@@ -138,8 +212,52 @@ fun ModelDetailPage(
                     }
                     Spacer(Modifier.height(20.dp))
 
+                    SettingsSection(title = stringResource(R.string.model_timing_title)) {
+                        when {
+                            measuring -> SettingsNote(stringResource(R.string.model_timing_measuring))
+                            timingSummary.state == TimingState.NONE -> SettingsNote(stringResource(R.string.model_timing_none))
+                            else -> {
+                                val ttft = bidiIsolated(ModelTimingFormat.ttft(timingSummary.ttftMs) ?: "—")
+                                val line = timingSummary.tokensPerSecondRange?.let { range ->
+                                    stringResource(
+                                        R.string.model_timing_range,
+                                        bidiIsolated(ModelTimingFormat.tokensPerSecond(range.start)),
+                                        bidiIsolated(ModelTimingFormat.tokensPerSecond(range.endInclusive)),
+                                        ttft,
+                                    )
+                                } ?: stringResource(
+                                    R.string.model_timing_single,
+                                    bidiIsolated(ModelTimingFormat.tokensPerSecond(timingSummary.tokensPerSecond ?: 0.0)),
+                                    ttft,
+                                )
+                                SettingsNote(line)
+                                val contextTokens = timingFileName?.let { timingRecords[it]?.contextTokens } ?: 0
+                                SettingsNote(
+                                    stringResource(
+                                        R.string.model_timing_evidence,
+                                        bidiIsolated(timingSummary.deviceLabel ?: "—"),
+                                        bidiIsolated(ModelTimingFormat.date(timingSummary.measuredAtEpochMs) ?: "—"),
+                                        SirrakFormat.count(timingSummary.runCount.toLong(), Locale.getDefault()),
+                                        SirrakFormat.count(contextTokens.toLong(), Locale.getDefault()),
+                                    ),
+                                )
+                                if (timingSummary.state == TimingState.STALE) {
+                                    SettingsNote(stringResource(R.string.model_timing_stale))
+                                }
+                            }
+                        }
+                        if (measureFailed) SettingsNote(stringResource(R.string.model_timing_failed))
+                        SettingsDivider()
+                        SettingsRow(
+                            label = stringResource(R.string.model_timing_measure),
+                            onClick = { measure(model) },
+                        )
+                    }
+                    Spacer(Modifier.height(20.dp))
+
                     if (isSelected) {
                         SettingsSection(title = stringResource(R.string.model_context_title)) {
+
                             SettingsNote(
                                 text = trainedContext?.let { context ->
                                     pluralStringResource(R.plurals.model_context_note, context, context)
@@ -232,3 +350,9 @@ fun ModelDetailPage(
         DeleteFailureDialog(modelName = name, onDismiss = { deleteFailedName = null })
     }
 }
+
+private const val MEASUREMENT_RUNS = 3
+private const val MEASUREMENT_PROMPT = "اكتب جملة عربية واحدة قصيرة عن البحر دون شرح."
+private val MEASUREMENT_OPTIONS = GenerationOptions(
+    params = GenerationParams(temperature = 0f, topP = 1f, topK = 1, maxTokens = 24, seed = 42),
+)

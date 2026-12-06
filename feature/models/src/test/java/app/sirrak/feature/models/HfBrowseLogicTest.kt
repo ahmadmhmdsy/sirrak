@@ -230,4 +230,21 @@ class HfBrowseLogicTest {
             .copy(reasons = listOf(FitReasons.RAM_TIGHT))
         assertEquals(HfDownloadDecision.CONFIRM_TIGHT, HfBrowseLogic.downloadDecision(tight))
     }
+
+    @Test
+    fun `an undeclared licence blocks the download before any fit verdict`() {
+        // docs/58 W2: unknown is not permission — the rule is checked before the fit arithmetic.
+        assertEquals(
+            HfDownloadDecision.BLOCKED_LICENCE,
+            HfBrowseLogic.downloadDecision(verdict(FitStatus.RUNS), licenceKnown = false),
+        )
+        assertEquals(
+            HfDownloadDecision.BLOCKED_LICENCE,
+            HfBrowseLogic.downloadDecision(verdict(FitStatus.UNKNOWN), licenceKnown = false),
+        )
+        assertEquals(
+            HfDownloadDecision.ALLOWED,
+            HfBrowseLogic.downloadDecision(verdict(FitStatus.RUNS), licenceKnown = true),
+        )
+    }
 }

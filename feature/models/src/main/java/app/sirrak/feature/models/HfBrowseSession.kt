@@ -249,7 +249,19 @@ class HfRepoSession(
         engine = fitEngine,
     )
 
-    fun decision(): HfDownloadDecision? = verdict?.let(HfBrowseLogic::downloadDecision)
+    /**
+     * docs/58 W2: the Hub card is the only licence source; an empty declaration blocks the download
+     * instead of treating "unknown" as permission.
+     */
+    fun decision(): HfDownloadDecision? = verdict?.let { current ->
+        HfBrowseLogic.downloadDecision(current, licenceKnown = hasDeclaredLicence())
+    }
+
+    private fun hasDeclaredLicence(): Boolean {
+        val declared = info?.license?.trim()?.takeIf { it.isNotEmpty() }
+            ?: hfLicenceSlug(info?.tags.orEmpty())
+        return !declared.isNullOrBlank()
+    }
 
     fun select(file: HfRepoFile) {
         if (selectedPath == file.path) return

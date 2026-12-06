@@ -754,16 +754,24 @@ private fun DownloadSection(
         onClick = {
             when (decision) {
                 HfDownloadDecision.CONFIRM_TIGHT -> onRequestTightConfirm()
-                HfDownloadDecision.BLOCKED -> Unit
+                HfDownloadDecision.BLOCKED, HfDownloadDecision.BLOCKED_LICENCE -> Unit
                 else -> scope.launch { session.downloadNow() }
             }
         },
-        enabled = decision != HfDownloadDecision.BLOCKED && decision != null,
+        enabled = decision != HfDownloadDecision.BLOCKED &&
+            decision != HfDownloadDecision.BLOCKED_LICENCE &&
+            decision != null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.hf_download_action))
     }
     when (decision) {
+        HfDownloadDecision.BLOCKED_LICENCE -> Text(
+            text = stringResource(R.string.hf_licence_blocked_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+        )
         HfDownloadDecision.BLOCKED -> Text(
             text = stringResource(R.string.hf_fit_blocked_note),
             style = MaterialTheme.typography.bodySmall,
