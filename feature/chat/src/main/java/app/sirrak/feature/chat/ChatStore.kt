@@ -41,6 +41,7 @@ import app.sirrak.core.runtime.GenerationSpeed
 import app.sirrak.core.runtime.ImageInput
 import app.sirrak.core.runtime.ImagePreparer
 import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.PreviousAttempt
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SourceRef
 import app.sirrak.core.runtime.TokenBudget
@@ -124,6 +125,12 @@ class ChatStore(
      * fixtures and the destructive pass always has an explicit caller.
      */
     private val pruneLeftovers: Boolean = false,
+    /**
+     * docs/58 W3: the host that can move the engine to another installed model. Null hides the
+     * retry action (previews and tests keep exactly the old store), and the retry never pretends a
+     * switch happened when no host is composed.
+     */
+    private val retryHost: RetryModelHost? = null,
 ) {
     sealed interface Item {
         val id: Long
@@ -181,6 +188,10 @@ class ChatStore(
             val citationNumbers: List<Int> = emptyList(),
             /** P1-10: the model cited nothing; [citations] is the retrieved set, labelled as such. */
             val citationsRetrieved: Boolean = false,
+            /** docs/58 W3: the model that answered, shown under the answer and kept in exports. */
+            val modelName: String? = null,
+            /** docs/58 W3: the answer this retry replaced, kept as data so both attempts survive. */
+            val previousAttempt: PreviousAttempt? = null,
         ) : Item
     }
 
@@ -333,6 +344,22 @@ class ChatStore(
     var interruptedTurn by mutableStateOf(false)
         private set
 
+    /** docs/58 W3: the visible state of a retry on another model. */
+    sealed interface RetryState {
+        data object Idle : RetryState
+        data class Switching(val displayName: String) : RetryState
+        data object Running : RetryState
+        data class Failed(val reason: String) : RetryState
+        data class Done(val displayName: String) : RetryState
+    }
+
+    /** docs/58 W3: the retry state the screen reads; [RetryState.Idle] when nothing was tried. */
+    var retryState by mutableStateOf<RetryState>(RetryState.Idle)
+        private set
+
+    /** The prior attempt the next assistant placeholder must carry, consumed once. */
+    private var pendingPreviousAttempt: PreviousAttempt? = null
+
     /** Persisted shape of the conversation on screen, so every library save is a copy, not a guess. */
     private var current: Conversation? = null
 
@@ -387,6 +414,8 @@ class ChatStore(
                 truncated = turn.truncated,
                 citationsRetrieved = turn.citationsRetrieved,
                 citationNumbers = turn.citationNumbers,
+                modelName = turn.modelName,
+                previousAttempt = turn.previousAttempt,
             )
         }
     }
@@ -707,6 +736,7 @@ class ChatStore(
             sources = emptyList(),
             failed = false,
             waitingForModel = true,
+            previousAttempt = consumePendingPreviousAttempt(),
         )
         streaming = true
         turnStartedAt = clock()
@@ -787,6 +817,90 @@ class ChatStore(
         // A rejected answer must not survive a process kill mid-stream: drop it from disk now.
         persist()
         dispatch(lastUser, history, callerScope)
+    }
+
+    /** docs/58 W3: the rows the retry picker offers; empty hides the action. */
+    fun retryCandidates(): List<RetryCandidate> =
+        RetryCoordinator.selectable(retryHost?.candidates().orEmpty())
+
+    /** docs/58 W3: true when the last finished answer may be re-asked on another model. */
+    fun retryCanOffer(): Boolean {
+        val last = items.lastOrNull() as? Item.Assistant ?: return false
+        val finished = !last.streaming && !last.failed && !last.stopped && !last.waitingForModel &&
+            last.text.isNotBlank()
+        return RetryCoordinator.canOffer(retryHost, finished)
+    }
+
+    /**
+     * docs/58 W3: re-asks the last question on modelId without destroying the old answer.
+     *
+     * The old answer is kept as data on the new turn (Item.Assistant.previousAttempt); only the
+     * loaded model changes while the attempt runs, and it is switched back afterwards. Any failure
+     * - switch, load, generation - puts the old answer back where it was and reports a typed
+     * reason, so a failed retry never leaves the reader with less than they had.
+     */
+    fun retryWithAnotherModel(callerScope: CoroutineScope, modelId: String) {
+        if (streaming) return
+        val host = retryHost ?: return
+        val lastUser = items.lastOrNull { it is Item.User } as? Item.User ?: return
+        val lastAssistant = items.lastOrNull() as? Item.Assistant ?: return
+        if (lastAssistant.streaming || lastAssistant.failed || lastAssistant.stopped ||
+            lastAssistant.waitingForModel || lastAssistant.text.isBlank()
+        ) {
+            return
+        }
+        val candidate = retryCandidates().firstOrNull { it.modelId == modelId }
+        if (candidate == null) {
+            retryState = RetryState.Failed(RETRY_NOT_ALLOWED)
+            return
+        }
+        val previous = RetryCoordinator.previousAttempt(
+            answerText = lastAssistant.text,
+            modelName = lastAssistant.modelName ?: engine.displayName,
+            stopped = lastAssistant.stopped,
+            truncated = lastAssistant.truncated,
+        )
+        val previousItem = lastAssistant
+        val previousIndex = items.indexOf(lastAssistant)
+        val originalModelId = host.currentModelId()
+        val scope = appScope ?: callerScope
+        retryState = RetryState.Switching(candidate.displayName)
+        scope.launch {
+            val switched = runCatching { host.switchTo(candidate.modelId) }.getOrDefault(false)
+            if (!switched || engine.status.value !is EngineStatus.Ready) {
+                retryState = RetryState.Failed(RETRY_SWITCH_FAILED)
+                restoreModel(host, originalModelId)
+                return@launch
+            }
+            retryState = RetryState.Running
+            pendingPreviousAttempt = previous
+            items.remove(previousItem)
+            persist()
+            // history() now ends with the question, which travels as the prompt like retry().
+            val history = history().dropLast(1)
+            dispatch(lastUser, history, callerScope)
+            job?.join()
+            val settled = items.lastOrNull() as? Item.Assistant
+            if (settled == null || settled.failed || settled.stopped || settled.text.isBlank()) {
+                if (settled != null) items.remove(settled)
+                val at = previousIndex.coerceIn(0, items.size)
+                items.add(at, previousItem)
+                pendingPreviousAttempt = null
+                persist()
+                retryState = RetryState.Failed(RETRY_FAILED)
+                restoreModel(host, originalModelId)
+                return@launch
+            }
+            retryState = RetryState.Done(candidate.displayName)
+            restoreModel(host, originalModelId)
+        }
+    }
+
+    /** docs/58 W3: puts the originally loaded model back; a failure is reported, not hidden. */
+    private suspend fun restoreModel(host: RetryModelHost, modelId: String?) {
+        val target = modelId ?: return
+        if (host.currentModelId() == target) return
+        runCatching { host.switchBack(target) }
     }
 
     /**
@@ -1249,6 +1363,13 @@ class ChatStore(
         }
     }
 
+    /** docs/58 W3: consumes the one previous attempt a retry queued for its replacement turn. */
+    private fun consumePendingPreviousAttempt(): PreviousAttempt? {
+        val attempt = pendingPreviousAttempt
+        pendingPreviousAttempt = null
+        return attempt
+    }
+
     private fun failedTurn(reason: String, budget: TokenBudget? = null): Item.Assistant = Item.Assistant(
         id = nextId++,
         text = "",
@@ -1295,6 +1416,8 @@ class ChatStore(
                     truncated = item.truncated,
                     citationsRetrieved = item.citationsRetrieved,
                     citationNumbers = item.citationNumbers,
+                    modelName = item.modelName,
+                    previousAttempt = item.previousAttempt,
                 )
             } else {
                 null
@@ -1427,7 +1550,14 @@ class ChatStore(
         seedText: String = "",
     ) {
         val assistantId = nextId++
-        items += Item.Assistant(assistantId, text = seedText, streaming = true, sources = emptyList(), failed = false)
+        items += Item.Assistant(
+            assistantId,
+            text = seedText,
+            streaming = true,
+            sources = emptyList(),
+            failed = false,
+            previousAttempt = consumePendingPreviousAttempt(),
+        )
         streaming = true
         beginTurn()
         beginStage(Stage.PREPARING)
@@ -1486,7 +1616,14 @@ class ChatStore(
         callerScope: CoroutineScope,
     ) {
         val assistantId = nextId++
-        items += Item.Assistant(assistantId, text = "", streaming = true, sources = emptyList(), failed = false)
+        items += Item.Assistant(
+            assistantId,
+            text = "",
+            streaming = true,
+            sources = emptyList(),
+            failed = false,
+            previousAttempt = consumePendingPreviousAttempt(),
+        )
         beginTurn()
         beginStage(Stage.RETRIEVING)
         streaming = true
@@ -1679,6 +1816,14 @@ class ChatStore(
                     citationNumbers = provenance.numbers,
                     citationsRetrieved = provenance.retrieved,
                     truncated = truncated,
+                    // docs/58 W3: a retried answer names the model that produced it, so the
+                    // provenance label survives a later switch and travels into exports. Ordinary
+                    // answers keep null, preserving every pre-1.6 transcript and its tests.
+                    modelName = if (it.previousAttempt != null) {
+                        engine.displayName.takeIf { name -> name.isNotBlank() }
+                    } else {
+                        it.modelName
+                    },
                 )
             }
             // P1-08: a replacement answer is final now, so the undo window closes.
@@ -1865,6 +2010,15 @@ class ChatStore(
         /** Retrieval found no source in the conversation's document scope (M8). */
         const val RAG_NO_SOURCES = EngineReasons.RAG_NO_SOURCES
         const val PROCESS_LOST = EngineReasons.PROCESS_LOST
+
+        /** docs/58 W3: the chosen model is not offered by the picker (refused or unmeasured). */
+        const val RETRY_NOT_ALLOWED = "retry_not_allowed"
+
+        /** docs/58 W3: loading the other model failed; the old answer was kept. */
+        const val RETRY_SWITCH_FAILED = "retry_switch_failed"
+
+        /** docs/58 W3: the other model answered nothing or failed; the old answer was restored. */
+        const val RETRY_FAILED = "retry_failed"
     }
 }
 

@@ -187,4 +187,21 @@
     <string name="edit_resend_attachments">A question with attachments cannot be edited; send it again as a new question with its attachments.</string>
     <string name="edit_resend_failed">This question could not be edited; the conversation may have changed.</string>
     <string name="edit_resend_blank">The question cannot be blank.</string>
+    <!-- docs/58 W3: non-destructive retry on another model. The old answer is data, not memory. -->
+    <string name="action_retry_other_model">Retry on another model</string>
+    <string name="retry_pick_title">Choose a model to try</string>
+    <string name="retry_pick_note">The current answer is kept. If the attempt on the other model fails, the previous answer is restored as it was.</string>
+    <string name="retry_fit_fits">Fits this device</string>
+    <string name="retry_fit_tight">Runs tight</string>
+    <string name="retry_switching">Switching to %1$s…</string>
+    <string name="retry_running">Re-asking on the other model…</string>
+    <string name="retry_done">Answered by %1$s</string>
+    <string name="retry_failed_switch">The other model could not be loaded; the previous answer is kept.</string>
+    <string name="retry_failed">The attempt on the other model failed; the previous answer was restored.</string>
+    <string name="retry_not_allowed">This model is not available for this attempt.</string>
+    <string name="answer_model">Model: %1$s</string>
+    <string name="previous_attempt">Previous attempt · %1$s</string>
+    <string name="previous_attempt_named">Previous attempt</string>
+    <string name="previous_attempt_show">Show previous attempt</string>
+    <string name="previous_attempt_hide">Hide previous attempt</string>
 </resources>

@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.AnswerActions
 import app.sirrak.core.design.AssistantProse
@@ -215,6 +216,9 @@ fun ChatScreen(
     // Task-41: the Markdown exit door marks a stopped partial, so an exported transcript cannot
     // read like a finished answer. Reading it here keeps the export lambda non-composable.
     val exportStopped = stringResource(R.string.answer_stopped_partial)
+    // docs/58 W3: a Markdown export marks the attempt a retry replaced as well, so both answers
+    // travel in the readable format and not only in the JSON backup.
+    val exportPreviousAttempt = stringResource(R.string.previous_attempt_named)
     val shareTitle = stringResource(R.string.share_title)
     fun exportTranscript(asJson: Boolean = false) {
         val conversation = store.exportSnapshot() ?: return
@@ -225,7 +229,12 @@ fun ChatScreen(
             ConversationExport.json(conversation)
         } else {
             ConversationExport.markdown(
-                conversation, title, exportUser, exportAssistant, exportStopped,
+                conversation,
+                title,
+                exportUser,
+                exportAssistant,
+                exportStopped,
+                exportPreviousAttempt,
             )
         }
         val extension = if (asJson) "json" else "md"
@@ -571,6 +580,11 @@ fun ChatScreen(
                                             ) {
                                                 SlotRow(Slots.ChatAnswerActions)
                                             }
+                                        }
+                                        // docs/58 W3: model provenance, the retry action and the
+                                        // previous attempt sit under the answer they describe.
+                                        if (isNewest) {
+                                            RetryOnAnotherModel(store = store, item = item, scope = scope)
                                         }
                                 }
                                 // A1: the notice belongs to the newest answer only. Rendering it
@@ -1293,3 +1307,123 @@ fun engineFailureCopy(reason: String?): EngineFailureCopy = when (reason) {
         EngineFailureRemedy.RETRY,
     )
 }
+/**
+ * docs/58 W3: the answering model, the non-destructive retry action with its fit-filtered picker,
+ * and the previous attempt once a retry replaced it. Both attempts are data on the turn, so the
+ * block never depends on two models being resident.
+ */
+@Composable
+private fun RetryOnAnotherModel(
+    store: ChatStore,
+    item: ChatStore.Item.Assistant,
+    scope: CoroutineScope,
+) {
+    var pickerOpen by remember(item.id) { mutableStateOf(false) }
+    var showPrevious by remember(item.id) { mutableStateOf(false) }
+    item.modelName?.takeIf { it.isNotBlank() }?.let { name ->
+        Text(
+            text = stringResource(R.string.answer_model, name),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+    when (val state = store.retryState) {
+        is ChatStore.RetryState.Switching -> RetryStatusText(
+            stringResource(R.string.retry_switching, state.displayName),
+        )
+        ChatStore.RetryState.Running -> RetryStatusText(stringResource(R.string.retry_running))
+        is ChatStore.RetryState.Done -> RetryStatusText(
+            stringResource(R.string.retry_done, state.displayName),
+        )
+        is ChatStore.RetryState.Failed -> RetryStatusText(stringResource(retryFailureText(state.reason)))
+        ChatStore.RetryState.Idle -> Unit
+    }
+    item.previousAttempt?.let { attempt ->
+        TextButton(onClick = { showPrevious = !showPrevious }) {
+            Text(
+                stringResource(
+                    if (showPrevious) R.string.previous_attempt_hide else R.string.previous_attempt_show,
+                ),
+            )
+        }
+        if (showPrevious) {
+            val model = attempt.modelName.takeIf { it.isNotBlank() }
+            Text(
+                text = if (model != null) {
+                    stringResource(R.string.previous_attempt, model)
+                } else {
+                    stringResource(R.string.previous_attempt_named)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = attempt.text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+    if (store.retryCanOffer()) {
+        TextButton(onClick = { pickerOpen = true }) {
+            Text(stringResource(R.string.action_retry_other_model))
+        }
+    }
+    if (pickerOpen) {
+        val candidates = store.retryCandidates()
+        AlertDialog(
+            onDismissRequest = { pickerOpen = false },
+            title = { Text(stringResource(R.string.retry_pick_title)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.retry_pick_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    candidates.forEach { candidate ->
+                        val fit = when (candidate.fit) {
+                            RetryFit.FITS -> stringResource(R.string.retry_fit_fits)
+                            else -> stringResource(R.string.retry_fit_tight)
+                        }
+                        TextButton(
+                            onClick = {
+                                pickerOpen = false
+                                store.retryWithAnotherModel(scope, candidate.modelId)
+                            },
+                        ) {
+                            Text(candidate.displayName + " · " + fit)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickerOpen = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** docs/58 W3: one line of retry state, announced when it settles (never a silent switch). */
+@Composable
+private fun RetryStatusText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp).statusLiveRegion(),
+    )
+}
+
+/** docs/58 W3: the typed retry failure is user-facing copy, never a raw code. */
+private fun retryFailureText(reason: String): Int = when (reason) {
+    ChatStore.RETRY_SWITCH_FAILED -> R.string.retry_failed_switch
+    ChatStore.RETRY_FAILED -> R.string.retry_failed
+    ChatStore.RETRY_NOT_ALLOWED -> R.string.retry_not_allowed
+    else -> R.string.retry_failed
+}
+

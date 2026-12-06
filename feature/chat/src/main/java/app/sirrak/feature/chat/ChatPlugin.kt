@@ -39,6 +39,11 @@ class ChatPlugin(
      * the voice feature, so dictation appends here without either feature depending on the other.
      */
     private val composerTextRequests: app.sirrak.core.runtime.ComposerTextRequests? = null,
+    /**
+     * docs/58 W3: the host that can move the engine between installed models. Null keeps the store
+     * exactly as before (no retry action), so previews and hosts without model control still build.
+     */
+    private val retryHost: RetryModelHost? = null,
 ) : Plugin {
     override val id: String = "chat"
 
@@ -77,6 +82,8 @@ class ChatPlugin(
             // C3-O1: app launch is the one moment leftovers from a previous session can be seen
             // before the library lists them; the pass is not repeated on every store construction.
             pruneLeftovers = true,
+            // docs/58 W3: only the host can move the engine, and only when it composes one.
+            retryHost = retryHost,
         )
         // Dispose by stopping the stream, not by wiping the transcript: the active conversation is
         // persisted and its file survives; only an explicit delete from the library removes history.

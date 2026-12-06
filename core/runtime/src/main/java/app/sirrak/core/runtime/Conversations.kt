@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * One saved chat: a stable id, an optional explicit title, timestamps, the transcript and the
@@ -153,6 +154,8 @@ object ConversationExport {
          * callers that have no localised copy yet.
          */
         stoppedLabel: String? = null,
+        /** docs/58 W3: localised label above a previous attempt; null keeps older callers' text. */
+        previousAttemptLabel: String? = null,
     ): String {
         val blocks = mutableListOf("# " + title.trim())
         conversation.turns.filter { it.text.isNotBlank() }.forEach { turn ->
@@ -161,6 +164,14 @@ object ConversationExport {
             blocks += turn.text.trim()
             if (turn.stopped && !stoppedLabel.isNullOrBlank()) {
                 blocks += "*" + stoppedLabel.trim() + "*"
+            }
+            turn.previousAttempt?.let { attempt ->
+                if (!previousAttemptLabel.isNullOrBlank()) {
+                    val model = attempt.modelName.takeIf { it.isNotBlank() }
+                    blocks += "*" + previousAttemptLabel.trim() +
+                        (model?.let { " (" + it + ")" } ?: "") + "*"
+                }
+                blocks += attempt.text.trim()
             }
         }
         return blocks.joinToString("\n\n") + "\n"
@@ -231,6 +242,17 @@ object ConversationExport {
                         if (turn.citationNumbers.isNotEmpty()) {
                             putJsonArray("citationNumbers") {
                                 turn.citationNumbers.forEach { add(it) }
+                            }
+                        }
+                        // docs/58 W3: both attempts survive a backup. Older readers ignore these
+                        // keys; an older backup simply has neither, so the format stays additive.
+                        turn.modelName?.takeIf { it.isNotBlank() }?.let { put("model", it) }
+                        turn.previousAttempt?.let { attempt ->
+                            putJsonObject("previousAttempt") {
+                                put("text", attempt.text)
+                                put("model", attempt.modelName)
+                                if (attempt.stopped) put("stopped", true)
+                                if (attempt.truncated) put("truncated", true)
                             }
                         }
                     }
@@ -307,26 +329,44 @@ object ConversationExport {
                     number.jsonPrimitive.contentOrNull?.toIntOrNull()
                 }
             } ?: emptyList()
+            val modelName = turn["model"]?.jsonPrimitive?.contentOrNull?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            // docs/58 W3: a missing block is a 1.5.0/1.6 backup, not a corrupt one; a block without
+            // text is ignored rather than shown as an empty previous attempt.
+            val previousAttempt = turn["previousAttempt"]?.let { element ->
+                runCatching { element.jsonObject }.getOrNull()?.let { stored ->
+                    val attemptText = stored["text"]?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() } ?: return@let null
+                    PreviousAttempt(
+                        text = attemptText,
+                        modelName = stored["model"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        stopped = stored["stopped"]?.jsonPrimitive?.booleanOrNull == true,
+                        truncated = stored["truncated"]?.jsonPrimitive?.booleanOrNull == true,
+                    )
+                }
+            }
             when (role) {
                 Role.USER.name -> ChatTurn(
-                    Role.USER,
-                    text,
-                    attachments,
-                    citations,
-                    stopped,
-                    truncated,
-                    citationsRetrieved,
-                    citationNumbers,
+                    role = Role.USER,
+                    text = text,
+                    attachments = attachments,
+                    citations = citations,
+                    stopped = stopped,
+                    truncated = truncated,
+                    citationsRetrieved = citationsRetrieved,
+                    citationNumbers = citationNumbers,
                 )
                 Role.ASSISTANT.name -> ChatTurn(
-                    Role.ASSISTANT,
-                    text,
-                    attachments,
-                    citations,
-                    stopped,
-                    truncated,
-                    citationsRetrieved,
-                    citationNumbers,
+                    role = Role.ASSISTANT,
+                    text = text,
+                    attachments = attachments,
+                    citations = citations,
+                    stopped = stopped,
+                    truncated = truncated,
+                    citationsRetrieved = citationsRetrieved,
+                    citationNumbers = citationNumbers,
+                    modelName = modelName,
+                    previousAttempt = previousAttempt,
                 )
                 else -> null
             }

@@ -187,4 +187,21 @@
     <string name="edit_resend_attachments">لا يمكن تحرير سؤال يحمل مرفقات؛ أعد كتابته سؤالًا جديدًا مع مرفقاته.</string>
     <string name="edit_resend_failed">تعذّر تحرير هذا السؤال؛ قد تكون المحادثة تغيّرت.</string>
     <string name="edit_resend_blank">لا يمكن أن يكون السؤال فارغًا.</string>
+    <!-- docs/58 W3: non-destructive retry on another model. The old answer is data, not memory. -->
+    <string name="action_retry_other_model">إعادة المحاولة بنموذج آخر</string>
+    <string name="retry_pick_title">اختر نموذجًا للمحاولة</string>
+    <string name="retry_pick_note">الرد الحالي محفوظ. إن فشلت المحاولة على النموذج الآخر عاد الرد السابق كما هو.</string>
+    <string name="retry_fit_fits">يناسب جهازك</string>
+    <string name="retry_fit_tight">يعمل بصعوبة</string>
+    <string name="retry_switching">جارٍ التبديل إلى %1$s…</string>
+    <string name="retry_running">جارٍ إعادة السؤال على النموذج الآخر…</string>
+    <string name="retry_done">أُجيب بواسطة %1$s</string>
+    <string name="retry_failed_switch">تعذّر تحميل النموذج الآخر؛ الرد السابق محفوظ.</string>
+    <string name="retry_failed">فشلت المحاولة على النموذج الآخر؛ أُعيد الرد السابق.</string>
+    <string name="retry_not_allowed">هذا النموذج غير متاح لهذه المحاولة.</string>
+    <string name="answer_model">النموذج: %1$s</string>
+    <string name="previous_attempt">المحاولة السابقة · %1$s</string>
+    <string name="previous_attempt_named">المحاولة السابقة</string>
+    <string name="previous_attempt_show">إظهار المحاولة السابقة</string>
+    <string name="previous_attempt_hide">إخفاء المحاولة السابقة</string>
 </resources>

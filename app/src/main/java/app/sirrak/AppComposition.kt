@@ -305,6 +305,8 @@ object AppComposition {
                 rag = ragRepository,
                 imagePreparer = AndroidImagePreparer(),
                 composerTextRequests = composerTextRequests,
+                // docs/58 W3: the host knows the models and can move the engine; chat only asks.
+                retryHost = AppRetryModelHost(context),
             ),
             SettingsPlugin(),
             // M10: dictation. Asr installs the engine/store/recorder/controller; Voice contributes the

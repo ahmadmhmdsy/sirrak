@@ -46,6 +46,18 @@ enum class Role { USER, ASSISTANT }
  * inline [n] markers - the retrieved sources the answer was grounded on, snapshotted at answer time.
  * Defaults keep M3-M7 data and fakes source-compatible.
  */
+/**
+ * docs/58 W3: an answer a non-destructive retry replaced. It travels with the surviving answer as
+ * data, never as live memory: the old text, the model that wrote it, and its own partial/truncated
+ * flags so reopening or exporting never silently drops an attempt the user may want to read.
+ */
+data class PreviousAttempt(
+    val text: String,
+    val modelName: String,
+    val stopped: Boolean = false,
+    val truncated: Boolean = false,
+)
+
 data class ChatTurn(
     val role: Role,
     val text: String,
@@ -59,6 +71,10 @@ data class ChatTurn(
     val citationsRetrieved: Boolean = false,
     /** Pillar P1-10: the source number each citation was written as, aligned with [citations]. */
     val citationNumbers: List<Int> = emptyList(),
+    /** docs/58 W3: the model that produced this answer, when the host reports one. */
+    val modelName: String? = null,
+    /** docs/58 W3: the attempt this answer replaced by a retry on another model, if any. */
+    val previousAttempt: PreviousAttempt? = null,
 )
 
 data class SourceRef(val title: String, val note: String? = null)
