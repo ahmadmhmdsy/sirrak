@@ -12,6 +12,8 @@ Version 1.5.1 · release date 2026-12-05 · Android 9+. The signed libre APK and
 - [سياسة الخصوصية (AR)](https://ahmadmhmdsy.github.io/sirrak/ar/privacy/)
 - [Security policy (EN)](https://ahmadmhmdsy.github.io/sirrak/security/)
 - [سياسة الأمان (AR)](https://ahmadmhmdsy.github.io/sirrak/ar/security/)
+- [Evaluation (EN)](https://ahmadmhmdsy.github.io/sirrak/eval/)
+- [التقييم (AR)](https://ahmadmhmdsy.github.io/sirrak/ar/eval/)
 
 ## Canonical sources
 

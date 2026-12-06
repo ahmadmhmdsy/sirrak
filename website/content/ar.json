@@ -32,6 +32,10 @@
       {
         "label": "الوثائق",
         "href": "#docs"
+      },
+      {
+        "label": "التقييم",
+        "href": "eval/"
       }
     ],
     "switch": {

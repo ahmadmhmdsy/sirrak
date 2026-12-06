@@ -76,6 +76,15 @@ function Copy-Asset([string]$sourceRel, [string]$targetRel) {
 $site = Read-JsonFile 'website/site.json'
 $brand = Read-JsonFile 'store/graphics/brand.json'
 $policies = Read-JsonFile 'website/content/policies.json'
+$evalData = Read-JsonFile 'website/content/eval.json'
+$evalAreas = @('normalization', 'sentenceSplit', 'retrieval', 'noMatch')
+$evalCasePath = Join-Path $repoRoot ([string]$evalData.sourcePath)
+if (-not (Test-Path -LiteralPath $evalCasePath)) { throw ('missing eval case file: ' + $evalCasePath) }
+$evalCases = (Get-Content -LiteralPath $evalCasePath -Raw -Encoding utf8) | ConvertFrom-Json
+$evalCount = 0
+foreach ($area in $evalAreas) { $evalCount += @($evalCases.$area).Count }
+if ($evalCount -lt [int]$evalData.minCases) { throw ('the eval suite has {0} cases, below the published minimum of {1}' -f $evalCount, $evalData.minCases) }
+$evalHash = (Get-FileHash -LiteralPath $evalCasePath -Algorithm SHA256).Hash.ToLowerInvariant()
 
 if (Test-Path -LiteralPath $distRoot) { Remove-Item -LiteralPath $distRoot -Recurse -Force }
 New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
@@ -105,7 +114,8 @@ foreach ($lang in $langs) {
     $defs = @(
         @{ key = 'landing'; suffix = ''; file = ($lang.path + 'index.html') },
         @{ key = 'privacy'; suffix = 'privacy/'; file = ($lang.path + 'privacy/index.html') },
-        @{ key = 'security'; suffix = 'security/'; file = ($lang.path + 'security/index.html') }
+        @{ key = 'security'; suffix = 'security/'; file = ($lang.path + 'security/index.html') },
+        @{ key = 'eval'; suffix = 'eval/'; file = ($lang.path + 'eval/index.html') }
     )
     foreach ($def in $defs) {
         $depth = $def.file.Split('/').Count - 1
@@ -365,17 +375,18 @@ function New-LandingJsonLd($page) {
     return (ConvertTo-Json -InputObject ([ordered]@{ '@context' = 'https://schema.org'; '@graph' = $graph }) -Depth 12 -Compress)
 }
 
-function New-PolicyJsonLd($page, $policy) {
+function New-PolicyJsonLd($page, $policy, [string]$updated = '') {
     $type = 'WebPage'
     if ($page.key -eq 'privacy') { $type = 'PrivacyPolicy' }
+    if ($updated -eq '') { $updated = [string]$policies.updated }
     $node = [ordered]@{
         '@type' = $type
         name = [string]$policy.title
         description = [string]$policy.description
         url = $page.canonical
         inLanguage = $page.lang.htmlLang
-        datePublished = [string]$policies.updated
-        dateModified = [string]$policies.updated
+        datePublished = $updated
+        dateModified = $updated
         isPartOf = (New-WebSiteJson)
         publisher = (New-OrganizationJson)
     }
@@ -708,6 +719,98 @@ function New-PolicyPage($page) {
 }
 
 # ---------------------------------------------------------------------------
+# Evaluation page (docs/58 W5)
+# ---------------------------------------------------------------------------
+function New-EvalPage($page) {
+    $lang = $page.lang
+    $c = $lang.content
+    $ev = Get-Opt $evalData $lang.code
+    if ($null -eq $ev) { throw ('missing eval content for {0}' -f $lang.code) }
+    $uiSet = Get-Opt $policies 'ui'
+    $ui = Get-Opt $uiSet $lang.code
+    $backLabel = Get-Opt $ui 'back'
+    if ($null -eq $backLabel) { $backLabel = 'Sirrak' }
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $head = New-HeadBlock $page ([string]$ev.title) ([string]$ev.description) (New-PolicyJsonLd $page $ev ([string]$evalData.updated))
+    $lines.Add($head)
+    $lines.Add('<body class="policy">')
+    $lines.Add((New-SkipAndHeader $page))
+    $lines.Add('<main id="main">')
+    $lines.Add('<div class="wrap policy-wrap">')
+    $lines.Add('<header class="policy-head">')
+    $lines.Add(('<a class="policy-back" href="{0}">{1}</a>' -f (Esc-Url $page.brandHref), (Esc-Html ([string]$backLabel))))
+    $lines.Add(('<p class="policy-dateline">{0}</p>' -f (Esc-Html ([string]$evalData.updated))))
+    $lines.Add(('<h1>{0}</h1>' -f (Esc-Html ([string]$ev.title))))
+    $lines.Add('<ul class="policy-summary">')
+    foreach ($summaryItem in @($ev.summary)) {
+        $lines.Add(('<li>{0}</li>' -f (Esc-Html ([string]$summaryItem))))
+    }
+    $lines.Add('</ul>')
+    $lines.Add('</header>')
+    $lines.Add('<article class="policy">')
+    foreach ($section in @($ev.sections)) {
+        $lines.Add('<section class="policy-section">')
+        $lines.Add(('<h2>{0}</h2>' -f (Esc-Html ([string]$section.heading))))
+        foreach ($para in @($section.paragraphs)) {
+            $lines.Add(('<p>{0}</p>' -f (Esc-Html ([string]$para))))
+        }
+        $sectionBullets = Get-Opt $section 'bullets'
+        if ($null -ne $sectionBullets) {
+            $lines.Add('<ul>')
+            foreach ($bullet in @($sectionBullets)) {
+                $lines.Add(('<li><code>{0}</code></li>' -f (Esc-Html ([string]$bullet))))
+            }
+            $lines.Add('</ul>')
+        }
+        $lines.Add('</section>')
+    }
+    $lines.Add('<section class="policy-section">')
+    $lines.Add(('<h2>{0}</h2>' -f (Esc-Html ([string]$ev.criteriaHeading))))
+    $lines.Add('<ul>')
+    foreach ($criterion in @($ev.criteria)) {
+        $lines.Add(('<li>{0}</li>' -f (Esc-Html ([string]$criterion))))
+    }
+    $lines.Add('</ul>')
+    $lines.Add('</section>')
+    $lines.Add('<section class="policy-section">')
+    $lines.Add(('<h2>{0} ({1})</h2>' -f (Esc-Html ([string]$ev.casesHeading)), $evalCount))
+    $lines.Add(('<p>{0}</p>' -f (Esc-Html ([string]$ev.casesIntro))))
+    $lines.Add('<table class="policy-table">')
+    $lines.Add(('<thead><tr><th scope="col">{0}</th><th scope="col">{1}</th></tr></thead>' -f (Esc-Html ([string]$ev.tableSection)), (Esc-Html ([string]$ev.tableCase))))
+    $lines.Add('<tbody>')
+    foreach ($area in $evalAreas) {
+        foreach ($item in @($evalCases.$area)) {
+            $lines.Add(('<tr><td>{0}</td><td><code>{1}</code></td></tr>' -f (Esc-Html ([string]$ev.sectionLabels.$area)), (Esc-Html ([string]$item.id))))
+        }
+    }
+    $lines.Add('</tbody>')
+    $lines.Add('</table>')
+    $lines.Add('</section>')
+    $lines.Add('<section class="policy-section">')
+    $lines.Add(('<h2>{0}</h2>' -f (Esc-Html ([string]$ev.configHeading))))
+    $lines.Add(('<p>{0}<code>{1}</code></p>' -f (Esc-Html ([string]$ev.configParagraph)), $evalHash))
+    $sourceUrl = $site.repoUrl + '/blob/main/' + [string]$evalData.sourcePath
+    $lines.Add(('<p><a class="link-secondary" href="{0}">{1}</a></p>' -f (Esc-Url $sourceUrl), (Esc-Html ([string]$ev.sourceLink))))
+    $lines.Add('</section>')
+    $lines.Add('<section class="policy-section">')
+    $lines.Add(('<h2>{0}</h2>' -f (Esc-Html ([string]$ev.limitsHeading))))
+    $lines.Add('<ul>')
+    foreach ($limit in @($ev.limits)) {
+        $lines.Add(('<li>{0}</li>' -f (Esc-Html ([string]$limit))))
+    }
+    $lines.Add('</ul>')
+    $lines.Add('</section>')
+    $lines.Add('</article>')
+    $lines.Add(('<p class="policy-footnote">{0} · <a href="{1}">{2}</a></p>' -f (Esc-Html ([string]$evalData.updated)), (Esc-Url $site.repoUrl), (Esc-Html ([string]$c.footer.tagline))))
+    $lines.Add('</div>')
+    $lines.Add('</main>')
+    $lines.Add((New-Footer $page))
+    $lines.Add('</body>')
+    $lines.Add('</html>')
+    return ($lines -join $nl)
+}
+
+# ---------------------------------------------------------------------------
 # 404
 # ---------------------------------------------------------------------------
 function New-NotFoundPage {
@@ -784,6 +887,7 @@ foreach ($iconName in @('og-image.png', 'icon-192.png', 'icon-512.png', 'apple-t
 foreach ($page in $pages) {
     $html = ''
     if ($page.key -eq 'landing') { $html = New-LandingPage $page }
+    elseif ($page.key -eq 'eval') { $html = New-EvalPage $page }
     else { $html = New-PolicyPage $page }
     Save-Text $page.file $html
 }
@@ -854,6 +958,8 @@ $llms.Add(('- [Privacy policy (EN)]({0}privacy/)' -f $site.siteUrl))
 $llms.Add(('- [سياسة الخصوصية (AR)]({0}ar/privacy/)' -f $site.siteUrl))
 $llms.Add(('- [Security policy (EN)]({0}security/)' -f $site.siteUrl))
 $llms.Add(('- [سياسة الأمان (AR)]({0}ar/security/)' -f $site.siteUrl))
+$llms.Add(('- [Evaluation (EN)]({0}eval/)' -f $site.siteUrl))
+$llms.Add(('- [التقييم (AR)]({0}ar/eval/)' -f $site.siteUrl))
 $llms.Add('')
 $llms.Add('## Canonical sources')
 $llms.Add('')

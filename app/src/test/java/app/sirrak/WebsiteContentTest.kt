@@ -31,6 +31,7 @@ class WebsiteContentTest {
     private val site = parse(File(websiteDir, "site.json"))
     private val brand = parse(File(repositoryRoot, "store/graphics/brand.json"))
     private val policies = parse(File(websiteDir, "content/policies.json"))
+    private val evalContent = parse(File(websiteDir, "content/eval.json"))
     private val appConfig = parse(File(repositoryRoot, "app/src/main/assets/config/app.json"))
 
     private fun parse(file: File): JsonObject {
@@ -142,6 +143,7 @@ class WebsiteContentTest {
             assertTrue("missing landing page for " + code, landingFile(code).isFile)
             assertTrue("missing privacy policy page for " + code, policyFile(code, "privacy", "privacy").isFile)
             assertTrue("missing security policy page for " + code, policyFile(code, "security", "security").isFile)
+            assertTrue("missing evaluation page for " + code, policyFile(code, "eval", "eval").isFile)
         }
     }
 
@@ -228,19 +230,52 @@ class WebsiteContentTest {
         }
     }
 
+
     @Test
-    fun sitemapRobotsManifestAndLlmsDescribeTheSameSevenPages() {
+    fun evaluationPagePublishesTheRealSuiteAndItsLimits() {
+        val caseFile = File(repositoryRoot, text(evalContent, "sourcePath"))
+        assertTrue("the eval case file must exist", caseFile.isFile)
+        val cases = parse(caseFile)
+        var total = 0
+        for (area in listOf("normalization", "sentenceSplit", "retrieval", "noMatch")) {
+            total += cases.getValue(area).jsonArray.size
+        }
+        val minimum = evalContent.getValue("minCases").jsonPrimitive.int
+        assertTrue("the eval suite must carry at least " + minimum + " cases, found " + total, total >= minimum)
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(caseFile.readBytes())
+            .joinToString("") { byte -> "%02x".format(byte) }
+        for (code in listOf("en", "ar")) {
+            val html = policyFile(code, "eval", "eval").readText()
+            assertTrue("the " + code + " eval page must name every case", cases.toString().isNotEmpty())
+            for (area in listOf("normalization", "sentenceSplit", "retrieval", "noMatch")) {
+                cases.getValue(area).jsonArray.forEach { element ->
+                    val id = element.jsonObject.getValue("id").jsonPrimitive.content
+                    assertTrue("eval page " + code + " is missing the case " + id, html.contains("<code>" + id + "</code>"))
+                }
+            }
+            assertTrue("the " + code + " eval page must publish the case-file SHA-256", html.contains(digest))
+            assertTrue("the " + code + " eval page must state the case count", html.contains("(" + total + ")"))
+            val localized = evalContent.getValue(code).jsonObject
+            assertTrue("the " + code + " eval page must say what it does not measure", html.contains(text(localized, "limitsHeading")))
+            assertTrue("the " + code + " eval page must publish pass criteria", html.contains(text(localized, "criteriaHeading")))
+        }
+    }
+
+    @Test
+    fun sitemapRobotsManifestAndLlmsDescribeTheSameEightPages() {
         val sitemap = File(distDir, "sitemap.xml").readText()
         val canonicalPages = mutableListOf<String>()
         for (code in listOf("en", "ar")) {
             canonicalPages.add(canonical(code, "landing", ""))
             canonicalPages.add(canonical(code, "privacy", "privacy/"))
             canonicalPages.add(canonical(code, "security", "security/"))
+            canonicalPages.add(canonical(code, "eval", "eval/"))
         }
         canonicalPages.forEach { url ->
             assertTrue("sitemap is missing " + url, sitemap.contains("<loc>" + url + "</loc>"))
         }
-        assertEquals("sitemap must list exactly six pages", 6, Regex("<loc>").findAll(sitemap).count())
+        assertEquals("sitemap must list exactly eight pages", 8, Regex("<loc>").findAll(sitemap).count())
         assertEquals(
             "sitemap must carry an x-default alternate for every page",
             canonicalPages.size,
@@ -276,7 +311,7 @@ class WebsiteContentTest {
         }
         val forbidden = listOf("D:/sirrak", "D:\\sirrak", "E:/rea", "file:///", "localhost", "127.0.0.1")
         val htmlFiles = distDir.walkTopDown().filter { it.isFile && it.extension == "html" }.toList()
-        assertEquals("the generated site must contain exactly six pages plus 404", 7, htmlFiles.size)
+        assertEquals("the generated site must contain exactly eight pages plus 404", 9, htmlFiles.size)
         htmlFiles.forEach { file ->
             val text = file.readText()
             forbidden.forEach { marker ->

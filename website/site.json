@@ -51,6 +51,9 @@
     },
     "security": {
       "file": "security/index.html"
+    },
+    "eval": {
+      "file": "eval/index.html"
     }
   },
   "assets": {

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluation — what Sirrak measures, and what it does not</title>
+<meta name="description" content="The deterministic Arabic retrieval suite Sirrak runs on every build: what it covers, its pass criteria, its configuration hash, and the limits it does not claim.">
+<meta name="author" content="Sirrak contributors">
+<meta name="theme-color" content="#F7F3EA">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://ahmadmhmdsy.github.io/sirrak/eval/">
+<link rel="alternate" hreflang="en" href="https://ahmadmhmdsy.github.io/sirrak/eval/">
+<link rel="alternate" hreflang="ar" href="https://ahmadmhmdsy.github.io/sirrak/ar/eval/">
+<link rel="alternate" hreflang="x-default" href="https://ahmadmhmdsy.github.io/sirrak/eval/">
+<link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../assets/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" href="../assets/fonts/amiri-bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/plex-arabic-regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sirrak · سِرِّك">
+<meta property="og:title" content="Evaluation — what Sirrak measures, and what it does not">
+<meta property="og:description" content="The deterministic Arabic retrieval suite Sirrak runs on every build: what it covers, its pass criteria, its configuration hash, and the limits it does not claim.">
+<meta property="og:url" content="https://ahmadmhmdsy.github.io/sirrak/eval/">
+<meta property="og:image" content="https://ahmadmhmdsy.github.io/sirrak/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="سِرِّك — مساعدك الخاص يعمل على جهازك">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ar_IQ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Evaluation — what Sirrak measures, and what it does not">
+<meta name="twitter:description" content="The deterministic Arabic retrieval suite Sirrak runs on every build: what it covers, its pass criteria, its configuration hash, and the limits it does not claim.">
+<meta name="twitter:image" content="https://ahmadmhmdsy.github.io/sirrak/assets/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Evaluation — what Sirrak measures, and what it does not","description":"The deterministic Arabic retrieval suite Sirrak runs on every build: what it covers, its pass criteria, its configuration hash, and the limits it does not claim.","url":"https://ahmadmhmdsy.github.io/sirrak/eval/","inLanguage":"en","datePublished":"2026-12-06","dateModified":"2026-12-06","isPartOf":{"@type":"WebSite","name":"Sirrak · سِرِّك","url":"https://ahmadmhmdsy.github.io/sirrak/","inLanguage":["ar","en"],"publisher":{"@type":"Organization","name":"Sirrak","url":"https://ahmadmhmdsy.github.io/sirrak/","logo":"https://ahmadmhmdsy.github.io/sirrak/assets/icon-512.png","sameAs":["https://github.com/ahmadmhmdsy/sirrak"]}},"publisher":{"@type":"Organization","name":"Sirrak","url":"https://ahmadmhmdsy.github.io/sirrak/","logo":"https://ahmadmhmdsy.github.io/sirrak/assets/icon-512.png","sameAs":["https://github.com/ahmadmhmdsy/sirrak"]}}]}</script>
+</head>
+<body class="policy">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="wrap header-inner">
+<a class="brand" href="../" aria-label="Sirrak — سِرِّك"><svg class="brand-mark" viewBox="0 0 108 108" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M54,26 L62.8,37.6 L77.4,40.2 L67.2,51.4 L69.8,66 L54,59.6 L38.2,66 L40.8,51.4 L30.6,40.2 L45.2,37.6 Z" /><path d="M41,82 L41,74 A13,13 0 0 1 67,74 L67,82 Z" /></svg><span class="brand-name" lang="ar">سِرِّك</span><span class="brand-latin" aria-hidden="true">SIRRAK</span></a>
+<nav class="site-nav" aria-label="Sirrak"><ul>
+<li><a href="../#steps">How it works</a></li>
+<li><a href="../#privacy">Privacy</a></li>
+<li><a href="../#download">Download</a></li>
+<li><a href="../#docs">Docs</a></li>
+<li><a href="../eval/">Evaluation</a></li>
+</ul></nav>
+<a class="lang-switch" href="../ar/eval/" hreflang="ar" lang="ar">العربية</a>
+</div>
+</header>
+<main id="main">
+<div class="wrap policy-wrap">
+<header class="policy-head">
+<a class="policy-back" href="../">Back to Sirrak</a>
+<p class="policy-dateline">2026-12-06</p>
+<h1>Evaluation — what Sirrak measures, and what it does not</h1>
+<ul class="policy-summary">
+<li>A committed, deterministic test suite runs on every build: normalisation, tokenisation, sentence splitting and BM25 retrieval.</li>
+<li>The page publishes the case count, every case id and the SHA-256 of the case file, so a result can be reproduced from source.</li>
+<li>It does not measure model quality, and no page or release note claims that it does.</li>
+</ul>
+</header>
+<article class="policy">
+<section class="policy-section">
+<h2>What runs</h2>
+<p>The suite is a JVM unit test in :core:rag with no engine dependency. It reads a checked-in JSON case file and asserts exact outputs, so it is reproducible on any machine and fails the build on a regression.</p>
+<p>Cases are grouped in four areas: Arabic normalisation and tokenisation, sentence splitting, BM25 retrieval ranking, and negative controls that prove the normaliser does not invent matches.</p>
+</section>
+<section class="policy-section">
+<h2>How to reproduce</h2>
+<p>Run the command below from the repository root with JDK 21 and the Android SDK installed. The case file is the only input; there is no model, no network and no device state.</p>
+<ul>
+<li><code>.\gradlew.bat :core:rag:testDebugUnitTest --tests &quot;app.sirrak.core.rag.ArabicEvalTest&quot;</code></li>
+</ul>
+</section>
+<section class="policy-section">
+<h2>Why the configuration hash is published</h2>
+<p>A pass number means nothing if the input changed. The hash below is the SHA-256 of the committed case file; a failing check refuses to publish this page when the suite has fewer than 40 cases.</p>
+</section>
+<section class="policy-section">
+<h2>Pass criteria</h2>
+<ul>
+<li>All cases pass; one failing case fails the build.</li>
+<li>The suite carries at least 40 cases, with positive and negative controls in every area.</li>
+<li>The page build fails if the case count drops below 40 or the case file is missing.</li>
+</ul>
+</section>
+<section class="policy-section">
+<h2>Cases in this suite (42)</h2>
+<p>Every case below runs on every build. Expected values stay in the case file; this page publishes the identifiers so a result can be traced to source.</p>
+<table class="policy-table">
+<thead><tr><th scope="col">Area</th><th scope="col">Case id</th></tr></thead>
+<tbody>
+<tr><td>Normalisation and tokenisation</td><td><code>diacritics</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>tatweel</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>alef_variants</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>alef_maqsura</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>ta_marbuta</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>waw_and_ya_hamza</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>arabic_indic_digits</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>persian_digits</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>invisible_marks</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>latin_lowercase_and_decimals</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>empty_stays_empty</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>overlong_token_dropped</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>hamza_isolated_alef</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>shadda_removed</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>mixed_arabic_english</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>tabs_and_newlines</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>punctuation_stripped</code></td></tr>
+<tr><td>Normalisation and tokenisation</td><td><code>alef_hamza_above_isolated</code></td></tr>
+<tr><td>Sentence splitting</td><td><code>terminal_punctuation</code></td></tr>
+<tr><td>Sentence splitting</td><td><code>decimal_is_not_a_break</code></td></tr>
+<tr><td>Sentence splitting</td><td><code>ellipsis</code></td></tr>
+<tr><td>Sentence splitting</td><td><code>newline</code></td></tr>
+<tr><td>Sentence splitting</td><td><code>semicolon_is_not_a_break</code></td></tr>
+<tr><td>Sentence splitting</td><td><code>exclamation_then_question</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>diacritics_query_matches_plain_document</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>alef_hamza_query_matches_plain_document</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>digits_are_folded</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>multi_word_phrase</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>ta_marbuta_folded</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>city_name_matches</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>latin_case_folded</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>library_word</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>year_digits</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>waw_hamza_folded</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>alef_maqsura_folded</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>sentence_word</code></td></tr>
+<tr><td>BM25 retrieval</td><td><code>pdf_word</code></td></tr>
+<tr><td>Negative controls</td><td><code>different_word_family</code></td></tr>
+<tr><td>Negative controls</td><td><code>no_stemming_invented</code></td></tr>
+<tr><td>Negative controls</td><td><code>empty_query</code></td></tr>
+<tr><td>Negative controls</td><td><code>phone_word_not_in_docs</code></td></tr>
+<tr><td>Negative controls</td><td><code>latin_not_in_arabic_docs</code></td></tr>
+</tbody>
+</table>
+</section>
+<section class="policy-section">
+<h2>Configuration hash</h2>
+<p>SHA-256 of <code>706d21d1f01ad77f22ae86fb2b3975bb8be22959619aa1bd32d922714d18dfde</code></p>
+<p><a class="link-secondary" href="https://github.com/ahmadmhmdsy/sirrak/blob/main/core/rag/src/test/resources/arabic/eval_cases.json">Open the case file</a></p>
+</section>
+<section class="policy-section">
+<h2>What this does not measure</h2>
+<ul>
+<li>Model quality, answer accuracy or fluency. No model runs in this suite.</li>
+<li>Generation speed, first-token latency, memory use or thermal behaviour.</li>
+<li>Comparison against another app or model. These are self-checks of the retrieval stack, not a ranking.</li>
+</ul>
+</section>
+</article>
+<p class="policy-footnote">2026-12-06 · <a href="https://github.com/ahmadmhmdsy/sirrak">An Arabic-first assistant that runs on your phone and never phones home.</a></p>
+</div>
+</main>
+<footer class="site-footer">
+<div class="wrap">
+<div class="footer-top">
+<div>
+<p class="footer-mark" lang="ar">سِرِّك</p>
+<p class="footer-tagline">An Arabic-first assistant that runs on your phone and never phones home.</p>
+</div>
+<div class="footer-columns">
+<div>
+<h3>Product</h3>
+<ul>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/releases/latest">Download</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/tree/main/docs">Docs</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/blob/main/DESIGN.md">Design</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/blob/main/PRODUCT.md">Product scope</a></li>
+</ul>
+</div>
+<div>
+<h3>Project</h3>
+<ul>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak">GitHub</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/releases">Releases</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/issues">Issues</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/blob/main/CONTRIBUTING.md">Contributing</a></li>
+</ul>
+</div>
+<div>
+<h3>Legal &amp; safety</h3>
+<ul>
+<li><a href="../privacy/">Privacy</a></li>
+<li><a href="../security/">Security</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/blob/main/LICENSE">Licence</a></li>
+<li><a href="https://github.com/ahmadmhmdsy/sirrak/blob/main/NOTICE">Credits (NOTICE)</a></li>
+</ul>
+</div>
+</div>
+</div>
+<div class="footer-legal">
+<span>Apache-2.0 · no telemetry · not affiliated with any model provider.</span>
+<span>© 2026 Sirrak contributors · <a href="https://github.com/ahmadmhmdsy/sirrak/blob/main/LICENSE">Apache-2.0</a></span>
+</div>
+</div>
+</footer>
+</body>
+</html>

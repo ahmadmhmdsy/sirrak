@@ -80,6 +80,40 @@
       "tokens": [
         "كلمه"
       ]
+    },
+    {
+      "id": "hamza_isolated_alef",
+      "input": "إلى",
+      "expected": "الي"
+    },
+    {
+      "id": "shadda_removed",
+      "input": "شدَّة",
+      "expected": "شده"
+    },
+    {
+      "id": "mixed_arabic_english",
+      "input": "PDF ملف",
+      "expected": "pdf ملف",
+      "tokens": [
+        "pdf",
+        "ملف"
+      ]
+    },
+    {
+      "id": "tabs_and_newlines",
+      "input": "كلمة\tأخرى\nثالثة",
+      "expected": "كلمه اخري ثالثه"
+    },
+    {
+      "id": "punctuation_stripped",
+      "input": "مرحبًا!",
+      "expected": "مرحبا"
+    },
+    {
+      "id": "alef_hamza_above_isolated",
+      "input": "آمن",
+      "expected": "امن"
     }
   ],
   "sentenceSplit": [
@@ -114,6 +148,21 @@
       "expected": [
         "سطر أول",
         "سطر ثانٍ"
+      ]
+    },
+    {
+      "id": "semicolon_is_not_a_break",
+      "input": "أولاً؛ ثم ثانياً.",
+      "expected": [
+        "أولاً؛ ثم ثانياً."
+      ]
+    },
+    {
+      "id": "exclamation_then_question",
+      "input": "أولاً! ثانياً؟",
+      "expected": [
+        "أولاً!",
+        "ثانياً؟"
       ]
     }
   ],
@@ -192,6 +241,126 @@
         }
       ],
       "expectTopDocument": "a"
+    },
+    {
+      "id": "city_name_matches",
+      "query": "بغداد",
+      "documents": [
+        {
+          "id": "a",
+          "text": "بغداد العاصمة"
+        },
+        {
+          "id": "b",
+          "text": "الموصل مدينة"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "latin_case_folded",
+      "query": "QWEN",
+      "documents": [
+        {
+          "id": "a",
+          "text": "qwen model"
+        },
+        {
+          "id": "b",
+          "text": "llama model"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "library_word",
+      "query": "المكتبة",
+      "documents": [
+        {
+          "id": "a",
+          "text": "المكتبة العامة"
+        },
+        {
+          "id": "b",
+          "text": "المدرسة"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "year_digits",
+      "query": "٢٠٢٤",
+      "documents": [
+        {
+          "id": "a",
+          "text": "سنة 2024"
+        },
+        {
+          "id": "b",
+          "text": "سنة 2023"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "waw_hamza_folded",
+      "query": "مسؤول",
+      "documents": [
+        {
+          "id": "a",
+          "text": "مسوول عن القرار"
+        },
+        {
+          "id": "b",
+          "text": "مصور"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "alef_maqsura_folded",
+      "query": "مستشفى",
+      "documents": [
+        {
+          "id": "a",
+          "text": "مستشفي المدينة"
+        },
+        {
+          "id": "b",
+          "text": "مكتب"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "sentence_word",
+      "query": "جملة",
+      "documents": [
+        {
+          "id": "a",
+          "text": "هذه جملة مفيدة"
+        },
+        {
+          "id": "b",
+          "text": "كلمة"
+        }
+      ],
+      "expectTopDocument": "a"
+    },
+    {
+      "id": "pdf_word",
+      "query": "PDF",
+      "documents": [
+        {
+          "id": "a",
+          "text": "ملف pdf صغير"
+        },
+        {
+          "id": "b",
+          "text": "ملف نصي"
+        }
+      ],
+      "expectTopDocument": "a"
     }
   ],
   "noMatch": [
@@ -222,6 +391,26 @@
         {
           "id": "a",
           "text": "أي نص"
+        }
+      ]
+    },
+    {
+      "id": "phone_word_not_in_docs",
+      "query": "الهاتف",
+      "documents": [
+        {
+          "id": "a",
+          "text": "الكتاب على الطاولة"
+        }
+      ]
+    },
+    {
+      "id": "latin_not_in_arabic_docs",
+      "query": "zzz",
+      "documents": [
+        {
+          "id": "a",
+          "text": "نص عربي"
         }
       ]
     }

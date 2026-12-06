@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-06",
+  "sourcePath": "core/rag/src/test/resources/arabic/eval_cases.json",
+  "runCommand": ".\\gradlew.bat :core:rag:testDebugUnitTest --tests \"app.sirrak.core.rag.ArabicEvalTest\"",
+  "minCases": 40,
+  "en": {
+    "title": "Evaluation — what Sirrak measures, and what it does not",
+    "description": "The deterministic Arabic retrieval suite Sirrak runs on every build: what it covers, its pass criteria, its configuration hash, and the limits it does not claim.",
+    "summary": [
+      "A committed, deterministic test suite runs on every build: normalisation, tokenisation, sentence splitting and BM25 retrieval.",
+      "The page publishes the case count, every case id and the SHA-256 of the case file, so a result can be reproduced from source.",
+      "It does not measure model quality, and no page or release note claims that it does."
+    ],
+    "sections": [
+      {
+        "heading": "What runs",
+        "paragraphs": [
+          "The suite is a JVM unit test in :core:rag with no engine dependency. It reads a checked-in JSON case file and asserts exact outputs, so it is reproducible on any machine and fails the build on a regression.",
+          "Cases are grouped in four areas: Arabic normalisation and tokenisation, sentence splitting, BM25 retrieval ranking, and negative controls that prove the normaliser does not invent matches."
+        ]
+      },
+      {
+        "heading": "How to reproduce",
+        "paragraphs": [
+          "Run the command below from the repository root with JDK 21 and the Android SDK installed. The case file is the only input; there is no model, no network and no device state."
+        ],
+        "bullets": [
+          ".\\gradlew.bat :core:rag:testDebugUnitTest --tests \"app.sirrak.core.rag.ArabicEvalTest\""
+        ]
+      },
+      {
+        "heading": "Why the configuration hash is published",
+        "paragraphs": [
+          "A pass number means nothing if the input changed. The hash below is the SHA-256 of the committed case file; a failing check refuses to publish this page when the suite has fewer than 40 cases."
+        ]
+      }
+    ],
+    "tableSection": "Area",
+    "tableCase": "Case id",
+    "casesHeading": "Cases in this suite",
+    "casesIntro": "Every case below runs on every build. Expected values stay in the case file; this page publishes the identifiers so a result can be traced to source.",
+    "criteriaHeading": "Pass criteria",
+    "criteria": [
+      "All cases pass; one failing case fails the build.",
+      "The suite carries at least 40 cases, with positive and negative controls in every area.",
+      "The page build fails if the case count drops below 40 or the case file is missing."
+    ],
+    "configHeading": "Configuration hash",
+    "configParagraph": "SHA-256 of ",
+    "limitsHeading": "What this does not measure",
+    "limits": [
+      "Model quality, answer accuracy or fluency. No model runs in this suite.",
+      "Generation speed, first-token latency, memory use or thermal behaviour.",
+      "Comparison against another app or model. These are self-checks of the retrieval stack, not a ranking."
+    ],
+    "sectionLabels": {
+      "normalization": "Normalisation and tokenisation",
+      "sentenceSplit": "Sentence splitting",
+      "retrieval": "BM25 retrieval",
+      "noMatch": "Negative controls"
+    },
+    "sourceLink": "Open the case file"
+  },
+  "ar": {
+    "title": "التقييم — ما تقيسه سِرِّك وما لا تقيسه",
+    "description": "مجموعة الاختبارات الحتمية للاسترجاع العربي التي تعمل مع كل بناء: ما تغطّيه، ومعايير النجاح، وبصمة الإعدادات، والحدود التي لا تدّعيها.",
+    "summary": [
+      "مجموعة اختبارات محفوظة في المستودع تعمل مع كل بناء: التطبيع والتقطيع وتقسيم الجمل والاسترجاع بنموذج BM25.",
+      "تنشر الصفحة عدد الحالات ومعرّف كل حالة وبصمة SHA-256 لملف الحالات، فيمكن إعادة النتيجة من المصدر.",
+      "لا تقيس جودة النموذج، ولا تدّعي أي صفحة أو ملاحظة إصدار أنها تفعل ذلك."
+    ],
+    "sections": [
+      {
+        "heading": "ما الذي يعمل",
+        "paragraphs": [
+          "المجموعة اختبار وحدة على JVM داخل الوحدة :core:rag بلا اعتماد على محرّك. تقرأ ملف حالات JSON محفوظًا وتتحقق من نواتج محددة، فتُعاد النتيجة على أي جهاز ويفشل البناء عند أي تراجع.",
+          "تتوزع الحالات على أربعة مجالات: التطبيع والتقطيع العربي، وتقسيم الجمل، وترتيب الاسترجاع بنموذج BM25، وضوابط سلبية تثبت أن المطبِّع لا يختلق مطابقات."
+        ]
+      },
+      {
+        "heading": "كيف تعيد النتيجة",
+        "paragraphs": [
+          "نفّذ الأمر أدناه من جذر المستودع بعد تثبيت JDK 21 وAndroid SDK. ملف الحالات هو المدخل الوحيد؛ لا نموذج ولا شبكة ولا حالة جهاز."
+        ],
+        "bullets": [
+          ".\\gradlew.bat :core:rag:testDebugUnitTest --tests \"app.sirrak.core.rag.ArabicEvalTest\""
+        ]
+      },
+      {
+        "heading": "لماذا تُنشر بصمة الإعدادات",
+        "paragraphs": [
+          "رقم النجاح لا يعني شيئًا إن تغيّر المدخل. البصمة أدناه هي SHA-256 لملف الحالات المحفوظ؛ ويرفض بناء هذه الصفحة النشر إذا قلّ عدد الحالات عن 40."
+        ]
+      }
+    ],
+    "tableSection": "المجال",
+    "tableCase": "معرّف الحالة",
+    "casesHeading": "حالات هذه المجموعة",
+    "casesIntro": "كل حالة أدناه تعمل مع كل بناء. تبقى القيم المتوقعة في ملف الحالات؛ وتنشر هذه الصفحة المعرّفات ليُتتبَّع أي نتيجة إلى المصدر.",
+    "criteriaHeading": "معايير النجاح",
+    "criteria": [
+      "نجاح كل الحالات؛ وفشل حالة واحدة يفشل البناء.",
+      "تحتوي المجموعة على 40 حالة على الأقل، مع ضوابط إيجابية وسلبية في كل مجال.",
+      "يفشل بناء الصفحة إذا قلّ عدد الحالات عن 40 أو غاب ملف الحالات."
+    ],
+    "configHeading": "بصمة الإعدادات",
+    "configParagraph": "بصمة SHA-256 للملف ",
+    "limitsHeading": "ما لا تقيسه",
+    "limits": [
+      "جودة النموذج أو دقة الإجابة أو سلاسة اللغة. لا يعمل أي نموذج في هذه المجموعة.",
+      "سرعة التوليد أو زمن أول رمز أو استهلاك الذاكرة أو الحرارة.",
+      "المقارنة مع تطبيق أو نموذج آخر. هذه فحوص ذاتية لطبقة الاسترجاع وليست ترتيبًا."
+    ],
+    "sectionLabels": {
+      "normalization": "التطبيع والتقطيع",
+      "sentenceSplit": "تقسيم الجمل",
+      "retrieval": "الاسترجاع بنموذج BM25",
+      "noMatch": "الضوابط السلبية"
+    },
+    "sourceLink": "افتح ملف الحالات"
+  }
+}

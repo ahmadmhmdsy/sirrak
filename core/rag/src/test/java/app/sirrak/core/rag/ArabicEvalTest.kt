@@ -10,10 +10,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Deterministic Arabic eval for the retrieval stack, driven by a checked-in case file
- * (`src/test/resources/arabic/eval_cases.json`). It covers the four things the Arabic
+ * Deterministic Arabic **retrieval/text** eval for the retrieval stack, driven by a checked-in
+ * case file (`src/test/resources/arabic/eval_cases.json`). It covers the four things the Arabic
  * pipeline owns: normalisation, tokenisation, sentence splitting and BM25 retrieval, plus
  * negative controls that prove the normaliser does not invent matches.
+ *
+ * It does not measure model quality and never runs an engine (the module has no engine
+ * dependency; [suiteCannotConstructAnEngine] guards that boundary). Its public report must not
+ * be presented as a model-quality ranking.
  *
  * This is the eval that runs in CI (P3.6). It is intentionally model-free: model quality is
  * measured on device with real answers (docs 26), while this gate makes the deterministic
@@ -41,7 +45,7 @@ class ArabicEvalTest {
         val ids = listOf("normalization", "sentenceSplit", "retrieval", "noMatch")
             .flatMap { section -> cases(section).map { it.jsonObject.getValue("id").jsonPrimitive.content } }
         assertEquals("case ids must be unique", ids.size, ids.toSet().size)
-        assertTrue("eval file must carry at least 20 cases", ids.size >= 20)
+        assertTrue("eval file must carry at least 40 cases", ids.size >= 40)
     }
 
     @Test
@@ -129,4 +133,16 @@ class ArabicEvalTest {
                     )
                 }
         }
+
+    @Test
+    fun suiteCannotConstructAnEngine() {
+        // docs/58 W5: this eval is deterministic by construction. :core:rag must not depend on an
+        // engine module, so a future edit cannot quietly turn this into a model-quality benchmark.
+        val buildFile = java.io.File("build.gradle.kts").readText()
+        assertTrue("core:rag lost its build file", buildFile.isNotBlank())
+        assertTrue(
+            ":core:rag must not depend on an engine module",
+            !buildFile.contains(":engine:"),
+        )
+    }
 }

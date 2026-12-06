@@ -222,6 +222,8 @@ foreach ($code in @('en', 'ar')) {
 $policies = $null
 try { $policies = (Read-RepoText 'website/content/policies.json') | ConvertFrom-Json -Depth 100 } catch { }
 Check 'website/content/policies.json parses' ($null -ne $policies)
+try { $evalContent = (Read-RepoText 'website/content/eval.json') | ConvertFrom-Json -Depth 100 } catch { }
+Check 'website/content/eval.json parses' ($null -ne $evalContent)
 
 $brand = $null
 try { $brand = (Read-RepoText 'store/graphics/brand.json') | ConvertFrom-Json -Depth 100 } catch { }
@@ -238,7 +240,7 @@ if ($null -ne $site) {
     Check 'repository/issue/release URLs point at the same GitHub repository' (($site.repoUrl -eq 'https://github.com/ahmadmhmdsy/sirrak') -and ($site.issuesUrl -eq 'https://github.com/ahmadmhmdsy/sirrak/issues') -and ($site.releasesUrl -eq 'https://github.com/ahmadmhmdsy/sirrak/releases'))
     Check 'certificate SHA-256 is 64 uppercase hex characters' ([string]$site.certificateSha256 -match '^[0-9A-F]{64}$')
     Check 'site.json declares both languages (en, ar)' ((@($site.languages | ForEach-Object { [string]$_.code }) -join ',') -eq 'en,ar')
-    Check 'every page file exists in site.json' ((@($site.pages.landing.file, $site.pages.privacy.file, $site.pages.security.file)).Count -eq 3)
+    Check 'every page file exists in site.json' ((@($site.pages.landing.file, $site.pages.privacy.file, $site.pages.security.file, $site.pages.eval.file)).Count -eq 4)
 }
 
 if ($null -ne $policies -and $null -ne $site) {
@@ -270,6 +272,15 @@ if ($null -ne $policies) {
     $securityArKeys = New-Object 'System.Collections.Generic.List[string]'
     Add-KeyPaths $policies.security.en '' $securityEnKeys
     Add-KeyPaths $policies.security.ar '' $securityArKeys
+    if ($null -ne $evalContent) {
+        $evalEnKeys = New-Object 'System.Collections.Generic.List[string]'
+        $evalArKeys = New-Object 'System.Collections.Generic.List[string]'
+        Add-KeyPaths $evalContent.en '' $evalEnKeys
+        Add-KeyPaths $evalContent.ar '' $evalArKeys
+        $evalDiff = @(Compare-Object -ReferenceObject $evalEnKeys -DifferenceObject $evalArKeys)
+        Check 'eval page copy has the same structure in both languages' ($evalDiff.Count -eq 0) (($evalDiff | Select-Object -First 4 | ForEach-Object { [string]$_.SideIndicator + ' ' + [string]$_.InputObject }) -join '; ')
+        Check 'eval page publishes a minimum of at least 40 cases' ([int]$evalContent.minCases -ge 40) ([string]$evalContent.minCases)
+    }
     Check 'security policy copy has the same structure in both languages' ((@(Compare-Object -ReferenceObject $securityEnKeys -DifferenceObject $securityArKeys)).Count -eq 0)
     Check 'privacy policy has at least six sections' ((@($policies.privacy.en.sections)).Count -ge 6)
     Check 'security policy has at least four sections' ((@($policies.security.en.sections)).Count -ge 4)
@@ -293,6 +304,8 @@ $expectedFiles = @(
     'website/dist/ar/privacy/index.html',
     'website/dist/security/index.html',
     'website/dist/ar/security/index.html',
+    'website/dist/eval/index.html',
+    'website/dist/ar/eval/index.html',
     'website/dist/404.html',
     'website/dist/sitemap.xml',
     'website/dist/robots.txt',
@@ -313,7 +326,8 @@ Section 'Pages: head, SEO, links, accessibility'
 $pageDefinitions = @(
     [pscustomobject]@{ Key = 'landing'; Suffix = ''; File = 'index.html'; JsonLd = @('SoftwareApplication', 'WebSite', 'FAQPage') },
     [pscustomobject]@{ Key = 'privacy'; Suffix = 'privacy/'; File = 'privacy/index.html'; JsonLd = @('PrivacyPolicy') },
-    [pscustomobject]@{ Key = 'security'; Suffix = 'security/'; File = 'security/index.html'; JsonLd = @('WebPage') }
+    [pscustomobject]@{ Key = 'security'; Suffix = 'security/'; File = 'security/index.html'; JsonLd = @('WebPage') },
+    [pscustomobject]@{ Key = 'eval'; Suffix = 'eval/'; File = 'eval/index.html'; JsonLd = @('WebPage') }
 )
 
 foreach ($language in @($site.languages)) {
@@ -437,8 +451,15 @@ foreach ($language in @($site.languages)) {
             $skipLinkOk = ($html -match 'class="skip-link"') -or ($html -match 'href="#main"')
             Check ($label + ': a skip link points at the main landmark') $skipLinkOk
         } else {
-            $policy = $policies.($definition.Key).($code)
-            $sectionCount = @($policy.sections).Count
+            if ($definition.Key -eq 'eval') {
+                $policy = $evalContent.($code)
+                # The eval page renders its JSON sections plus four generated ones: criteria, cases,
+                # configuration hash and limits.
+                $sectionCount = @($policy.sections).Count + 4
+            } else {
+                $policy = $policies.($definition.Key).($code)
+                $sectionCount = @($policy.sections).Count
+            }
             Check ($label + ': every policy section is rendered') (([regex]::Matches($html, 'class="policy-section"')).Count -eq $sectionCount) ([string]$sectionCount)
             Check ($label + ': policy dateline shows the update year') ($html -match '2026')
             Check ($label + ': policy page links back to the landing page') ($html -match 'class="policy-back"')
@@ -522,6 +543,19 @@ $robots = Read-RepoText 'website/dist/robots.txt'
 Check 'robots.txt allows crawling' ($null -ne $robots -and $robots -match 'User-agent: \*' -and $robots -match 'Allow: /' -and $robots -notmatch 'Disallow: /$')
 Check 'robots.txt publishes the sitemap URL' ($null -ne $robots -and $robots.Contains([string]$site.siteUrl + 'sitemap.xml'))
 
+$evalCaseCount = 0
+$evalHtml = Read-RepoText 'website/dist/eval/index.html'
+if ($null -ne $evalContent) {
+    $evalCaseJson = (Read-RepoText ([string]$evalContent.sourcePath)) | ConvertFrom-Json -Depth 100
+    foreach ($evalArea in @('normalization', 'sentenceSplit', 'retrieval', 'noMatch')) { $evalCaseCount += @($evalCaseJson.$evalArea).Count }
+    $evalCaseHash = (Get-FileHash -LiteralPath (Join-Path $repoRoot ([string]$evalContent.sourcePath)) -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($null -ne $evalHtml) {
+        Check 'eval page publishes the case-file SHA-256' ($evalHtml.Contains($evalCaseHash))
+        Check 'eval page lists every case' (([regex]::Matches($evalHtml, '<tr><td>')).Count -eq $evalCaseCount) ([string]([regex]::Matches($evalHtml, '<tr><td>')).Count + ' rows vs ' + $evalCaseCount + ' cases')
+        Check 'eval page states the case count' ($evalHtml.Contains(('(' + $evalCaseCount + ')')))
+    }
+}
+
 $sitemap = Read-RepoText 'website/dist/sitemap.xml'
 Check 'sitemap.xml parses as XML' ($null -ne $sitemap -and $sitemap.TrimStart().StartsWith('<?xml'))
 if ($null -ne $sitemap) {
@@ -531,6 +565,7 @@ if ($null -ne $sitemap) {
         $expectedLocations += ($site.siteUrl + [string]$language.path)
         $expectedLocations += ($site.siteUrl + [string]$language.path + 'privacy/')
         $expectedLocations += ($site.siteUrl + [string]$language.path + 'security/')
+        $expectedLocations += ($site.siteUrl + [string]$language.path + 'eval/')
     }
     $locationsOk = ($locations.Count -eq $expectedLocations.Count)
     foreach ($location in $locations) {
@@ -551,7 +586,7 @@ if ($null -ne $notFound) {
 }
 
 $distHtml = @(Get-ChildItem -LiteralPath $DistRoot -Recurse -File -Filter '*.html')
-Check 'generated HTML set is exactly the six pages plus 404' ($distHtml.Count -eq 7) ([string]$distHtml.Count + ' files')
+Check 'generated HTML set is exactly the eight pages plus 404' ($distHtml.Count -eq 9) ([string]$distHtml.Count + ' files')
 $distBytes = (Get-ChildItem -LiteralPath $DistRoot -Recurse -File | Measure-Object -Property Length -Sum).Sum
 Check 'generated site is self-contained and complete' ($distBytes -gt 2000000) ([Math]::Round($distBytes / 1MB, 2).ToString() + ' MiB')
 
