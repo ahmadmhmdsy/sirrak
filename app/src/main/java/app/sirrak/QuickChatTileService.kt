@@ -1,5 +1,6 @@
 package app.sirrak
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -25,6 +26,10 @@ class QuickChatTileService : TileService() {
         }
     }
 
+    // The deprecated overload is unreachable on API 34+ (the guarded branch above uses the
+    // PendingIntent form); lint's check cannot see through the version guard, so it is suppressed
+    // here rather than leaving a release-gate failure.
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
         val intent = Intent(this, MainActivity::class.java).apply {
