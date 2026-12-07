@@ -78,6 +78,7 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | W3 retry evidence | `build/ux-audit/review-1.6/w3/` — `01-before.png`, `02-picker.png`, `03-switching.png`, `04-after-retry.png`, `05-previous.png`, `06-reopen.png` plus the matching `*.xml` accessibility dumps |
 | W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
 | 1.9 share, tile and search | `build/share-target-1.9.png`, `build/share-warm-1.9.png`, `build/qs-panel-1.9.png`, `build/qs-tile-1.9.png`, `build/search-snippet-1.9.png` (section below) |
+| 1.9 diagnostics, A/B, backup | `build/diagnostics-*.png`, `build/diagnostics-report-1.9.json`, `build/ab-*.png`, `build/backup-*.png` (sections below) |
 
 ## 1.9 local search, share target, quick-settings tile and diagnostics
 
@@ -165,6 +166,40 @@ that a zero or partial block reads as "not measured".
 `stats` object on the turn and inside `previousAttempt`, with the same tolerant read as the other
 optional blocks (a pre-1.9 transcript decodes to null), and `FileConversationLibraryTest` round-trips
 both sides through real files. The on-device reopen above is the re-check.
+
+**The A-7 full local backup/restore (docs/59 §5 A-7, §4.7)** is one Settings door («النسخة
+الاحتياطية», summary «نسخة محلية واحدة») and one page with two actions. Create writes a ZIP to a
+document the user picks in the system save sheet; restore validates that document, shows what it
+holds, and writes only after confirmation. The page note names what is inside (chats, attachments,
+Library, documents, main settings) and what is not (models, voice packs, diagnostics). Files in
+`build/`:
+
+| File | Shows |
+|---|---|
+| `backup-page-1.9.png` | the page in Settings: create and restore rows, the exclusions note, RTL |
+| `backup-create-picker-1.9.png` | the system save sheet in Downloads with the suggested name `sirrak-backup-2026-12-07.sirrakbak` |
+| `backup-created-1.9.png` | the result line: 7 files · 5 KB, with the note unchanged |
+| `backup-restore-picker-1.9.png` | the open sheet listing the created archive |
+| `backup-restore-preview-1.9.png` | the confirm dialog: Sirrak 1.8.0, the date, 7 files (5 KB), and "nothing changes before you confirm" |
+| `backup-restored-1.9.png` | the result line 7 files · 5 KB, "main settings were restored", and the close action |
+| `backup-history-1.9.png` | after `pm clear`, a cold launch, and the restore: the history holds the five backed-up chats with their excerpts |
+| `backup-library-1.9.png` | the same restore leaves the Library without models: the archive carried no weights |
+| `backup-dark-restored-1.9.png` | a second cycle with dark mode and 115 % text before the backup: the restored settings are already applied on the result screen |
+| `backup-dark-final2-1.9.png` | the same device after close-and-reopen: dark mode, 115 % text and the restored chat with its A-2 measured line |
+
+The archive itself was pulled and read on the host: `manifest.json` plus seven `data/` entries
+(`conversations/c-*.json` for five chats, `conversations/index.json`, `rag/single-copy-migration.json`),
+each with its size and SHA-256 in the manifest; no model, speech or diagnostics path appears. The
+restore test was a real data loss, not a copy: `pm clear` removed all app data (including the two
+installed GGUF files), the fresh app opened with onboarding and an empty history, then the backup
+file in Downloads was restored and the chats returned with the same ids and the same saved
+measurements. `BackupArchiveTest` pins the format and every refusal case with real files.
+
+**Two device behaviours this pass recorded.** (1) DocumentsUI appends `.zip` to the name even when
+the suggested name ends in our own `.sirrakbak`; restore validates by content and its picker accepts
+any document, so the extra suffix changes nothing. (2) The emulator process exited once between the
+two restore cycles; it was restarted with the same flags, the app data persisted, and the pass
+resumed from the restored state. Neither is a product defect.
 
 ## 1.8 personas
 

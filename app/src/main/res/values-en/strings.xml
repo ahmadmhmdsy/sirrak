@@ -400,4 +400,28 @@
     <string name="diagnostics_shared">The share sheet opened.</string>
     <string name="diagnostics_copied">No app to share with; the report was copied to the clipboard.</string>
     <string name="diagnostics_failed">The report could not be created on this device.</string>
+    <!-- 1.9 A-7: the local backup. -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_summary">One local copy</string>
+    <string name="backup_create_action">Create a backup</string>
+    <string name="backup_restore_action">Restore from a backup</string>
+    <string name="backup_busy">Working…</string>
+    <string name="backup_created">The backup was created.</string>
+    <string name="backup_created_detail">Files: %1$d · Size: %2$s</string>
+    <string name="backup_restored">Restored: %1$d files · %2$s.</string>
+    <string name="backup_settings_restored">Your main settings were restored.</string>
+    <string name="backup_restart_note">Close Sirrak and open it again to see the restored data.</string>
+    <string name="backup_restart_action">Close Sirrak now</string>
+    <string name="backup_note">One ZIP file carries your chats and their attachments, the library, documents and your main settings: appearance, text size, language, answer language, system prompt, offline-only mode and generation defaults. It does not include models, voice packs or the diagnostics log. You choose where the file goes, and it stays on your device.</string>
+    <string name="backup_preview_title">Restore this backup?</string>
+    <string name="backup_preview_body">A Sirrak %1$s backup from %2$s holding %3$d files (%4$s). Its items are added to the app, and an item carrying the same id is replaced. Nothing changes before you confirm.</string>
+    <string name="backup_confirm_restore">Restore</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_invalid">This file is not a valid Sirrak backup; nothing changed.</string>
+    <string name="backup_newer">This backup was written by a newer Sirrak version; nothing changed.</string>
+    <string name="backup_unsafe">This backup names a path the app does not allow; nothing changed.</string>
+    <string name="backup_too_large">The data is larger than the backup limit (512 MB); nothing changed.</string>
+    <string name="backup_hash_mismatch">The backup contents changed or are damaged; nothing changed.</string>
+    <string name="backup_write_failed">The chosen location could not be written; nothing changed.</string>
+    <string name="backup_failed">The action could not finish; nothing changed.</string>
 </resources>

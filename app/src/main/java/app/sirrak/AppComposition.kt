@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.util.Log
+import app.sirrak.backup.AndroidBackupService
 import app.sirrak.core.runtime.AppConfig
 import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.AppConfigLoader
@@ -211,6 +212,21 @@ object AppComposition {
             OfflineModeStore::class.java,
             offlineModeStore,
             owner = "host:offline-mode",
+        )
+        // 1.9 A-7: one user-controlled archive of chats, attachments, library, document index and the
+        // curated settings. The format and the whitelist live in app.sirrak.backup; this wiring only
+        // supplies the real directories and the version the manifest records.
+        context.provideService(
+            AndroidBackupService::class.java,
+            AndroidBackupService(
+                context = application,
+                filesDir = application.filesDir,
+                settings = settingsService,
+                offlineMode = offlineModeStore,
+                appVersionName = BuildConfig.VERSION_NAME,
+                appVersionCode = BuildConfig.VERSION_CODE,
+            ),
+            owner = "host:backup",
         )
         val networkAudit = NetworkAudit(SharedPrefsNetworkAuditStore(application))
         context.provideService(NetworkAudit::class.java, networkAudit, owner = "host:network-audit")
@@ -433,6 +449,8 @@ object AppComposition {
             HfPlugin(),
             // 1.9 A-4: one Settings door with the local report; no network, no background work.
             DiagnosticsPlugin(appLabel = "Sirrak"),
+            // 1.9 A-7: one user-chosen backup document; restore verifies every byte before writing.
+            BackupPlugin(),
         )
         val ordered = resolveManifest(manifest, config)
         val order = context.install(ordered)

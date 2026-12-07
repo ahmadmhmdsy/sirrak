@@ -423,4 +423,28 @@
     <string name="diagnostics_shared">فُتحت قائمة المشاركة.</string>
     <string name="diagnostics_copied">لا يوجد تطبيق للمشاركة؛ نُسخ التقرير إلى الحافظة.</string>
     <string name="diagnostics_failed">تعذّر إنشاء التقرير على هذا الجهاز.</string>
+    <!-- 1.9 A-7: النسخة الاحتياطية المحلية. -->
+    <string name="backup_title">النسخة الاحتياطية</string>
+    <string name="backup_summary">نسخة محلية واحدة</string>
+    <string name="backup_create_action">إنشاء نسخة احتياطية</string>
+    <string name="backup_restore_action">استعادة من نسخة</string>
+    <string name="backup_busy">جارٍ العمل…</string>
+    <string name="backup_created">تم إنشاء النسخة.</string>
+    <string name="backup_created_detail">الملفات: %1$d · الحجم: %2$s</string>
+    <string name="backup_restored">تمت الاستعادة: %1$d ملفًا · %2$s.</string>
+    <string name="backup_settings_restored">استُعيدت الإعدادات الأساسية.</string>
+    <string name="backup_restart_note">أغلق سِرِّك وافتحه من جديد لتظهر البيانات المستعادة.</string>
+    <string name="backup_restart_action">إغلاق سِرِّك الآن</string>
+    <string name="backup_note">ملف ZIP واحد يحمل محادثاتك ومرفقاتها والمكتبة والمستندات وإعداداتك الأساسية: المظهر وحجم النص واللغة ولغة الرد وموجّه النظام والوضع دون إنترنت وإعدادات التوليد. لا يشمل النماذج ولا حزم الصوت ولا سجل التشخيص. تختار مكان الملف بنفسك، ويبقى على جهازك.</string>
+    <string name="backup_preview_title">استعادة النسخة؟</string>
+    <string name="backup_preview_body">نسخة من سِرِّك %1$s بتاريخ %2$s، وتحمل %3$d ملفًا (%4$s). تُضاف عناصرها إلى التطبيق، ويُستبدل كل عنصر يحمل المعرّف نفسه. لا يتغيّر شيء قبل تأكيدك.</string>
+    <string name="backup_confirm_restore">استعادة</string>
+    <string name="backup_cancel">إلغاء</string>
+    <string name="backup_invalid">هذا الملف ليس نسخة سِرِّك صالحة؛ لم يتغيّر شيء.</string>
+    <string name="backup_newer">هذه النسخة من إصدار أحدث من سِرِّك؛ لم يتغيّر شيء.</string>
+    <string name="backup_unsafe">تحتوي هذه النسخة على مسار غير مسموح؛ لم يتغيّر شيء.</string>
+    <string name="backup_too_large">البيانات أكبر من حدّ النسخة (512 م.ب)؛ لم يتغيّر شيء.</string>
+    <string name="backup_hash_mismatch">تغيّرت بيانات النسخة أو تلفت؛ لم يتغيّر شيء.</string>
+    <string name="backup_write_failed">تعذّرت الكتابة في المكان المختار؛ لم يتغيّر شيء.</string>
+    <string name="backup_failed">تعذّر إكمال العملية؛ لم يتغيّر شيء.</string>
 </resources>

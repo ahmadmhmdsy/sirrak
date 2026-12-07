@@ -35,6 +35,7 @@ object PageIds {
     const val SETTINGS_ADVANCED = "settings.advanced"
     const val SETTINGS_ABOUT = "settings.about"
     const val SETTINGS_DIAGNOSTICS = "settings.diagnostics"
+    const val SETTINGS_BACKUP = "settings.backup"
 }
 
 /** A full-screen page (with a back affordance) contributed by a plugin. */

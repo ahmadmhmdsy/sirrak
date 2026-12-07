@@ -297,6 +297,8 @@ restriction added by this plan. The voice is different: it would be a Sirrak-sel
 must be clean. **Round 3 adds one hard rule to backups:** a full backup (A-7) holds conversations, settings and
 document references, but **never model weights, voice packs or the embedding bundle** — otherwise the backup
 feature makes Sirrak a redistributor of Llama/Gemma/voice files and breaks the licences it passes through.
+A-7 implements the rule literally: the archive whitelist is four app-private history areas plus
+`model_settings.json`, and the model, speech and diagnostics directories are never walked.
 
 ### 4.8 What changes in the documents
 
@@ -326,7 +328,7 @@ absorbed inside existing acceptance, one already ships, and the rest are ordered
 | A-4 | **Diagnostics export** | One-tap local crash/ANR/thermal report the user can share | Cuts support time under the 5 h/week ceiling; no telemetry | 1.5 d | **1.9** (re-slotted; done) | Bounded ring, whitelist, canary; no prompts/paths/tokens |
 | A-5 | **Thermal/battery guard** | Record thermal/battery state; pace long generations instead of a silent slowdown | A number without thermal state is not a measurement | 0.25 d + 1 d | **1.6 W2 (recording); 1.8 (pacing)** | No new permission |
 | A-6 | **Citation-first reading** | Jump from answer to the cited excerpt/page and back | Makes the document win visible, not just claimed | 0.5–1 d | **1.7 close-out** | Tap-through exists; the work is the return path |
-| A-7 | **Full local backup/restore** | Chats, documents, settings in one file, user-controlled | Reinforces "user owns the data"; export exists, restore is the missing half | 3 d | **1.9** | Never weights/voice packs; versioned format; after RAG single-copy debt |
+| A-7 | **Full local backup/restore** | Chats, documents, settings in one file, user-controlled | Reinforces "user owns the data"; export exists, restore is the missing half | 3 d | **1.9** (done) | Never weights/voice packs; versioned format; after RAG single-copy debt |
 
 **Adopted in full.** A-1 and A-5-recording are absorbed into 1.6 without a new day; A-3's feature already ships and
 only its defect is funded; A-6 is a 1.7 swap; A-2, A-4 and A-7 are ordered into 1.9 (A-3 and A-4 re-slotted
