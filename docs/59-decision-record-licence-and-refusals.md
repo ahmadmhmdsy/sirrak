@@ -180,8 +180,9 @@ a direct conflict with a Sirrak goal or principle (docs/04 §1.1), not a matter 
 
 - **Status after round 3 — decomposed, not one refusal.** **1.9:** share target + QS tile (2 d; no runtime
   permission, no new endpoint; re-slotted from 1.8, now implemented) and an ACTION_ASSIST entry invoked only
-  when the user has chosen Sirrak;
-  no role request, no overlay, no VoiceInteractionService, no screen reading. **2.0:** ROLE_ASSISTANT with a
+  when the user has chosen Sirrak (implemented 2026-12-08: one activity filter, no role request in code, no
+  overlay, no VoiceInteractionService and no screen reading — the handler ignores the intent's assist extras;
+  the user's selection in Settings is the grant, and Android shows its own consent screen there). **2.0:** ROLE_ASSISTANT with a
   session surface, an explicit no-screen-reading contract, a device matrix and a Play pre-review (4-8 d).
   **Background actions:** autonomous/background inference is refused (no honest FGS type; Android 15 caps
   dataSync/mediaProcessing; a resident model is the first LMK target on 6 GB). The only allowed shape is a 2.0
@@ -363,7 +364,8 @@ benchmark screen) and one release of delay for A-2 — stated, not hidden.
 9. **GPU and NPU are different decisions:** GPU is affordable at 2.0 (8–12 d, measured A/B, second device, no
    downloaded .so); NPU is refused because vendor binaries contradict the licence rule. Assistant role,
    background compute and image generation are decomposed, not refused wholesale: share target + QS tile (1.8),
-   ACTION_ASSIST (1.9), role (2.0), bounded continuation (2.0 optional), image spike (2.0 only, user-imported).
+   ACTION_ASSIST (1.9, done), role (2.0), bounded continuation (2.0 optional), image spike (2.0 only,
+   user-imported).
 10. **Capacity is the binding constraint, not ideas.** 1.8 is 25.5 days and holds only at 25 h/week or more; the
     drop order is A-4, then share target, then A-3 fix; the tool platform and T5 are never cut. If hours fall
     below 20/week for two weeks, 1.9 is re-dated, not compressed.
@@ -463,7 +465,8 @@ candidate. **The fallback is still the base case:** no passing voice by 01-29 me
   Ethos binaries are redistribution- or benchmark-restricted and the libre build may carry no vendor blob. If the
   founder's phone is Snapdragon/Adreno, the GPU spike may move to the 1.9 tail and compete with A-2.
 - **D — assistant role, background, image generation.** Share target (0.5–1 d) and QS tile (1–1.5 d) in 1.8;
-  ACTION_ASSIST entry in 1.9 (about 1 d, no role, no overlay, no screen reading); ROLE_ASSISTANT at 2.0 (4–8 d,
+  ACTION_ASSIST entry in 1.9 (about 1 d, done: the user chooses Sirrak in Settings, the activity filter opens
+  a new chat, no overlay, no VoiceInteractionService, assist extras ignored); ROLE_ASSISTANT at 2.0 (4–8 d,
   device matrix, no-screen-reading contract, Play pre-review). **Autonomous background inference is refused:**
   no honest foreground-service type, Android 15 caps dataSync/mediaProcessing, and a resident model is the LMK's
   first target on 6 GB; the only allowed shape is a 2.0 bounded continuation (finish a streaming answer for at

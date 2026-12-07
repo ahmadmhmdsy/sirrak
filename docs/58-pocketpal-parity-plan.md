@@ -653,8 +653,9 @@ were never cut. They are not dropped: they are re-slotted into 1.9, and no publi
 ratification; 1.8.0 keeps the surface with the same limits and no new claim.
 
 **1.9 progress (in this order):** the share target and quick-settings tile, the A-3 local-search fix,
-the A-4 diagnostics export, the A-2 two-model comparison with measured stats and the A-7 full local
-backup/restore are implemented and device-verified on the emulator (docs/60); next is the
-ACTION_ASSIST entry. 1.9 ships **without** the model-chosen tool loop, as the T5 below-gate branch
-above requires.
+the A-4 diagnostics export, the A-2 two-model comparison with measured stats, the A-7 full local
+backup/restore and the ACTION_ASSIST entry are implemented and device-verified on the emulator
+(docs/60). No 1.9 feature remains unbuilt; only the release wrap is left. The local API stays a
+conditional request that the founder has not made. 1.9 ships **without** the model-chosen tool
+loop, as the T5 below-gate branch above requires.
 

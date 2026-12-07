@@ -78,7 +78,7 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | W3 retry evidence | `build/ux-audit/review-1.6/w3/` — `01-before.png`, `02-picker.png`, `03-switching.png`, `04-after-retry.png`, `05-previous.png`, `06-reopen.png` plus the matching `*.xml` accessibility dumps |
 | W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
 | 1.9 share, tile and search | `build/share-target-1.9.png`, `build/share-warm-1.9.png`, `build/qs-panel-1.9.png`, `build/qs-tile-1.9.png`, `build/search-snippet-1.9.png` (section below) |
-| 1.9 diagnostics, A/B, backup | `build/diagnostics-*.png`, `build/diagnostics-report-1.9.json`, `build/ab-*.png`, `build/backup-*.png` (sections below) |
+| 1.9 diagnostics, A/B, backup, assist | `build/diagnostics-*.png`, `build/diagnostics-report-1.9.json`, `build/ab-*.png`, `build/backup-*.png`, `build/assist-*.png` (sections below) |
 
 ## 1.9 local search, share target, quick-settings tile and diagnostics
 
@@ -200,6 +200,36 @@ the suggested name ends in our own `.sirrakbak`; restore validates by content an
 any document, so the extra suffix changes nothing. (2) The emulator process exited once between the
 two restore cycles; it was restarted with the same flags, the app data persisted, and the pass
 resumed from the restored state. Neither is a product defect.
+
+**The 1.9 ACTION_ASSIST entry** is one intent filter on `MainActivity` and one branch in its intake:
+the system launches `ACTION_ASSIST` and the app opens a new chat, exactly like the quick-settings
+tile. There is no VoiceInteractionService, no session, no recognition service, no overlay and no
+role request in the code. On AOSP the assistant role (`ROLE_ASSISTANT`) qualifies a package either
+by a voice-interaction service whose metadata says `supportsAssist=true` or by an activity filter
+for `ACTION_ASSIST` (`AssistantRoleBehavior`); the activity filter alone is enough, so the smaller
+shape was kept after the larger one had been tried. The user's selection in Settings is the grant
+and Android shows its own assistant consent screen there. The app never reads the intent's assist
+extras (screen text or screenshot), never logs them and never persists them; the handler looks only
+at the action. Files in `build/`:
+
+| File | Shows |
+|---|---|
+| `assist-picker-1.9.png` | Settings → Default digital assistant app, with None and Sirrak listed while the app has only the activity filter |
+| `assist-confirm-1.9.png` | Android's own consent dialog when Sirrak is chosen; this is the platform's wording, not Sirrak copy |
+| `assist-granted-1.9.png` | Sirrak selected; `cmd role get-role-holders android.app.role.ASSISTANT` returns `app.sirrak` (`build/assist-role-1.9.txt`) |
+| `assist-gesture-1.9.png` | the cold assistant gesture (swipe from the bottom corner in gesture navigation) opens a fresh chat |
+| `assist-warm-1.9.png` | a warm `ACTION_ASSIST` delivered to the running instance (singleTop) also opens a new chat |
+| `build/assist-gesture-log-1.9.txt` | the system's own start record: `START … act=android.intent.action.ASSIST … cmp=app.sirrak/.MainActivity` from SystemUI's uid |
+| `build/assist-dumpsys-1.9.txt` | the registered filter in the package dump: `android.intent.action.ASSIST → app.sirrak/.MainActivity` (activity only) |
+
+The gesture pass enabled gesture navigation on the emulator (`com.android.internal.systemui.navbar.gestural`)
+and used a diagonal swipe from the bottom-right corner; with the older three-button navigation the
+same role is reachable through the launcher's assistant gesture, but the emulator's long-press Home
+did not fire it during this pass, so the gesture-navigation path is the recorded one. After
+reinstalling the debug APK, the role picker briefly showed the application class name and a
+placeholder icon (`app.sirrak.SirrakApplication`); the same picker after a reboot showed "Sirrak"
+and the launcher icon. That is PermissionController's label cache, not a manifest defect, and the
+evidence above is from the refreshed state.
 
 ## 1.8 personas
 

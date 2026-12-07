@@ -58,6 +58,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- 1.9 ACTION_ASSIST: the assistant entry (docs/58 §17). Declaring the filter makes Sirrak
+                 a candidate in the system's assistant picker; the user chooses it there, the app never
+                 takes the gesture by itself. There is no voice-interaction service, no overlay, no
+                 screen reading and no new permission: the gesture only opens a new chat. -->
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- 1.9 T6: the quick-settings tile opens a new chat. The system is the only caller (the

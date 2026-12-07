@@ -54,6 +54,13 @@ class MainActivity : ComponentActivity() {
                 container.service(SharedIntake::class.java).requestNewChat()
                 container.service(AppNavigator::class.java).select(CHAT_DESTINATION)
             }
+            // 1.9 ACTION_ASSIST: the system assistant entry (docs/58 §17). The app is a candidate only
+            // while the user has chosen it as the device assistant; the gesture then opens a new chat.
+            // Nothing is read from the screen, no overlay or role is requested, and nothing is auto-sent.
+            Intent.ACTION_ASSIST -> {
+                container.service(SharedIntake::class.java).requestNewChat()
+                container.service(AppNavigator::class.java).select(CHAT_DESTINATION)
+            }
         }
     }
 
