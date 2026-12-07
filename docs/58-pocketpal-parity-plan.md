@@ -590,15 +590,20 @@ Each row is reproducible from the named artefact; the release record in docs/56 
 |---|---|---|
 | W1 | One generated claim set; licence-class gate refuses a blocked download before bytes | docs/56 §14; `scripts/check-claims.ps1`; `HfBrowseLogicTest` |
 | W2 | Measured model card, 3-run spread, cold run, evidence lines | docs/56 §14; `ModelTimingStoreTest`; w2 captures |
-| W3 | RetryCoordinator JVM tests; picker excludes the loaded model; both attempts and model names; restore on failure | `feature/chat/src/test/.../RetryCoordinatorTest.kt`; w3 captures |
+| W3 | RetryCoordinator JVM tests; picker excludes the loaded model; both attempts and model names; restore on failure; provenance is the loaded model's label (never the backend name) and `modelName`+`previousAttempt` round-trip through the transcript file | `RetryCoordinatorTest`, `FileConversationLibraryTest`; w3 captures 01–06 (picker, switching, both attempts, previous attempt expanded, cold-reopen) |
 | W4 | Nonce-fenced document context and injection tests | docs/56 §14; RagPrompt tests |
 | W5 | 42-case retrieval eval page with SHA-256 and method/limits | website eval page; docs/56 §14 |
-| W6 | First-contact fixes; notification rationale and denied path; pre-download line; this audit; AC-17 in docs/60 | docs/60; w6 captures |
-| W7 | 30-minute scripted loop: cold relaunch, stop, background, ordinary answers, model switch | `scripts/reliability-loop.ps1`; `build/ux-audit/review-1.6/w7/` |
+| W6 | First-contact fixes; notification rationale while the permission is refused, and a denied permission that still shows in-app progress (chip percent/size/speed + "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا."); pre-download line; this audit; AC-17 in docs/60 | docs/60; w6 captures 01–04 |
+| W7 | 30-minute scripted loop: cold relaunch, stop mid-stream, background return, ordinary answers, model switch through the W3 retry picker (the switch is real and the engine returns to the original model). The loop found a real native crash in the pre-fix build (concurrent llama.cpp use of one context after a stop) and is the regression check for its fix in `LlamaCppEngine` (docs/56 §14.6). | `scripts/reliability-loop.ps1`; `build/ux-audit/review-1.6/w7/` (logcat, meminfo, cycles.md, summary.md, one screenshot per step) |
 
 ### 15.3 Emulator-only amendment
 
 Founder decision 2026-12-05: no physical phone; the emulator is the only device under test. AC-17's
-"stranger evidence" is met by the recorded first-contact and W7 sessions on `emulator-5556`, with the
-written limits in **docs/60-emulator-only-evidence.md**. No phone claim is made in this release; Play
-production stays behind the feature-completeness confirmation recorded in §12/§14.
+"stranger evidence" is met by the recorded first-contact and W7 sessions, with the written limits in
+**docs/60-emulator-only-evidence.md**. No phone claim is made in this release; Play production stays behind
+the feature-completeness confirmation recorded in §12/§14.
+
+Two AVDs appear in the 1.6 evidence: `review36b` (`emulator-5556`, W2 measurement cards) and the isolated
+`sirrak36` (`emulator-5558`, W3 and W7, 720 x 1280 at 320 dpi on the host GPU). docs/60 records why the
+density had to be corrected from the AVD's 420 dpi default, and that the first W3 captures at that wrong
+density were a device-configuration symptom, not an app defect.

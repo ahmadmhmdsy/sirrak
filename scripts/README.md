@@ -39,15 +39,13 @@ shelf) and `settings-top` (Settings root, first doors). Current captures are wri
 bottom bar at `Tap-Scaled 0.50 0.91` (Library) and `0.16 0.91` (Settings) and the media segment at
 `0.17 0.20`; no chip tap and no Back are used, so a root-tab Back can never leave the app mid-run.
 
-Baseline provenance: refreshed on `emulator-5556` (`review36b`, API 36) on 4 Dec 2026 from the 1.5.0
-candidate signed libre build, then refreshed once more on the same day at the 1.5.0 version bump (the
-version row on `settings-top` changes); both refreshes used the reference frame, with the display overridden first:
-`adb shell wm size 720x1280` and `adb shell wm density 320` (the script reads `Override size`, so taps and
-captures use 720x1280 while the AVD is physically 1080x2400); the app was freshly installed and the
-onboarding completed once with no model and no media, then all four screens matched at distance 0.
-Reset with `adb shell wm size reset` and `adb shell wm density reset`. Refresh the baseline only together
-with an intended UI change, and commit the new PNGs in the same change as the code; the version row on
-`settings-top` changes when `versionName` changes, so refresh once more at the release bump.
+Baseline provenance: refreshed on `emulator-5558` (`sirrak36`, API 36, 720x1280 at 320 dpi) on 7 Dec 2026
+from the 1.6.0 release build (versionCode 23) after `pm clear`: a fresh install, the onboarding skipped once,
+no model and no media. All four screens then matched at distance 0 on a second run. The previous baseline was
+the 1.5.0 set captured on `emulator-5556` (`review36b`) with a `wm size 720x1280` / `wm density 320`
+override. Refresh the baseline only together with an intended UI change, and commit the new PNGs in the same
+change as the code; the version row on `settings-top` changes when `versionName` changes, so refresh once
+more at the release bump.
 
 ## `validate-store.ps1` — Play/F-Droid listing validator
 

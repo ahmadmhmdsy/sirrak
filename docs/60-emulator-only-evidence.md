@@ -7,19 +7,36 @@ the store copy or the site.
 
 ## Device under test
 
-| Field | Value |
-|---|---|
-| AVD | `review36b` |
-| Serial | `emulator-5556` |
-| Android | API 36 |
-| Screen | 720 x 1280, 420 dpi |
-| Navigation | 3-button |
-| Keyboard | ADBKeyboard IME (Arabic input via base64 broadcast) |
-| Models | LFM2.5 350M Instruct (229 MB), Qwen2.5 0.5B Instruct Q4_K_M (491 MB) |
+Two AVDs were used in the 1.6 evidence set. The W3 and W7 captures come from the isolated
+`sirrak36` device; the W2 measurement cards come from the shared `review36b` device.
 
-The same AVD, at the sizes above, is what every screenshot and log in the 1.6 evidence sets comes from. Any
-number that depends on hardware (speed, memory, thermals, battery) is labelled *emulator* and is not a phone
-measurement.
+| Field | `sirrak36` (W3, W7) | `review36b` (W2) |
+|---|---|---|
+| Serial | `emulator-5558` | `emulator-5556` |
+| Android | API 36 | API 36 |
+| Screen | 720 x 1280, **320 dpi** | 720 x 1280, 420 dpi |
+| Window in dp | 360 x 640 (a normal phone) | 274 x 487 (smaller than any target phone) |
+| Renderer | host GPU (`-gpu host`), NVIDIA Quadro RTX 3000 via the emulator's OpenGL ES translator | software (`swiftshader_indirect`) |
+| Navigation | 3-button | 3-button |
+| Keyboard | none installed; ASCII prompts sent with `adb shell input text` | ADBKeyboard IME (Arabic input via base64 broadcast) |
+| Models | LFM2.5 350M Instruct (229 MB), Qwen2.5 0.5B Instruct Q4_K_M (491 MB) | same two models |
+
+The `sirrak36` AVD boots with:
+
+```powershell
+emulator -avd sirrak36 -port 5558 -no-window -no-audio -no-boot-anim -gpu host -no-snapshot-save
+```
+
+**Density matters, and the first attempt got it wrong.** The AVD image defaulted to 420 dpi for a 720 x 1280
+screen, which is a 274 x 487 dp window: smaller than any phone the app targets. At that density the chat
+viewport shrank to ~176 px and the oldest visible turn was clipped, which at first looked like a rendering
+defect in the new retry code. The measured facts were: the store held both turns, the transcript on disk was
+correct, and the accessibility tree showed only the tail of the last item. Setting the density to 320 dpi
+(`adb shell wm density 320`, persisted as `hw.lcd.density = 320` in the AVD's `config.ini`) produced the
+expected 360 x 640 dp layout and all W3 captures were retaken. No app-code fix was involved in that symptom.
+
+Any number that depends on hardware (speed, memory, thermals, battery) is labelled *emulator* and is not a
+phone measurement.
 
 ## What emulator evidence covers
 
@@ -32,7 +49,9 @@ measurement.
 - W4 nonce fence and W5 the public eval page (built and served locally; the page itself needs no device).
 - W6 first-contact fixes and the notification rationale with a denied permission path.
 - W7 the 30-minute scripted reliability loop (cold relaunch, stop, background, ordinary answers; no app crash
-  or ANR allowed).
+  or ANR allowed). The loop is not only evidence: it caught a real native crash in the pre-fix 1.6 build
+  (two llama.cpp generations sharing one context after a stop) and now guards the fix in `LlamaCppEngine`
+  (docs/56 §14.6).
 
 ## What it does not cover
 
@@ -51,18 +70,36 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | W7 smoke runs | `build/ux-audit/review-1.6/w7-smoke/` |
 | First contact, 1.5.1/1.6 | `build/ux-audit/first-contact/` |
 | Model measurements | `build/ux-audit/review-1.6/w2/` |
-| Retry evidence | `build/ux-audit/review-1.6/w3/` |
+| W3 retry evidence | `build/ux-audit/review-1.6/w3/` — `01-before.png`, `02-picker.png`, `03-switching.png`, `04-after-retry.png`, `05-previous.png`, `06-reopen.png` plus the matching `*.xml` accessibility dumps |
+| W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
 
-The release record in docs/56 §14 names the files that back each W item. A reader can replay the loop with:
+The W3 sequence on `sirrak36` was: open the saved turn with LFM2.5 350M loaded → tap
+"إعادة المحاولة بنموذج آخر" (`02-picker`: the picker lists only `qwen2.5 0.5b instruct · يناسب جهازك`) →
+tap that row (`03-switching`: header shows the new model, the wait line shows "أقرأ سؤالك…") → wait for the
+settled answer (`04-after-retry`: byline "النموذج: qwen2.5 0.5b instruct", "إظهار المحاولة السابقة", the
+header back on LFM2.5 350M) → tap "إظهار المحاولة السابقة" (`05-previous`: "المحاولة السابقة · LFM2.5 350M"
+with the old text) → force-stop and relaunch (`06-reopen`: the same byline and previous-attempt block, read
+back from `conversations/<id>.json`, which now stores `modelName` and `previousAttempt`).
+
+The release record in docs/56 §14 names the files that back each W item. A reader can replay the W7 loop with:
 
 ```powershell
-pwsh -NoProfile -File scripts/reliability-loop.ps1 -Serial emulator-5556 -Minutes 30
+pwsh -NoProfile -File scripts/reliability-loop.ps1 -Serial emulator-5558 -Minutes 30 -OutDir build\ux-audit\review-1.6\w7
 ```
+
+The loop keeps its conversation context small (it starts a new chat once the context meter passes 300 tokens):
+on this emulator a 0.5B model took over three minutes to prefill an ~800-token conversation, which made a fixed
+300 s wait flaky rather than finding a product defect. The model-switch cycle therefore waits up to 420 s for a
+finished answer before opening the W3 retry picker, and reads the switch back from the header, the byline and the
+settle markers.
 
 ## Limits
 
-- One emulator configuration, one API level. A layout defect that only appears on a narrower phone would not
-  be caught here; the responsive checks in the UI review run at 720 x 1280 and at a landscape rotation.
+- One emulator configuration per evidence set, one API level. A layout defect that only appears on a
+  narrower phone would not be caught here; the responsive checks in the UI review run at 720 x 1280 and at a
+  landscape rotation.
 - The emulator's model speed is not representative of any phone; the W7 loop asserts stability and recovery,
-  not tokens per second.
-- Results are reproducible only with the same AVD image and ADBKeyboard installed.
+  not tokens per second. `sirrak36` renders on the host GPU, so its frame times are not a phone GPU
+  measurement either.
+- Results are reproducible only with the same AVD image and the density and renderer named above
+  (`review36b` additionally needs ADBKeyboard installed for the Arabic input in the W2 captures).

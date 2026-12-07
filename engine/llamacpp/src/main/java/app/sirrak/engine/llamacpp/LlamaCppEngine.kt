@@ -20,6 +20,7 @@ import app.sirrak.engine.llamacpp.hourglass.HourglassChat
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.ProducerScope
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * On-device inference through llama.cpp. One model at a time; a loaded model stays resident until it
@@ -72,6 +74,16 @@ class LlamaCppEngine(
     override val loadedContextTokens: Int? get() = loadedContext
 
     private val loadMutex = Mutex()
+
+    /**
+     * Serialises the native calls that share the model handle: generation, load/unload and prompt
+     * rendering. llama.cpp is not thread-safe around one context, and [stop] only asks the native
+     * generation loop to return: without this lock a new generation, or a model switch right after a
+     * stop, can compute on or free the model while the previous loop is still inside ggml. The W7
+     * reliability loop caught that as a native SIGSEGV in ggml_compute_forward_mul_mat.
+     */
+    private val nativeMutex = Mutex()
+
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
@@ -125,7 +137,15 @@ class LlamaCppEngine(
             visionMarker = ""
             if (previous != 0L) {
                 withContext(Dispatchers.Default) {
-                    runCatching { LlamaNative.nativeUnloadModel(previous) }
+                    // Drain a generation that may still be inside ggml after a stop before freeing its
+                    // model. If it does not drain, leave the handle allocated rather than free memory a
+                    // native thread may still be reading.
+                    val drained = withTimeoutOrNull(NATIVE_DRAIN_MS) { nativeMutex.withLock { } } != null
+                    if (drained) {
+                        runCatching { LlamaNative.nativeUnloadModel(previous) }
+                    } else {
+                        Log.w(TAG, "previous model still generating; not unloading it")
+                    }
                 }
             }
             _status.value = EngineStatus.Loading(model.displayName)
@@ -146,7 +166,9 @@ class LlamaCppEngine(
                 loaded > 0L -> {
                     handle = loaded
                     loadedContext = contextTokens
-                    facts = withContext(Dispatchers.Default) { readFacts(loaded) }
+                    facts = withContext(Dispatchers.Default) {
+                        nativeMutex.withLock { readFacts(loaded) }
+                    }
                     visionReady = withContext(Dispatchers.Default) {
                         runCatching {
                             if (!LlamaNative.nativeVisionSupported(loaded)) return@runCatching false
@@ -172,7 +194,14 @@ class LlamaCppEngine(
         visionMarker = ""
         _status.value = EngineStatus.Unloaded
         if (previous != 0L) {
-            engineScope.launch { runCatching { LlamaNative.nativeUnloadModel(previous) } }
+            engineScope.launch(NonCancellable) {
+                val drained = withTimeoutOrNull(NATIVE_DRAIN_MS) { nativeMutex.withLock { } } != null
+                if (drained) {
+                    runCatching { LlamaNative.nativeUnloadModel(previous) }
+                } else {
+                    Log.w(TAG, "model still generating; not unloading it")
+                }
+            }
         }
     }
 
@@ -203,12 +232,19 @@ class LlamaCppEngine(
         choice: TemplateChoice = TemplateChoice.ModelDefault,
     ): String? {
         hourglass?.let { return it.promptText(lastExchange(history), prompt) }
-        val session = handle
-        if (session == 0L) return null
-        val rendered = runCatching {
-            LlamaNative.nativeFormatPrompt(session, systemPrompt, buildMessages(prompt, history), templateName(choice))
-        }.getOrNull() ?: return null
-        return String(rendered, Charsets.UTF_8).takeIf { it.isNotEmpty() }
+        // Rendering the template touches the same context as generation, so it only runs when that
+        // context is free; the preview is optional and returning null is better than racing llama.cpp.
+        if (!nativeMutex.tryLock()) return null
+        try {
+            val session = handle
+            if (session == 0L) return null
+            val rendered = runCatching {
+                LlamaNative.nativeFormatPrompt(session, systemPrompt, buildMessages(prompt, history), templateName(choice))
+            }.getOrNull() ?: return null
+            return String(rendered, Charsets.UTF_8).takeIf { it.isNotEmpty() }
+        } finally {
+            nativeMutex.unlock()
+        }
     }
 
     override fun stream(prompt: String, history: List<ChatTurn>): Flow<EngineChunk> =
@@ -272,33 +308,44 @@ class LlamaCppEngine(
         launch(Dispatchers.Default) {
             try {
                 val statsWire = DoubleArray(STATS_COUNT)
-                val status = if (image == null) {
-                    LlamaNative.nativeGenerate(
-                        handle = session,
-                        systemPrompt = systemPrompt,
-                        messages = messages,
-                        maxTokens = params.maxTokens,
-                        floats = floats,
-                        ints = ints,
-                        stopJoined = stops,
-                        templateName = template,
-                        sink = sink,
-                        stats = statsWire,
-                    )
-                } else {
-                    LlamaNative.nativeGenerateVision(
-                        handle = session,
-                        systemPrompt = systemPrompt,
-                        messages = messages,
-                        image = image.bytes,
-                        maxTokens = params.maxTokens,
-                        floats = floats,
-                        ints = ints,
-                        stopJoined = stops,
-                        templateName = template,
-                        sink = sink,
-                        stats = statsWire,
-                    )
+                val status = nativeMutex.withLock {
+                    // The model can be replaced or unloaded while this coroutine waits for the lock (a
+                    // retry switches models); a generation must never run on a freed handle.
+                    val active = handle
+                    if (active == 0L || active != session) {
+                        null
+                    } else if (image == null) {
+                        LlamaNative.nativeGenerate(
+                            handle = active,
+                            systemPrompt = systemPrompt,
+                            messages = messages,
+                            maxTokens = params.maxTokens,
+                            floats = floats,
+                            ints = ints,
+                            stopJoined = stops,
+                            templateName = template,
+                            sink = sink,
+                            stats = statsWire,
+                        )
+                    } else {
+                        LlamaNative.nativeGenerateVision(
+                            handle = active,
+                            systemPrompt = systemPrompt,
+                            messages = messages,
+                            image = image.bytes,
+                            maxTokens = params.maxTokens,
+                            floats = floats,
+                            ints = ints,
+                            stopJoined = stops,
+                            templateName = template,
+                            sink = sink,
+                            stats = statsWire,
+                        )
+                    }
+                }
+                if (status == null) {
+                    trySend(EngineChunk.Failed(EngineReasons.NO_MODEL))
+                    return@launch
                 }
                 // P0-3: exactly one terminal chunk, and never Completed after a native failure.
                 trySend(chunkForStatus(status, statsWire))
@@ -540,6 +587,9 @@ class LlamaCppEngine(
 
         /** Unit separator: stop sequences cannot contain it, so the flat JNI string is unambiguous. */
         private const val STOP_SEPARATOR = "\u001F"
+
+        /** How long a load/unload waits for an in-flight native generation before giving up on freeing. */
+        private const val NATIVE_DRAIN_MS = 8_000L
 
         /** nativeLoadModel sentinel: the mmproj exists but could not be initialised. */
         private const val PROJECTOR_FAILED = -1L

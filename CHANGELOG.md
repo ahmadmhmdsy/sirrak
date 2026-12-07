@@ -24,7 +24,21 @@ The evidence release (plan [docs/58](docs/58-pocketpal-parity-plan.md); record [
 
 ### Fixed
 
-- **The previous attempt survives success, failure, a restart and an export.** The JSON backup writes both attempts with their model names; a 1.5.0 backup still imports (the absent fields read as unknown); Markdown export marks the previous attempt.
+- **The previous attempt survives success, failure, a restart and an export.** The transcript file now
+  writes and reads the answering model's name and the replaced attempt (the fields the success path holds in
+  memory), so a cold reopen shows the same byline and the same "المحاولة السابقة" block it showed before the
+  restart; the JSON backup writes both attempts with their model names, a 1.5.0 backup still imports (the
+  absent fields read as unknown), and Markdown export marks the previous attempt.
+- **A retried answer names its model, not the backend.** The provenance label was taken from the engine's
+  display name ("llama.cpp") instead of the loaded model's own label, and the picker's exclusion likewise
+  compared against the backend name; both now use the loaded model label, so the byline says
+  "qwen2.5 0.5b instruct" and the model that already answered is never offered again.
+- **A model switch or a new question can no longer crash the native engine.** Stopping a generation only
+  cancels the Kotlin collector; the JNI call keeps running on its own thread, so the next generation or a
+  model unload right after a stop could compute on or free the same llama.cpp context (the W7 loop caught
+  this as a native SIGSEGV in `ggml_compute_forward_mul_mat`). Native generation, load/unload and prompt
+  rendering are now serialised, and a load/unload drains an in-flight generation before freeing the model.
+  Verified by the 30-minute W7 loop on the fixed build.
 
 ### Unchanged
 
