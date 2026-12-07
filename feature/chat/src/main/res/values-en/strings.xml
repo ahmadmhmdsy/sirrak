@@ -215,6 +215,9 @@
     <string name="previous_attempt_named">Previous attempt</string>
     <string name="previous_attempt_show">Show previous attempt</string>
     <string name="previous_attempt_hide">Hide previous attempt</string>
+    <!-- 1.9 A-2: the same prompt on two models, each side carrying its own engine measurement. -->
+    <string name="attempt_measured">Generated tokens: %1$d · %2$s tok/s</string>
+    <string name="attempt_measured_prefill">Generated tokens: %1$d · %2$s tok/s · prefill: %3$s s</string>
 
     <!-- 1.8 tool platform: deterministic local tools behind explicit buttons (docs/04 AGT-2). -->
     <string name="tools_open">Tools</string>

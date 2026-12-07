@@ -132,6 +132,40 @@ device report above. The crash handler itself is covered by the JVM tests (class
 recorded, the exception message is not); no deliberate crash was induced on the emulator, so a real
 `CRASH` exit record is the one line this evidence does not contain.
 
+**The A-2 two-model comparison** reuses the W3 retry door: one answer, «إعادة المحاولة بنموذج آخر»,
+pick the second model, and the retry runs sequentially on the same question. What A-2 adds is that each
+attempt carries the engine's own measurement, persisted with the turn; the byline and the previous-attempt
+block both print it as «الرموز المولّدة: N · X رمز/ث · التحضير: Y ث». Evidence from one run on `sirrak36`
+(debug build, LFM2.5 350M and qwen2.5 0.5B Instruct installed in app storage):
+
+| File | Shows |
+|---|---|
+| `ab-draft-1.9.png` | the shared Arabic question in a fresh composer, unsent, LFM2.5 loaded |
+| `ab-compare-1.9.png` | the comparison after the qwen retry: qwen answer with 38 tokens · 3.6 tok/s · prefill 14.5 s, previous LFM2.5 attempt with 17 tokens · 4.6 tok/s · prefill 6.4 s, both model names shown, header back on LFM2.5 |
+| `ab-reopen-1.9.png` | the same two lines after `force-stop` and a cold relaunch: the numbers are read from the transcript, not from a live engine |
+
+The saved transcript proves the same numbers are durable, not a render effect (`run-as`, abbreviated):
+
+```json
+{"role":"ASSISTANT","text":"…","modelName":"qwen2.5 0.5b instruct",
+ "previousAttempt":{"text":"…","modelName":"LFM2.5 350M",
+   "stats":{"promptTokens":134,"generatedTokens":17,"prefillMs":6438.632,"ttftMs":6439.365,
+            "generationMs":3690.537,"tokensPerSecond":4.606375711718918}},
+ "stats":{"promptTokens":134,"generatedTokens":38,"prefillMs":14499.463,"ttftMs":14501.631,
+          "generationMs":10466.754,"tokensPerSecond":3.6305429553422193}}
+```
+
+An engine that reports no STATS line (the demo engine, or a scripted test engine) leaves both sides
+without stats: nothing is estimated or carried over from the previous attempt, and the JVM tests pin
+that a zero or partial block reads as "not measured".
+
+**One defect this pass caught.** The live numbers first vanished after a cold reopen: `ChatStore` and
+`ConversationExport` carried the new field, but the durable transcript has its own `TurnDto` in
+`FileConversationLibrary`, so only the export path was wired. The transcript DTO now writes an optional
+`stats` object on the turn and inside `previousAttempt`, with the same tolerant read as the other
+optional blocks (a pre-1.9 transcript decodes to null), and `FileConversationLibraryTest` round-trips
+both sides through real files. The on-device reopen above is the re-check.
+
 ## 1.8 personas
 
 The five curated seats are plain content records in `app/src/main/assets/content/prompt_presets.json`

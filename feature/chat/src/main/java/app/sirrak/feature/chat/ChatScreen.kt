@@ -92,6 +92,7 @@ import app.sirrak.core.design.Wordmark
 import app.sirrak.core.rag.RagImportRejection
 import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentDecision
+import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.AttachmentKind
 import app.sirrak.core.runtime.AttachmentLimits
 import app.sirrak.core.runtime.Citation
@@ -1427,6 +1428,8 @@ private fun RetryOnAnotherModel(
             modifier = Modifier.padding(top = 8.dp),
         )
     }
+    // docs/59 A-2: this answer's own measurement, so a two-model comparison shows both sides.
+    item.stats?.let { AttemptStatsLine(it) }
     when (val state = store.retryState) {
         is ChatStore.RetryState.Switching -> RetryStatusText(
             stringResource(R.string.retry_switching, state.displayName),
@@ -1457,6 +1460,7 @@ private fun RetryOnAnotherModel(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            attempt.stats?.let { AttemptStatsLine(it) }
             Text(
                 text = attempt.text,
                 style = MaterialTheme.typography.bodyMedium,
@@ -1505,6 +1509,27 @@ private fun RetryOnAnotherModel(
             },
         )
     }
+}
+
+/**
+ * docs/59 A-2: one measured attempt, in the same one-decimal units the engine's STATS line reports.
+ * An engine that measured nothing has no line here; nothing is estimated or remembered.
+ */
+@Composable
+private fun AttemptStatsLine(stats: AttemptStats) {
+    val speed = AttemptStatsFormat.speed(stats) ?: return
+    val tokens = stats.generatedTokens
+    val prefill = AttemptStatsFormat.prefillSeconds(stats)
+    Text(
+        text = if (prefill != null) {
+            stringResource(R.string.attempt_measured_prefill, tokens, speed, prefill)
+        } else {
+            stringResource(R.string.attempt_measured, tokens, speed)
+        },
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 2.dp),
+    )
 }
 
 /** docs/58 W3: one line of retry state, announced when it settles (never a silent switch). */

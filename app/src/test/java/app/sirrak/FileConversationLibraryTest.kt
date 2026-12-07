@@ -2,6 +2,7 @@ package app.sirrak
 
 import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentKind
+import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.Conversation
@@ -422,6 +423,42 @@ class FileConversationLibraryTest {
         val answer = library().find(created.id)!!.turns.last()
         assertEquals("qwen2.5 0.5b instruct", answer.modelName)
         assertEquals(attempt, answer.previousAttempt)
+    }
+
+    @Test
+    fun `both sides of a measured comparison survive a reopen`() {
+        // docs/59 A-2: the comparison is data on the turn, so a cold reopen shows the same two sets
+        // of numbers; a re-read must not fall back to "not measured".
+        val library = library()
+        val created = library.create()
+        val second = AttemptStats(
+            promptTokens = 24,
+            generatedTokens = 59,
+            prefillMs = 13_200.0,
+            ttftMs = 13_400.0,
+            generationMs = 12_300.0,
+            tokensPerSecond = 4.8,
+        )
+        val first = second.copy(generatedTokens = 19, prefillMs = 5_300.0, tokensPerSecond = 6.4)
+        val savedTurns = listOf(
+            ChatTurn(Role.USER, "سؤال"),
+            ChatTurn(
+                role = Role.ASSISTANT,
+                text = "جواب ثانٍ",
+                modelName = "qwen2.5 0.5b instruct",
+                stats = second,
+                previousAttempt = PreviousAttempt(
+                    text = "جواب أول",
+                    modelName = "LFM2.5 350M",
+                    stats = first,
+                ),
+            ),
+        )
+        assertTrue(library.save(created.copy(turns = savedTurns)))
+
+        val answer = library().find(created.id)!!.turns.last()
+        assertEquals(second, answer.stats)
+        assertEquals(first, answer.previousAttempt!!.stats)
     }
 
     @Test

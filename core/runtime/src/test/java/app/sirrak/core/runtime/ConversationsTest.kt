@@ -197,6 +197,68 @@ class ConversationsTest {
         assertNull(restored.overrides!!.topP)
     }
 
+    @Test
+    fun `json export round-trips the measured stats of both attempts`() {
+        // docs/59 A-2: a two-model comparison must survive a backup. Each side keeps its own
+        // engine measurement; a shared number would silently relabel one model as the other.
+        val answered = AttemptStats(
+            promptTokens = 24,
+            generatedTokens = 40,
+            prefillMs = 1_200.0,
+            ttftMs = 1_350.0,
+            generationMs = 8_000.0,
+            tokensPerSecond = 5.0,
+        )
+        val replaced = answered.copy(generatedTokens = 11, tokensPerSecond = 3.2, prefillMs = 400.0)
+        val c = conversation(
+            turns = listOf(
+                ChatTurn(Role.USER, "سؤال"),
+                ChatTurn(
+                    role = Role.ASSISTANT,
+                    text = "جواب ثانٍ",
+                    modelName = "Model B",
+                    stats = answered,
+                    previousAttempt = PreviousAttempt(
+                        text = "جواب أول",
+                        modelName = "Model A",
+                        stats = replaced,
+                    ),
+                ),
+            ),
+        )
+
+        val restored = ConversationExport.fromJson(ConversationExport.json(c))!!
+
+        val turn = restored.turns[1]
+        assertEquals(answered, turn.stats)
+        assertEquals(replaced, turn.previousAttempt!!.stats)
+        assertEquals("Model A", turn.previousAttempt!!.modelName)
+    }
+
+    @Test
+    fun `a stats block that is not a measurement is ignored, and an old backup stays valid`() {
+        val withoutStats = ConversationExport.fromJson(
+            """
+            {"schemaVersion":1,"id":"c-old","createdAt":1,"updatedAt":2,
+             "turns":[{"role":"ASSISTANT","text":"جواب","model":"Model A"}]}
+            """.trimIndent(),
+        )!!
+        assertNull(withoutStats.turns.single().stats)
+
+        val zeroed = ConversationExport.fromJson(
+            """
+            {"schemaVersion":1,"id":"c-zero","createdAt":1,"updatedAt":2,
+             "turns":[{"role":"ASSISTANT","text":"جواب",
+                       "stats":{"generatedTokens":0,"tokensPerSecond":0.0}},
+                      {"role":"ASSISTANT","text":"جواب ثانٍ",
+                       "previousAttempt":{"text":"قديم","model":"Model A",
+                                          "stats":{"generatedTokens":3}}}]}
+            """.trimIndent(),
+        )!!
+        assertNull("a zero measurement is not a measurement", zeroed.turns[0].stats)
+        assertNull("a partial block is not a measurement", zeroed.turns[1].previousAttempt!!.stats)
+    }
+
     // ---- token meter ------------------------------------------------------------------------
 
     @Test

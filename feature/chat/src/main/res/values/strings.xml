@@ -215,6 +215,9 @@
     <string name="previous_attempt_named">المحاولة السابقة</string>
     <string name="previous_attempt_show">إظهار المحاولة السابقة</string>
     <string name="previous_attempt_hide">إخفاء المحاولة السابقة</string>
+    <!-- 1.9 A-2: the same prompt on two models, each side carrying its own engine measurement. -->
+    <string name="attempt_measured">الرموز المولّدة: %1$d · %2$s رمز/ث</string>
+    <string name="attempt_measured_prefill">الرموز المولّدة: %1$d · %2$s رمز/ث · التحضير: %3$s ث</string>
 
     <!-- 1.8 منصّة الأدوات: أدوات محلية حتمية خلف أزرار صريحة (docs/04 AGT-2). -->
     <string name="tools_open">الأدوات</string>

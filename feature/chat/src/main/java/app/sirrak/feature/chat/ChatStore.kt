@@ -22,6 +22,7 @@ import app.sirrak.core.runtime.AttachmentSource
 import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.AttachmentValidation
 import app.sirrak.core.runtime.AppLanguage
+import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.ChatBudget
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
@@ -49,6 +50,7 @@ import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SourceRef
 import app.sirrak.core.runtime.TokenBudget
 import app.sirrak.core.runtime.TokenEstimate
+import app.sirrak.core.runtime.asAttemptStats
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -209,6 +211,8 @@ class ChatStore(
             val modelName: String? = null,
             /** docs/58 W3: the answer this retry replaced, kept as data so both attempts survive. */
             val previousAttempt: PreviousAttempt? = null,
+            /** docs/59 A-2: what the engine measured for this answer; null when it measured nothing. */
+            val stats: AttemptStats? = null,
         ) : Item
     }
 
@@ -441,6 +445,7 @@ class ChatStore(
                 citationNumbers = turn.citationNumbers,
                 modelName = turn.modelName,
                 previousAttempt = turn.previousAttempt,
+                stats = turn.stats,
             )
         }
     }
@@ -922,6 +927,7 @@ class ChatStore(
             modelName = lastAssistant.modelName ?: loadedLabel ?: engine.displayName,
             stopped = lastAssistant.stopped,
             truncated = lastAssistant.truncated,
+            stats = lastAssistant.stats,
         )
         val previousItem = lastAssistant
         val previousIndex = items.indexOf(lastAssistant)
@@ -1566,6 +1572,7 @@ class ChatStore(
                     citationNumbers = item.citationNumbers,
                     modelName = item.modelName,
                     previousAttempt = item.previousAttempt,
+                    stats = item.stats,
                 )
             } else {
                 null
@@ -1959,6 +1966,9 @@ class ChatStore(
             val maxTokens = requestOptions().params.maxTokens
             val truncated = stats != null && maxTokens > 0 &&
                 stats.generatedTokens >= maxTokens && !stats.stopped && !stats.stopSequenceMatched
+            // docs/59 A-2: a measured attempt keeps the engine's own numbers; an engine that
+            // reports none leaves the field null and the UI says "not measured".
+            val attemptStats = stats?.asAttemptStats()
             update(assistantId) {
                 it.copy(
                     streaming = false,
@@ -1967,6 +1977,7 @@ class ChatStore(
                     citationNumbers = provenance.numbers,
                     citationsRetrieved = provenance.retrieved,
                     truncated = truncated,
+                    stats = attemptStats,
                     // docs/58 W3: a retried answer names the model that produced it, so the
                     // provenance label survives a later switch and travels into exports. The
                     // loaded model's own display name is the label; engine.displayName is the

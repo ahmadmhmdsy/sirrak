@@ -3,6 +3,7 @@ package app.sirrak
 import android.util.Log
 import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentKind
+import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.Conversation
@@ -25,6 +26,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -367,6 +370,9 @@ class FileConversationLibrary(
                     citationNumbers = turn.citationNumbers,
                     modelName = turn.modelName,
                     previousAttempt = turn.previousAttempt?.let(::previousAttemptToJson),
+                    // docs/59 A-2: both sides of a comparison survive a reopen; absent in every
+                    // pre-1.9 transcript, which decodes to null and stays valid.
+                    stats = turn.stats?.let(::attemptStatsToJson),
                 )
             },
         )
@@ -627,6 +633,8 @@ class FileConversationLibrary(
         val modelName: String? = null,
         /** docs/58 W3: the attempt a retry replaced, raw JSON with the same tolerant-read rule. */
         val previousAttempt: JsonElement? = null,
+        /** docs/59 A-2: this answer's measured stats, raw JSON with the same tolerant-read rule. */
+        val stats: JsonElement? = null,
     ) {
         fun toTurn(
             attachments: List<Attachment> = emptyList(),
@@ -644,6 +652,7 @@ class FileConversationLibrary(
                 citationNumbers = citationNumbers,
                 modelName = modelName?.trim()?.takeIf { it.isNotEmpty() },
                 previousAttempt = previousAttemptFromJson(previousAttempt),
+                stats = attemptStatsFromJson(stats),
             )
             else -> null
         }
@@ -684,6 +693,31 @@ private fun previousAttemptToJson(attempt: PreviousAttempt): JsonElement = build
     put("modelName", attempt.modelName)
     put("stopped", attempt.stopped)
     put("truncated", attempt.truncated)
+    attempt.stats?.let { put("stats", attemptStatsToJson(it)) }
+}
+
+/** docs/59 A-2: one measured attempt as a plain object; no field here is free text. */
+private fun attemptStatsToJson(stats: AttemptStats): JsonElement = buildJsonObject {
+    put("promptTokens", stats.promptTokens)
+    put("generatedTokens", stats.generatedTokens)
+    put("prefillMs", stats.prefillMs)
+    put("ttftMs", stats.ttftMs)
+    put("generationMs", stats.generationMs)
+    put("tokensPerSecond", stats.tokensPerSecond)
+}
+
+/** Tolerant read: a missing, partial or zero block is "not measured", never a failed load. */
+private fun attemptStatsFromJson(element: JsonElement?): AttemptStats? {
+    val stored = runCatching { element?.jsonObject }.getOrNull() ?: return null
+    val stats = AttemptStats(
+        promptTokens = stored["promptTokens"]?.jsonPrimitive?.intOrNull ?: 0,
+        generatedTokens = stored["generatedTokens"]?.jsonPrimitive?.intOrNull ?: 0,
+        prefillMs = stored["prefillMs"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+        ttftMs = stored["ttftMs"]?.jsonPrimitive?.doubleOrNull ?: -1.0,
+        generationMs = stored["generationMs"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+        tokensPerSecond = stored["tokensPerSecond"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+    )
+    return stats.takeIf { it.measured }
 }
 
 /** Tolerant read: a missing, malformed or blank attempt is no attempt, never a failed load. */
@@ -696,5 +730,6 @@ private fun previousAttemptFromJson(element: JsonElement?): PreviousAttempt? {
         modelName = stored["modelName"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         stopped = stored["stopped"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
         truncated = stored["truncated"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+        stats = attemptStatsFromJson(stored["stats"]),
     )
 }

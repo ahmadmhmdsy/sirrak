@@ -1,7 +1,11 @@
 package app.sirrak.core.runtime
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.addJsonObject
@@ -297,12 +301,16 @@ object ConversationExport {
                         // docs/58 W3: both attempts survive a backup. Older readers ignore these
                         // keys; an older backup simply has neither, so the format stays additive.
                         turn.modelName?.takeIf { it.isNotBlank() }?.let { put("model", it) }
+                        // docs/59 A-2: the measured stats of each attempt ride along, so a backup
+                        // reopens with both sides of a comparison intact.
+                        turn.stats?.let { putStats("stats", it) }
                         turn.previousAttempt?.let { attempt ->
                             putJsonObject("previousAttempt") {
                                 put("text", attempt.text)
                                 put("model", attempt.modelName)
                                 if (attempt.stopped) put("stopped", true)
                                 if (attempt.truncated) put("truncated", true)
+                                attempt.stats?.let { putStats("stats", it) }
                             }
                         }
                     }
@@ -310,6 +318,35 @@ object ConversationExport {
             }
         }
         return Json.encodeToString(JsonObject.serializer(), root)
+    }
+
+    /**
+     * docs/59 A-2: one measured attempt. Only the fields the engine measured are written; a null
+     * [AttemptStats] stays absent so a pre-1.9 reader and an unmeasured attempt look the same.
+     */
+    private fun JsonObjectBuilder.putStats(key: String, stats: AttemptStats) {
+        putJsonObject(key) {
+            put("promptTokens", stats.promptTokens)
+            put("generatedTokens", stats.generatedTokens)
+            put("prefillMs", stats.prefillMs)
+            put("ttftMs", stats.ttftMs)
+            put("generationMs", stats.generationMs)
+            put("tokensPerSecond", stats.tokensPerSecond)
+        }
+    }
+
+    /** A stored stats block, or null when it is absent, partial or not a measurement. */
+    private fun readStats(element: JsonElement?): AttemptStats? {
+        val stored = runCatching { element?.jsonObject }.getOrNull() ?: return null
+        val stats = AttemptStats(
+            promptTokens = stored["promptTokens"]?.jsonPrimitive?.intOrNull ?: 0,
+            generatedTokens = stored["generatedTokens"]?.jsonPrimitive?.intOrNull ?: 0,
+            prefillMs = stored["prefillMs"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            ttftMs = stored["ttftMs"]?.jsonPrimitive?.doubleOrNull ?: -1.0,
+            generationMs = stored["generationMs"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            tokensPerSecond = stored["tokensPerSecond"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+        )
+        return stats.takeIf { it.measured }
     }
 
     /**
@@ -392,6 +429,8 @@ object ConversationExport {
                         modelName = stored["model"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                         stopped = stored["stopped"]?.jsonPrimitive?.booleanOrNull == true,
                         truncated = stored["truncated"]?.jsonPrimitive?.booleanOrNull == true,
+                        // docs/59 A-2: absent for every pre-1.9 backup, which stays valid.
+                        stats = readStats(stored["stats"]),
                     )
                 }
             }
@@ -417,6 +456,7 @@ object ConversationExport {
                     citationNumbers = citationNumbers,
                     modelName = modelName,
                     previousAttempt = previousAttempt,
+                    stats = readStats(turn["stats"]),
                 )
                 else -> null
             }

@@ -1,5 +1,6 @@
 package app.sirrak.feature.chat
 
+import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.PreviousAttempt
 
 /**
@@ -93,16 +94,21 @@ object RetryCoordinator {
     fun canOffer(host: RetryModelHost?, hasFinishedAnswer: Boolean): Boolean =
         host != null && hasFinishedAnswer && selectable(host.candidates()).isNotEmpty()
 
-    /** The previous attempt recorded when a retry replaces [answerText] written by [modelName]. */
+    /**
+     * The previous attempt recorded when a retry replaces [answerText] written by [modelName].
+     * [stats] is that attempt's own measurement (docs/59 A-2), null when its engine measured nothing.
+     */
     fun previousAttempt(
         answerText: String,
         modelName: String,
         stopped: Boolean,
         truncated: Boolean,
+        stats: AttemptStats? = null,
     ): PreviousAttempt = PreviousAttempt(
         text = answerText,
         modelName = modelName,
         stopped = stopped,
         truncated = truncated,
+        stats = stats,
     )
 }

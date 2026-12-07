@@ -47,15 +47,49 @@ enum class Role { USER, ASSISTANT }
  * Defaults keep M3-M7 data and fakes source-compatible.
  */
 /**
+ * docs/59 A-2: what the engine measured for one attempt, kept with the answer so a comparison shows
+ * the numbers of *that* attempt after a reopen or a model switch, instead of a remembered last run.
+ * Only engines that report their own STATS produce one; a scripted or demo engine produces none and
+ * the comparison says "not measured" rather than inventing a speed. Times are milliseconds and
+ * [tokensPerSecond] is generation-only, exactly as the engine reported it.
+ */
+data class AttemptStats(
+    val promptTokens: Int = 0,
+    val generatedTokens: Int = 0,
+    val prefillMs: Double = 0.0,
+    val ttftMs: Double = -1.0,
+    val generationMs: Double = 0.0,
+    val tokensPerSecond: Double = 0.0,
+) {
+    /** A measurement needs both a generated-token count and a positive generation speed. */
+    val measured: Boolean get() = generatedTokens > 0 && tokensPerSecond > 0.0
+}
+
+/** A measured engine STATS line as durable attempt data; null when the engine measured nothing. */
+fun EngineStats.asAttemptStats(): AttemptStats? {
+    if (generatedTokens <= 0 || tokensPerSecond <= 0.0) return null
+    return AttemptStats(
+        promptTokens = promptTokens,
+        generatedTokens = generatedTokens,
+        prefillMs = prefillMs,
+        ttftMs = ttftMs,
+        generationMs = generationMs,
+        tokensPerSecond = tokensPerSecond,
+    )
+}
+
+/**
  * docs/58 W3: an answer a non-destructive retry replaced. It travels with the surviving answer as
- * data, never as live memory: the old text, the model that wrote it, and its own partial/truncated
- * flags so reopening or exporting never silently drops an attempt the user may want to read.
+ * data, never as live memory: the old text, the model that wrote it, its own partial/truncated
+ * flags, and (docs/59 A-2) its measured stats so reopening or exporting never silently drops an
+ * attempt the user may want to compare.
  */
 data class PreviousAttempt(
     val text: String,
     val modelName: String,
     val stopped: Boolean = false,
     val truncated: Boolean = false,
+    val stats: AttemptStats? = null,
 )
 
 data class ChatTurn(
@@ -75,6 +109,8 @@ data class ChatTurn(
     val modelName: String? = null,
     /** docs/58 W3: the attempt this answer replaced by a retry on another model, if any. */
     val previousAttempt: PreviousAttempt? = null,
+    /** docs/59 A-2: the engine's own measurement for this answer, when it reported one. */
+    val stats: AttemptStats? = null,
 )
 
 data class SourceRef(val title: String, val note: String? = null)

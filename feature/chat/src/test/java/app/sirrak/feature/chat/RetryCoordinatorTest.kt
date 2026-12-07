@@ -29,6 +29,8 @@ class RetryCoordinatorTest {
 
     private class ScriptedEngine(
         private val answers: MutableList<String> = mutableListOf("جواب أول"),
+        /** One optional measurement per answer, in the same order as [answers]. */
+        private val measurements: List<app.sirrak.core.runtime.EngineStats?> = emptyList(),
         override var displayName: String = "Model A",
     ) : InferenceEngine {
         override val id = "scripted"
@@ -46,9 +48,10 @@ class RetryCoordinatorTest {
                 return@flow
             }
             val answer = answers.getOrElse(calls) { answers.last() }
+            val measured = measurements.getOrNull(calls)
             calls++
             emit(EngineChunk.Delta(answer))
-            emit(EngineChunk.Completed(emptyList()))
+            emit(EngineChunk.Completed(emptyList(), measured))
         }
 
         override fun stop() = Unit
@@ -200,6 +203,75 @@ class RetryCoordinatorTest {
         val last = store.items.last() as ChatStore.Item.Assistant
         assertEquals("LFM2.5 350M", last.modelName)
         assertEquals("qwen2.5 0.5b instruct", last.previousAttempt?.modelName)
+    }
+
+    @Test
+    fun `both sides of a comparison keep their own measured stats`() = runBlocking {
+        // docs/59 A-2: the same question, asked on two models one after the other; each answer keeps
+        // what its own engine reported, so the comparison is a record and not a live reading.
+        val first = app.sirrak.core.runtime.EngineStats(
+            promptTokens = 24,
+            generatedTokens = 40,
+            prefillMs = 1_200.0,
+            ttftMs = 1_350.0,
+            generationMs = 8_000.0,
+            tokensPerSecond = 5.0,
+        )
+        val second = app.sirrak.core.runtime.EngineStats(
+            promptTokens = 24,
+            generatedTokens = 11,
+            prefillMs = 400.0,
+            ttftMs = 430.0,
+            generationMs = 1_160.0,
+            tokensPerSecond = 9.5,
+        )
+        val engine = ScriptedEngine(
+            mutableListOf("جواب أول", "جواب ثانٍ"),
+            measurements = listOf(first, second),
+        )
+        val host = FakeHost(
+            listOf(candidate("a", RetryFit.FITS), candidate("b", RetryFit.FITS)),
+            onSwitch = { id -> engine.loadModel(if (id == "b") "Model B" else "Model A") },
+        )
+        val store = answeredStore(host, engine)
+        store.send("سؤال", this)
+        store.awaitIdle()
+
+        val answeredOnA = store.items.last() as ChatStore.Item.Assistant
+        assertEquals(40, answeredOnA.stats?.generatedTokens)
+        assertEquals(5.0, answeredOnA.stats!!.tokensPerSecond, 0.0001)
+
+        store.retryWithAnotherModel(this, "b")
+        store.awaitRetrySettled()
+
+        val answeredOnB = store.items.last() as ChatStore.Item.Assistant
+        assertEquals("جواب ثانٍ", answeredOnB.text)
+        assertEquals(11, answeredOnB.stats?.generatedTokens)
+        assertEquals(9.5, answeredOnB.stats!!.tokensPerSecond, 0.0001)
+        assertEquals("جواب أول", answeredOnB.previousAttempt?.text)
+        assertEquals("Model A", answeredOnB.previousAttempt?.modelName)
+        assertEquals(5.0, answeredOnB.previousAttempt?.stats?.tokensPerSecond!!, 0.0001)
+        assertEquals(40, answeredOnB.previousAttempt?.stats?.generatedTokens)
+        assertEquals(1_200.0, answeredOnB.previousAttempt?.stats?.prefillMs!!, 0.0001)
+    }
+
+    @Test
+    fun `an engine that measures nothing leaves both sides without stats`() = runBlocking {
+        val engine = ScriptedEngine(mutableListOf("جواب أول", "جواب ثانٍ"))
+        val host = FakeHost(
+            listOf(candidate("a", RetryFit.FITS), candidate("b", RetryFit.FITS)),
+            onSwitch = { id -> engine.loadModel(if (id == "b") "Model B" else "Model A") },
+        )
+        val store = answeredStore(host, engine)
+        store.send("سؤال", this)
+        store.awaitIdle()
+        store.retryWithAnotherModel(this, "b")
+        store.awaitRetrySettled()
+
+        val last = store.items.last() as ChatStore.Item.Assistant
+        assertNull("nothing is estimated in place of a measurement", last.stats)
+        assertNull(last.previousAttempt?.stats)
+        assertEquals("جواب ثانٍ", last.text)
     }
 
     @Test

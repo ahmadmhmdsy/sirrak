@@ -321,7 +321,7 @@ absorbed inside existing acceptance, one already ships, and the rest are ordered
 | # | Idea | What it adds | Why it fits the win | Effort | Slot | Conflict check |
 |---|---|---|---|---|---|---|
 | A-1 | **Answer provenance line** | Each answer/export can show model, quant, licence, config hash | Extends W-3/W-4: the number and the model behind it, on the artefact itself | 0.5 d | **1.6 W2/W3 acceptance** | Shares W3's new answering-model field; no network |
-| A-2 | **Model A/B on one prompt** | Run the same prompt through two installed models sequentially, show both with measured stats | A local comparison the user can trust; no upload | 2 d | **1.9** | A view over W3's previousAttempt; sequential only |
+| A-2 | **Model A/B on one prompt** | Run the same prompt through two installed models sequentially, show both with measured stats | A local comparison the user can trust; no upload | 2 d | **1.9** (done) | A view over W3's previousAttempt; sequential only |
 | A-3 | **Local conversation search** | Search across chats and answers, on-device | "Your files" story extends to "your history" | **ships**; 1 d defect fix | **1.9** (re-slotted; done) | Already in ChatStore.searchConversations; fix one file read per query, off-main, debounce, snippets |
 | A-4 | **Diagnostics export** | One-tap local crash/ANR/thermal report the user can share | Cuts support time under the 5 h/week ceiling; no telemetry | 1.5 d | **1.9** (re-slotted; done) | Bounded ring, whitelist, canary; no prompts/paths/tokens |
 | A-5 | **Thermal/battery guard** | Record thermal/battery state; pace long generations instead of a silent slowdown | A number without thermal state is not a measurement | 0.25 d + 1 d | **1.6 W2 (recording); 1.8 (pacing)** | No new permission |
@@ -330,7 +330,7 @@ absorbed inside existing acceptance, one already ships, and the rest are ordered
 
 **Adopted in full.** A-1 and A-5-recording are absorbed into 1.6 without a new day; A-3's feature already ships and
 only its defect is funded; A-6 is a 1.7 swap; A-2, A-4 and A-7 are ordered into 1.9 (A-3 and A-4 re-slotted
-from 1.8 after the T5 window; A-3 and A-4 done). The price is C3 (the
+from 1.8 after the T5 window; A-3, A-4 and A-2 done). The price is C3 (the
 benchmark screen) and one release of delay for A-2 — stated, not hidden.
 
 ---

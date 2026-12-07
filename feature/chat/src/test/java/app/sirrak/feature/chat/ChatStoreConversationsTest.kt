@@ -1,6 +1,7 @@
 package app.sirrak.feature.chat
 
 import app.sirrak.core.runtime.AppLanguage
+import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.Conversation
@@ -8,6 +9,7 @@ import app.sirrak.core.runtime.ConversationLibrary
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.DemoReply
 import app.sirrak.core.runtime.EngineChunk
+import app.sirrak.core.runtime.EngineStats
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.LocalisedText
@@ -680,5 +682,46 @@ class ChatStoreConversationsTest {
 
         assertEquals("a", store.conversationId)
         assertEquals("", store.draft)
+    }
+
+    @Test
+    fun `measured stats are saved with the turn and restored on reopen`() = runBlocking {
+        // docs/59 A-2: the comparison must not depend on a live engine reading; the numbers of each
+        // attempt are part of the saved turn, like the answer text and its model name.
+        val measured = EngineStats(
+            promptTokens = 10,
+            generatedTokens = 20,
+            prefillMs = 500.0,
+            ttftMs = 520.0,
+            generationMs = 4_000.0,
+            tokensPerSecond = 5.0,
+        )
+        val library = FakeLibrary()
+        val engine = FakeEngine(
+            chunks = listOf(
+                EngineChunk.Delta("مرحباً"),
+                EngineChunk.Completed(emptyList(), measured),
+            ),
+        )
+        val store = ChatStore(engine, FakeContent(), conversations = library)
+
+        store.send("سؤال", this)
+        store.awaitIdle()
+
+        val expected = AttemptStats(
+            promptTokens = 10,
+            generatedTokens = 20,
+            prefillMs = 500.0,
+            ttftMs = 520.0,
+            generationMs = 4_000.0,
+            tokensPerSecond = 5.0,
+        )
+        val conversationId = store.conversationId!!
+        assertEquals(expected, library.conversations.getValue(conversationId).turns.last().stats)
+
+        val reopened = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        val restored = reopened.items.last() as ChatStore.Item.Assistant
+        assertEquals(expected, restored.stats)
+        assertEquals("مرحباً", restored.text)
     }
 }
