@@ -45,6 +45,7 @@ import app.sirrak.media.MediaLibrary
 import app.sirrak.media.RagMediaIndex
 import app.sirrak.core.runtime.PrivacyConfig
 import app.sirrak.core.runtime.SettingsService
+import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.engine.embeddings.LiteRtEmbeddingProviderFactory
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.downloads.DownloadBridge
@@ -133,6 +134,14 @@ object AppComposition {
             ComposerTextRequests::class.java,
             composerTextRequests,
             owner = "host:composer-text",
+        )
+        // 1.9 T6: the Activity hands a shared text or a tile tap to the chat screen through this
+        // intake; it is state (not a replayless flow), so a cold start cannot drop the request.
+        val sharedIntake = SharedIntake()
+        context.provideService(
+            SharedIntake::class.java,
+            sharedIntake,
+            owner = "host:shared-intake",
         )
         // M11: model manager. The catalogue is an asset, the device report is measured, and one
         // host-owned downloader serialises downloads so two 1 GB files never race for storage. The
@@ -361,6 +370,8 @@ object AppComposition {
                 rag = ragRepository,
                 imagePreparer = AndroidImagePreparer(),
                 composerTextRequests = composerTextRequests,
+                // 1.9 T6: share-sheet text and quick-settings tile requests enter here.
+                sharedIntake = sharedIntake,
                 // docs/58 W3: the host knows the models and can move the engine; chat only asks.
                 retryHost = AppRetryModelHost(context),
                 // 1.8 W1: a document imported "Temporary for this chat" is owned by the chat.

@@ -1,11 +1,14 @@
 package app.sirrak
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.sirrak.core.runtime.AppContext
+import app.sirrak.core.runtime.AppNavigator
+import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.core.speech.ReadAloudController
 
 class MainActivity : ComponentActivity() {
@@ -20,7 +23,44 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         container = (application as SirrakApplication).container
+        // 1.9 T6: a share-sheet launch carries the text in the creating intent, before any screen
+        // composes. The intake keeps it as state, so the chat screen can consume it in order.
+        ingest(intent)
         setContent { SirrakApp(container) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ingest(intent)
+    }
+
+    /**
+     * Routes one external entry point into the shared intake and selects the chat destination:
+     * SEND text/plain puts the text in a fresh draft, the quick-settings tile asks for a new chat.
+     * Nothing is auto-sent, and an intent with no usable text changes nothing.
+     */
+    private fun ingest(intent: Intent?) {
+        if (intent == null || !this::container.isInitialized) return
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                if (intent.type?.startsWith("text/") != true) return
+                val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
+                if (text.isBlank()) return
+                container.service(SharedIntake::class.java).offerText(text)
+                container.service(AppNavigator::class.java).select(CHAT_DESTINATION)
+            }
+            ACTION_NEW_CHAT -> {
+                container.service(SharedIntake::class.java).requestNewChat()
+                container.service(AppNavigator::class.java).select(CHAT_DESTINATION)
+            }
+        }
+    }
+
+    companion object {
+        /** The quick-settings tile's entry action; the tile and the Activity share this constant. */
+        const val ACTION_NEW_CHAT = "app.sirrak.action.NEW_CHAT"
+        private const val CHAT_DESTINATION = "chat"
     }
 
     override fun onStop() {

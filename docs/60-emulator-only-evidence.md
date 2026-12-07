@@ -1,6 +1,6 @@
 # Emulator-only evidence (AC-17)
 
-Status: **current** for the 1.6.0, 1.7.0 and 1.8 lines. This note is the written amendment the 1.6 plan calls AC-17: every
+Status: **current** for the 1.6.0, 1.7.0 and 1.8 releases and for the 1.9 line in progress. This note is the written amendment the 1.6 plan calls AC-17: every
 behaviour claim about the app in this release is evidenced on the Android emulator only. A physical phone is
 not provided for this programme (founder decision, 2026-12-05); no phone claim is made anywhere in the docs,
 the store copy or the site.
@@ -77,6 +77,32 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | Model measurements | `build/ux-audit/review-1.6/w2/` |
 | W3 retry evidence | `build/ux-audit/review-1.6/w3/` — `01-before.png`, `02-picker.png`, `03-switching.png`, `04-after-retry.png`, `05-previous.png`, `06-reopen.png` plus the matching `*.xml` accessibility dumps |
 | W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
+| 1.9 share, tile and search | `build/share-target-1.9.png`, `build/share-warm-1.9.png`, `build/qs-panel-1.9.png`, `build/qs-tile-1.9.png`, `build/search-snippet-1.9.png` (section below) |
+
+## 1.9 local search, share target and quick-settings tile
+
+Evidence on `sirrak36` (720 x 1280, 320 dpi) with the debug build installed over the 1.8 release data; files
+live in `build/`:
+
+| File | Shows |
+|---|---|
+| `share-target-1.9.png` | a `SEND text/plain` launch on a cold app opens a fresh chat with the shared Arabic question sitting in the composer, unsent |
+| `share-warm-1.9.png` | the same SEND while the app is already open (the `onNewIntent` path) opens a new draft with the second text; the earlier conversation is untouched in history |
+| `qs-panel-1.9.png` | the «New chat» quick-settings tile in the shade: monochrome chat icon and the localised `qs_new_chat_label` |
+| `qs-tile-1.9.png` | a tile tap lands on a new empty chat and closes the history sheet that was open |
+| `search-snippet-1.9.png` | history search for `Tokyo` in a 3-message chat whose preview is `sea`: the row shows the matched excerpt, not the last message |
+
+The search fix has JVM coverage that the device cannot show: `ConversationsTest` pins the snippet/ellipsis
+rules and `FileConversationLibraryTest` pins that every write path (create, save, rename, delete, rebuild,
+migrate) invalidates the cached corpus, so a query never reads a stale copy.
+
+**Two defects this pass caught.** (1) `MainActivity` was `launchMode="standard"`: a SEND delivered while the
+app was already open was reported by the system as delivered to the top instance but reached no callback, so
+the shared text was lost. The activity is now `singleTop` and the warm share lands in `onNewIntent`.
+(2) Replacing a draft through the share target or the tile showed the «لم تُحفظ المحادثة» banner: the saved
+queue still held a write for the draft that was just pruned, and the library's `false` answer ("no such id")
+was read as a write error. Only a thrown write error is a save failure now, and adopting a conversation clears
+the banner.
 
 ## 1.8 personas
 

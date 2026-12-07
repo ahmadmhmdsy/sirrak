@@ -82,7 +82,9 @@ class ChatStoreSaveFailureTest {
 
         override fun save(conversation: Conversation): Boolean {
             lastSaved = conversation
-            if (failWrites) return false
+            // A write failure is an I/O error, not the boolean "false" that means "no such id"; the
+            // store must treat the thrown error as the lost-transcript case (P0-5).
+            if (failWrites) throw java.io.IOException("disk full")
             stored = conversation
             return true
         }

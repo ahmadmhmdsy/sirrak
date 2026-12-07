@@ -51,8 +51,8 @@ TTS-A2) is a phone artefact. A device must be in hand by **2026-12-15**.
 | **Part 0 — inputs** | 2026-12-06 → 12-19 | Device, named outsiders, licence posture, doc-truth pass, WAVs, budgets, scope approval | G0 |
 | **Part 1 — 1.6 "the evidence release"** | code 12-24 → plan **2027-01-28** | W1–W7 (14 founder-days): one claim set, measured model cards, non-destructive retry, fence, honest eval, first-contact fixes, reliability loop | S0-8, S0-5, S0-1, S0-6a |
 | **Part 2 — 1.7 "read-aloud or the fallback"** | A1 01-15, A2 01-29, ship **2027-03-15** | Voice pass (21–24.5 d) or fallback (9–11 d); Play closed test of the frozen 1.6 AAB 01-26→02-09 | TTS-A1/A2, TTS-B, S0-3/4, D7 |
-| **Part 3 — 1.8 "fix the moat before widening it"** | late May 2027 | RAG debt, personas-as-records, tool **platform** (explicit buttons), licence-class gate, share target + QS tile, A-3 fix, A-4 diagnostics, T5 on ≥2 models | APK ≤ +20 MB, no new permission |
-| **Part 4 — 1.9 "the measured release"** | target Q4 2027 (09-15), conditional | Model-chosen loop **only if T5 passes**, A-2, A-7, ACTION_ASSIST entry, local API if requested | T5 re-run; no new permission |
+| **Part 3 — 1.8 "fix the moat before widening it"** | late May 2027 | RAG debt, personas-as-records, tool **platform** (explicit buttons), licence-class gate, T5 on ≥2 models; the share target + QS tile, the A-3 fix and A-4 diagnostics were **re-slotted into 1.9** (§17) | APK ≤ +20 MB, no new permission |
+| **Part 4 — 1.9 "the measured release"** | target Q4 2027 (09-15), conditional | The 1.8 deferrals (share target + QS tile, A-3 fix, A-4 diagnostics), Model-chosen loop **only if T5 passes** (it did not: §17), A-2, A-7, ACTION_ASSIST entry, local API if requested | T5 re-run; no new permission |
 | **Part 5 — 2.0 "the platform release"** | 2028 H1 | GPU A/B on two devices, assistant role, image-generation spike, bounded background continuation — one major surface per release | Two-device evidence; clean model; Play pre-review |
 
 **What I need from the founder before any code** (detail in §8): a device; named strangers/listeners/rater;
@@ -648,7 +648,12 @@ model-chosen tool loop**, tools stay behind explicit buttons, and these fixtures
 
 **Deferred, in the docs/59 §8.4 drop order:** A-4 diagnostics export, the share target and QS tile, then
 the A-3 local-search defect fix. T5 plus the core packages consumed the window; the tool platform and T5
-were never cut. They are not dropped: they are re-slotted after this release, and no public copy claims
-them for 1.8.0. The 1.7.0 read-aloud deviation (docs/61 §6) still awaits the founder's keep-or-remove
+were never cut. They are not dropped: they are re-slotted into 1.9, and no public copy claims them for
+1.8.0. The 1.7.0 read-aloud deviation (docs/61 §6) still awaits the founder's keep-or-remove
 ratification; 1.8.0 keeps the surface with the same limits and no new claim.
+
+**1.9 progress (in this order):** the share target and quick-settings tile and the A-3 local-search fix are
+implemented and device-verified on the emulator (docs/60); the A-4 diagnostics export is next, then A-2,
+A-7 and the ACTION_ASSIST entry. 1.9 ships **without** the model-chosen tool loop, as the T5 below-gate
+branch above requires.
 

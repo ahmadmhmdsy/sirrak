@@ -43,6 +43,11 @@ class ChatPlugin(
      */
     private val composerTextRequests: app.sirrak.core.runtime.ComposerTextRequests? = null,
     /**
+     * 1.9 T6: text that arrives from outside (share sheet) and "new chat" requests (quick-settings
+     * tile). The Activity fills it before the shell composes; this plugin only drains it.
+     */
+    private val sharedIntake: app.sirrak.core.runtime.SharedIntake? = null,
+    /**
      * docs/58 W3: the host that can move the engine between installed models. Null keeps the store
      * exactly as before (no retry action), so previews and hosts without model control still build.
      */
@@ -117,6 +122,7 @@ class ChatPlugin(
                 content = {
                     ChatScreen(
                         store = store,
+                        sharedIntake = sharedIntake,
                         onOpenSettings = { navigator.select("settings") },
                         // P0-2: model management lives in Library → Models, so the no-model /
                         // load-failed CTA opens the screen that can actually fix it.

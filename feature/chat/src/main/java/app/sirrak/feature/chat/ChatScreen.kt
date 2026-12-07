@@ -101,6 +101,7 @@ import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.PromptPreset
 import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationTitles
+import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.core.runtime.Slots
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -126,6 +127,11 @@ fun ChatScreen(
      * keeps the screen exactly as before, so a composition without the voice feature still works.
      */
     composerTextRequests: ComposerTextRequests? = null,
+    /**
+     * 1.9 T6: share-sheet text and quick-settings "new chat" requests. Null keeps the screen exactly
+     * as before, so previews and hosts without the intake stay source-compatible.
+     */
+    sharedIntake: SharedIntake? = null,
 ) {
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
@@ -154,6 +160,25 @@ fun ChatScreen(
     LaunchedEffect(composerTextRequests) {
         composerTextRequests?.requests?.collect { text ->
             store.updateDraft(if (input.isBlank()) text else input.trimEnd() + " " + text)
+        }
+    }
+    // 1.9 T6: an external request is consumed by the screen that owns the composer, exactly once.
+    // A shared text starts a fresh draft (never an auto-send); a tile tap starts an empty chat.
+    LaunchedEffect(sharedIntake) {
+        val intake = sharedIntake ?: return@LaunchedEffect
+        snapshotFlow { intake.newChatRequests to intake.pendingText }.collect { (requests, _) ->
+            // An external entry point is a request for the composer; whatever sheet covered it closes,
+            // or the user would land on a new chat they cannot see.
+            if (requests > 0 && intake.takeNewChatRequests() > 0) {
+                showHistory = false
+                showPersonas = false
+                store.newConversation()
+            }
+            intake.takeText()?.let { text ->
+                showHistory = false
+                showPersonas = false
+                store.startSharedDraft(text)
+            }
         }
     }
     // M7 attachment surfaces. The seed holds the clipboard text captured when the user tapped the

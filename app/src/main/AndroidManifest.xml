@@ -39,15 +39,39 @@
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Sirrak">
+        <!-- 1.9 T6: singleTop is part of the share contract. A SEND delivered while the chat is already
+             open must reach the same instance through onNewIntent (a duplicate activity would lose the
+             text); the emulator pass showed the warm share was dropped without it. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 1.9 T6: the share target. A SEND text/plain arrives as a new draft in the composer; it
+                 is never auto-sent and no extra permission or endpoint is involved. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+
+        <!-- 1.9 T6: the quick-settings tile opens a new chat. The system is the only caller (the
+             BIND_QUICK_SETTINGS_TILE permission is held by the OS), and the tile starts no service. -->
+        <service
+            android:name=".QuickChatTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_new_chat"
+            android:label="@string/qs_new_chat_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- P3.4: consulted by ModelDownloader's activity seam; stops itself on any terminal state. -->
         <service

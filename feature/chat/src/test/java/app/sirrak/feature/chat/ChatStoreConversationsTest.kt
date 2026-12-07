@@ -98,8 +98,12 @@ class ChatStoreConversationsTest {
             return conversation
         }
 
+        var forgetConversations = false
+
         override fun save(conversation: Conversation): Boolean {
             saveCalls++
+            // false is the library's "this id is unknown" answer, never a write error.
+            if (forgetConversations) return false
             if (!conversations.containsKey(conversation.id)) return false
             conversations[conversation.id] = conversation.copy(updatedAt = clock++)
             return true
@@ -445,6 +449,40 @@ class ChatStoreConversationsTest {
         assertEquals("", store.draft)
         assertTrue(store.openConversation("one"))
         assertEquals("غير مرسل", store.draft)
+    }
+
+    @Test
+    fun `a save refused for a replaced draft does not raise the failure banner`() {
+        val library = FakeLibrary()
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        // A refused save for an id the library no longer knows (a replaced draft) is not a lost
+        // transcript; only a thrown write error is. This pinned the banner that appeared after a
+        // share-sheet launch in the 1.9 device pass.
+        library.forgetConversations = true
+
+        store.newConversation()
+
+        assertFalse(store.saveFailure)
+    }
+
+    @Test
+    fun `a shared text opens a fresh draft and is never sent`() {
+        val library = FakeLibrary()
+        library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
+        library.active = "one"
+        val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
+        store.updateDraft("نصف سؤال")
+
+        store.startSharedDraft("  نصّ من تطبيق آخر  ")
+
+        assertEquals("نصّ من تطبيق آخر", store.draft)
+        assertEquals(1, library.conversations.getValue("one").turns.size)
+        assertNotEquals("one", store.conversationId)
+        // A blank hand-off is a no-op, not an empty conversation.
+        val current = store.conversationId
+        store.startSharedDraft("   ")
+        assertEquals(current, store.conversationId)
+        assertEquals("نصّ من تطبيق آخر", store.draft)
     }
 
     @Test

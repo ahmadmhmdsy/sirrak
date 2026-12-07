@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">سِرِّك</string>
     <string name="nav_library">المكتبة</string>
+    <!-- 1.9 T6: the quick-settings tile and the share target name the same entry. -->
+    <string name="qs_new_chat_label">محادثة جديدة</string>
 
     <string name="settings_about">عن سِرِّك</string>
     <string name="about_version">الإصدار</string>

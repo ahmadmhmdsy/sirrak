@@ -25,6 +25,7 @@ import app.sirrak.core.runtime.AppLanguage
 import app.sirrak.core.runtime.ChatBudget
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
+import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.Conversation
 import app.sirrak.core.runtime.ConversationLibrary
@@ -321,7 +322,11 @@ class ChatStore(
     var lastCompletionTokens by mutableStateOf<Int?>(null)
         private set
 
-    /** P0-5: the last save attempt failed; the transcript on screen is not on disk yet. */
+    /**
+     * P0-5: the last save attempt failed; the transcript on screen is not on disk yet. Only a thrown
+     * write error counts: the library's `false` answer means the id is unknown (the draft this save
+     * belonged to was already replaced and deleted), which loses no transcript.
+     */
     var saveFailure by mutableStateOf(false)
         private set
 
@@ -1214,6 +1219,18 @@ class ChatStore(
         adopt(created)
     }
 
+    /**
+     * 1.9 T6: starts a fresh conversation with text received from the share sheet waiting in the
+     * composer. It is a draft, never an automatic send: the reader sees the text and presses send.
+     * Blank input is a no-op, so a producer's empty hand-off cannot open an empty chat.
+     */
+    fun startSharedDraft(text: String) {
+        val trimmed = text.trim().take(SharedIntake.MAX_TEXT_CHARS)
+        if (trimmed.isEmpty()) return
+        newConversation()
+        updateDraft(trimmed)
+    }
+
     /** Opens a saved conversation; false (and no change) when the id is unknown or a stream is running. */
     fun openConversation(id: String): Boolean {
         val library = conversations ?: return false
@@ -1341,6 +1358,9 @@ class ChatStore(
         // documents it was grounded in.
         scopedDocuments.clear()
         scopedDocuments.addAll(conversation.documentIds)
+        // The banner belongs to the conversation that failed to save; a newly adopted conversation
+        // must not inherit it.
+        saveFailure = false
         refreshBudget()
         // P1-08: an answer replaced in another conversation must not resurface through undo here.
         clearRegenerateUndo()
@@ -1617,7 +1637,7 @@ class ChatStore(
         if (snapshot.turns.isNotEmpty() || snapshot.documentIds.isNotEmpty()) materialise(conversation.id)
         if (appScope == null) {
             synchronized(persistLock) {
-                saveFailure = !runCatching { library.save(snapshot) }.getOrDefault(false)
+                saveFailure = runCatching { library.save(snapshot) }.isFailure
                 requestedSave++
                 writtenSave = requestedSave
             }
@@ -1629,7 +1649,10 @@ class ChatStore(
                 if (version <= writtenSave) return@synchronized
                 // P0-5: the save result is no longer discarded. The transcript stays on screen, and
                 // the banner offers retry/export until one of them succeeds.
-                saveFailure = !runCatching { library.save(snapshot) }.getOrDefault(false)
+                // P0-5 / 1.9: a false result means the library no longer knows the id (the draft was
+                // replaced and deleted); only a thrown write error is a real save failure. Treating
+                // "gone" as failure raised the banner after a normal new-chat transition.
+                saveFailure = runCatching { library.save(snapshot) }.isFailure
                 writtenSave = version
             }
         }
