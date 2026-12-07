@@ -204,4 +204,41 @@
     <string name="previous_attempt_named">Previous attempt</string>
     <string name="previous_attempt_show">Show previous attempt</string>
     <string name="previous_attempt_hide">Hide previous attempt</string>
+
+    <!-- 1.8 tool platform: deterministic local tools behind explicit buttons (docs/04 AGT-2). -->
+    <string name="tools_open">Tools</string>
+    <string name="tools_close">Close tools</string>
+    <string name="tools_title">Local tools</string>
+    <string name="tools_tab_calculator">Calculator</string>
+    <string name="tools_tab_date">Date</string>
+    <string name="tools_tab_units">Units</string>
+    <string name="tools_calculator_expression">Expression</string>
+    <string name="tools_calculator_hint">e.g. 2 + 3 × 4</string>
+    <string name="tools_calculator_run">Calculate</string>
+    <string name="tools_date_hijri_to_gregorian">Hijri to Gregorian</string>
+    <string name="tools_date_gregorian_to_hijri">Gregorian to Hijri</string>
+    <string name="tools_date_input">Date (year-month-day)</string>
+    <string name="tools_date_run">Convert date</string>
+    <string name="tools_units_value">Value</string>
+    <string name="tools_units_from">From</string>
+    <string name="tools_units_to">To</string>
+    <string name="tools_units_run">Convert unit</string>
+    <string name="tools_insert">Insert into message</string>
+    <string name="tools_result">Result: %1$s</string>
+    <string name="tools_local_note">Runs on this device only — no network.</string>
+    <string name="tools_error_invalid">That input could not be read: check the value and try again.</string>
+    <string name="tools_error_disabled">Tools are turned off in Settings.</string>
+    <string name="tools_error_not_allowed">This tool is not allowed in this conversation.</string>
+    <string name="tools_error_loop">Model-chosen tools stay closed until the measured gate (T5) passes.</string>
+    <string name="tools_error_network">Only on-device tools can run; a tool that needs the network is refused.</string>
+    <string name="tools_error_unknown">This tool is not available in this build.</string>
+    <string name="tools_settings_availability">Availability</string>
+    <string name="tools_settings_off">Off</string>
+    <string name="tools_settings_buttons">Buttons only</string>
+    <string name="tools_settings_note_buttons">Every result comes from a button you press. Answers do not choose a tool by themselves in this version; that stays off until the measured gate (T5) passes.</string>
+    <string name="tools_settings_note_offline">All three run on the device: no network, no model, and the same input gives the same result.</string>
+    <string name="tools_settings_list">Included tools</string>
+    <string name="tools_desc_calculator">Arithmetic with + − × ÷ and parentheses; Arabic-Indic digits are accepted.</string>
+    <string name="tools_desc_date">Hijri and Gregorian conversion by the arithmetic (tabular) calendar; it can differ by a day or two from a local sighting calendar.</string>
+    <string name="tools_desc_units">Length, mass and temperature conversion with exact factors.</string>
 </resources>

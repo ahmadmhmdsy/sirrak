@@ -31,6 +31,9 @@ dependencies {
     implementation(project(":core:design"))
     // Optional RAG seam: chat only depends on the contracts, never on the storage or engine modules.
     implementation(project(":core:rag"))
+    // 1.8: the deterministic tool platform. The UI only builds requests and shows outcomes; the
+    // allowlist, the OFF flag and the model-loop lock are enforced inside the core executor.
+    implementation(project(":core:tools"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

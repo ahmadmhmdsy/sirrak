@@ -405,4 +405,9 @@
     <string name="model_template">قالب المحادثة</string>
     <string name="model_template_model">من ملف النموذج</string>
     <string name="action_dismiss">إغلاق</string>
+
+    <!-- 1.8 الأدوات: باب الإعدادات وملخّصه. -->
+    <string name="settings_tools_title">الأدوات</string>
+    <string name="settings_tools_summary_off">مغلقة</string>
+    <string name="settings_tools_summary_buttons">أزرار فقط</string>
 </resources>

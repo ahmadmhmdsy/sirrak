@@ -315,6 +315,9 @@ object AppComposition {
             // M13: read-aloud through the system voice. The host binds the engine; Voice adds the
             // per-answer action and the Settings state card. No voice data is shipped.
             ReadAloudPlugin(application),
+            // 1.8: the deterministic tool row (calculator, date, units) behind explicit buttons.
+            // The host owns the OFF/buttons switch and the allowlist; no model-chosen call exists.
+            ToolsPlugin(application),
             VoicePlugin(),
             // M11: model manager + onboarding. The plugin owns the Settings card and the onboarding
             // screens; the host above owns the catalogue, the device report and the downloader.

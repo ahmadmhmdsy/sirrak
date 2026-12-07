@@ -204,4 +204,41 @@
     <string name="previous_attempt_named">المحاولة السابقة</string>
     <string name="previous_attempt_show">إظهار المحاولة السابقة</string>
     <string name="previous_attempt_hide">إخفاء المحاولة السابقة</string>
+
+    <!-- 1.8 منصّة الأدوات: أدوات محلية حتمية خلف أزرار صريحة (docs/04 AGT-2). -->
+    <string name="tools_open">الأدوات</string>
+    <string name="tools_close">إغلاق الأدوات</string>
+    <string name="tools_title">أدوات محلية</string>
+    <string name="tools_tab_calculator">حاسبة</string>
+    <string name="tools_tab_date">تاريخ</string>
+    <string name="tools_tab_units">وحدات</string>
+    <string name="tools_calculator_expression">التعبير</string>
+    <string name="tools_calculator_hint">مثال: ٢ + ٣ × ٤</string>
+    <string name="tools_calculator_run">احسب</string>
+    <string name="tools_date_hijri_to_gregorian">هجري إلى ميلادي</string>
+    <string name="tools_date_gregorian_to_hijri">ميلادي إلى هجري</string>
+    <string name="tools_date_input">التاريخ (سنة-شهر-يوم)</string>
+    <string name="tools_date_run">حوّل التاريخ</string>
+    <string name="tools_units_value">القيمة</string>
+    <string name="tools_units_from">من</string>
+    <string name="tools_units_to">إلى</string>
+    <string name="tools_units_run">حوّل الوحدة</string>
+    <string name="tools_insert">أدرج في الرسالة</string>
+    <string name="tools_result">النتيجة: %1$s</string>
+    <string name="tools_local_note">يعمل على هذا الجهاز فقط — بلا شبكة.</string>
+    <string name="tools_error_invalid">تعذّر قراءة هذا المدخل: تحقّق من القيمة وحاول مرة أخرى.</string>
+    <string name="tools_error_disabled">الأدوات مغلقة من الإعدادات.</string>
+    <string name="tools_error_not_allowed">هذه الأداة غير مسموحة في هذه المحادثة.</string>
+    <string name="tools_error_loop">أدوات النموذج تبقى مغلقة حتى يجتاز القياس (T5).</string>
+    <string name="tools_error_network">تعمل الأدوات على الجهاز فقط؛ وتُرفض أي أداة تحتاج الشبكة.</string>
+    <string name="tools_error_unknown">هذه الأداة غير متاحة في هذا الإصدار.</string>
+    <string name="tools_settings_availability">التشغيل</string>
+    <string name="tools_settings_off">مغلقة</string>
+    <string name="tools_settings_buttons">أزرار فقط</string>
+    <string name="tools_settings_note_buttons">كل نتيجة تأتي من زر تضغطه. لا تختار الإجابات أداة بنفسها في هذا الإصدار؛ ويبقى ذلك مغلقًا حتى يجتاز القياس (T5).</string>
+    <string name="tools_settings_note_offline">الأدوات الثلاث تعمل على الجهاز: بلا شبكة، بلا نموذج، والناتج نفسه لكل مدخل نفسه.</string>
+    <string name="tools_settings_list">الأدوات المتاحة</string>
+    <string name="tools_desc_calculator">حساب بـ + − × ÷ والأقواس؛ وتُقبل الأرقام العربية.</string>
+    <string name="tools_desc_date">تحويل بين الهجري والميلادي بالتقويم الحسابي (الجدولي)؛ وقد يختلف يومًا أو يومين عن التقويم المحلي القائم على الرؤية.</string>
+    <string name="tools_desc_units">تحويل الطول والكتلة والحرارة بمعاملات دقيقة.</string>
 </resources>

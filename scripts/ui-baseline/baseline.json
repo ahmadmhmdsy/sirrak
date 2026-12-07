@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-07T05:29:54Z",
+  "generatedAt": "2026-12-07T15:22:08Z",
   "device": "emulator-5558",
   "screen": "720 x 1280",
   "note": "Captured from a clean launch; status bar and nav bar are cropped before hashing.",
   "screens": [
     {
       "Name": "home",
-      "Hash": "0xD9317B7B5F1F739F"
+      "Hash": "0xD993737B5F1F739F"
     },
     {
       "Name": "library-models",
@@ -18,7 +18,7 @@
     },
     {
       "Name": "settings-top",
-      "Hash": "0x494BC373E3CBE360"
+      "Hash": "0x4BC3C373E3CBE360"
     }
   ]
 }

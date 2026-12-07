@@ -31,6 +31,7 @@ object PageIds {
     const val SETTINGS_APPEARANCE = "settings.appearance"
     const val SETTINGS_PRIVACY = "settings.privacy"
     const val SETTINGS_VOICE = "settings.voice"
+    const val SETTINGS_TOOLS = "settings.tools"
     const val SETTINGS_ADVANCED = "settings.advanced"
     const val SETTINGS_ABOUT = "settings.about"
 }

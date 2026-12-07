@@ -383,4 +383,9 @@
     <string name="model_template">Chat template</string>
     <string name="model_template_model">From the model file</string>
     <string name="action_dismiss">Dismiss</string>
+
+    <!-- 1.8 tools: settings door and summary. -->
+    <string name="settings_tools_title">Tools</string>
+    <string name="settings_tools_summary_off">Off</string>
+    <string name="settings_tools_summary_buttons">Buttons only</string>
 </resources>

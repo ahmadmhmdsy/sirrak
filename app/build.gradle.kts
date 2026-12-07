@@ -117,6 +117,8 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":engine:llamacpp"))
     implementation(project(":core:rag"))
+    // 1.8: the deterministic tool platform (registry, allowlist, executor, three tools).
+    implementation(project(":core:tools"))
     implementation(project(":engine:embeddings"))
     // M10: the speech seam, the sherpa-onnx Whisper engine and the voice feature (mic, status strip,
     // settings card). The app module is the only place that names the concrete engine.
