@@ -389,4 +389,15 @@
     <string name="settings_tools_title">Tools</string>
     <string name="settings_tools_summary_off">Off</string>
     <string name="settings_tools_summary_buttons">Buttons only</string>
+
+    <!-- 1.9 A-4: the local diagnostics report. -->
+    <string name="diagnostics_title">Diagnostics</string>
+    <string name="diagnostics_summary">Local report</string>
+    <string name="diagnostics_action">Create a report and share it</string>
+    <string name="diagnostics_events">Saved events: %1$d</string>
+    <string name="diagnostics_note">A local report only: the app and device versions, thermal and battery state, system exit reasons, and the last app events. It does not include your chats, documents, file paths or tokens. Nothing is sent automatically; you choose whether to share it.</string>
+    <string name="diagnostics_share_subject">Sirrak diagnostics report</string>
+    <string name="diagnostics_shared">The share sheet opened.</string>
+    <string name="diagnostics_copied">No app to share with; the report was copied to the clipboard.</string>
+    <string name="diagnostics_failed">The report could not be created on this device.</string>
 </resources>

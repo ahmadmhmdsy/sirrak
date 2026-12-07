@@ -79,7 +79,7 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
 | 1.9 share, tile and search | `build/share-target-1.9.png`, `build/share-warm-1.9.png`, `build/qs-panel-1.9.png`, `build/qs-tile-1.9.png`, `build/search-snippet-1.9.png` (section below) |
 
-## 1.9 local search, share target and quick-settings tile
+## 1.9 local search, share target, quick-settings tile and diagnostics
 
 Evidence on `sirrak36` (720 x 1280, 320 dpi) with the debug build installed over the 1.8 release data; files
 live in `build/`:
@@ -103,6 +103,34 @@ the shared text was lost. The activity is now `singleTop` and the warm share lan
 queue still held a write for the draft that was just pruned, and the library's `false` answer ("no such id")
 was read as a write error. Only a thrown write error is a save failure now, and adopting a conversation clears
 the banner.
+
+**The diagnostics report (A-4)** is one Settings door («التشخيص», summary «تقرير محلي») and one page: the
+action, the saved-event count and the note that the report is local and contains no chats, documents,
+paths or tokens. Tapping the action opens the system share sheet with the report itself; Sirrak is not
+offered as a target (the report describes the app, it does not go back into it). Files in `build/`:
+
+| File | Shows |
+|---|---|
+| `diagnostics-settings-1.9.png` | the door in Settings next to «عن سِرِّك», with its live summary |
+| `diagnostics-1.9.png` | the page: action row, «الأحداث المحفوظة: N» and the note, all RTL |
+| `diagnostics-share-1.9.png` | the share sheet previewing the JSON report; targets are Bluetooth and Messaging only |
+| `diagnostics-paste-1.9.png` | the report pasted into a chat composer to read it back on the device (never sent) |
+| `diagnostics-report-1.9.json` | the same report decoded from the accessibility dump: 4,625 chars |
+
+The report that run produced (emulator facts, abbreviated): schema 1; app 1.8.0 / code 25 / libre /
+en-US; device Android SDK built for x86_64, API 36, x86_64, 2,472 MB RAM, 3,150 MB free; power thermal
+NONE, battery 100 %, charging; engine llamacpp with `modelSelected: false` (no model installed on this
+emulator) and null quantisation; `exitsAvailable: true` with 16 real `ApplicationExitInfo` records —
+`PACKAGE_UPDATED` from the debug installs and `USER_REQUESTED` from force-stops, with foreground/background
+importance; five `app_start` events carrying version name, code and flavour; and the note. No chat text,
+file path or token appears.
+
+**One defect this pass caught.** The first exit-code table stopped at 13, so the API 36 records
+`PACKAGE_UPDATED` (16) and the `FREEZER`/`PACKAGE_STATE_CHANGE` codes (14, 15) came out as `UNKNOWN`;
+the table now covers 0–16 and the importance table covers the API 36 constants, re-verified from the
+device report above. The crash handler itself is covered by the JVM tests (class and top method are
+recorded, the exception message is not); no deliberate crash was induced on the emulator, so a real
+`CRASH` exit record is the one line this evidence does not contain.
 
 ## 1.8 personas
 

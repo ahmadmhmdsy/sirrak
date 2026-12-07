@@ -46,6 +46,9 @@ import app.sirrak.media.RagMediaIndex
 import app.sirrak.core.runtime.PrivacyConfig
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.SharedIntake
+import app.sirrak.diagnostics.AndroidDiagnosticsFacts
+import app.sirrak.diagnostics.DiagnosticsLog
+import app.sirrak.diagnostics.DiagnosticsService
 import app.sirrak.engine.embeddings.LiteRtEmbeddingProviderFactory
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.downloads.DownloadBridge
@@ -98,6 +101,26 @@ object AppComposition {
             modelStore,
             owner = "host:models",
         )
+        // 1.9 A-4: the local diagnostics ring and its reporter. The ring is bounded and whitelisted
+        // (see diagnostics/README.md); the report is only built when the user asks for one.
+        val diagnosticsLog = DiagnosticsLog(File(application.filesDir, "diagnostics/events.log"))
+        val diagnosticsService = DiagnosticsService(
+            log = diagnosticsLog,
+            facts = AndroidDiagnosticsFacts(
+                context = application,
+                appVersionName = BuildConfig.VERSION_NAME,
+                appVersionCode = BuildConfig.VERSION_CODE,
+                flavour = BuildConfig.STORE,
+                engineProvider = config.engine.provider,
+                selectedModel = { modelStore.selected.value },
+            ),
+        )
+        context.provideService(
+            DiagnosticsService::class.java,
+            diagnosticsService,
+            owner = "host:diagnostics",
+        )
+        diagnosticsService.recordStart(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.STORE)
         // M6: the conversation library owns durability. The M3 single file is imported once on first
         // read and kept as conversation.json.migrated, so a rollback is a file rename (doc 20).
         context.provideService(
@@ -408,6 +431,8 @@ object AppComposition {
                 },
             ),
             HfPlugin(),
+            // 1.9 A-4: one Settings door with the local report; no network, no background work.
+            DiagnosticsPlugin(appLabel = "Sirrak"),
         )
         val ordered = resolveManifest(manifest, config)
         val order = context.install(ordered)

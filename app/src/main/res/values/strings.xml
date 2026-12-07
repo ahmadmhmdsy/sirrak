@@ -412,4 +412,15 @@
     <string name="settings_tools_title">الأدوات</string>
     <string name="settings_tools_summary_off">مغلقة</string>
     <string name="settings_tools_summary_buttons">أزرار فقط</string>
+
+    <!-- 1.9 A-4: التشخيص المحلي. -->
+    <string name="diagnostics_title">التشخيص</string>
+    <string name="diagnostics_summary">تقرير محلي</string>
+    <string name="diagnostics_action">إنشاء تقرير ومشاركته</string>
+    <string name="diagnostics_events">الأحداث المحفوظة: %1$d</string>
+    <string name="diagnostics_note">تقرير محلي فقط: إصدار التطبيق والجهاز، والحرارة والبطارية، وأسباب إغلاق النظام، وآخر أحداث التطبيق. لا يتضمّن محادثاتك أو مستنداتك أو مسارات ملفاتك أو رموزًا. لا يُرسَل تلقائيًا؛ أنت من يشاركه.</string>
+    <string name="diagnostics_share_subject">تقرير تشخيص سِرِّك</string>
+    <string name="diagnostics_shared">فُتحت قائمة المشاركة.</string>
+    <string name="diagnostics_copied">لا يوجد تطبيق للمشاركة؛ نُسخ التقرير إلى الحافظة.</string>
+    <string name="diagnostics_failed">تعذّر إنشاء التقرير على هذا الجهاز.</string>
 </resources>
