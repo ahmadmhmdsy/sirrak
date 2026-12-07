@@ -54,6 +54,9 @@ phone measurement.
   (docs/56 §14.6).
 - 1.8 personas (see the section below): the five curated seats, the greeting and suggested questions on an
   empty chat, the seat persisted across a cold relaunch, and the sheet rendered at the 130% font scale.
+- 1.8 T5 tool gate (see the section below): 80 model answers (40 Arabic prompts x 2 instruction-tuned
+  GGUFs) produced through the real engine on the emulator, scored for JSON format, tool/argument
+  decision and allowlist violations. This is a capability measurement, not a phone-speed claim.
 
 ## What it does not cover
 
@@ -131,6 +134,31 @@ on this emulator a 0.5B model took over three minutes to prefill an ~800-token c
 300 s wait flaky rather than finding a product defect. The model-switch cycle therefore waits up to 420 s for a
 finished answer before opening the W3 retry picker, and reads the switch back from the header, the byline and the
 settle markers.
+
+## 1.8 T5 tool gate
+
+T5 asks whether the local models can choose and fill Sirrak's three deterministic tools reliably enough
+for the 1.9 model-chosen loop. The method, prompt set, scoring rules, raw answers and limits live in
+[docs/t5-1.8](t5-1.8/README.md); this section only records what was run where.
+
+- Harness: `app/src/debug/java/app/sirrak/T5EvalActivity.kt` (debug source set only; it cannot start in
+  a release APK), loading the model through the shipped `LlamaCppEngine`. 40 Arabic prompts per model,
+  greedy decoding, 1024-token context, no grammar constraint, 180 s per-item timeout.
+- Subjects on `sirrak36`: Qwen2.5-1.5B-Instruct Q4_K_M (1066 MB, the GGUF the catalogue lists as ready
+  to import) and Qwen2.5-0.5B-Instruct Q4_K_M (491 MB, the small model of the 1.6/1.7 evidence sets).
+  LFM2.5-350M was excluded after a first pass showed it is a base completion model with no chat
+  template (it echoed the prompt); that pass is not counted.
+- Result: 1.5B format 26/26 (100%), decision 27/40 (67.5%), 0 allowlist violations; 0.5B format 16/26
+  (61.5%), decision 23/40 (57.5%), 0 allowlist violations. **Gate fails** (needs >=90% format, >=70%
+  decision on two models): the plan's below-gate branch applies, so 1.9 ships without the
+  model-chosen loop and only explicit tool buttons remain.
+- Raw answers are committed, not just the summary: `docs/t5-1.8/results/*.json` (device files were
+  pulled from `files/t5/` over `run-as`). Reproduce with the commands in the T5 README.
+
+The date prompts are the clearest example of a real semantic limit rather than a parser limit: the 1.5B
+model reverses the calendar direction, echoes an input date instead of converting it, or fails on a
+month name. A JSON grammar (planned for 1.9) would make those answers well-formed but not correct, which
+is why the decision number, not the format number, drives the gate.
 
 ## Limits
 

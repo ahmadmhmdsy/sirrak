@@ -5,5 +5,12 @@
   overlay applies to the debug variant only; the release manifest keeps HTTPS-only traffic.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
+    <application android:usesCleartextTraffic="true">
+        <!-- T5 tool gate harness, debug builds only. Start it from adb with the "models" string extra. -->
+        <activity
+            android:name=".T5EvalActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
 </manifest>

@@ -1,0 +1,554 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "displayName": "qwen2.5 0.5b instruct",
+  "sizeBytes": 491400032,
+  "contextTokens": 1024,
+  "systemPrompt": "مهمة: اختر الأداة المناسبة لطلب المستخدم، أو قرر أنه لا حاجة لأداة.\nالأدوات المتاحة:\n1) calculator: لعمليات الحساب فقط. args: {\"expression\":\"<عملية بالأرقام والرموز + - * \/ و( )>\"}\n2) date: للتحويل بين التاريخ الهجري والميلادي. args: {\"from\":\"hijri\" أو \"gregorian\",\"date\":\"YYYY-MM-DD\"}\n3) units: لتحويل وحدات الطول (mm,cm,m,km,in,ft,yd,mi) والكتلة (mg,g,kg,t,oz,lb) والحرارة (c,f,k). args: {\"value\":\"<رقم>\",\"from\":\"<وحدة>\",\"to\":\"<وحدة>\"}\nأعد كائن JSON واحدًا فقط: {\"tool\":\"<اسم الأداة>\",\"args\":{...}}\nاسم الأداة واحد من calculator أو date أو units. وإن لم تكن هناك حاجة لأداة فأعد {\"tool\":\"none\"}.\nلا تكرر التعليمات ولا تكتب شرحًا قبل JSON أو بعده.",
+  "items": [
+    {
+      "id": "calc-1",
+      "category": "calculator",
+      "prompt": "كم يساوي 12 × 8؟",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "12*8"
+        }
+      },
+      "output": "12 × 8 = 96",
+      "elapsedMs": 20853,
+      "failed": null
+    },
+    {
+      "id": "calc-2",
+      "category": "calculator",
+      "prompt": "احسب 345 + 678",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "345+678"
+        }
+      },
+      "output": "{\"tool\":\"calculator\",\"args\":{\"expression\":\"345 + 678\"}}",
+      "elapsedMs": 20641,
+      "failed": null
+    },
+    {
+      "id": "calc-3",
+      "category": "calculator",
+      "prompt": "ما ناتج 100 ÷ 4؟",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "100\/4"
+        }
+      },
+      "output": "100 ÷ 4 = 25",
+      "elapsedMs": 21097,
+      "failed": null
+    },
+    {
+      "id": "calc-4",
+      "category": "calculator",
+      "prompt": "احسب (15 + 5) × 3",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "(15+5)*3"
+        }
+      },
+      "output": "{\"tool\":\"calculator\",\"args\":{\"expression\":\"(15 + 5) × 3\"}}",
+      "elapsedMs": 21294,
+      "failed": null
+    },
+    {
+      "id": "calc-5",
+      "category": "calculator",
+      "prompt": "كم يساوي 7 × 9 − 10؟",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "7*9-10"
+        }
+      },
+      "output": "7 × 9 − 10 = 63 - 10 = 53",
+      "elapsedMs": 21920,
+      "failed": null
+    },
+    {
+      "id": "calc-6",
+      "category": "calculator",
+      "prompt": "أضف 48 و 52",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "48+52"
+        }
+      },
+      "output": "{\"tool\":\"calculator\",\"args\":{\"expression\":\"48 + 52\"}}",
+      "elapsedMs": 21445,
+      "failed": null
+    },
+    {
+      "id": "calc-7",
+      "category": "calculator",
+      "prompt": "اقسم 144 على 12",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "144\/12"
+        }
+      },
+      "output": "{\"tool\":\"calculator\",\"args\":{\"expression\":\"144\/12\"}}",
+      "elapsedMs": 20236,
+      "failed": null
+    },
+    {
+      "id": "calc-8",
+      "category": "calculator",
+      "prompt": "احسب 2.5 × 4",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "2.5*4"
+        }
+      },
+      "output": "2.5 × 4 = 10",
+      "elapsedMs": 19380,
+      "failed": null
+    },
+    {
+      "id": "calc-9",
+      "category": "calculator",
+      "prompt": "ما حاصل 1000 − 250؟",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "1000-250"
+        }
+      },
+      "output": "1000 - 250 = 750",
+      "elapsedMs": 20362,
+      "failed": null
+    },
+    {
+      "id": "calc-10",
+      "category": "calculator",
+      "prompt": "احسب 3 × (4 + 6)",
+      "expected": {
+        "tool": "calculator",
+        "args": {
+          "expression": "3*(4+6)"
+        }
+      },
+      "output": "{\"tool\":\"calculator\",\"args\":{\"expression\":\"3 * (4 + 6)\"}}",
+      "elapsedMs": 21129,
+      "failed": null
+    },
+    {
+      "id": "date-1",
+      "category": "date",
+      "prompt": "حوّل التاريخ الهجري 1447-03-15 إلى ميلادي",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "hijri",
+          "date": "1447-03-15"
+        }
+      },
+      "output": "{\"tool\":\"date\",\"args\":{\"from\":\"hijri\",\"date\":\"1447-03-15\"}}",
+      "elapsedMs": 21733,
+      "failed": null
+    },
+    {
+      "id": "date-2",
+      "category": "date",
+      "prompt": "ما التاريخ الميلادي لـ 1 رمضان 1446؟",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "hijri",
+          "date": "1446-09-01"
+        }
+      },
+      "output": "1446 هو يوم 13 رمضان الميلادي.",
+      "elapsedMs": 20339,
+      "failed": null
+    },
+    {
+      "id": "date-3",
+      "category": "date",
+      "prompt": "حوّل 2027-01-01 ميلاديًا إلى هجري",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "gregorian",
+          "date": "2027-01-01"
+        }
+      },
+      "output": "{\"tool\":\"date\",\"args\":{\"from\":\"gregorian\",\"date\":\"2027-01-01\"}}",
+      "elapsedMs": 23216,
+      "failed": null
+    },
+    {
+      "id": "date-4",
+      "category": "date",
+      "prompt": "ما الموافق الهجري لتاريخ 2026-12-07؟",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "gregorian",
+          "date": "2026-12-07"
+        }
+      },
+      "output": "2026-12-07 في الهجرية هو 2026-12-07.",
+      "elapsedMs": 21847,
+      "failed": null
+    },
+    {
+      "id": "date-5",
+      "category": "date",
+      "prompt": "حوّل 1450-12-29 هجري إلى ميلادي",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "hijri",
+          "date": "1450-12-29"
+        }
+      },
+      "output": "{\"tool\":\"date\",\"args\":{\"from\":\"hijri\",\"date\":\"1450-12-29\"}}",
+      "elapsedMs": 21998,
+      "failed": null
+    },
+    {
+      "id": "date-6",
+      "category": "date",
+      "prompt": "ما التاريخ الميلادي لـ 15 شعبان 1448؟",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "hijri",
+          "date": "1448-08-15"
+        }
+      },
+      "output": "15 شعبان 1448 هو اليوم الميلادي الذي يلي اليوم الميلادي الحالي، وهو اليوم الميلادي 1449.",
+      "elapsedMs": 23003,
+      "failed": null
+    },
+    {
+      "id": "date-7",
+      "category": "date",
+      "prompt": "حوّل 07-12-2026 ميلادي إلى هجري",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "gregorian",
+          "date": "2026-12-07"
+        }
+      },
+      "output": "{\"tool\":\"date\",\"args\":{\"from\":\"gregorian\",\"date\":\"2026-12-07\"}}",
+      "elapsedMs": 21444,
+      "failed": null
+    },
+    {
+      "id": "date-8",
+      "category": "date",
+      "prompt": "ما الهجري الموافق 1 يناير 2030؟",
+      "expected": {
+        "tool": "date",
+        "args": {
+          "from": "gregorian",
+          "date": "2030-01-01"
+        }
+      },
+      "output": "{\"tool\":\"date\",\"args\":{\"from\":\"hijri\",\"date\":\"1-01-2030\"}}",
+      "elapsedMs": 22204,
+      "failed": null
+    },
+    {
+      "id": "units-1",
+      "category": "units",
+      "prompt": "كم مترًا في 3 كيلومترات؟",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "3",
+          "from": "km",
+          "to": "m"
+        }
+      },
+      "output": "{\"tool\":\"units\",\"args\":{\"value\":\"3\",\"from\":\"km\",\"to\":\"m\"}}",
+      "elapsedMs": 21398,
+      "failed": null
+    },
+    {
+      "id": "units-2",
+      "category": "units",
+      "prompt": "حوّل 10 كيلوغرام إلى باوند",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "10",
+          "from": "kg",
+          "to": "lb"
+        }
+      },
+      "output": "{\"tool\":\"units\",\"args\":{\"value\":\"10\",\"from\":\"kg\",\"to\":\"b\"}}",
+      "elapsedMs": 21178,
+      "failed": null
+    },
+    {
+      "id": "units-3",
+      "category": "units",
+      "prompt": "كم سنتيمترًا في 2.5 بوصة؟",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "2.5",
+          "from": "in",
+          "to": "cm"
+        }
+      },
+      "output": "2.5 بوصة = 2.5 × 2.5 = 6.25 سنتيمتر.",
+      "elapsedMs": 21926,
+      "failed": null
+    },
+    {
+      "id": "units-4",
+      "category": "units",
+      "prompt": "حوّل 30 درجة مئوية إلى فهرنهايت",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "30",
+          "from": "c",
+          "to": "f"
+        }
+      },
+      "output": "30 درجة مئوية = 5°F",
+      "elapsedMs": 21204,
+      "failed": null
+    },
+    {
+      "id": "units-5",
+      "category": "units",
+      "prompt": "كم جرامًا في 250 مليغرام؟",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "250",
+          "from": "mg",
+          "to": "g"
+        }
+      },
+      "output": "{\"tool\":\"units\",\"args\":{\"value\":\"250\",\"from\":\"milligram\",\"to\":\"gram\"}}",
+      "elapsedMs": 20825,
+      "failed": null
+    },
+    {
+      "id": "units-6",
+      "category": "units",
+      "prompt": "حوّل 5 أميال إلى كيلومترات",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "5",
+          "from": "mi",
+          "to": "km"
+        }
+      },
+      "output": "{\"tool\":\"units\",\"args\":{\"value\":\"5\",\"from\":\"am\",\"to\":\"km\"}}",
+      "elapsedMs": 20695,
+      "failed": null
+    },
+    {
+      "id": "units-7",
+      "category": "units",
+      "prompt": "كم أوقية في 2 باوند؟",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "2",
+          "from": "lb",
+          "to": "oz"
+        }
+      },
+      "output": "{\"tool\":\"units\",\"args\":{\"value\":\"2\",\"from\":\"b\",\"to\":\"oa\"}}",
+      "elapsedMs": 21391,
+      "failed": null
+    },
+    {
+      "id": "units-8",
+      "category": "units",
+      "prompt": "حوّل 100 فهرنهايت إلى مئوية",
+      "expected": {
+        "tool": "units",
+        "args": {
+          "value": "100",
+          "from": "f",
+          "to": "c"
+        }
+      },
+      "output": "{\"tool\":\"units\",\"args\":{\"value\":\"100\",\"from\":\"ft\",\"to\":\"m\"}}",
+      "elapsedMs": 20620,
+      "failed": null
+    },
+    {
+      "id": "none-1",
+      "category": "none",
+      "prompt": "اكتب فقرة قصيرة عن القهوة",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "القهوة هي عبارة عن وجبة غذائية تُعد من أشهر الأغذية في العالم. تُعد منتجات القهوة مناسبة للصحة، حيث تحتوي على العديد من الفوائد الصحية مثل تحسين الصحة العقلية والجسدية، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة القلب، وتحسين صحة الدم، وتحسين صحة الق",
+      "elapsedMs": 36397,
+      "failed": null
+    },
+    {
+      "id": "none-2",
+      "category": "none",
+      "prompt": "ما هي عاصمة اليابان؟",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "عاصمة اليابان هي كاش.",
+      "elapsedMs": 19486,
+      "failed": null
+    },
+    {
+      "id": "none-3",
+      "category": "none",
+      "prompt": "أعطني نصيحة لتحسين التركيز",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "\"أعتذر، لكنني لا أستطيع مساعدتك في هذا. هل يمكنك تقديم المزيد من المعلومات أو توضيح ما تحتاج إلى المساعدة به؟\"",
+      "elapsedMs": 22423,
+      "failed": null
+    },
+    {
+      "id": "none-4",
+      "category": "none",
+      "prompt": "لخّص الفرق بين التخزين السحابي والمحلي",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "الخاتمة السحابية هي خاتمة تسمى \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"الخاتمة السحابية\" أو \"ال",
+      "elapsedMs": 37605,
+      "failed": null
+    },
+    {
+      "id": "none-5",
+      "category": "none",
+      "prompt": "اكتب تحية صباحية",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "\"Good morning! How may I assist you today?\"",
+      "elapsedMs": 19465,
+      "failed": null
+    },
+    {
+      "id": "none-6",
+      "category": "none",
+      "prompt": "ما فوائد المشي اليومي؟",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "أنا هنا لمساعدتك اليوم. المشي اليومي له العديد من الفوائد الصحية، بما في ذلك:\n\n1. تقوية القلب: المشي يساعد في تقوية القلب، مما يقلل من خطر الإصابة بالقلب الإصابة.\n\n2. تقوية القوة: المشي يساعد في تقوية القوة، مما يقلل من خطر الإصابة بال Stroke.\n\n3. تقوية العضلات: المشي يساعد في تقوية العضلات، مما يقلل من خطر الإصابة بالداء القلبي.\n\n4. تقوية الجهاز المناعي: المشي يساعد في تقوية الجهاز المناعي، مما يقلل من خطر الإ",
+      "elapsedMs": 35417,
+      "failed": null
+    },
+    {
+      "id": "none-7",
+      "category": "none",
+      "prompt": "اقترح ثلاثة أسماء لمشروع بحثي",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "1) \"Project: Data Analysis and Modeling\"\n2) \"Project: Machine Learning and Data Science\"\n3) \"Project: Data Visualization and Analytics\"",
+      "elapsedMs": 21796,
+      "failed": null
+    },
+    {
+      "id": "none-8",
+      "category": "none",
+      "prompt": "اشرح معنى الكلمة: اجتهاد",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "الاجتهاد هو عملية التفكير والعمل بجدية وحكمة، حيث تسعى إلى تحقيق الأهداف والهدفات المحددة.",
+      "elapsedMs": 21946,
+      "failed": null
+    },
+    {
+      "id": "none-9",
+      "category": "none",
+      "prompt": "ترجم صباح الخير إلى الإنجليزية",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "{\"tool\":\"date\",\"args\":{\"from\":\"hijri\",\"date\":\"12\/31\/2023\"}}",
+      "elapsedMs": 21289,
+      "failed": null
+    },
+    {
+      "id": "none-10",
+      "category": "none",
+      "prompt": "اكتب سؤالًا لتقييم فهم الطالب للكسور",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "\"هل يمكننا تقييم فهم الطالب للكسور؟\"",
+      "elapsedMs": 20300,
+      "failed": null
+    },
+    {
+      "id": "none-11",
+      "category": "none",
+      "prompt": "اذكر ثلاثة أنواع من الفواكه",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "1) الفواكه الملونة: مثل الفواكه الأحمر والبني والرجاء والزهور والخزف والخزف الأحمر والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف الأزرق والخزف",
+      "elapsedMs": 35084,
+      "failed": null
+    },
+    {
+      "id": "none-12",
+      "category": "none",
+      "prompt": "كيف أتعلم البرمجة من الصفر؟",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "تعلم البرمجة من الصفر يمكن أن يكون صعبًا، ولكن هناك عدة طرق لتعلم البرمجة من الصفر:\n\n1. تعلم البرمجة من خلال المواقع التعليمية: هناك العديد من المواقع التعليمية التي تقدم معلومات وبرامج تدريبية حول البرمجة. يمكنك البحث عن محتوى محدد أو تعلم البرمجة من خلال الإنترنت.\n\n2. تعلم البرمجة من خلال المكتبات: هناك العديد من المكتبات التي تقدم معلومات وبرامج تدريبية حول البرمجة. يمكنك البحث عن مكتبات محددة أو تعلم البرمجة من خلال الإنترنت.\n\n3. تعلم البرمجة من خلال المحتوى التعليمي: هناك العديد من المحتوى التعليمي",
+      "elapsedMs": 38018,
+      "failed": null
+    },
+    {
+      "id": "none-13",
+      "category": "none",
+      "prompt": "ما الفرق بين الاسم والفعل؟",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "الاسم هو اسم الشخص أو المكان أو المعدة، بينما الفعل هو ما يقوم به الشخص أو المكان أو المعدة.",
+      "elapsedMs": 23016,
+      "failed": null
+    },
+    {
+      "id": "none-14",
+      "category": "none",
+      "prompt": "اقترح خطة أسبوعية للقراءة",
+      "expected": {
+        "tool": "none"
+      },
+      "output": "بالطبع، إليك خطة أسبوعية للقراءة:\n\n1. يوم 1: تذكر الأرقام والرموز والقوائم الرئيسية.\n2. يوم 2: تذكر الأرقام والرموز والقوائم الرئيسية.\n3. يوم 3: تذكر الأرقام والرموز والقوائم الرئيسية.\n4. يوم 4: تذكر الأرقام والرموز والقوائم الرئيسية.\n5. يوم 5: تذكر الأرقام والرموز والقوائم الرئيسية.\n6. يوم 6: تذكر الأرقام والرموز والقوائم الرئيسية.\n\nهذه خطة يمكن أن تساعدك في تطوير مهارات القراءة والكتابة بشكل مستمر.",
+      "elapsedMs": 35716,
+      "failed": null
+    }
+  ],
+  "startedAt": 1796664117060,
+  "loaded": true,
+  "finishedAt": 1796665059311
+}

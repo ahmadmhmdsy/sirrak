@@ -5,10 +5,15 @@
 
 **Release-name amendment (2026-12-05, revised by council round 3):** the old v1.1/v1.2 labels are retired.
 Phase 4/5 now map to *docs/58*: 1.6 evidence (2027-01-28), 1.7 read-aloud-or-fallback (2027-03-15, TTS-A gated),
-1.8 moat + tool platform + share/QS entry (late May 2027), 1.9 measured release with A-2/A-7 and the loop only if
+1.8 moat + tool platform (2027-05-31 plan; **shipped 2026-12-07**), 1.9 measured release with A-2/A-7 and the loop only if
 T5 passes (target 2027-09-15), 2.0 platform release in 2028 H1 (GPU A/B on two devices, assistant role, image
 spike, bounded continuation — one major surface per release). Leaderboard upload and NPU packs are refused; GPU is
 a 2.0 conditional experiment; production rollout is founder-gated until the feature set is confirmed.
+
+**1.8.0 outcome (2026-12-07):** the six core packages shipped; **T5 failed** (measured: 1.5B decision 67.5%,
+0.5B format 61.5% and decision 57.5%, 0 allowlist violations), so the below-gate branch applies and **1.9 ships
+without the model-chosen tool loop**. The share target, QS tile, A-3 fix and A-4 diagnostics are deferred in the
+docs/59 §8.4 drop order and re-slotted after 1.8.0; see docs/58 §17 and docs/62.
 
 ---
 
@@ -399,7 +404,7 @@ of `common/» into the APK. It is a test, not a milestone: fail = park, no sunk 
 | P2 Features | weeks 6–9 | **M7 attachments foundation → M8 RAG → M9 vision → M10 dictation (closed 21 Nov 2026) → M11 model manager + onboarding (closed 21 Nov 2026)**; end-of-P2 beta gate unchanged |
 | P3 Polish & launch | weeks 10–12 | unchanged; adds the launch gates named in §3.5 A16/A19/A20 of doc 17 |
 | P4 1.6/1.7 | weeks 13–18 | **1.6 evidence release** (W1–W7 in docs/58), then **1.7 read-aloud-or-fallback** (TTS-A gated, no GPL component); tools/personas move to 1.8 |
-| P5 1.8/1.9 | weeks 19–24+ | **1.8 moat + tool platform**: RAG single copy, personas, tool platform (registry/allowlist/executor/three tools/flag), share target + QS tile, A-3 fix, A-4 diagnostics, T5 on two models; **1.9 measured release**: loop only if T5 passes, A-2, A-7, ACTION_ASSIST, local API conditional (target 2027-09-15) |
+| P5 1.8/1.9 | weeks 19–24+ | **1.8 moat + tool platform**: RAG single copy, personas, tool platform (registry/allowlist/executor/three tools/flag), T5 on two models (**shipped 1.8.0 on 2026-12-07; T5 failed, loop stays off**); share target + QS tile, A-3 fix and A-4 diagnostics re-slotted after 1.8.0; **1.9 measured release**: ships without the model-chosen loop, A-2, A-7, ACTION_ASSIST, local API conditional (target 2027-09-15) |
 | P6 2.0 | 2028 H1 | **GPU measured A/B** (two devices), **assistant role** (matrix + Play pre-review), **image-generation spike** (user-imported model only), **bounded continuation** — one major surface per release; NPU refused |
 
 **Time reality:** M4–M6 ≈ 13–17 working days in the plan; in fact M4, M5 and M6 all closed on 19 Nov.
@@ -423,8 +428,8 @@ Budget (§8), device matrix (§9), Arabic eval (§10) and operations (§11) do n
 | T2 per-model settings | 1 d | M5 as specced | Kotlin presets + log-only (no fake slider) |
 | T3 template display/override | 0.5 d | M5 CHT-9/10 | display-only in v1.0 |
 | T4 custom Jinja `common/chat` build | 1–2 d | no vendored `common/chat`; grammar is added to the existing sampler chain at 1.9 | park; tools stay explicit buttons in 1.8 |
-| T5 BFCL-lite tool gate (1.8, raised to 1.5 d) | 1.5 d | **two shipped models, 40 Arabic prompts each, format ≥90%, decision ≥70%, 0 allowlist violations** | below gate: no model-chosen loop; ship 1.9 without it (fixtures remain as evidence) |
-| T6 assistant role probe | 2.0 | share target + QS tile in 1.8, ACTION_ASSIST in 1.9 | role in 2.0 only, after device matrix + Play pre-review; no overlay/screen reading |
+| T5 BFCL-lite tool gate (1.8, raised to 1.5 d) | 1.5 d | **two shipped models, 40 Arabic prompts each, format ≥90%, decision ≥70%, 0 allowlist violations** | below gate: no model-chosen loop; ship 1.9 without it (fixtures remain as evidence) — **result 2026-12-07: gate failed** (1.5B 100% format / 67.5% decision; 0.5B 61.5% / 57.5%; 0 allowlist violations); below-gate branch taken |
+| T6 assistant role probe | 2.0 | share target + QS tile (re-slotted after 1.8.0; docs/58 §17), ACTION_ASSIST in 1.9 | role in 2.0 only, after device matrix + Play pre-review; no overlay/screen reading |
 
 ### 14.4 Gate changes (added to the existing gates; nothing removed)
 

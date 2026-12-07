@@ -622,3 +622,33 @@ pending founder ratification; 1.8 removes the surface if declined.
 The rest of Part 2's fail-branch content (eval page extension, persona records, deterministic tools, benchmark
 variance, moat-repair seed) is **not** in 1.7.0 and remains scheduled into 1.8 as the plan ordered; 1.7.0
 deliberately keeps one release in flight.
+---
+
+## 17. Amendment — 1.8.0 moat repair, personas and tools (2026-12-07)
+
+Part 3's six core work packages shipped in 1.8.0 (record: docs/62-1.8.0-release-record.md):
+
+- **RAG debt:** one stored copy per imported document (migration with journal and SHA-256 check before
+  deleting a duplicate, new imports never duplicate), conversation-bound media lifecycle, and the OCR
+  decision recorded as **scanned PDFs are unsupported** (no Arabic-capable on-device OCR engine; the
+  extraction path says so instead of failing silently).
+- **Personas:** five curated Arabic seats as localised JSON content records (prompt, greeting, three
+  suggested questions, recommended model), seat precedence matrix, persisted `personaId`, no accounts,
+  avatars or marketplace; the portable record is the content schema (no user import/export UI).
+- **Tools:** calculator, Hijri/Gregorian date and unit conversion behind explicit buttons, deterministic
+  recompute, curated allowlist, no network, three-state permission flag with the loop off.
+- **Checks:** native-payload allowlist and dead-code checks are release gates (docs/06 Part 4).
+- **Wrap:** version bump, SBOM/NOTICE, eval refresh, site/store rebuild, release record.
+
+**T5 does not pass.** Measured on the emulator with the shipped engine: Qwen2.5-1.5B-Instruct format
+26/26 but decision 27/40 (67.5%); Qwen2.5-0.5B-Instruct format 16/26 (61.5%) and decision 23/40 (57.5%).
+The gate needs >=90% format and >=70% decision on two models (docs/06 §17; method, raw answers and
+limits: docs/t5-1.8/README.md). The plan's below-gate branch therefore applies: **1.9 ships without the
+model-chosen tool loop**, tools stay behind explicit buttons, and these fixtures remain as the evidence.
+
+**Deferred, in the docs/59 §8.4 drop order:** A-4 diagnostics export, the share target and QS tile, then
+the A-3 local-search defect fix. T5 plus the core packages consumed the window; the tool platform and T5
+were never cut. They are not dropped: they are re-slotted after this release, and no public copy claims
+them for 1.8.0. The 1.7.0 read-aloud deviation (docs/61 §6) still awaits the founder's keep-or-remove
+ratification; 1.8.0 keeps the surface with the same limits and no new claim.
+
