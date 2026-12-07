@@ -43,8 +43,62 @@ data class RagDocument(
     val indexedAt: Long? = null,
     val embeddingModelId: String? = null,
     val failureReason: String? = null,
+    /**
+     * Set when this document does not own its bytes: they live in another app store (today the media
+     * shelf) and [RagOriginResolver] re-opens them for a reindex. Null means the RAG store keeps the
+     * original itself. One stored copy: the owner is named here, never duplicated on purpose.
+     */
+    val origin: RagOrigin? = null,
 ) {
     val isReady: Boolean get() = status == RagDocumentStatus.READY
+
+    /** True when the bytes are owned somewhere else and no local original exists. */
+    val isLinked: Boolean get() = origin != null
+}
+
+/**
+ * Where a linked document's bytes live. [kind] is a stable store id ("media"), [id] the owner's
+ * record id and [fileName] the owner's file name, so a reindex reads exactly the file that was
+ * indexed and cannot silently pick up a different one.
+ */
+data class RagOrigin(
+    val kind: String,
+    val id: String,
+    val fileName: String,
+) {
+    /** Compact persisted form: kind/id/fileName (all three segments are path-safe by construction). */
+    val persisted: String get() = kind + "/" + id + "/" + fileName
+
+    companion object {
+        const val MEDIA = "media"
+
+        fun media(recordId: String, fileName: String): RagOrigin = RagOrigin(MEDIA, recordId, fileName)
+
+        /** Parses [persisted]; null for an unknown or malformed value (the caller keeps its copy). */
+        fun parse(raw: String?): RagOrigin? {
+            if (raw.isNullOrBlank()) return null
+            val parts = raw.split('/', limit = 3)
+            if (parts.size != 3) return null
+            val kind = parts[0]
+            val id = parts[1]
+            val fileName = parts[2]
+            if (kind.isEmpty() || id.isEmpty() || fileName.isEmpty()) return null
+            if (fileName.contains('/') || fileName.contains('\\')) return null
+            return RagOrigin(kind, id, fileName)
+        }
+    }
+}
+
+/**
+ * Re-opens the bytes of a linked document. The app implements it over the owning store; the RAG
+ * library only sees a size and a stream, so a linked document behaves like a stored original.
+ */
+interface RagOriginResolver {
+    /** The exact byte length of the linked original, or 0 when it is no longer available. */
+    fun sizeOf(origin: RagOrigin): Long
+
+    /** Opens the linked original once; the caller closes it. Null when it is gone. */
+    fun open(origin: RagOrigin): java.io.InputStream?
 }
 
 /**
@@ -217,6 +271,13 @@ interface RagLibrary {
 
     /** Imports (extracts + indexes when an embedding model is ready). Duplicates are allowed. */
     suspend fun import(source: ExtractionSource): RagImportResult
+
+    /**
+     * Imports a document whose bytes stay owned by another store: the RAG library keeps chunks and
+     * vectors only and re-opens [origin] for a later reindex. The default copies the source — a
+     * composition without an origin resolver keeps the old single-store behaviour.
+     */
+    suspend fun importLinked(source: ExtractionSource, origin: RagOrigin): RagImportResult = import(source)
 
     suspend fun delete(documentId: String): Boolean
 

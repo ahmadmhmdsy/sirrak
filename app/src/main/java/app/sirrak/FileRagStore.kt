@@ -3,6 +3,7 @@ package app.sirrak
 import app.sirrak.core.rag.RagChunk
 import app.sirrak.core.rag.RagDocument
 import app.sirrak.core.rag.RagDocumentStatus
+import app.sirrak.core.rag.RagOrigin
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
@@ -102,6 +103,47 @@ class FileRagStore(rootDir: File) {
         } catch (error: Throwable) {
             temp.delete()
             throw error
+        }
+    }
+
+    /**
+     * The one physical copy of the original, or null when this document is linked to another store
+     * (or the file is missing). Exposed for the single-copy migration, which must verify and then
+     * release exactly this file; callers outside the store treat it as read-only.
+     */
+    internal fun originalFile(id: String): File? {
+        val dir = documentDirOrNull(id) ?: return null
+        return dir.listFiles { file -> file.isFile && file.name.startsWith(ORIGINAL_STEM + ".") }
+            ?.firstOrNull()
+    }
+
+    /** Deletes the local original after its bytes are proven equal to the owner's copy. */
+    internal fun deleteOriginal(id: String): Long {
+        val original = originalFile(id) ?: return 0L
+        val bytes = original.length()
+        return if (original.delete()) bytes else 0L
+    }
+
+    /**
+     * Restores a local original from the owning store during a migration rollback. The bytes are
+     * copied through a temp file and renamed, so a failure cannot leave a half original behind.
+     */
+    internal fun restoreOriginal(id: String, fileName: String, openStream: () -> InputStream): Boolean {
+        val dir = requireDocumentDir(id)
+        val name = fileName.substringAfterLast('/')
+        if (!name.startsWith(ORIGINAL_STEM + ".") || name.contains('\\')) return false
+        val target = File(dir, name)
+        val temp = File(dir, name + TEMP_SUFFIX)
+        return try {
+            openStream().use { input ->
+                BufferedOutputStream(temp.outputStream()).use { output ->
+                    input.copyTo(output, COPY_BUFFER)
+                }
+            }
+            replace(temp, target)
+        } catch (error: Throwable) {
+            temp.delete()
+            false
         }
     }
 
@@ -280,6 +322,7 @@ class FileRagStore(rootDir: File) {
         indexedAt = indexedAt,
         embeddingModelId = embeddingModelId,
         failureReason = failureReason,
+        origin = origin?.persisted,
     )
 
     private fun RagChunk.toDto(): ChunkDto = ChunkDto(
@@ -305,6 +348,7 @@ class FileRagStore(rootDir: File) {
         val indexedAt: Long? = null,
         val embeddingModelId: String? = null,
         val failureReason: String? = null,
+        val origin: String? = null,
     ) {
         fun toDocument(): RagDocument = RagDocument(
             id = id,
@@ -319,6 +363,8 @@ class FileRagStore(rootDir: File) {
             indexedAt = indexedAt,
             embeddingModelId = embeddingModelId,
             failureReason = failureReason,
+            // A malformed origin degrades the document to "owns its bytes"; migration never guesses.
+            origin = RagOrigin.parse(origin),
         )
     }
 

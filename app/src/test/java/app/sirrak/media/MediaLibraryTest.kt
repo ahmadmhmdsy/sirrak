@@ -1,5 +1,6 @@
 package app.sirrak.media
 
+import app.sirrak.core.rag.RagOrigin
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
@@ -29,11 +30,13 @@ class MediaLibraryTest {
 
     private class FakeIndex : MediaIndexPort {
         val indexed = mutableListOf<MediaSource>()
+        val origins = mutableListOf<RagOrigin>()
         val removed = mutableListOf<String>()
         var result: String? = "rag-1"
 
-        override suspend fun index(source: MediaSource): String? {
+        override suspend fun index(source: MediaSource, origin: RagOrigin): String? {
             indexed += source
+            origins += origin
             return result
         }
 
@@ -84,6 +87,9 @@ class MediaLibraryTest {
         assertNotNull(imported.record.indexedDocumentId)
         assertNull(imported.indexFailure)
         assertEquals(1, index.indexed.size)
+        assertEquals(1, index.origins.size)
+        assertEquals(imported.record.id, index.origins.single().id)
+        assertEquals(imported.record.fileName, index.origins.single().fileName)
         assertEquals(1, library.records.value.size)
         assertEquals(MediaTaskState.Idle, library.task.value)
     }
@@ -331,5 +337,78 @@ class MediaLibraryTest {
         val library = library(index = FakeIndex())
         library.importDocument(source(body = "1234567890"))
         assertEquals(10L, library.storageBytes())
+    }
+
+    // --- 1.8 W1: conversation-owned media --------------------------------------------------------
+
+    @Test
+    fun temporaryForAChatIsIndexedAndSurvivesReopenUntilTheChatDies() = runBlocking {
+        val index = FakeIndex()
+        val store = store()
+        val library = library(store = store, index = index)
+        val imported = library.importDocument(source(), MediaRetention.ONCE, conversationId = "c-1")
+            as MediaImportResult.Imported
+
+        // The user imported it for this chat, so it is readable now (the index entry dies with the chat).
+        assertNotNull(imported.record.indexedDocumentId)
+        assertEquals(1, index.indexed.size)
+        assertEquals("c-1", imported.record.conversationId)
+
+        // A restart must not look like the end of the chat: the item and its bytes are still there.
+        val reopened = library(store = store, index = index)
+        assertEquals(1, reopened.records.value.size)
+        assertTrue(store.fileOf(imported.record)!!.isFile)
+
+        reopened.deleteConversation("c-1")
+
+        assertTrue(reopened.records.value.isEmpty())
+        assertEquals(listOf(imported.record.indexedDocumentId), index.removed)
+        assertNull("the temporary file dies with the chat", store.fileOf(imported.record))
+    }
+
+    @Test
+    fun deletingAChatUnbindsItsKeptItemAndKeepsItInTheLibrary() = runBlocking {
+        val index = FakeIndex()
+        val store = store()
+        val library = library(store = store, index = index)
+        val imported = library.importDocument(source(), MediaRetention.KEEP, conversationId = "c-2")
+            as MediaImportResult.Imported
+
+        library.deleteConversation("c-2")
+
+        val kept = library.records.value.single()
+        assertEquals(imported.record.id, kept.id)
+        assertNull("the chat link is dropped", kept.conversationId)
+        assertEquals("the index entry is untouched", imported.record.indexedDocumentId, kept.indexedDocumentId)
+        assertTrue("the bytes stay", store.fileOf(kept)!!.isFile)
+        assertEquals(MediaRetention.KEEP, kept.retention)
+    }
+
+    @Test
+    fun startupReconciliationDeletesTemporaryOrphansAndUnbindsKeptOnes() = runBlocking {
+        val index = FakeIndex()
+        val store = store()
+        val first = library(store = store, index = index)
+        val orphanOnce = first.importDocument(source(name = "مؤقت.pdf"), MediaRetention.ONCE, "c-gone")
+            as MediaImportResult.Imported
+        val orphanKeep = first.importDocument(source(name = "دائم.pdf"), MediaRetention.KEEP, "c-gone")
+            as MediaImportResult.Imported
+        val liveOnce = first.importDocument(source(name = "حي.pdf"), MediaRetention.ONCE, "c-live")
+            as MediaImportResult.Imported
+
+        val reopened = library(store = store, index = index)
+        assertEquals(3, reopened.records.value.size)
+        reopened.reconcileConversations(setOf("c-live"))
+
+        assertEquals(
+            setOf(liveOnce.record.id, orphanKeep.record.id),
+            reopened.records.value.map { it.id }.toSet(),
+        )
+        assertEquals("c-live", reopened.records.value.first { it.id == liveOnce.record.id }.conversationId)
+        assertNull(store.fileOf(orphanOnce.record))
+        assertFalse("the orphan's RAG document is removed too", index.removed.isEmpty())
+        assertTrue("a Keep item is never deleted by reconciliation", store.fileOf(orphanKeep.record)!!.isFile)
+        val kept = reopened.records.value.first { it.id == orphanKeep.record.id }
+        assertNull("a Keep item loses only its dead chat link", kept.conversationId)
     }
 }

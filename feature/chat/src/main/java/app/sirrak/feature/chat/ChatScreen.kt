@@ -150,6 +150,9 @@ fun ChatScreen(
     var sharedTextSeed by remember { mutableStateOf("") }
     // M8 document grounding: the picker sheet, the tapped citation excerpt and the SAF launcher.
     var showDocumentPicker by remember { mutableStateOf(false) }
+    // Which retention the next picker result gets: false keeps the document in the Library, true makes
+    // it temporary for this chat (deleted with it). The sheet chooses before the picker opens.
+    var importTemporary by remember { mutableStateOf(false) }
     var selectedCitation by remember { mutableStateOf<Citation?>(null) }
     val context = LocalContext.current
     val documentPicker = rememberLauncherForActivityResult(
@@ -162,7 +165,7 @@ fun ChatScreen(
                 // rejection code keeps the UI message path identical to a late extraction refusal.
                 store.reportDocumentImportError(RagImportRejection.UNSUPPORTED_TYPE.name)
             } else {
-                store.importDocument(source, scope)
+                store.importDocument(source, scope, temporary = importTemporary)
             }
         }
     }
@@ -937,7 +940,10 @@ fun ChatScreen(
                 }
             },
             onSelectAll = { store.selectAllReadyDocuments() },
-            onImport = { documentPicker.launch(DocumentPicker.MIME_TYPES) },
+            onImport = { temporary ->
+                importTemporary = temporary
+                documentPicker.launch(DocumentPicker.MIME_TYPES)
+            },
             onDismissImportError = { store.dismissDocumentImportError() },
             onDismiss = { showDocumentPicker = false },
         )

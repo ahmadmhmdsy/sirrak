@@ -1,5 +1,6 @@
 package app.sirrak.media
 
+import app.sirrak.core.rag.RagOrigin
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
@@ -17,8 +18,12 @@ import kotlinx.coroutines.withContext
  * proven without Android or a real index: the library records an id only when this port returned one.
  */
 interface MediaIndexPort {
-    /** Indexes one text-bearing original; returns the RAG document id, or null on refusal/failure. */
-    suspend fun index(source: MediaSource): String?
+    /**
+     * Indexes one text-bearing original; returns the RAG document id, or null on refusal/failure.
+     * [origin] names the shelf file, so the RAG document links to the one stored copy instead of
+     * keeping a second one.
+     */
+    suspend fun index(source: MediaSource, origin: RagOrigin): String?
 
     /** Removes one indexed document; used when access is revoked or the item is deleted. */
     suspend fun remove(documentId: String)
@@ -52,14 +57,34 @@ interface MediaLibrary {
     /** The stored original of an item (the image the shelf previews), never a picker URI. */
     fun file(record: MediaRecord): File?
 
+    /** The stored transcript of an audio item; null for kinds without one (single-copy links). */
+    fun transcriptFile(record: MediaRecord): File? = null
+
     /** Whether audio import can run now (Whisper engine + imported model). */
     fun transcriptionAvailability(): MediaTranscriptionAvailability
 
-    suspend fun importDocument(source: MediaSource, retention: MediaRetention? = null): MediaImportResult
+    /**
+     * Imports a document. [conversationId] names the chat the item was imported for (1.8 W1): an ONCE
+     * item then lives exactly as long as that chat. Null keeps the Library behaviour (KEEP default,
+     * ONCE scoped to this process).
+     */
+    suspend fun importDocument(
+        source: MediaSource,
+        retention: MediaRetention? = null,
+        conversationId: String? = null,
+    ): MediaImportResult
 
-    suspend fun importImage(source: MediaSource, retention: MediaRetention? = null): MediaImportResult
+    suspend fun importImage(
+        source: MediaSource,
+        retention: MediaRetention? = null,
+        conversationId: String? = null,
+    ): MediaImportResult
 
-    suspend fun importAudio(source: MediaSource, retention: MediaRetention? = null): MediaImportResult
+    suspend fun importAudio(
+        source: MediaSource,
+        retention: MediaRetention? = null,
+        conversationId: String? = null,
+    ): MediaImportResult
 
     /** Re-runs the on-device transcription for a stored audio item whose transcript failed. */
     suspend fun retryTranscription(id: String): MediaImportResult
@@ -78,6 +103,20 @@ interface MediaLibrary {
 
     /** "Use once": an ONCE item is deleted the moment it has served its purpose. */
     suspend fun consume(id: String)
+
+    /**
+     * The conversation-end lifecycle (1.8 W1): ONCE items imported for [conversationId] are deleted,
+     * and KEEP items imported there stay on the shelf but lose the link to the deleted chat. Safe to
+     * call twice and for an unknown id.
+     */
+    suspend fun deleteConversation(conversationId: String)
+
+    /**
+     * Startup reconciliation: a crash can delete a chat before its media cascade ran, so on launch the
+     * shelf is told which conversations still exist. ONCE items bound to a missing chat are deleted;
+     * KEEP items bound to a missing chat are unbound (never deleted: KEEP is the user's promise).
+     */
+    suspend fun reconcileConversations(knownConversationIds: Set<String>)
 
     /** Drops a failure banner without touching any record. */
     fun clearTask()
@@ -133,28 +172,40 @@ class FileMediaLibrary(
 
     override fun file(record: MediaRecord): File? = store.fileOf(record)
 
+    override fun transcriptFile(record: MediaRecord): File? = store.transcriptOf(record)
+
     override fun transcriptionAvailability(): MediaTranscriptionAvailability {
         val port = transcriber ?: return MediaTranscriptionAvailability.Missing(MediaReasons.NO_TRANSCRIBER)
         return port.availability()
     }
 
-    override suspend fun importDocument(source: MediaSource, retention: MediaRetention?): MediaImportResult =
-        importFile(source, MediaKind.DOCUMENT, retention)
+    override suspend fun importDocument(
+        source: MediaSource,
+        retention: MediaRetention?,
+        conversationId: String?,
+    ): MediaImportResult = importFile(source, MediaKind.DOCUMENT, retention, conversationId)
 
-    override suspend fun importImage(source: MediaSource, retention: MediaRetention?): MediaImportResult =
-        importFile(source, MediaKind.IMAGE, retention)
+    override suspend fun importImage(
+        source: MediaSource,
+        retention: MediaRetention?,
+        conversationId: String?,
+    ): MediaImportResult = importFile(source, MediaKind.IMAGE, retention, conversationId)
 
     /**
      * Audio is transcribed before it exists as a usable item, so the device is asked up front whether it
      * can transcribe at all: a missing Whisper model is reported as a typed answer, not as a dead file.
      */
-    override suspend fun importAudio(source: MediaSource, retention: MediaRetention?): MediaImportResult {
+    override suspend fun importAudio(
+        source: MediaSource,
+        retention: MediaRetention?,
+        conversationId: String?,
+    ): MediaImportResult {
         val availability = transcriptionAvailability()
         if (availability is MediaTranscriptionAvailability.Missing) {
             _task.value = MediaTaskState.Failed(MediaKind.AUDIO, source.displayName, availability.reason)
             return MediaImportResult.Rejected(availability.reason)
         }
-        return importFile(source, MediaKind.AUDIO, retention)
+        return importFile(source, MediaKind.AUDIO, retention, conversationId)
     }
 
     override suspend fun retryTranscription(id: String): MediaImportResult = mutex.withLock {
@@ -221,6 +272,54 @@ class FileMediaLibrary(
         if (record.retention == MediaRetention.ONCE) delete(id)
     }
 
+    override suspend fun deleteConversation(conversationId: String): Unit = mutex.withLock {
+        withContext(io) {
+            val snapshot = store.snapshot()
+            val bound = snapshot.records.filter { it.conversationId == conversationId }
+            if (bound.isEmpty()) return@withContext
+            val deleted = bound.filter { it.retention == MediaRetention.ONCE }
+            deleted.forEach { record ->
+                record.indexedDocumentId?.let { documentId -> runCatching { index?.remove(documentId) } }
+                store.deleteFiles(record)
+            }
+            val deletedIds = deleted.map { it.id }.toSet()
+            val remaining = snapshot.records
+                .filterNot { it.id in deletedIds }
+                .map { record ->
+                    if (record.conversationId == conversationId) record.copy(conversationId = null) else record
+                }
+            store.write(MediaSnapshot(policy = _policy.value, records = remaining))
+            _records.value = remaining.sortedByDescending { it.createdAt }
+        }
+    }
+
+    override suspend fun reconcileConversations(knownConversationIds: Set<String>): Unit = mutex.withLock {
+        withContext(io) {
+            val snapshot = store.snapshot()
+            val orphaned = snapshot.records.filter {
+                it.conversationId != null && it.conversationId !in knownConversationIds
+            }
+            if (orphaned.isEmpty()) return@withContext
+            val deleted = orphaned.filter { it.retention == MediaRetention.ONCE }
+            deleted.forEach { record ->
+                record.indexedDocumentId?.let { documentId -> runCatching { index?.remove(documentId) } }
+                store.deleteFiles(record)
+            }
+            val deletedIds = deleted.map { it.id }.toSet()
+            val remaining = snapshot.records
+                .filterNot { it.id in deletedIds }
+                .map { record ->
+                    if (record.conversationId != null && record.conversationId !in knownConversationIds) {
+                        record.copy(conversationId = null)
+                    } else {
+                        record
+                    }
+                }
+            store.write(MediaSnapshot(policy = _policy.value, records = remaining))
+            _records.value = remaining.sortedByDescending { it.createdAt }
+        }
+    }
+
     override fun clearTask() {
         _task.value = MediaTaskState.Idle
     }
@@ -245,6 +344,7 @@ class FileMediaLibrary(
         source: MediaSource,
         kind: MediaKind,
         retentionOverride: MediaRetention?,
+        conversationId: String?,
     ): MediaImportResult = mutex.withLock {
         withContext(io) {
             if (source.displayName.isBlank()) {
@@ -277,6 +377,7 @@ class FileMediaLibrary(
                 } else {
                     MediaTranscriptStatus.NOT_APPLICABLE
                 },
+                conversationId = conversationId,
             )
             record = persist(record)
             when (kind) {
@@ -361,14 +462,17 @@ class FileMediaLibrary(
     private suspend fun indexIfAllowed(record: MediaRecord): Pair<MediaRecord, String?> {
         if (!MediaRules.shouldIndex(record)) return record to null
         val port = index ?: return record to MediaReasons.INDEX_UNAVAILABLE
-        val source = indexSource(record) ?: return record to MediaReasons.INDEX_FAILED
-        val documentId = runCatching { port.index(source) }.getOrNull()
+        val (source, origin) = indexRequest(record) ?: return record to MediaReasons.INDEX_FAILED
+        val documentId = runCatching { port.index(source, origin) }.getOrNull()
             ?: return record to MediaReasons.INDEX_FAILED
         return persist(record.copy(indexedDocumentId = documentId)) to null
     }
 
-    /** What the RAG library reads: the stored original for documents, the transcript for audio. */
-    private fun indexSource(record: MediaRecord): MediaSource? {
+    /**
+     * What the RAG library reads, plus the origin that points back at the shelf file: the stored
+     * original for documents, the transcript for audio. One stored copy: the RAG document links here.
+     */
+    private fun indexRequest(record: MediaRecord): Pair<MediaSource, RagOrigin>? {
         return when (record.kind) {
             MediaKind.IMAGE -> null
             MediaKind.DOCUMENT -> {
@@ -378,7 +482,7 @@ class FileMediaLibrary(
                     mimeType = record.mimeType,
                     sizeBytes = record.sizeBytes,
                     open = { file.inputStream() },
-                )
+                ) to RagOrigin.media(record.id, record.fileName)
             }
             MediaKind.AUDIO -> {
                 if (record.transcriptStatus != MediaTranscriptStatus.READY) return null
@@ -388,7 +492,7 @@ class FileMediaLibrary(
                     mimeType = "text/plain",
                     sizeBytes = transcript.length(),
                     open = { transcript.inputStream() },
-                )
+                ) to RagOrigin.media(record.id, transcript.name)
             }
         }
     }

@@ -23,6 +23,7 @@ import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.ModelInfo
 import app.sirrak.core.runtime.Suggestion
+import java.io.ByteArrayInputStream
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -168,16 +169,88 @@ class ChatRagTest {
         while (streaming) kotlinx.coroutines.yield()
     }
 
+    private class FakeConversationMedia(
+        private val onImported: (String) -> Unit = {},
+    ) : ConversationMediaGateway {
+        val imports = mutableListOf<Triple<String, Boolean, String>>()
+        val deleted = mutableListOf<String>()
+        var documentId: String? = "d-new"
+        var rejection: String? = null
+
+        override suspend fun importDocument(
+            conversationId: String,
+            source: ExtractionSource,
+            temporary: Boolean,
+        ): ConversationMediaGateway.Result {
+            imports += Triple(conversationId, temporary, source.displayName)
+            rejection?.let { return ConversationMediaGateway.Result.Rejected(it) }
+            val importedId = documentId
+            importedId?.let(onImported)
+            return ConversationMediaGateway.Result.Imported(importedId)
+        }
+
+        override fun deleteForConversation(conversationId: String) {
+            deleted += conversationId
+        }
+    }
+
     private fun store(
         engine: InferenceEngine,
         rag: RagService? = null,
         conversations: ConversationLibrary? = null,
+        conversationMedia: ConversationMediaGateway? = null,
     ) = ChatStore(
         engine = engine,
         library = FakeContent(),
         conversations = conversations,
         rag = rag,
+        conversationMedia = conversationMedia,
     )
+
+    private fun documentSource(name: String = "تقرير.pdf"): ExtractionSource {
+        val bytes = "نص المستند".toByteArray()
+        return ExtractionSource(name, "application/pdf", bytes.size.toLong()) { ByteArrayInputStream(bytes) }
+    }
+
+    @Test
+    fun `a document imported for a chat goes through the conversation media gateway`() = runBlocking {
+        val library = MemoryConversationLibrary()
+        val rag = FakeRag()
+        // The real RAG service announces the new document; the fake must too, because the store only
+        // scopes documents the library actually reports.
+        val gateway = FakeConversationMedia { id ->
+            rag.documents.value = rag.documents.value + document(id, "تقرير.pdf")
+        }
+        val chat = store(RagEngine(), rag, library, gateway)
+        chat.refreshRagState()
+        val owner = chat.conversationId
+
+        assertTrue(chat.importDocument(documentSource(), this, temporary = true))
+        while (chat.importingDocument) kotlinx.coroutines.yield()
+
+        assertEquals(owner, gateway.imports.single().first)
+        assertTrue("temporary was chosen", gateway.imports.single().second)
+        assertEquals("تقرير.pdf", gateway.imports.single().third)
+        assertTrue("the imported document is scoped for this chat", "d-new" in chat.documentScope)
+
+        val deletedId = chat.conversationId!!
+        chat.deleteConversation(deletedId)
+
+        assertEquals("the shelf cascade runs for the deleted chat", listOf(deletedId), gateway.deleted)
+    }
+
+    @Test
+    fun `a media rejection is shown as its stable code instead of a successful import`() = runBlocking {
+        val gateway = FakeConversationMedia().apply { rejection = "media-too-large" }
+        val chat = store(RagEngine(), FakeRag(), MemoryConversationLibrary(), gateway)
+        chat.refreshRagState()
+
+        assertTrue(chat.importDocument(documentSource(), this, temporary = true))
+        while (chat.importingDocument) kotlinx.coroutines.yield()
+
+        assertEquals("media-too-large", chat.documentImportRejection)
+        assertTrue(chat.documentScope.isEmpty())
+    }
 
     @Test
     fun `an empty scope sends the plain prompt and never retrieves`() = runBlocking {

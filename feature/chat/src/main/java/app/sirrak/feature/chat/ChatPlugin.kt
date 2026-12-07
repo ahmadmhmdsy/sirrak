@@ -44,6 +44,11 @@ class ChatPlugin(
      * exactly as before (no retry action), so previews and hosts without model control still build.
      */
     private val retryHost: RetryModelHost? = null,
+    /**
+     * 1.8 W1: the host-owned media shelf, so a Temporary document imported for a chat dies with it and
+     * a Keep document stays in the Library. Null keeps tests and previews on the shared-library path.
+     */
+    private val conversationMedia: ConversationMediaGateway? = null,
 ) : Plugin {
     override val id: String = "chat"
 
@@ -84,6 +89,8 @@ class ChatPlugin(
             pruneLeftovers = true,
             // docs/58 W3: only the host can move the engine, and only when it composes one.
             retryHost = retryHost,
+            // 1.8 W1: conversation-owned documents; null on hosts without a media shelf.
+            conversationMedia = conversationMedia,
         )
         // Dispose by stopping the stream, not by wiping the transcript: the active conversation is
         // persisted and its file survives; only an explicit delete from the library removes history.

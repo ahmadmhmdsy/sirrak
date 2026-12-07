@@ -67,9 +67,10 @@ class MediaPolicyTest {
 
     @Test
     fun onceNeverSurvivesRestart() {
+        // The Library shelf's temporary item has no conversation window: it dies with the process.
         val consequences = MediaRules.consequences(record(retention = MediaRetention.ONCE))
         assertFalse(consequences.survivesRestart)
-        assertTrue(consequences.deletedWithConversation)
+        assertFalse("only a chat-bound temporary item is deleted with a conversation", consequences.deletedWithConversation)
         assertTrue(consequences.deletedAfterUse)
     }
 
@@ -157,6 +158,45 @@ class MediaPolicyTest {
         )
         assertEquals(listOf("once-here", "once-used"), expiry.deletedIds.sorted())
         assertEquals(listOf("keep", "once-elsewhere"), expiry.retained.map { it.id }.sorted())
+    }
+
+    @Test
+    fun aTemporaryItemBoundToAChatSurvivesTheSessionButNotTheChat() {
+        val sessionScoped = record(id = "shelf-once", retention = MediaRetention.ONCE)
+        val bound = record(id = "chat-once", retention = MediaRetention.ONCE, conversationId = "chat-1")
+
+        val session = MediaOnce.expireSession(listOf(sessionScoped, bound))
+        assertEquals(listOf("shelf-once"), session.deletedIds)
+        assertEquals(listOf(bound), session.retained)
+
+        val chat = MediaOnce.expireConversation(listOf(sessionScoped, bound), "chat-1")
+        assertEquals(listOf("chat-once"), chat.deletedIds)
+    }
+
+    @Test
+    fun aTemporaryItemBoundToAChatIsReadableAndDiesWithIt() {
+        val bound = record(id = "chat-once", retention = MediaRetention.ONCE, conversationId = "chat-1")
+        val shelfOnce = record(id = "shelf-once", retention = MediaRetention.ONCE)
+
+        assertTrue(MediaRules.shouldIndex(bound))
+        assertFalse(MediaRules.shouldIndex(shelfOnce))
+
+        val consequences = MediaRules.consequences(bound)
+        assertTrue(consequences.indexable)
+        assertTrue(consequences.agentReadable)
+        assertTrue("a chat can outlast the process", consequences.survivesRestart)
+        assertTrue(consequences.deletedWithConversation)
+        assertFalse("not deleted after one use: it is grounding for the chat", consequences.deletedAfterUse)
+
+        // The Library shelf keeps the pre-1.8 answer: not indexed, session-scoped, used once.
+        val shelf = MediaRules.consequences(shelfOnce)
+        assertFalse(shelf.indexable)
+        assertFalse(shelf.survivesRestart)
+        assertFalse(shelf.deletedWithConversation)
+        assertTrue(shelf.deletedAfterUse)
+
+        assertTrue(MediaRules.canGrantAgentAccess(MediaRetention.ONCE, MediaKind.DOCUMENT, "chat-1"))
+        assertFalse(MediaRules.canGrantAgentAccess(MediaRetention.ONCE, MediaKind.DOCUMENT))
     }
 
     @Test

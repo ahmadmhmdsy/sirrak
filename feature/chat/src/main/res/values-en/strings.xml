@@ -87,7 +87,8 @@
     <string name="documents_select_all">Select all ready</string>
     <string name="documents_import">Import document</string>
     <string name="documents_importing">Extracting and indexing…</string>
-    <string name="documents_note">The document stays on your device; nothing is sent to a server.</string>
+    <string name="documents_note">“Import document” keeps it in the library; “Temporary for this chat” is deleted when you delete the chat. Everything stays on your device; nothing is sent to a server.</string>
+    <string name="documents_import_temporary">Temporary for this chat</string>
     <string name="documents_status_ready">Ready to use</string>
     <string name="documents_status_pending">Waiting for the embedding model</string>
     <string name="documents_status_indexing">Indexing…</string>

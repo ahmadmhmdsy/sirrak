@@ -37,6 +37,12 @@ import app.sirrak.core.rag.RagService
 import app.sirrak.core.rag.defaultExtractors
 import app.sirrak.core.runtime.PresetRepository
 import app.sirrak.core.runtime.LicenceRegistry
+import app.sirrak.core.speech.SpeechModelStore
+import app.sirrak.core.speech.TranscriptionEngine
+import app.sirrak.media.FileMediaLibrary
+import app.sirrak.media.FileMediaStore
+import app.sirrak.media.MediaLibrary
+import app.sirrak.media.RagMediaIndex
 import app.sirrak.core.runtime.PrivacyConfig
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.engine.embeddings.LiteRtEmbeddingProviderFactory
@@ -279,12 +285,61 @@ object AppComposition {
         val extractors = ExtractorRegistry(
             defaultExtractors() + PdfBoxExtractor(initialize = { pdfInitialisation.value }),
         )
+        // 1.8 single copy: the media shelf owns the bytes of a media-backed document; the RAG
+        // document links to that file instead of keeping a second copy. The resolver is a function
+        // because the media library itself needs the repository for indexing (one-way composition).
+        val ragStore = FileRagStore(application.filesDir)
+        val mediaStore = FileMediaStore(application.filesDir)
+        // 1.8 W1: the cascade that deletes a chat's Temporary media is fire-and-forget, so the graph
+        // owns a scope for it. Cancelled with the rest of the graph.
+        val mediaScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        context.registerEffect("host:media-lifecycle") { mediaScope.cancel() }
+        var mediaLibraryRef: MediaLibrary? = null
         val ragRepository = RagRepository(
-            store = FileRagStore(application.filesDir),
+            store = ragStore,
             embeddings = embeddingStore,
             extractors = extractors,
+            originResolver = MediaRagOriginResolver { mediaLibraryRef },
         )
         context.provideService(RagService::class.java, ragRepository, owner = "host:rag")
+        // M8/P5: the media shelf is a host service now, not a private member of the Library plugin:
+        // the chat cascade and the single-copy migration both need the same instance.
+        val mediaLibrary = FileMediaLibrary(
+            store = mediaStore,
+            index = RagMediaIndex(ragRepository),
+            transcriber = AndroidAudioTranscriber(
+                engine = { runCatching { context.service(TranscriptionEngine::class.java) }.getOrNull() },
+                models = { runCatching { context.service(SpeechModelStore::class.java) }.getOrNull() },
+            ),
+        )
+        mediaLibraryRef = mediaLibrary
+        context.provideService(MediaLibrary::class.java, mediaLibrary, owner = "host:media")
+        // 1.8 W1 startup reconciliation: a crash can delete a chat before its media cascade ran, so the
+        // shelf is told which conversations still exist and drops Temporary items whose chat is gone.
+        val knownConversations = runCatching {
+            context.service(ConversationLibrary::class.java).list().map { it.id }.toSet()
+        }.getOrNull()
+        if (knownConversations != null) {
+            mediaScope.launch {
+                runCatching { mediaLibrary.reconcileConversations(knownConversations) }
+                    .onSuccess {
+                        Log.i(TAG, "conversation media reconciled against " + knownConversations.size + " conversations")
+                    }
+                    .onFailure { error -> Log.w(TAG, "conversation media reconciliation failed", error) }
+            }
+        }
+        // Runs before the UI reads the library: links the historical duplicates it can prove equal
+        // and reclaims their second copy. A failure keeps the duplicates and never blocks startup.
+        runCatching { RagSingleCopyMigration(application.filesDir, ragStore, mediaStore).migrate() }
+            .onSuccess { report ->
+                Log.i(
+                    TAG,
+                    "single-copy migration: state=" + report.state + " linked=" + report.linked.size +
+                        " reclaimed=" + report.bytesReclaimed + "B problems=" + report.problems.size,
+                )
+                report.problems.forEach { problem -> Log.w(TAG, "single-copy migration: " + problem) }
+            }
+            .onFailure { error -> Log.w(TAG, "single-copy migration failed; duplicates kept", error) }
         context.provideService(
             FileEmbeddingModelStore::class.java,
             embeddingStore,
@@ -307,6 +362,8 @@ object AppComposition {
                 composerTextRequests = composerTextRequests,
                 // docs/58 W3: the host knows the models and can move the engine; chat only asks.
                 retryHost = AppRetryModelHost(context),
+                // 1.8 W1: a document imported "Temporary for this chat" is owned by the chat.
+                conversationMedia = MediaConversationGateway(mediaLibrary, mediaScope),
             ),
             SettingsPlugin(),
             // M10: dictation. Asr installs the engine/store/recorder/controller; Voice contributes the

@@ -131,6 +131,12 @@ class ChatStore(
      * switch happened when no host is composed.
      */
     private val retryHost: RetryModelHost? = null,
+    /**
+     * 1.8 W1: imports made *for this chat* go through the host's media shelf, so a Temporary document
+     * can die with the conversation and a Keep document stays in the Library. Null keeps the pre-1.8
+     * path (import into the shared RAG library, no conversation owner) for tests and previews.
+     */
+    private val conversationMedia: ConversationMediaGateway? = null,
 ) {
     sealed interface Item {
         val id: Long
@@ -561,21 +567,47 @@ class ChatStore(
     }
 
     /**
-     * Imports a document into the local library and, on success, adds it to this conversation's scope.
-     * Returns false when no RAG service is composed or an import is already running; the outcome
+     * Imports a document and, on success, adds it to this conversation's scope.
+     *
+     * With a [conversationMedia] gateway and a real conversation id, the import is conversation-owned:
+     * [temporary] = true stores it as ONCE for this chat (deleted with the chat) and false keeps it in
+     * the Library. Without the gateway the pre-1.8 path runs unchanged (shared library, no owner).
+     *
+     * Returns false when no import service is composed or an import is already running; the outcome
      * arrives through [documents] (success) or [documentImportRejection] (a stable code).
      */
-    fun importDocument(source: ExtractionSource, callerScope: CoroutineScope): Boolean {
+    fun importDocument(
+        source: ExtractionSource,
+        callerScope: CoroutineScope,
+        temporary: Boolean = false,
+    ): Boolean {
         val service = rag ?: return false
         if (importingDocument) return false
+        val gateway = conversationMedia
+        val owner = conversationId
         importingDocument = true
         documentImportRejection = null
         (appScope ?: callerScope).launch {
-            val outcome: RagImportResult? = runCatching { service.import(source) }.getOrNull()
+            val outcome: Any? = runCatching {
+                if (gateway != null && owner != null) {
+                    gateway.importDocument(owner, source, temporary)
+                } else {
+                    service.import(source)
+                }
+            }.getOrNull()
             importingDocument = false
             when (outcome) {
                 is RagImportResult.Imported -> addDocumentToScope(outcome.document.id)
                 is RagImportResult.Rejected -> documentImportRejection = outcome.reason.name
+                is ConversationMediaGateway.Result.Imported -> {
+                    val documentId = outcome.documentId
+                    if (documentId != null) {
+                        addDocumentToScope(documentId)
+                    } else {
+                        documentImportRejection = "media-index-failed"
+                    }
+                }
+                is ConversationMediaGateway.Result.Rejected -> documentImportRejection = outcome.code
                 null -> documentImportRejection = RagImportRejection.CORRUPT.name
             }
         }
@@ -1195,6 +1227,7 @@ class ChatStore(
         if (id == null || !draftIds.remove(id)) return
         conversations?.delete(id)
         attachments?.deleteConversation(id)
+        conversationMedia?.deleteForConversation(id)
         drafts.remove(id)
     }
 
@@ -1210,6 +1243,9 @@ class ChatStore(
         if (id == conversationId) stop()
         if (!library.delete(id)) return false
         attachments?.deleteConversation(id)
+        // 1.8 W1: conversation-owned media dies (Temporary) or is unbound (Keep) with its chat. The
+        // host's startup reconciliation repairs this cascade if the process dies between the two.
+        conversationMedia?.deleteForConversation(id)
         // C3-O1: a draft dies with its conversation, exactly like the transcript.
         draftIds.remove(id)
         drafts.remove(id)

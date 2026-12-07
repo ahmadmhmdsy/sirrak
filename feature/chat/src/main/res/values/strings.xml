@@ -87,7 +87,8 @@
     <string name="documents_select_all">تحديد كل الجاهز</string>
     <string name="documents_import">استيراد مستند</string>
     <string name="documents_importing">جارٍ الاستخراج والفهرسة…</string>
-    <string name="documents_note">يبقى المستند على جهازك؛ لا يُرسل أي شيء إلى خادم.</string>
+    <string name="documents_note">يحفظ «استيراد مستند» النسخة في المكتبة؛ أما «مؤقت لهذه المحادثة» فيُحذف عند حذف المحادثة. يبقى كل شيء على جهازك؛ لا يُرسل شيء إلى خادم.</string>
+    <string name="documents_import_temporary">مؤقت لهذه المحادثة</string>
     <string name="documents_status_ready">جاهز للاستخدام</string>
     <string name="documents_status_pending">بانتظار نموذج التضمين</string>
     <string name="documents_status_indexing">جارٍ الفهرسة…</string>

@@ -10,6 +10,8 @@ import app.sirrak.core.rag.RagDocumentStatus
 import app.sirrak.core.rag.RagImportRejection
 import app.sirrak.core.rag.RagImportResult
 import app.sirrak.core.rag.RagLimits
+import app.sirrak.core.rag.RagOrigin
+import app.sirrak.core.rag.RagOriginResolver
 import app.sirrak.core.rag.defaultExtractors
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -72,11 +74,15 @@ class RagRepositoryTest {
         root.deleteRecursively()
     }
 
-    private fun repository(limits: RagLimits = RagLimits.Default): RagRepository = RagRepository(
+    private fun repository(
+        limits: RagLimits = RagLimits.Default,
+        originResolver: RagOriginResolver? = null,
+    ): RagRepository = RagRepository(
         store = FileRagStore(root),
         embeddings = backend,
         extractors = ExtractorRegistry(defaultExtractors(), DocumentFormats.all, limits),
         limits = limits,
+        originResolver = originResolver,
         io = Dispatchers.Unconfined,
         externalScope = CoroutineScope(Dispatchers.Unconfined),
     )
@@ -217,6 +223,35 @@ class RagRepositoryTest {
         assertTrue(repository.documents.value.isEmpty())
         assertNull(repository.findDocument(document.id))
         assertFalse(repository.delete(document.id))
+    }
+
+    @Test
+    fun linkedImportKeepsNoOriginalAndReindexReadsTheOwner() = runBlocking {
+        backend.install(FakeEmbeddingProvider())
+        var ownerText = "مستند مرتبط بالمكتبة. " + "نص ".repeat(80)
+        var present = true
+        val resolver = object : RagOriginResolver {
+            override fun sizeOf(origin: RagOrigin): Long =
+                if (present) ownerText.toByteArray(Charsets.UTF_8).size.toLong() else 0L
+
+            override fun open(origin: RagOrigin) =
+                if (present) ByteArrayInputStream(ownerText.toByteArray(Charsets.UTF_8)) else null
+        }
+        val origin = RagOrigin.media("m-1", "m-1.txt")
+        val repository = repository(originResolver = resolver)
+        val document = imported(repository.importLinked(source("مرتبط.txt", ownerText), origin))
+
+        assertTrue(document.isLinked)
+        assertEquals(origin, document.origin)
+        assertEquals(0L, FileRagStore(root).originalSize(document.id))
+        assertTrue(repository.chunks(document.id).isNotEmpty())
+        assertEquals(RagDocumentStatus.READY, document.status)
+
+        // A reindex re-extracts from the owner; when the owner is gone the document keeps its index.
+        ownerText = "مستند مرتبط بعد التعديل. " + "نص ".repeat(60)
+        assertTrue(repository.reindex(document.id))
+        present = false
+        assertFalse(repository.reindex(document.id))
     }
 
     @Test

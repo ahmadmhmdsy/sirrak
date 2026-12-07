@@ -5,8 +5,6 @@ import app.sirrak.core.models.AndroidDeviceProbe
 import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelFitEngine
 import app.sirrak.core.rag.RagService
-import app.sirrak.core.speech.SpeechModelStore
-import app.sirrak.core.speech.TranscriptionEngine
 import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.Destination
 import app.sirrak.core.runtime.InferenceEngine
@@ -16,9 +14,7 @@ import app.sirrak.core.runtime.PageIds
 import app.sirrak.core.runtime.Plugin
 import app.sirrak.core.runtime.PluginScope
 import app.sirrak.downloads.DownloadBridge
-import app.sirrak.media.FileMediaLibrary
-import app.sirrak.media.FileMediaStore
-import app.sirrak.media.RagMediaIndex
+import app.sirrak.media.MediaLibrary
 
 /**
  * Library: the device's model shelf, its download desk and its media shelf — one destination with
@@ -42,6 +38,9 @@ class LibraryPlugin(
         add(ModelAdoptionCoordinator::class.java)
         add(InferenceEngine::class.java)
         add(AppNavigator::class.java)
+        // 1.8: the media shelf is a host service (single-copy links and the conversation cascade use
+        // the same instance), so this plugin consumes it instead of constructing a private copy.
+        add(MediaLibrary::class.java)
         if (rag != null) add(RagService::class.java)
     }
 
@@ -55,18 +54,9 @@ class LibraryPlugin(
         val timingStore = scope.service(ModelTimingStore::class.java)
         val probe = scope.service(AndroidDeviceProbe::class.java)
         val navigator = scope.service(AppNavigator::class.java)
-        // P5: the media shelf is built here because AppComposition predates it and must not learn
-        // about media. The store is app-private files; the RAG library is the index seam when one
-        // exists; the Whisper engine is resolved lazily, because AsrPlugin may install after this
-        // plugin and a missing engine has to degrade to a typed reason, never a composition failure.
-        val media = FileMediaLibrary(
-            store = FileMediaStore(context.filesDir),
-            index = rag?.let { RagMediaIndex(it) },
-            transcriber = AndroidAudioTranscriber(
-                engine = { runCatching { scope.service(TranscriptionEngine::class.java) }.getOrNull() },
-                models = { runCatching { scope.service(SpeechModelStore::class.java) }.getOrNull() },
-            ),
-        )
+        // 1.8: the shelf is the host-owned instance created in AppComposition (it links indexed
+        // documents to their one stored copy and the chat cascade shares it).
+        val media = scope.service(MediaLibrary::class.java)
         // Construction already purges ONCE items; repeating it when the graph closes keeps a
         // temporary item temporary even when the process ends without a polite activity stop.
         scope.effect { media.purgeOnce() }

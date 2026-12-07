@@ -550,7 +550,9 @@ private fun AudioRow(
  */
 @Composable
 private fun AccessSwitch(record: MediaRecord, onAccessChange: (Boolean) -> Unit) {
-    val canToggle = MediaRules.canGrantAgentAccess(record.retention, record.kind)
+    // 1.8 W1: a temporary item bound to a chat is readable for that chat's lifetime, so the switch can
+    // be used on it; a session-scoped temporary item still cannot be granted.
+    val canToggle = MediaRules.canGrantAgentAccess(record.retention, record.kind, record.conversationId)
     val description = stringResource(R.string.media_access_toggle, record.displayName)
     Switch(
         checked = canToggle && record.access == MediaAccess.GRANTED,

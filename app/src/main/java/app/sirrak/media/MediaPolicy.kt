@@ -10,10 +10,15 @@ package app.sirrak.media
  *  1. [MediaPolicy]: the default retention/access an import inherits when the sheet cannot ask.
  *  2. [MediaConsequences]: what each decision *means*, one object that the sheet copy, the row badge
  *     and the tests all read, so the copy and the behaviour cannot drift apart.
- *  3. [MediaOnce]: the explicit ONCE state machine. An ONCE item is never indexed and is deleted when
- *     its window ends. The window is "its conversation" once chat wiring exists; in V1 (no media ->
- *     conversation link yet) it is the app process, and the store ALSO refuses to resurrect an ONCE
- *     item on restart. Both are modelled here, not in the UI.
+ *  3. [MediaOnce]: the explicit ONCE state machine. An ONCE item is deleted when its window ends. The
+ *     window is the item's conversation when one is recorded (1.8 W1), otherwise the app process, and
+ *     the store ALSO refuses to resurrect a session-scoped ONCE item on restart. Both are modelled
+ *     here, not in the UI.
+ *
+ * 1.8 W1 adds one deliberate rule: an ONCE item bound to a conversation may be indexed, because the
+ * user imported it *for that chat* and its index entry dies with the chat. An ONCE item with no
+ * conversation (the Library shelf) keeps the original rule: never indexed. Both answers come from
+ * [MediaRules], so the composer, the sheet and the index path cannot disagree.
  */
 
 /**
@@ -64,23 +69,30 @@ object MediaRules {
         kind == MediaKind.DOCUMENT || kind == MediaKind.AUDIO
 
     /**
-     * The one predicate the index path checks before it calls the RAG library. It combines all three
-     * reasons an item must stay out of the index:
-     *  - ONCE never becomes durable knowledge;
+     * The one predicate the index path checks before it calls the RAG library. It combines every
+     * reason an item must stay out of the index:
+     *  - ONCE never becomes durable knowledge, unless it is bound to a conversation it dies with;
      *  - DENIED means the user withheld assistant access;
      *  - an audio item without a finished transcript has no text to index.
      */
     fun shouldIndex(record: MediaRecord): Boolean = when {
-        record.retention != MediaRetention.KEEP -> false
         record.access != MediaAccess.GRANTED -> false
         !kindCanBeIndexed(record.kind) -> false
+        record.retention == MediaRetention.ONCE && record.conversationId == null -> false
         record.kind == MediaKind.AUDIO -> record.transcriptStatus == MediaTranscriptStatus.READY
         else -> true
     }
 
-    /** The agent-access switch is meaningless on a temporary item: it is never readable. */
-    fun canGrantAgentAccess(retention: MediaRetention, kind: MediaKind): Boolean =
-        retention == MediaRetention.KEEP && kindCanBeIndexed(kind)
+    /**
+     * The agent-access switch applies to a durable item and to a temporary one that lives inside a
+     * conversation (its window is still a real conversation). A session-scoped ONCE item has no such
+     * window, so it is never readable.
+     */
+    fun canGrantAgentAccess(
+        retention: MediaRetention,
+        kind: MediaKind,
+        conversationId: String? = null,
+    ): Boolean = kindCanBeIndexed(kind) && (retention == MediaRetention.KEEP || conversationId != null)
 
     /** The decision an import inherits when the sheet supplied no explicit retention/access. */
     fun decide(policy: MediaPolicy, retentionOverride: MediaRetention?, accessOverride: MediaAccess?): MediaDecision =
@@ -89,24 +101,35 @@ object MediaRules {
             access = policy.access(accessOverride),
         )
 
-    /** The consequences of a decision, for the sheet, the row badge and the tests. */
-    fun consequences(kind: MediaKind, retention: MediaRetention, access: MediaAccess): MediaConsequences {
+    /**
+     * The consequences of a decision, for the sheet, the row badge and the tests. [conversationId] is
+     * present when the import is made for a specific chat: a temporary item then survives restarts
+     * while that chat exists and is deleted when the chat ends, which is exactly what "Temporary for
+     * this chat" promises. Without it, a temporary item keeps the V1 session window.
+     */
+    fun consequences(
+        kind: MediaKind,
+        retention: MediaRetention,
+        access: MediaAccess,
+        conversationId: String? = null,
+    ): MediaConsequences {
         val once = retention == MediaRetention.ONCE
-        val indexable = !once && access == MediaAccess.GRANTED && kindCanBeIndexed(kind)
+        val bound = conversationId != null
+        val indexable = access == MediaAccess.GRANTED && kindCanBeIndexed(kind) && (!once || bound)
         return MediaConsequences(
             retention = retention,
             access = access,
             kind = kind,
             indexable = indexable,
-            survivesRestart = !once,
-            deletedWithConversation = once,
-            deletedAfterUse = once,
+            survivesRestart = !once || bound,
+            deletedWithConversation = once && bound,
+            deletedAfterUse = once && !bound,
             agentReadable = indexable,
         )
     }
 
     fun consequences(record: MediaRecord): MediaConsequences =
-        consequences(record.kind, record.retention, record.access)
+        consequences(record.kind, record.retention, record.access, record.conversationId)
 }
 
 /** One expiry decision: what stays on the shelf and which ids must be deleted (files and all). */
@@ -154,11 +177,15 @@ object MediaOnce {
         record.retention == MediaRetention.ONCE && record.conversationId == conversationId
 
     /**
-     * The session-end expiry: an ONCE item never survives the window it was created for. Called on
-     * store open and on graph teardown, so a crash cannot leave a "temporary" file on disk forever.
+     * The session-end expiry: a session-scoped ONCE item never survives the process. Items bound to a
+     * conversation are left to [expireConversation] and to startup reconciliation, because their
+     * window is the chat, not the app process. Called on store open and on graph teardown.
      */
     fun expireSession(records: List<MediaRecord>): MediaExpiry =
-        expire(records) { it.retention == MediaRetention.ONCE }
+        expire(records) {
+            it.retention == MediaRetention.ONCE &&
+                (it.conversationId == null || it.consumedAt != null)
+        }
 
     /**
      * The conversation-end expiry: only ONCE items imported for [conversationId] (plus any already

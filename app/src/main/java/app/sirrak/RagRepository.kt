@@ -15,6 +15,8 @@ import app.sirrak.core.rag.RagHit
 import app.sirrak.core.rag.RagImportRejection
 import app.sirrak.core.rag.RagImportResult
 import app.sirrak.core.rag.RagLimits
+import app.sirrak.core.rag.RagOrigin
+import app.sirrak.core.rag.RagOriginResolver
 import app.sirrak.core.rag.RagService
 import app.sirrak.core.rag.RagStatus
 import app.sirrak.core.rag.TextChunker
@@ -52,6 +54,11 @@ class RagRepository(
     private val limits: RagLimits = RagLimits.Default,
     private val chunker: TextChunker = TextChunker(limits),
     private val retriever: HybridRetriever = HybridRetriever(limits),
+    /**
+     * Reads the bytes of a linked document (single-copy storage) when a reindex needs them. Null keeps
+     * this repository standalone: only documents it owns can be reindexed.
+     */
+    private val originResolver: RagOriginResolver? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     private val nextId: () -> String = {
         "d-" + UUID.randomUUID().toString().replace("-", "").take(12)
@@ -110,8 +117,13 @@ class RagRepository(
     internal fun storeVectorsForTest(documentId: String): StoredVectors? = store.vectors(documentId)
 
     override suspend fun import(source: ExtractionSource): RagImportResult = withContext(io) {
-        mutationLock.withLock { importLocked(source) }
+        mutationLock.withLock { importLocked(source, origin = null) }
     }
+
+    override suspend fun importLinked(source: ExtractionSource, origin: RagOrigin): RagImportResult =
+        withContext(io) {
+            mutationLock.withLock { importLocked(source, origin) }
+        }
 
     override suspend fun delete(documentId: String): Boolean = withContext(io) {
         mutationLock.withLock {
@@ -161,7 +173,10 @@ class RagRepository(
 
     // ---- import / reindex ---------------------------------------------------------------------
 
-    private suspend fun importLocked(source: ExtractionSource): RagImportResult {
+    private suspend fun importLocked(
+        source: ExtractionSource,
+        origin: RagOrigin?,
+    ): RagImportResult {
         if (source.sizeBytes == 0L) return RagImportResult.Rejected(RagImportRejection.EMPTY)
         if (source.sizeBytes > limits.maxDocumentBytes) {
             return RagImportResult.Rejected(RagImportRejection.TOO_LARGE)
@@ -173,24 +188,33 @@ class RagRepository(
         }
         val id = uniqueDocumentId()
         val extension = format.extensions.firstOrNull() ?: "bin"
-        val storedBytes = try {
-            store.writeOriginal(id, extension, source.openStream, limits.maxDocumentBytes)
-        } catch (tooLarge: RagTooLargeException) {
-            store.delete(id)
-            return RagImportResult.Rejected(RagImportRejection.TOO_LARGE)
-        } catch (error: Exception) {
-            store.delete(id)
-            return RagImportResult.Rejected(RagImportRejection.STORAGE)
-        }
-        val fileSource = storedSource(
-            documentId = id,
-            displayName = source.displayName,
-            formatId = format.id,
-        )
-            ?: run {
+        val storedBytes: Long
+        val fileSource: ExtractionSource
+        if (origin == null) {
+            storedBytes = try {
+                store.writeOriginal(id, extension, source.openStream, limits.maxDocumentBytes)
+            } catch (tooLarge: RagTooLargeException) {
+                store.delete(id)
+                return RagImportResult.Rejected(RagImportRejection.TOO_LARGE)
+            } catch (error: Exception) {
                 store.delete(id)
                 return RagImportResult.Rejected(RagImportRejection.STORAGE)
             }
+            fileSource = storedSource(
+                documentId = id,
+                displayName = source.displayName,
+                formatId = format.id,
+            )
+                ?: run {
+                    store.delete(id)
+                    return RagImportResult.Rejected(RagImportRejection.STORAGE)
+                }
+        } else {
+            // Single copy: the owner already stored the bytes; extract straight from its stream and
+            // record the origin so a reindex re-opens the same file instead of a duplicate.
+            storedBytes = source.sizeBytes
+            fileSource = source
+        }
         val extracted = when (val outcome = extractors.extract(fileSource)) {
             is ExtractionOutcome.Rejected -> {
                 store.delete(id)
@@ -212,6 +236,7 @@ class RagRepository(
             pageCount = extracted.pages.size,
             chunkCount = chunking.chunks.size,
             status = RagDocumentStatus.EXTRACTED,
+            origin = origin,
         )
         val indexed = indexChunks(document, chunking.chunks)
         document = indexed.document
@@ -228,11 +253,7 @@ class RagRepository(
 
     private suspend fun reindexLocked(documentId: String): Boolean {
         val document = store.metadata(documentId) ?: return false
-        val source = storedSource(
-            documentId = documentId,
-            displayName = document.displayName,
-            formatId = document.formatId,
-        ) ?: return false
+        val source = storedSource(document) ?: return false
         val extracted = when (val outcome = extractors.extract(source)) {
             is ExtractionOutcome.Rejected -> {
                 store.writeMetadata(
@@ -363,6 +384,27 @@ class RagRepository(
             sizeBytes = size,
         ) {
             store.originalStream(documentId) ?: throw IOException("stored original is missing")
+        }
+    }
+
+    /**
+     * A reindex source for [document]: its own original when the RAG store still owns it, otherwise
+     * the linked owner's file through [originResolver]. A linked document whose owner is gone is not
+     * silently re-embedded from nothing: reindex returns false and the stored index stays as it was.
+     */
+    private fun storedSource(document: RagDocument): ExtractionSource? {
+        storedSource(document.id, document.displayName, document.formatId)?.let { return it }
+        val origin = document.origin ?: return null
+        val resolver = originResolver ?: return null
+        val size = resolver.sizeOf(origin)
+        if (size <= 0L) return null
+        val format = DocumentFormats.all.firstOrNull { it.id == document.formatId }
+        return ExtractionSource(
+            displayName = document.displayName,
+            mimeType = format?.mimeTypes?.firstOrNull(),
+            sizeBytes = size,
+        ) {
+            resolver.open(origin) ?: throw IOException("linked original is missing")
         }
     }
 

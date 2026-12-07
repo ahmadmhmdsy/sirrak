@@ -2,6 +2,7 @@ package app.sirrak.media
 
 import app.sirrak.core.rag.ExtractionSource
 import app.sirrak.core.rag.RagImportResult
+import app.sirrak.core.rag.RagOrigin
 import app.sirrak.core.rag.RagService
 
 /**
@@ -13,14 +14,15 @@ import app.sirrak.core.rag.RagService
  */
 class RagMediaIndex(private val rag: RagService) : MediaIndexPort {
 
-    override suspend fun index(source: MediaSource): String? =
-        when (val result = rag.import(
+    override suspend fun index(source: MediaSource, origin: RagOrigin): String? =
+        when (val result = rag.importLinked(
             ExtractionSource(
                 displayName = source.displayName,
                 mimeType = source.mimeType,
                 sizeBytes = source.sizeBytes,
                 openStream = source.open,
             ),
+            origin,
         )) {
             is RagImportResult.Imported -> result.document.id
             is RagImportResult.Rejected -> null

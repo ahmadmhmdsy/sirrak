@@ -179,7 +179,7 @@ fun DocumentScopeRow(
  * embedding model explains itself instead of being selectable and then silently ignored. Import is
  * an action inside the sheet, so an empty library is a next step, not a dead end.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DocumentPickerSheet(
     documents: List<RagDocument>,
@@ -189,7 +189,8 @@ fun DocumentPickerSheet(
     importRejection: String?,
     onToggle: (String) -> Unit,
     onSelectAll: () -> Unit,
-    onImport: () -> Unit,
+    /** The chosen retention: false = keep in the Library, true = temporary for this chat. */
+    onImport: (Boolean) -> Unit,
     onDismissImportError: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -272,12 +273,17 @@ fun DocumentPickerSheet(
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Two choices, wrapped: "keep in the library" and "temporary for this chat". A FlowRow keeps
+            // both reachable in Arabic at the smallest width instead of pushing the second one off-screen.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
                 if (importing) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
                 }
-                TextButton(onClick = onImport, enabled = !importing) {
+                TextButton(onClick = { onImport(false) }, enabled = !importing) {
                     Text(
                         text = if (importing) {
                             stringResource(R.string.documents_importing)
@@ -285,6 +291,9 @@ fun DocumentPickerSheet(
                             stringResource(R.string.documents_import)
                         },
                     )
+                }
+                TextButton(onClick = { onImport(true) }, enabled = !importing) {
+                    Text(stringResource(R.string.documents_import_temporary))
                 }
             }
             Text(
@@ -480,5 +489,15 @@ fun importRejectionLabel(reason: String): Int = when (reason) {
     "STORAGE" -> R.string.document_error_storage
     "EMBEDDING_UNAVAILABLE" -> R.string.document_error_embedding
     "INDEX_FAILED" -> R.string.document_error_index
+    // 1.8 W1: a conversation-owned import reports media codes; map the ones with a real sentence and
+    // let the rest fall back to the generic document failure.
+    "media-empty" -> R.string.document_error_empty
+    "media-too-large" -> R.string.document_error_too_large
+    "media-unsupported-type" -> R.string.document_error_unsupported
+    "media-unreadable" -> R.string.document_error_corrupt
+    "media-storage" -> R.string.document_error_storage
+    "media-import-failed" -> R.string.document_error_corrupt
+    "media-index-failed" -> R.string.document_error_index
+    "media-index-unavailable" -> R.string.document_error_embedding
     else -> R.string.document_error_generic
 }
