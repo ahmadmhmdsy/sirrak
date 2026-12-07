@@ -58,6 +58,11 @@ data class ConversationSummary(
     val updatedAt: Long,
     /** Live title fallback derived from the first question; null until the user asks something. */
     val derivedTitle: String? = null,
+    /**
+     * A-3: the excerpt around the matched text when this summary came from a search, so the row can
+     * show where the hit is; null for a plain list or a blank query.
+     */
+    val matchSnippet: String? = null,
 )
 
 /**
@@ -130,15 +135,53 @@ object ConversationTitles {
 
 /** Local search over saved conversations: title and every turn, case-insensitive. */
 object ConversationSearch {
-    fun matches(conversation: Conversation, query: String): Boolean {
-        val needle = query.trim().lowercase()
+    /** Longest excerpt a row shows around a hit; two lines at the default text size. */
+    const val SNIPPET_MAX_LENGTH = 120
+
+    /** How much text before the hit the excerpt keeps, so the match is not at the very edge. */
+    private const val SNIPPET_LEAD = 32
+
+    private val WHITESPACE = Regex("\\s+")
+
+    fun matches(conversation: Conversation, query: String): Boolean =
+        matches(conversation.title, conversation.turns.map { it.text }, query)
+
+    /**
+     * A-3: the case-insensitive test over the fields the library caches (title and turn texts), so a
+     * search over a cached corpus answers the same question as a search over a decoded conversation.
+     */
+    fun matches(title: String?, turns: List<String>, query: String): Boolean {
+        val needle = query.trim()
         if (needle.isEmpty()) return true
-        if (conversation.title?.lowercase()?.contains(needle) == true) return true
-        return conversation.turns.any { it.text.lowercase().contains(needle) }
+        if (title?.contains(needle, ignoreCase = true) == true) return true
+        return turns.any { it.contains(needle, ignoreCase = true) }
+    }
+
+    /** The excerpt around the first hit (title first, then turns in order); null when there is none. */
+    fun snippet(title: String?, turns: List<String>, query: String): String? {
+        val needle = query.trim()
+        if (needle.isEmpty()) return null
+        title?.let { field -> return excerpt(field, field.indexOf(needle, ignoreCase = true), needle.length) ?: return@let }
+        for (turn in turns) {
+            val excerpt = excerpt(turn, turn.indexOf(needle, ignoreCase = true), needle.length)
+            if (excerpt != null) return excerpt
+        }
+        return null
     }
 
     fun filter(conversations: List<Conversation>, query: String): List<Conversation> =
         conversations.filter { matches(it, query) }
+
+    private fun excerpt(text: String, at: Int, length: Int): String? {
+        if (at < 0 || length <= 0) return null
+        val start = (at - SNIPPET_LEAD).coerceAtLeast(0)
+        val end = (at + length + SNIPPET_MAX_LENGTH - SNIPPET_LEAD).coerceAtMost(text.length)
+        val body = text.substring(start, end).replace(WHITESPACE, " ").trim()
+        if (body.isEmpty()) return null
+        val prefix = if (start > 0) "…" else ""
+        val suffix = if (end < text.length) "…" else ""
+        return prefix + body + suffix
+    }
 }
 
 /**

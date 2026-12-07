@@ -456,10 +456,12 @@ private fun ConversationRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (summary.preview.isNotBlank()) {
+            // A-3: a search result shows the excerpt around the hit, not the last-turn preview.
+            val rowDetail = summary.matchSnippet ?: summary.preview
+            if (rowDetail.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = summary.preview,
+                    text = rowDetail,
                     style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Content),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     // P1-22: wrap the preview too; one clipped line is unreadable at 200 %.

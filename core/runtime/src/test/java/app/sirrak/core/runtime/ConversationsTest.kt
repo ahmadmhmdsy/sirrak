@@ -89,6 +89,22 @@ class ConversationsTest {
     }
 
     @Test
+    fun `a snippet keeps the hit, marks omitted text and never carries a line break`() {
+        val long = "مقدمة طويلة ".repeat(20) + "القهوة" + " تتمة ".repeat(20)
+        val c = conversation(turns = listOf(ChatTurn(Role.ASSISTANT, "سطر أول\n$long")))
+
+        val snippet = ConversationSearch.snippet(c.title, c.turns.map { it.text }, "القهوة")!!
+
+        assertTrue(snippet.contains("القهوة"))
+        assertTrue(snippet.startsWith("…"))
+        assertTrue(snippet.endsWith("…"))
+        assertFalse(snippet.contains("\n"))
+        assertEquals("Trip to Tokyo", ConversationSearch.snippet("Trip to Tokyo", emptyList(), "tokyo"))
+        assertNull(ConversationSearch.snippet("Trip to Tokyo", emptyList(), "Cairo"))
+        assertNull(ConversationSearch.snippet("Trip to Tokyo", emptyList(), "  "))
+    }
+
+    @Test
     fun `a blank search returns every conversation and filter keeps order`() {
         val first = conversation(id = "a", turns = listOf(ChatTurn(Role.USER, "واحد")))
         val second = conversation(id = "b", turns = listOf(ChatTurn(Role.USER, "اثنان")))

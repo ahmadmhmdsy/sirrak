@@ -68,6 +68,13 @@ class FileConversationLibrary(
     private var active: String? = null
     private var initialized = false
 
+    // A-3: search used to read and decode every transcript on every query. The corpus now caches the
+    // two fields search can match (title and turn texts) per conversation, is invalidated by every
+    // write that goes through this class, and is bounded so a long history cannot pin unbounded
+    // memory. A miss falls back to one file read, exactly as before.
+    private val searchCorpus = LinkedHashMap<String, SearchCorpus>(64, 0.75f, true)
+    private var searchCorpusChars = 0L
+
     init {
         synchronized(lock) { ensureLoadedLocked() }
     }
@@ -82,8 +89,9 @@ class FileConversationLibrary(
         val needle = query.trim()
         if (needle.isEmpty()) return@synchronized sortedEntriesLocked().map { it.toSummary() }
         sortedEntriesLocked().mapNotNull { entry ->
-            val conversation = readConversationLocked(entry.id) ?: return@mapNotNull null
-            if (ConversationSearch.matches(conversation, needle)) entry.toSummary() else null
+            val corpus = corpusLocked(entry.id) ?: return@mapNotNull null
+            if (!ConversationSearch.matches(corpus.title, corpus.turns, needle)) return@mapNotNull null
+            entry.toSummary().copy(matchSnippet = ConversationSearch.snippet(corpus.title, corpus.turns, needle))
         }
     }
 
@@ -104,6 +112,7 @@ class FileConversationLibrary(
         )
         writeConversationLocked(conversation)
         entries[id] = entryOf(conversation)
+        putCorpusLocked(id, SearchCorpus(null, emptyList()))
         persistIndexLocked()
         conversation
     }
@@ -121,6 +130,7 @@ class FileConversationLibrary(
         )
         writeConversationLocked(cleaned)
         entries[cleaned.id] = entryOf(cleaned)
+        putCorpusLocked(cleaned.id, SearchCorpus(cleaned.title, cleaned.turns.map { it.text }.filter { it.isNotEmpty() }))
         persistIndexLocked()
         true
     }
@@ -131,6 +141,7 @@ class FileConversationLibrary(
         val renamed = conversation.copy(title = normaliseTitle(title), updatedAt = clock())
         writeConversationLocked(renamed)
         entries[id] = entryOf(renamed)
+        putCorpusLocked(id, SearchCorpus(renamed.title, renamed.turns.map { it.text }.filter { it.isNotEmpty() }))
         persistIndexLocked()
         true
     }
@@ -138,6 +149,7 @@ class FileConversationLibrary(
     override fun delete(id: String): Boolean = synchronized(lock) {
         ensureLoadedLocked()
         if (entries.remove(id) == null) return@synchronized false
+        searchCorpus.remove(id)?.let { searchCorpusChars -= it.charCount }
         transcriptFile(id).delete()
         if (active == id) active = sortedEntriesLocked().firstOrNull()?.id
         persistIndexLocked()
@@ -200,6 +212,7 @@ class FileConversationLibrary(
     /** Rebuilds the in-memory index from the transcript files; the files are the source of truth. */
     private fun rebuildFromTranscriptsLocked() {
         entries.clear()
+        clearSearchCorpusLocked()
         val files = conversationsDir.listFiles { file ->
             file.isFile && file.extension == "json" && file.name != INDEX_FILE
         } ?: return
@@ -251,6 +264,10 @@ class FileConversationLibrary(
             )
             writeConversationLocked(conversation)
             entries[conversation.id] = entryOf(conversation)
+            putCorpusLocked(
+                conversation.id,
+                SearchCorpus(conversation.title, conversation.turns.map { it.text }.filter { it.isNotEmpty() }),
+            )
             if (active == null) active = conversation.id
         }
         markLegacyMigratedLocked()
@@ -274,6 +291,38 @@ class FileConversationLibrary(
             Log.w(TAG, "unreadable conversation " + id, error)
             null
         }
+    }
+
+    /**
+     * A-3: the cached searchable fields of one conversation. A miss is one file read, a hit is none;
+     * the cache is invalidated by every write in this class and bounded by characters.
+     */
+    private fun corpusLocked(id: String): SearchCorpus? {
+        searchCorpus[id]?.let { return it }
+        val conversation = readConversationLocked(id) ?: return null
+        val corpus = SearchCorpus(
+            title = conversation.title,
+            turns = conversation.turns.map { it.text }.filter { it.isNotEmpty() },
+        )
+        putCorpusLocked(id, corpus)
+        return corpus
+    }
+
+    private fun putCorpusLocked(id: String, corpus: SearchCorpus) {
+        searchCorpus.remove(id)?.let { searchCorpusChars -= it.charCount }
+        searchCorpus[id] = corpus
+        searchCorpusChars += corpus.charCount
+        val iterator = searchCorpus.entries.iterator()
+        while (searchCorpusChars > SEARCH_CORPUS_MAX_CHARS && iterator.hasNext()) {
+            val eldest = iterator.next()
+            iterator.remove()
+            searchCorpusChars -= eldest.value.charCount
+        }
+    }
+
+    private fun clearSearchCorpusLocked() {
+        searchCorpus.clear()
+        searchCorpusChars = 0L
     }
 
     private fun decodeConversationLocked(raw: String): Conversation {
@@ -514,6 +563,11 @@ class FileConversationLibrary(
         val newestMtime: Long = -1L,
     )
 
+    /** A-3: exactly the fields search can match, kept apart from the full decoded transcript. */
+    private data class SearchCorpus(val title: String?, val turns: List<String>) {
+        val charCount: Int = (title?.length ?: 0) + turns.sumOf { it.length }
+    }
+
     @Serializable
     private data class EntryDto(
         val id: String,
@@ -611,6 +665,8 @@ class FileConversationLibrary(
         internal const val MIGRATED_FILE = "conversation.json.migrated"
         private const val SCHEMA_VERSION = 2
         private const val PREVIEW_LENGTH = 96
+        // A-3: about 8 MB of UTF-16 at the cap; a typical history stays far below it.
+        private const val SEARCH_CORPUS_MAX_CHARS = 4_000_000
         private const val TAG = "SirrakConversations"
         private val WHITESPACE = Regex("\\s+")
         private val PREVIEW_MARKER = Regex("^(#{1,6}\\s+|>\\s?|[-*•]\\s+|\\d+[.)]\\s+)")

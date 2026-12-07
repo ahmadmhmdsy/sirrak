@@ -314,6 +314,36 @@ class FileConversationLibraryTest {
     }
 
     @Test
+    fun `search returns the excerpt around the hit`() {
+        val library = library()
+        val coffee = library.create()
+        now = 2_000L
+        library.saved(coffee.id, "سؤال عن القهوة", "جواب طويل")
+
+        assertEquals("سؤال عن القهوة", library.search("القهوة").single().matchSnippet)
+        assertNull(library.search("الطقس").firstOrNull())
+        assertNull(library.search("").first().matchSnippet)
+    }
+
+    @Test
+    fun `search sees later writes instead of a stale excerpt cache`() {
+        val library = library()
+        val created = library.create()
+        now = 2_000L
+        library.saved(created.id, "سؤال", "جواب أول")
+        assertTrue(library.search("جواب ثانٍ").isEmpty())
+
+        library.saved(created.id, "سؤال", "جواب ثانٍ")
+        assertEquals(listOf(created.id), library.search("جواب ثانٍ").map { it.id })
+
+        library.rename(created.id, "عنوان ثالث")
+        assertEquals(listOf(created.id), library.search("ثالث").map { it.id })
+
+        library.delete(created.id)
+        assertTrue(library.search("ثالث").isEmpty())
+    }
+
+    @Test
     fun `the list exposes the derived first question until the user renames`() {
         val library = library()
         val created = library.create()
