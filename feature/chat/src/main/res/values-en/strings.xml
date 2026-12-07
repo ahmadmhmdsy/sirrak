@@ -13,6 +13,16 @@
     <string name="empty_privacy">No account. No cloud. No tracking.</string>
     <string name="suggestions_title">Ask something like</string>
     <string name="suggestions_hint">Arabic starter questions — the answer follows your question\'s language.</string>
+    <string name="personas_title">Personas</string>
+    <string name="personas_more">More</string>
+    <string name="personas_hint">Ready-made seats that change the style of this conversation only. No accounts, no avatars, no marketplace.</string>
+    <string name="personas_active">Persona: %1$s</string>
+    <string name="personas_change">Change</string>
+    <string name="personas_clear">No persona</string>
+    <string name="personas_selected">Selected</string>
+    <string name="personas_recommended_model">Written for %1$s</string>
+    <string name="personas_suggestions_title">Try a question</string>
+
     <string name="sources_label">Sources</string>
     <string name="error_engine">The model is not available right now.</string>
     <string name="error_no_model">No model is loaded yet.</string>

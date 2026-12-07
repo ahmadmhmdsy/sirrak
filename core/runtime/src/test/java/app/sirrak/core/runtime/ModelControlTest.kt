@@ -3,6 +3,7 @@ package app.sirrak.core.runtime
 import java.io.File
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -397,6 +398,91 @@ class ModelControlTest {
         assertEquals(listOf("study"), preset.tags)
         assertNull(preset.params)
         assertTrue(PromptPresets.problems(file).isEmpty())
+    }
+
+    @Test
+    fun personaFieldsParseValidateAndAreSeparatedFromPlainPromptPresets() {
+        val json = """
+            {
+              "schemaVersion": 1,
+              "presets": [
+                {
+                  "id": "tutor",
+                  "name": { "ar": "معلّم", "en": "Tutor" },
+                  "description": { "ar": "يشرح ببطء", "en": "Explains slowly" },
+                  "systemPrompt": { "ar": "أنت معلّم.", "en": "You are a tutor." },
+                  "greeting": { "ar": "أهلًا", "en": "Hello" },
+                  "suggestedPrompts": [
+                    { "ar": "اشرح لي", "en": "Explain to me" },
+                    { "ar": "مثال من البيت", "en": "A home example" }
+                  ],
+                  "recommendedModel": "qwen2.5-1.5b-instruct-q4km"
+                },
+                {
+                  "id": "plain",
+                  "name": { "ar": "مختصر", "en": "Concise" },
+                  "description": { "ar": "قصير", "en": "Short" },
+                  "systemPrompt": { "ar": "اختصر.", "en": "Be brief." }
+                }
+              ]
+            }
+        """.trimIndent()
+        val file = PromptPresets.parse(json).getOrThrow()
+        val personas = PromptPresets.personas(file)
+
+        assertEquals(1, personas.size)
+        val tutor = personas.first()
+        assertTrue(tutor.isPersona)
+        assertEquals("Hello", tutor.greeting!!.inLanguage(AppLanguage.ENGLISH))
+        assertEquals(2, tutor.suggestedPrompts.size)
+        assertEquals("qwen2.5-1.5b-instruct-q4km", tutor.recommendedModel)
+        assertFalse(file.presets.first { it.id == "plain" }.isPersona)
+        assertTrue(PromptPresets.problems(file).isEmpty())
+    }
+
+    @Test
+    fun personaValidationReportsHalfLocalisedGreetingsTooManySuggestionsAndBlankModel() {
+        val json = """
+            {
+              "schemaVersion": 1,
+              "presets": [
+                {
+                  "id": "broken",
+                  "name": { "ar": "معلّم", "en": "Tutor" },
+                  "description": { "ar": "يشرح", "en": "Explains" },
+                  "systemPrompt": { "ar": "أنت معلّم.", "en": "You are a tutor." },
+                  "greeting": { "ar": "أهلًا", "en": "" },
+                  "suggestedPrompts": [
+                    { "ar": "أ", "en": "A" },
+                    { "ar": "ب", "en": "B" },
+                    { "ar": "ج", "en": "C" },
+                    { "ar": "د", "en": "D" }
+                  ],
+                  "recommendedModel": " "
+                }
+              ]
+            }
+        """.trimIndent()
+        val problems = PromptPresets.problems(PromptPresets.parse(json).getOrThrow())
+
+        assertTrue(problems.any { it.contains("greeting") })
+        assertTrue(problems.any { it.contains("more than three") })
+        assertTrue(problems.any { it.contains("recommendedModel") })
+    }
+
+    @Test
+    fun conversationPromptLayerWinsOverTheModelDefaultAndBlankFallsBack() {
+        val base = GenerationSettingsProvider { GenerationOptions(systemPrompt = "base prompt") }
+
+        assertEquals("persona prompt", base.options(null, "persona prompt").systemPrompt)
+        assertEquals("base prompt", base.options(null, "  ").systemPrompt)
+        assertEquals("base prompt", base.options(null, null).systemPrompt)
+        // The persona layer is the conversation layer, so per-request overrides never replace it by
+        // accident: only a non-blank conversation prompt wins.
+        assertEquals(
+            "persona prompt",
+            base.options(GenerationOverrides(temperature = 0.3f), "persona prompt").systemPrompt,
+        )
     }
 
     @Test

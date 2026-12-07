@@ -21,6 +21,7 @@ import app.sirrak.core.runtime.AttachmentPrompt
 import app.sirrak.core.runtime.AttachmentSource
 import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.AttachmentValidation
+import app.sirrak.core.runtime.AppLanguage
 import app.sirrak.core.runtime.ChatBudget
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
@@ -42,6 +43,7 @@ import app.sirrak.core.runtime.ImageInput
 import app.sirrak.core.runtime.ImagePreparer
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.PreviousAttempt
+import app.sirrak.core.runtime.PromptPreset
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SourceRef
 import app.sirrak.core.runtime.TokenBudget
@@ -137,6 +139,14 @@ class ChatStore(
      * path (import into the shared RAG library, no conversation owner) for tests and previews.
      */
     private val conversationMedia: ConversationMediaGateway? = null,
+    /**
+     * 1.8 personas: the curated records shipped in `content/prompt_presets.json`. Only records with a
+     * persona seat (greeting/suggestions) become selectable; empty keeps the pre-1.8 composer exactly
+     * as it was for tests and previews.
+     */
+    private val promptPresets: List<PromptPreset> = emptyList(),
+    /** UI language, so a persona prompt/greeting resolves to the language the reader chose. */
+    private val language: StateFlow<AppLanguage>? = null,
 ) {
     sealed interface Item {
         val id: Long
@@ -366,8 +376,12 @@ class ChatStore(
     /** The prior attempt the next assistant placeholder must carry, consumed once. */
     private var pendingPreviousAttempt: PreviousAttempt? = null
 
-    /** Persisted shape of the conversation on screen, so every library save is a copy, not a guess. */
-    private var current: Conversation? = null
+    /**
+     * Persisted shape of the conversation on screen, so every library save is a copy, not a guess.
+     * Compose state because the 1.8 persona seat is derived from it: applying/clearing a seat must
+     * recompose the header chip and the empty state, not only change what the next request sends.
+     */
+    private var current by mutableStateOf<Conversation?>(null)
 
     /**
      * C3-O1: conversations created by "+" that still carry nothing at all. They are never offered in
@@ -1347,15 +1361,81 @@ class ChatStore(
     ): Boolean {
         val library = conversations ?: return false
         val existing = library.find(id) ?: return false
+        val trimmedPrompt = systemPrompt?.trim()?.takeIf { it.isNotEmpty() }
         val updated = existing.copy(
-            systemPrompt = systemPrompt?.trim()?.takeIf { it.isNotEmpty() },
+            systemPrompt = trimmedPrompt,
             overrides = overrides?.takeIf { !it.isEmpty() },
+            // 1.8: a hand-edited prompt is no longer the persona's prompt, so the seat is dropped
+            // instead of the header keeping a name the conversation no longer follows. Saving an
+            // untouched prompt (only the stop list changed) keeps the seat.
+            personaId = existing.personaId.takeIf { trimmedPrompt == existing.systemPrompt },
         )
         if (!library.save(updated)) return false
         // C3-O1: a prompt or a generation override is content the user set, so an otherwise empty
         // draft conversation becomes a real library row.
         if (updated.systemPrompt != null || updated.overrides != null) materialise(id)
         if (id == conversationId) {
+            current = updated
+            refreshBudget()
+        }
+        return true
+    }
+
+    /**
+     * 1.8 personas: the curated seats shipped as content records. Plain prompt presets are not
+     * listed here even though the same file carries them for the Settings prompt chips.
+     */
+    val personas: List<PromptPreset> get() = promptPresets.filter { it.isPersona }
+
+    private fun personaLanguage(): AppLanguage = language?.value ?: AppLanguage.ARABIC
+
+    /** The persona seat of the conversation on screen, or null when it follows no seat. */
+    val activePersona: PromptPreset?
+        get() {
+            val id = current?.personaId ?: return null
+            return promptPresets.firstOrNull { it.id == id }
+        }
+
+    /** The greeting shown on an empty chat, in the app language; null without a seat. */
+    val activePersonaGreeting: String?
+        get() = activePersona?.greeting?.inLanguage(personaLanguage())
+            ?.trim()?.ifEmpty { null }
+
+    /** Up to three suggested first questions of the seat, in the app language. */
+    val activePersonaSuggestions: List<String>
+        get() = activePersona?.suggestedPrompts.orEmpty()
+            .map { it.inLanguage(personaLanguage()).trim() }
+            .filter { it.isNotEmpty() }
+
+    /** Localised persona label for chips and the sheet; the record stores both languages. */
+    fun personaName(preset: PromptPreset): String = preset.name.inLanguage(personaLanguage())
+
+    /** Localised one-line description of what the seat is for. */
+    fun personaDescription(preset: PromptPreset): String =
+        preset.description.inLanguage(personaLanguage())
+
+    /** The greeting of any seat (not only the active one), for the sheet preview. */
+    fun personaGreeting(preset: PromptPreset): String =
+        preset.greeting?.inLanguage(personaLanguage()).orEmpty()
+
+    /**
+     * Applies a curated persona to the conversation on screen: its prompt becomes the conversation
+     * prompt layer (so it wins over the app/model default for the next request) and its id is
+     * persisted with the chat. Null clears the seat and the conversation prompt it set.
+     *
+     * False when the library is absent, the id is unknown, or the save fails.
+     */
+    fun applyPersona(id: String?): Boolean {
+        val library = conversations ?: return false
+        val existing = conversationId?.let { library.find(it) } ?: return false
+        val preset = id?.let { wanted -> personas.firstOrNull { it.id == wanted } ?: return false }
+        val prompt = preset?.systemPrompt?.inLanguage(personaLanguage())
+            ?.trim()?.ifEmpty { null }
+        val updated = existing.copy(personaId = preset?.id, systemPrompt = prompt)
+        if (!library.save(updated)) return false
+        // A seat is content the user chose: an otherwise empty draft becomes a real library row.
+        materialise(updated.id)
+        if (updated.id == conversationId) {
             current = updated
             refreshBudget()
         }

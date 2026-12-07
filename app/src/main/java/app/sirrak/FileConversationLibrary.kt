@@ -289,6 +289,8 @@ class FileConversationLibrary(
             systemPrompt = dto.systemPrompt?.trim()?.takeIf { it.isNotEmpty() },
             overrides = dto.overrides?.takeIf { !it.isEmpty() },
             documentIds = documentIdsFromJson(dto.documentIds),
+            // 1.8: additive optional field; transcripts written before personas decode to null.
+            personaId = dto.personaId?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -303,6 +305,7 @@ class FileConversationLibrary(
             // JsonArray needs elements, not strings: wrap the ids so decode is symmetric with
             // documentIdsFromJson (which accepts both a missing field and a list of primitives).
             documentIds = JsonArray(conversation.documentIds.map { JsonPrimitive(it) }),
+            personaId = conversation.personaId,
             turns = conversation.turns.map { turn ->
                 TurnDto(
                     role = turn.role.name,
@@ -542,6 +545,8 @@ class FileConversationLibrary(
         val overrides: GenerationOverrides? = null,
         /** Raw JSON so M7-era transcripts without a scope stay readable. */
         val documentIds: JsonElement? = null,
+        /** 1.8: the curated persona seat; absent in pre-1.8 transcripts and therefore optional. */
+        val personaId: String? = null,
         val turns: List<TurnDto> = emptyList(),
     )
 

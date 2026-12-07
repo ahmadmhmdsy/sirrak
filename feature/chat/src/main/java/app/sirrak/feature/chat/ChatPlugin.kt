@@ -1,5 +1,6 @@
 package app.sirrak.feature.chat
 
+import app.sirrak.core.runtime.AppLanguage
 import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.ContentRepository
@@ -12,10 +13,12 @@ import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.NavIcon
 import app.sirrak.core.runtime.Plugin
 import app.sirrak.core.runtime.PluginScope
+import app.sirrak.core.runtime.PromptPreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Chat as a feature plugin: one destination, six service dependencies, one optional store, no
@@ -49,6 +52,13 @@ class ChatPlugin(
      * a Keep document stays in the Library. Null keeps tests and previews on the shared-library path.
      */
     private val conversationMedia: ConversationMediaGateway? = null,
+    /**
+     * 1.8 personas: the curated content records (greeting, suggested questions, model hint). Empty
+     * keeps the composer exactly as before, so tests and hosts without content stay source-compatible.
+     */
+    private val promptPresets: List<PromptPreset> = emptyList(),
+    /** App language, so a persona's prompt/greeting resolves to the reader's language. */
+    private val language: StateFlow<AppLanguage>? = null,
 ) : Plugin {
     override val id: String = "chat"
 
@@ -91,6 +101,9 @@ class ChatPlugin(
             retryHost = retryHost,
             // 1.8 W1: conversation-owned documents; null on hosts without a media shelf.
             conversationMedia = conversationMedia,
+            // 1.8 personas: content, not code.
+            promptPresets = promptPresets,
+            language = language,
         )
         // Dispose by stopping the stream, not by wiping the transcript: the active conversation is
         // persisted and its file survives; only an explicit delete from the library removes history.

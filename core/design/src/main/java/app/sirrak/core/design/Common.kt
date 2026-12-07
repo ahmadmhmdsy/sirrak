@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -92,6 +93,11 @@ fun EmptyConversation(
      * answers follow the question's language. Null keeps the deck unlabelled.
      */
     suggestionsHint: String? = null,
+    /**
+     * 1.8 personas: the selected persona's opening line, shown as its own note above the deck. Null
+     * keeps the empty state exactly as it was without a persona seat.
+     */
+    greeting: String? = null,
     modifier: Modifier = Modifier,
     footer: (@Composable () -> Unit)? = null,
     suggestions: (@Composable () -> Unit)? = null,
@@ -105,19 +111,41 @@ fun EmptyConversation(
             GirihMark(modifier = Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
             androidx.compose.foundation.layout.Spacer(Modifier.size(14.dp))
         }
-        Text(
-            text = promise,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.size(if (compact) 5.dp else 10.dp))
+        // On the short viewport the seat's greeting is the opening line: keeping the generic promise
+        // above it would push the greeting (and the whole suggestion deck) below the fold. The
+        // privacy line stays, so the local-only promise is never hidden.
+        if (compact && !greeting.isNullOrBlank()) {
+            androidx.compose.foundation.layout.Spacer(Modifier.size(2.dp))
+        } else {
+            Text(
+                text = promise,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.size(if (compact) 5.dp else 10.dp))
+        }
         Text(
             text = privacy,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        if (!greeting.isNullOrBlank()) {
+            androidx.compose.foundation.layout.Spacer(Modifier.size(if (compact) 8.dp else 14.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                )
+            }
+        }
         if (suggestions != null) {
             androidx.compose.foundation.layout.Spacer(Modifier.size(if (compact) 8.dp else 18.dp))
             Text(

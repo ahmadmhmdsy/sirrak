@@ -40,6 +40,12 @@ data class Conversation(
      * explicit asks; the composer also offers a one-tap library-wide scope.
      */
     val documentIds: List<String> = emptyList(),
+    /**
+     * The curated persona this chat was started with (1.8): an id into the shipped persona records.
+     * The persona's prompt lives in [systemPrompt], so the transcript stays self-contained and a
+     * later preset edit cannot rewrite what this chat was told. Null means no persona seat.
+     */
+    val personaId: String? = null,
 )
 
 /** What the history list needs without loading a whole transcript. */
@@ -186,6 +192,7 @@ object ConversationExport {
             put("createdAt", conversation.createdAt)
             put("updatedAt", conversation.updatedAt)
             put("systemPrompt", conversation.systemPrompt)
+            put("personaId", conversation.personaId)
             conversation.overrides?.let { overrides ->
                 put("overrides", Json.encodeToJsonElement(GenerationOverrides.serializer(), overrides))
             }
@@ -383,6 +390,8 @@ object ConversationExport {
                     .getOrNull()
                     ?.takeIf { !it.isEmpty() }
             },
+            personaId = root["personaId"]?.jsonPrimitive?.contentOrNull
+                ?.trim()?.takeIf { it.isNotEmpty() },
             documentIds = root["documentIds"]?.let { element ->
                 runCatching { element.jsonArray }.getOrNull()?.mapNotNull { item ->
                     item.jsonPrimitive.contentOrNull?.takeIf { it.isNotBlank() }

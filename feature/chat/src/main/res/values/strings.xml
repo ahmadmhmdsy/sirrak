@@ -13,6 +13,16 @@
     <string name="empty_privacy">لا حساب. لا سحابة. لا تتبّع.</string>
     <string name="suggestions_title">جرّب أن تسأل</string>
     <string name="suggestions_hint">أسئلة عربية جاهزة؛ الإجابة تتبع لغة سؤالك.</string>
+    <string name="personas_title">الشخصيات</string>
+    <string name="personas_more">المزيد</string>
+    <string name="personas_hint">شخصيات جاهزة تغيّر أسلوب الجواب في هذه المحادثة وحدها. لا حسابات ولا صور رمزية ولا سوق.</string>
+    <string name="personas_active">الشخصية: %1$s</string>
+    <string name="personas_change">تغيير</string>
+    <string name="personas_clear">بدون شخصية</string>
+    <string name="personas_selected">مختارة</string>
+    <string name="personas_recommended_model">كُتبت لنموذج %1$s</string>
+    <string name="personas_suggestions_title">جرّب سؤالًا</string>
+
     <string name="sources_label">مصادر</string>
     <string name="error_engine">النموذج غير متاح الآن.</string>
     <string name="error_no_model">لا يوجد نموذج محمّل بعد.</string>

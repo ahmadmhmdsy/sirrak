@@ -108,6 +108,35 @@ class FileConversationLibraryTest {
     }
 
     @Test
+    fun `a persona seat round-trips and old transcripts decode without one`() {
+        val library = library()
+        val created = library.create()
+        assertTrue(
+            library.save(
+                created.copy(
+                    systemPrompt = "أنت معلّم.",
+                    personaId = "teacher",
+                ),
+            ),
+        )
+
+        val found = library().find(created.id)!!
+        assertEquals("teacher", found.personaId)
+        assertEquals("أنت معلّم.", found.systemPrompt)
+
+        // An old transcript has no personaId key at all: the optional field must decode to null.
+        val id = "legacy-persona"
+        File(tmp.root, "conversations").mkdirs()
+        File(File(tmp.root, "conversations"), id + ".json").writeText(
+            "{\"schemaVersion\":2,\"id\":\"" + id + "\",\"createdAt\":1,\"updatedAt\":1," +
+                "\"systemPrompt\":\"قديم\",\"turns\":[]}",
+        )
+        val legacy = library().find(id)!!
+        assertNull(legacy.personaId)
+        assertEquals("قديم", legacy.systemPrompt)
+    }
+
+    @Test
     fun `list is newest first and a later save moves a conversation to the top`() {
         val library = library()
         now = 1_000L

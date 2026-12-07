@@ -417,7 +417,8 @@ private fun InkingMark() {
 @Composable
 fun SuggestionCard(
     prompt: String,
-    gloss: String,
+    /** The quiet second line; null/blank keeps one line (persona suggestions have no gloss). */
+    gloss: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -442,11 +443,13 @@ fun SuggestionCard(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
-                    text = gloss,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (!gloss.isNullOrBlank()) {
+                    Text(
+                        text = gloss,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

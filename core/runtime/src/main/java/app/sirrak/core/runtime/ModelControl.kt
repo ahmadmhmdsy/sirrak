@@ -586,7 +586,14 @@ data class LocalisedText(val ar: String = "", val en: String = "") {
     }
 }
 
-/** A persona-lite prompt preset: content, not code (asset `content/prompt_presets.json`). */
+/**
+ * A persona-lite prompt preset: content, not code (asset `content/prompt_presets.json`).
+ *
+ * 1.8 personas are the same record with three optional persona fields: a greeting shown on an empty
+ * chat, three suggested first questions, and the model the record was written for. Plain prompt
+ * presets leave them null/empty, so one schema serves the Settings prompt chips and the curated
+ * personas without a second store. No avatars, no accounts, no marketplace (docs/58 G6).
+ */
 @Serializable
 data class PromptPreset(
     val id: String,
@@ -595,7 +602,16 @@ data class PromptPreset(
     val systemPrompt: LocalisedText,
     val params: GenerationOverrides? = null,
     val tags: List<String> = emptyList(),
-)
+    /** First assistant line on a fresh chat; null on a plain prompt preset (no persona seat). */
+    val greeting: LocalisedText? = null,
+    /** Up to three suggested first questions; empty on a plain prompt preset. */
+    val suggestedPrompts: List<LocalisedText> = emptyList(),
+    /** The model this seat was written and reviewed for, as a stable catalogue/filename hint. */
+    val recommendedModel: String? = null,
+) {
+    /** True when this record is a persona (has a seat), not only a prompt preset. */
+    val isPersona: Boolean get() = greeting != null || suggestedPrompts.isNotEmpty()
+}
 
 @Serializable
 data class PromptPresetsFile(val schemaVersion: Int = 1, val presets: List<PromptPreset> = emptyList())
@@ -631,8 +647,28 @@ object PromptPresets {
             if (preset.systemPrompt.ar.isBlank() || preset.systemPrompt.en.isBlank()) {
                 add(label + " systemPrompt missing a language")
             }
+            preset.greeting?.let { greeting ->
+                if (greeting.ar.isBlank() || greeting.en.isBlank()) {
+                    add(label + " greeting missing a language")
+                }
+            }
+            if (preset.suggestedPrompts.size > 3) {
+                add(label + " has more than three suggested prompts")
+            }
+            preset.suggestedPrompts.forEachIndexed { index, suggestion ->
+                if (suggestion.ar.isBlank() || suggestion.en.isBlank()) {
+                    add(label + " suggestion " + (index + 1) + " missing a language")
+                }
+            }
+            if (preset.recommendedModel != null && preset.recommendedModel.isBlank()) {
+                add(label + " recommendedModel is blank")
+            }
         }
     }
+
+    /** The curated personas in ship order: only records with a persona seat. */
+    fun personas(file: PromptPresetsFile): List<PromptPreset> =
+        file.presets.filter { it.isPersona }
 }
 
 object ModelPresets {

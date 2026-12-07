@@ -1,6 +1,6 @@
 # Emulator-only evidence (AC-17)
 
-Status: **current** for the 1.6.0 and 1.7.0 lines. This note is the written amendment the 1.6 plan calls AC-17: every
+Status: **current** for the 1.6.0, 1.7.0 and 1.8 lines. This note is the written amendment the 1.6 plan calls AC-17: every
 behaviour claim about the app in this release is evidenced on the Android emulator only. A physical phone is
 not provided for this programme (founder decision, 2026-12-05); no phone claim is made anywhere in the docs,
 the store copy or the site.
@@ -52,6 +52,8 @@ phone measurement.
   or ANR allowed). The loop is not only evidence: it caught a real native crash in the pre-fix 1.6 build
   (two llama.cpp generations sharing one context after a stop) and now guards the fix in `LlamaCppEngine`
   (docs/56 §14.6).
+- 1.8 personas (see the section below): the five curated seats, the greeting and suggested questions on an
+  empty chat, the seat persisted across a cold relaunch, and the sheet rendered at the 130% font scale.
 
 ## What it does not cover
 
@@ -72,6 +74,43 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | Model measurements | `build/ux-audit/review-1.6/w2/` |
 | W3 retry evidence | `build/ux-audit/review-1.6/w3/` — `01-before.png`, `02-picker.png`, `03-switching.png`, `04-after-retry.png`, `05-previous.png`, `06-reopen.png` plus the matching `*.xml` accessibility dumps |
 | W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
+
+## 1.8 personas
+
+The five curated seats are plain content records in `app/src/main/assets/content/prompt_presets.json`
+(prompt, greeting, three suggested questions, recommended model, localised ar/en). Evidence was taken on
+`sirrak36` (720 x 1280, 320 dpi, host GPU) with the debug build; files live in
+`build/ux-audit/review-1.8/personas/`:
+
+| File | Shows |
+|---|---|
+| `personas-1-empty.png` | the persona chips on the first screen (معلّم، باحث، كاتب، مترجم + المزيد) above the promise |
+| `personas-7-sheet.png` | the sheet: title, hint, كل seat's description, greeting preview and recommended model; the active seat marked «مختارة» |
+| `personas-6-fresh.png` | معلّم applied: chip highlighted, the greeting «أهلًا. سأشرح الفكرة خطوة بخطوة…» on the empty chat |
+| `personas-8-researcher.png` | switching to باحث from the sheet: chip and greeting both change |
+| `personas-9-font-130.png`, `personas-10-sheet-130.png` | the same screens at `settings put system font_scale 1.3`; names, descriptions and the mixed Arabic/Latin model line wrap without horizontal clipping |
+| `personas-ui*.xml` | matching accessibility dumps (chip bounds, sheet rows, greeting node) |
+
+The persisted evidence is the conversation file read back over `run-as`:
+
+```json
+{"schemaVersion":2,"id":"c-00567e544276","personaId":"researcher",
+ "systemPrompt":"نظّم الإجابة على شكل خلاصة ثم تفاصيل. افصل صراحة بين ما ورد في المصادر وما هو استنتاج أو رأي. …"}
+```
+
+The prompt is stored in the transcript (not looked up at request time), so a later edit of the content
+asset cannot rewrite what an existing chat was told; the seat id is only the label/greeting handle. A
+cold relaunch restored both the seat and its greeting from that file. The precedence matrix is a JVM
+test on the shipped layer code: a non-blank conversation prompt (the seat) wins over the app/model
+default, a blank or missing one falls back, and generation overrides never replace it;
+`ChatStoreConversationsTest` also pins that a hand-edited prompt drops the seat while saving an
+unchanged prompt keeps it. A data-level test covers ten mixed-script names (Arabic + Latin + digits)
+resolving exactly in both languages.
+
+The one deliberate deviation from the G6 wording: «portable JSON record» is satisfied by the content
+schema itself (a localised JSON record with no runtime code, no account and no server), not by a user
+import/export screen. docs/17 §8.2 listed local duplicate/edit as optional; it is cut with no founder
+request, and no marketplace or avatar surface exists.
 
 The W3 sequence on `sirrak36` was: open the saved turn with LFM2.5 350M loaded → tap
 "إعادة المحاولة بنموذج آخر" (`02-picker`: the picker lists only `qwen2.5 0.5b instruct · يناسب جهازك`) →
@@ -103,3 +142,6 @@ settle markers.
   measurement either.
 - Results are reproducible only with the same AVD image and the density and renderer named above
   (`review36b` additionally needs ADBKeyboard installed for the Arabic input in the W2 captures).
+- Persona evidence is render/state evidence, not answer-quality evidence: `sirrak36` has no chat model
+  installed in this set, so no persona answer was generated. The prompt that would be sent was verified
+  in the saved transcript and in JVM layer tests, not by a model reply.

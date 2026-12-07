@@ -85,9 +85,10 @@ object AppComposition {
         val content = AssetContentRepository(application, config)
         context.provideService(ContentRepository::class.java, content, owner = "host:content")
         context.provideService(PresetRepository::class.java, content, owner = "host:presets")
+        val settingsService = SharedPrefsSettingsService(application, config)
         context.provideService(
             SettingsService::class.java,
-            SharedPrefsSettingsService(application, config),
+            settingsService,
             owner = "host:settings",
         )
         val modelStore = FileModelStore(application)
@@ -364,6 +365,10 @@ object AppComposition {
                 retryHost = AppRetryModelHost(context),
                 // 1.8 W1: a document imported "Temporary for this chat" is owned by the chat.
                 conversationMedia = MediaConversationGateway(mediaLibrary, mediaScope),
+                // 1.8 personas: the curated records are content; the chat resolves the prompt and
+                // greeting in the language the reader chose, without owning a second store.
+                promptPresets = content.promptPresets.presets,
+                language = settingsService.language,
             ),
             SettingsPlugin(),
             // M10: dictation. Asr installs the engine/store/recorder/controller; Voice contributes the

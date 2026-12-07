@@ -1,5 +1,6 @@
 package app.sirrak.feature.chat
 
+import app.sirrak.core.runtime.AppLanguage
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.Conversation
@@ -9,7 +10,9 @@ import app.sirrak.core.runtime.DemoReply
 import app.sirrak.core.runtime.EngineChunk
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.LocalisedText
 import app.sirrak.core.runtime.ModelInfo
+import app.sirrak.core.runtime.PromptPreset
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.Suggestion
 import kotlinx.coroutines.flow.Flow
@@ -471,6 +474,159 @@ class ChatStoreConversationsTest {
         store.awaitIdle()
 
         assertEquals("نصف سؤال", store.draft)
+    }
+
+    // ---- 1.8 personas -------------------------------------------------------------------------
+
+    private fun personaRecords(): List<PromptPreset> = listOf(
+        PromptPreset(
+            id = "teacher",
+            name = LocalisedText("معلّم", "Tutor"),
+            description = LocalisedText("شرح متدرج", "Step by step"),
+            systemPrompt = LocalisedText("أنت معلّم.", "You are a tutor."),
+            greeting = LocalisedText("أهلًا، ما الموضوع؟", "Hello, what topic?"),
+            suggestedPrompts = listOf(
+                LocalisedText("اشرح لي", "Explain to me"),
+                LocalisedText("مثال من البيت", "A home example"),
+            ),
+            recommendedModel = "qwen2.5-1.5b-instruct-q4km",
+        ),
+        PromptPreset(
+            id = "plain",
+            name = LocalisedText("مختصر", "Concise"),
+            description = LocalisedText("قصير", "Short"),
+            systemPrompt = LocalisedText("اختصر.", "Be brief."),
+        ),
+    )
+
+    private fun personaStore(
+        library: FakeLibrary,
+        language: AppLanguage = AppLanguage.ARABIC,
+    ) = ChatStore(
+        FakeEngine(),
+        FakeContent(),
+        conversations = library,
+        promptPresets = personaRecords(),
+        language = MutableStateFlow(language),
+    )
+
+    @Test
+    fun `applying a persona sets the conversation prompt and persists the seat`() {
+        val library = FakeLibrary()
+        val store = personaStore(library)
+
+        assertTrue(store.applyPersona("teacher"))
+
+        assertEquals("teacher", store.activePersona?.id)
+        assertEquals("أنت معلّم.", library.find(store.conversationId!!)!!.systemPrompt)
+        assertEquals("teacher", library.find(store.conversationId!!)!!.personaId)
+        assertEquals("أهلًا، ما الموضوع؟", store.activePersonaGreeting)
+        assertEquals(listOf("اشرح لي", "مثال من البيت"), store.activePersonaSuggestions)
+        // A seat is content: the otherwise empty draft becomes a real library row.
+        assertTrue(store.conversations().any { it.id == store.conversationId })
+    }
+
+    @Test
+    fun `a persona prompt and greeting follow the app language`() {
+        val english = personaStore(FakeLibrary(), AppLanguage.ENGLISH)
+        assertTrue(english.applyPersona("teacher"))
+        assertEquals("You are a tutor.", english.conversations().single().let { summary ->
+            // The conversation record is the source of truth for what the next request sends.
+            english.loadConversation(summary.id)!!.systemPrompt
+        })
+        assertEquals("Hello, what topic?", english.activePersonaGreeting)
+        assertEquals(listOf("Explain to me", "A home example"), english.activePersonaSuggestions)
+    }
+
+    @Test
+    fun `only records with a persona seat can be applied`() {
+        val store = personaStore(FakeLibrary())
+
+        assertFalse(store.applyPersona("plain"))
+        assertFalse(store.applyPersona("missing"))
+        assertNull(store.activePersona)
+        assertTrue(store.personas.map { it.id } == listOf("teacher"))
+    }
+
+    @Test
+    fun `clearing a persona removes both the seat and the prompt it set`() {
+        val library = FakeLibrary()
+        val store = personaStore(library)
+        assertTrue(store.applyPersona("teacher"))
+
+        assertTrue(store.applyPersona(null))
+
+        assertNull(store.activePersona)
+        assertNull(store.activePersonaGreeting)
+        val saved = library.find(store.conversationId!!)!!
+        assertNull(saved.personaId)
+        assertNull(saved.systemPrompt)
+    }
+
+    @Test
+    fun `a hand-edited prompt drops the persona seat while an unchanged save keeps it`() {
+        val library = FakeLibrary()
+        val store = personaStore(library)
+        assertTrue(store.applyPersona("teacher"))
+        val seatPrompt = library.find(store.conversationId!!)!!.systemPrompt
+
+        // Saving the same prompt (only the stop list changed) keeps the seat.
+        assertTrue(store.updateConversationConfig(store.conversationId!!, seatPrompt, null))
+        assertEquals("teacher", library.find(store.conversationId!!)!!.personaId)
+
+        // Editing the prompt by hand is no longer the seat's prompt.
+        assertTrue(store.updateConversationConfig(store.conversationId!!, "تعليماتي", null))
+        assertNull(library.find(store.conversationId!!)!!.personaId)
+        assertNull(store.activePersona)
+    }
+
+    @Test
+    fun `ten mixed-script persona names resolve exactly in both languages`() {
+        val names = listOf(
+            "المعلّم 2.0" to "Tutor 2.0",
+            "باحث/مصادر" to "Researcher/Sources",
+            "محرّر — Writer" to "Editor — Writer",
+            "مترجم AR→EN" to "Translator AR→EN",
+            "ملخّص PDF" to "PDF Summariser",
+            "خبير SQL" to "SQL Expert",
+            "مستشار محلي (Offline)" to "Local Advisor (Offline)",
+            "Nour AI مساعد" to "Nour AI Assistant",
+            "مدرّب رقم ٣" to "Coach No. 3",
+            "مُخطِّط 2027" to "Planner 2027",
+        )
+        val presets = names.mapIndexed { index, (ar, en) ->
+            PromptPreset(
+                id = "mixed-" + index,
+                name = LocalisedText(ar, en),
+                description = LocalisedText("وصف " + index, "Description " + index),
+                systemPrompt = LocalisedText("تعليمات " + index, "Instructions " + index),
+                greeting = LocalisedText("مرحبًا " + index, "Hello " + index),
+            )
+        }
+        val arabic = ChatStore(
+            FakeEngine(),
+            FakeContent(),
+            conversations = FakeLibrary(),
+            promptPresets = presets,
+            language = MutableStateFlow(AppLanguage.ARABIC),
+        )
+        val english = ChatStore(
+            FakeEngine(),
+            FakeContent(),
+            conversations = FakeLibrary(),
+            promptPresets = presets,
+            language = MutableStateFlow(AppLanguage.ENGLISH),
+        )
+
+        assertEquals(10, arabic.personas.size)
+        names.forEachIndexed { index, (ar, en) ->
+            assertEquals(ar, arabic.personaName(presets[index]))
+            assertEquals(en, english.personaName(presets[index]))
+            // The description must localise with the same rule; longest names are the render risk,
+            // and the UI ellipsises single-line chips instead of clipping mid-layout.
+            assertEquals("وصف " + index, arabic.personaDescription(presets[index]))
+            assertEquals("Description " + index, english.personaDescription(presets[index]))
+        }
     }
 
     @Test

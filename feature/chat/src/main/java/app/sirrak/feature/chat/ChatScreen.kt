@@ -4,7 +4,9 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,6 +41,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -88,6 +98,7 @@ import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.ComposerTextRequests
 import app.sirrak.core.runtime.EngineReasons
 import app.sirrak.core.runtime.EngineStatus
+import app.sirrak.core.runtime.PromptPreset
 import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.Slots
@@ -135,6 +146,8 @@ fun ChatScreen(
     // (the predictive-back path) rather than swallowing it in a raw key listener.
     BackHandler(enabled = showHistory) { showHistory = false }
     var showConversationMenu by remember { mutableStateOf(false) }
+    // 1.8 personas: one sheet lists the curated seats; the empty state also offers them as chips.
+    var showPersonas by rememberSaveable { mutableStateOf(false) }
     // M10: a dictated transcript arrives as a request, not as a second owner of the text field. It
     // appends to whatever is already typed (one space between), so dictating mid-sentence does not
     // replace the draft.
@@ -340,6 +353,17 @@ fun ChatScreen(
                         expanded = showConversationMenu,
                         onDismissRequest = { showConversationMenu = false },
                     ) {
+                        // 1.8 personas stay reachable once the chat has turns; the empty state also
+                        // shows them as chips, so the seat is not hidden behind a menu on day one.
+                        if (store.personas.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.personas_title)) },
+                                onClick = {
+                                    showConversationMenu = false
+                                    showPersonas = true
+                                },
+                            )
+                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.export_markdown)) },
                             onClick = {
@@ -384,22 +408,54 @@ fun ChatScreen(
                             ) { Text(stringResource(R.string.engine_download_cta)) }
                             Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
                         }
+                        // 1.8 personas are visible on the first screen: a seat can be tried before
+                        // anything is typed, and its greeting then explains what that seat does.
+                        if (store.personas.isNotEmpty()) {
+                            PersonaChipRow(
+                                personas = store.personas,
+                                store = store,
+                                activeId = store.activePersona?.id,
+                                onSelect = { store.applyPersona(it) },
+                                onMore = { showPersonas = true },
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                            Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
+                        }
                         EmptyConversation(
                             promise = stringResource(R.string.empty_promise),
                             privacy = stringResource(R.string.empty_privacy),
-                            suggestionsTitle = stringResource(R.string.suggestions_title),
+                            suggestionsTitle = stringResource(
+                                if (store.activePersona != null) {
+                                    R.string.personas_suggestions_title
+                                } else {
+                                    R.string.suggestions_title
+                                },
+                            ),
                             suggestionsHint = stringResource(R.string.suggestions_hint),
                             compact = compact,
+                            greeting = store.activePersonaGreeting,
                             suggestions = {
-                                suggestions.forEach { suggestion ->
+                                // A seat's own three questions replace the generic deck, so the
+                                // first tap tests the persona instead of the default assistant.
+                                val personaSuggestions = store.activePersonaSuggestions
+                                val prompts = if (personaSuggestions.isNotEmpty()) {
+                                    personaSuggestions
+                                } else {
+                                    suggestions.map { it.prompt }
+                                }
+                                prompts.forEachIndexed { index, prompt ->
                                     SuggestionCard(
-                                        prompt = suggestion.prompt,
-                                        gloss = suggestion.gloss,
+                                        prompt = prompt,
+                                        gloss = if (personaSuggestions.isNotEmpty()) {
+                                            null
+                                        } else {
+                                            suggestions[index].gloss
+                                        },
                                         onClick = {
                                             // Sending is the reader's own gesture, so it resumes
                                             // following even if they had scrolled up to read.
                                             followLatest = true
-                                            store.send(suggestion.prompt, scope)
+                                            store.send(prompt, scope)
                                         },
                                     )
                                 }
@@ -792,6 +848,15 @@ fun ChatScreen(
         // A meter of a conversation that does not exist yet is noise over the empty state (and it
         // costs the empty state a whole row on small phones); it appears with the first turn.
         if (store.items.isNotEmpty()) {
+            // 1.8: the seat stays visible on a chat that already has turns; the chip both names it
+            // and opens the same sheet the empty state's chips open.
+            store.activePersona?.let { persona ->
+                PersonaBadge(
+                    name = store.personaName(persona),
+                    onChange = { showPersonas = true },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
+                )
+            }
             PromptMeter(
                 budget = store.tokenBudget,
                 // P0-6: while an answer streams show the live generation speed; the settled number
@@ -1035,6 +1100,9 @@ fun ChatScreen(
                 }
             },
         )
+    }
+    if (showPersonas) {
+        PersonaSheet(store = store, onDismiss = { showPersonas = false })
     }
 }
 
@@ -1431,5 +1499,197 @@ private fun retryFailureText(reason: String): Int = when (reason) {
     ChatStore.RETRY_FAILED -> R.string.retry_failed
     ChatStore.RETRY_NOT_ALLOWED -> R.string.retry_not_allowed
     else -> R.string.retry_failed
+}
+
+/**
+ * 1.8 personas: the first-screen chips. One tap applies a seat immediately, and "more" opens the
+ * sheet with each seat's description, greeting preview and recommended model. The row scrolls
+ * horizontally because a long localised name must never squeeze the transcript.
+ */
+@Composable
+private fun PersonaChipRow(
+    personas: List<PromptPreset>,
+    store: ChatStore,
+    activeId: String?,
+    onSelect: (String) -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            personas.forEach { persona ->
+                FilterChip(
+                    selected = persona.id == activeId,
+                    onClick = { onSelect(persona.id) },
+                    label = {
+                        Text(
+                            text = store.personaName(persona),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    // Mixed-script names must not clip at a raised font scale: the label keeps one
+                    // line and the chip row scrolls instead of shrinking the layout.
+                    modifier = Modifier.height(40.dp),
+                )
+            }
+        }
+        TextButton(onClick = onMore) {
+            Text(stringResource(R.string.personas_more))
+        }
+    }
+}
+
+/** The active seat on a chat that already has turns; the chip names it and opens the sheet. */
+@Composable
+private fun PersonaBadge(
+    name: String,
+    onChange: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.personas_active, name),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onChange) {
+            Text(stringResource(R.string.personas_change))
+        }
+    }
+}
+
+/**
+ * 1.8 personas: one sheet, five curated seats. Each row shows what the seat is for, its greeting on
+ * an empty chat and the model it was written for; selecting it applies the seat to this
+ * conversation only. There is no account, avatar or marketplace here (docs/58 G6).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PersonaSheet(
+    store: ChatStore,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val activeId = store.activePersona?.id
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.personas_title),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                text = stringResource(R.string.personas_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            store.personas.forEach { persona ->
+                PersonaRow(
+                    persona = persona,
+                    store = store,
+                    selected = persona.id == activeId,
+                    onClick = {
+                        store.applyPersona(persona.id)
+                        onDismiss()
+                    },
+                )
+            }
+            if (activeId != null) {
+                TextButton(
+                    onClick = {
+                        store.applyPersona(null)
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.personas_clear))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonaRow(
+    persona: PromptPreset,
+    store: ChatStore,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        },
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = store.personaName(persona),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selected) {
+                    Text(
+                        text = stringResource(R.string.personas_selected),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            Text(
+                text = store.personaDescription(persona),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val greeting = store.personaGreeting(persona)
+            if (greeting.isNotBlank()) {
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            persona.recommendedModel?.takeIf { it.isNotBlank() }?.let { model ->
+                Text(
+                    text = stringResource(R.string.personas_recommended_model, model),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
 }
 

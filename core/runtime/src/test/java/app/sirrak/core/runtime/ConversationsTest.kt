@@ -153,6 +153,22 @@ class ConversationsTest {
     }
 
     @Test
+    fun `json export round-trips the persona seat and leaves it null by default`() {
+        val seated = conversation(turns = listOf(ChatTurn(Role.USER, "سؤال"))).copy(
+            personaId = "teacher",
+            systemPrompt = "You are a tutor.",
+        )
+
+        val restored = ConversationExport.fromJson(ConversationExport.json(seated))!!
+
+        assertEquals("teacher", restored.personaId)
+        assertEquals("You are a tutor.", restored.systemPrompt)
+        // The prompt is the layer that actually runs, so a record edit later cannot rewrite what
+        // this chat was told; the transcript carries both.
+        assertNull(conversation(turns = emptyList()).personaId)
+    }
+
+    @Test
     fun `json export round-trips per-conversation generation overrides`() {
         val c = conversation(turns = listOf(ChatTurn(Role.USER, "سؤال"))).copy(
             overrides = GenerationOverrides(temperature = 0.3f, stop = listOf("</s>", "###")),
