@@ -225,7 +225,7 @@
     <string name="tools_units_run">Convert unit</string>
     <string name="tools_insert">Insert into message</string>
     <string name="tools_result">Result: %1$s</string>
-    <string name="tools_local_note">Runs on this device only — no network.</string>
+    <string name="tools_local_note">Runs on this device only — the tools never use the internet.</string>
     <string name="tools_error_invalid">That input could not be read: check the value and try again.</string>
     <string name="tools_error_disabled">Tools are turned off in Settings.</string>
     <string name="tools_error_not_allowed">This tool is not allowed in this conversation.</string>
@@ -236,7 +236,7 @@
     <string name="tools_settings_off">Off</string>
     <string name="tools_settings_buttons">Buttons only</string>
     <string name="tools_settings_note_buttons">Every result comes from a button you press. Answers do not choose a tool by themselves in this version; that stays off until the measured gate (T5) passes.</string>
-    <string name="tools_settings_note_offline">All three run on the device: no network, no model, and the same input gives the same result.</string>
+    <string name="tools_settings_note_offline">All three run on the device: they never use the internet, they never load a model, and the same input gives the same result.</string>
     <string name="tools_settings_list">Included tools</string>
     <string name="tools_desc_calculator">Arithmetic with + − × ÷ and parentheses; Arabic-Indic digits are accepted.</string>
     <string name="tools_desc_date">Hijri and Gregorian conversion by the arithmetic (tabular) calendar; it can differ by a day or two from a local sighting calendar.</string>

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "note": "Every native payload the signed APK/AAB may carry. scripts/check-native-payload.ps1 fails the release when an artifact contains a .so that is not declared here, or when a declared one is missing. Rebuilds may change bytes; the declaration is by path, and each row names the source and the licence of the payload.",
+  "abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "libraries": [
+    {
+      "path": "lib/{abi}/libandroidx.graphics.path.so",
+      "library": "androidx.graphics.path",
+      "source": "Gradle: androidx.graphics:graphics-path (Compose)",
+      "licence": "Apache-2.0",
+      "purpose": "Vector-path rendering backend used by Compose."
+    },
+    {
+      "path": "lib/{abi}/liblitertlm_jni.so",
+      "library": "litertlm_jni",
+      "source": "Gradle: com.google.ai.edge.litertlm:litertlm-android",
+      "licence": "Apache-2.0",
+      "purpose": "LiteRT-LM JNI bridge for the user-imported embedding model."
+    },
+    {
+      "path": "lib/{abi}/libonnxruntime.so",
+      "library": "onnxruntime",
+      "source": "Gradle: sherpa-onnx release AAR (engine/whisper/libs)",
+      "licence": "MIT",
+      "purpose": "ONNX Runtime shipped by the pinned sherpa-onnx AAR."
+    },
+    {
+      "path": "lib/{abi}/libsherpa-onnx-c-api.so",
+      "library": "sherpa-onnx (C API)",
+      "source": "Gradle: pinned sherpa-onnx release AAR",
+      "licence": "Apache-2.0",
+      "purpose": "Offline dictation (Whisper) native runtime."
+    },
+    {
+      "path": "lib/{abi}/libsherpa-onnx-cxx-api.so",
+      "library": "sherpa-onnx (C++ API)",
+      "source": "Gradle: pinned sherpa-onnx release AAR",
+      "licence": "Apache-2.0",
+      "purpose": "Offline dictation (Whisper) native runtime."
+    },
+    {
+      "path": "lib/{abi}/libsherpa-onnx-jni.so",
+      "library": "sherpa-onnx (JNI)",
+      "source": "Gradle: pinned sherpa-onnx release AAR",
+      "licence": "Apache-2.0",
+      "purpose": "JNI entry points for the offline dictation runtime."
+    },
+    {
+      "path": "lib/{abi}/libsirrak_llm.so",
+      "library": "sirrak_llm",
+      "source": "engine/llamacpp (in-repository CMake build of llama.cpp)",
+      "licence": "Apache-2.0 (repository) with the upstream llama.cpp MIT notice in NOTICE",
+      "purpose": "On-device LLM inference engine."
+    }
+  ]
+}

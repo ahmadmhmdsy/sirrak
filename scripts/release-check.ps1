@@ -13,11 +13,15 @@
       3. Lint: zero errors in the lint XML report; warnings are reported, not hidden.
       4. Artifacts: exist, size/SHA-256, apksigner v2 signature + certificate fingerprint for the
          APK, jarsigner verification for the AAB.
-      5. Store assets: store/validate-store.ps1 must pass (listing limits, graphics, docs).
-      6. Public site: scripts/build-site.ps1 regenerates website/dist from the data files, and
+      5. Native payload: scripts/check-native-payload.ps1 must pass — every .so in the signed
+         artifacts is declared in store/native-allowlist.json (and none declared is missing).
+      6. Store assets: store/validate-store.ps1 must pass (listing limits, graphics, docs).
+      7. Dead code: scripts/check-copy.ps1 must pass — no unused UI resources (docs/58 Part 3's
+         dead-code check), AR/EN name parity and the claim bans.
+      8. Public site: scripts/build-site.ps1 regenerates website/dist from the data files, and
          scripts/validate-site.ps1 must pass (bilingual copy, SEO, policies, brand, drift).
-      7. Device (unless -SkipEmulator): ui-regression.ps1 screenshot gate against a booted AVD.
-      8. Writes build/release-check.json and prints a pass/fail summary; exits 1 on any failure.
+      9. Device (unless -SkipEmulator): ui-regression.ps1 screenshot gate against a booted AVD.
+     10. Writes build/release-check.json and prints a pass/fail summary; exits 1 on any failure.
 
 .EXAMPLE
     ./scripts/release-check.ps1
@@ -144,22 +148,38 @@ foreach ($artifact in $release.artifacts) {
     $artifactRecords.Add([pscustomobject]@{ id = $artifact.id; path = $artifact.path; bytes = $size; sha256 = $sha })
 }
 
+# ---- 4b. Native-payload allowlist (docs/58 Part 3) ---------------------------------------------
+$payloadScript = Join-Path $PSScriptRoot 'check-native-payload.ps1'
+$LASTEXITCODE = 0
+& $payloadScript -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
+Add-Result 'native-payload' ($LASTEXITCODE -eq 0) 'every native library in the signed artifacts is declared in store/native-allowlist.json'
+
 # ---- 5. Store assets ---------------------------------------------------------------------------
 $validator = Join-Path $PSScriptRoot 'validate-store.ps1'
+$LASTEXITCODE = 0
 & $validator -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
 Add-Result 'store-assets' ($LASTEXITCODE -eq 0) 'store listing + graphics + launch docs'
 
 # ---- 5b. Claim set (docs/58 W1) ---------------------------------------------------------------
 $claims = Join-Path $PSScriptRoot 'claims.ps1'
+$LASTEXITCODE = 0
 & $claims -RepoRoot $RepoRoot -Check | ForEach-Object { Write-Host $_ }
 Add-Result 'claim-set' ($LASTEXITCODE -eq 0) 'endpoint registry, generated claim files and public copy agree'
+
+# ---- 5c. Dead-code check (docs/58 Part 3) ------------------------------------------------------
+$copyScript = Join-Path $PSScriptRoot 'check-copy.ps1'
+$LASTEXITCODE = 0
+& $copyScript -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
+Add-Result 'dead-code' ($LASTEXITCODE -eq 0) 'copy-lint: no unused UI resources, AR/EN parity, claim bans'
 
 # ---- 6. Public site ----------------------------------------------------------------------------
 $siteConfig = $release.publicSite
 $siteBuilder = if ($siteConfig -and $siteConfig.buildScript) { Join-Path $RepoRoot $siteConfig.buildScript } else { Join-Path $PSScriptRoot 'build-site.ps1' }
 $siteValidator = if ($siteConfig -and $siteConfig.validateScript) { Join-Path $RepoRoot $siteConfig.validateScript } else { Join-Path $PSScriptRoot 'validate-site.ps1' }
+$LASTEXITCODE = 0
 & $siteBuilder | ForEach-Object { Write-Host $_ }
 Add-Result 'public-site-build' ($LASTEXITCODE -eq 0) 'website/dist rebuilt from website data'
+$LASTEXITCODE = 0
 & $siteValidator -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
 Add-Result 'public-site' ($LASTEXITCODE -eq 0) 'bilingual site, SEO, policies, brand and drift checks'
 
@@ -173,6 +193,7 @@ if ($SkipEmulator) {
         Add-Result 'ui-regression' $false "device $Serial is not online"
     } else {
         $uiScript = Join-Path $PSScriptRoot 'ui-regression.ps1'
+        $LASTEXITCODE = 0
         & $uiScript -Serial $Serial | ForEach-Object { Write-Host $_ }
         Add-Result 'ui-regression' ($LASTEXITCODE -eq 0) "4-screen dHash comparison on $Serial"
     }
