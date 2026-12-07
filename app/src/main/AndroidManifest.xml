@@ -19,6 +19,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- M13 read-aloud: Android 11 package visibility hides text-to-speech engines unless the app
+         declares this query. Without it TextToSpeech initialises with ERROR and read-aloud silently
+         disappears even on a phone that has an Arabic voice installed. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".SirrakApplication"
         android:allowBackup="false"

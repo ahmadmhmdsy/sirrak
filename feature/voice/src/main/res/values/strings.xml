@@ -57,4 +57,17 @@
     <string name="dictation_reason_duplicate_role">الاختيار يحتوي ملفًا مكرّرًا لنفس الدور.</string>
     <string name="dictation_reason_too_large">النموذج أكبر من الحد المسموح.</string>
     <string name="dictation_reason_generic">تعذّر استيراد النموذج.</string>
+    <!-- M13 read-aloud: the system voice only; Sirrak ships no voice data. -->
+    <string name="read_aloud_section_title">القراءة الصوتية</string>
+    <string name="read_aloud_status">الحالة</string>
+    <string name="read_aloud_status_checking">جارٍ فحص محرك الصوت…</string>
+    <string name="read_aloud_status_ready">جاهز — %1$s</string>
+    <string name="read_aloud_status_no_engine">غير متاح — لا يوجد محرك صوت على هذا الجهاز</string>
+    <string name="read_aloud_status_no_arabic">غير متاح — لا يوجد صوت عربي مثبّت</string>
+    <string name="read_aloud_status_no_offline_arabic">غير متاح — الصوت العربي المثبّت يحتاج اتصالًا بالشبكة، وسرّاق لا يستخدمه</string>
+    <string name="read_aloud_recheck">إعادة الفحص</string>
+    <string name="read_aloud_play">قراءة الإجابة بصوت عالٍ</string>
+    <string name="read_aloud_stop">إيقاف القراءة</string>
+    <string name="read_aloud_note">تُقرأ الإجابة بصوت اصطناعي من محرك الصوت المثبّت على جهازك. لا يتضمن سرّاق أي صوت مضمّن، ولا يُرسل النص إلى أي خادم، وجودة الصوت تعتمد على محرك جهازك. إن لم يكن هناك محرك يدعم العربية فلن يظهر زر القراءة؛ ثبّت محركًا أو صوتًا عربيًا من إعدادات النظام ثم أعد الفحص.</string>
+
 </resources>

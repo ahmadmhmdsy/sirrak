@@ -4,7 +4,7 @@ Play Console → App content is a web form; it cannot be generated from this rep
 answers transcribed from the canonical sources, so a reviewer can compare what was submitted with what
 the code declares. **Canonical sources:** `app/src/main/assets/config/app.json` (network endpoints),
 `store/play/data-safety.md` (full answer rationale), `PRIVACY.md`, and the generated claim set in
-`store/claims/`. Transcribed on **2026-12-06** for the 1.6.0 submission.
+`store/claims/`. Transcribed on **2026-12-07** for the 1.7.0 submission (first transcribed for 1.6.0 on 2026-12-06; the answers are unchanged).
 
 ## Data safety — Data collection and sharing
 

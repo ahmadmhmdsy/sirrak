@@ -1,6 +1,6 @@
 # Emulator-only evidence (AC-17)
 
-Status: **current** for the 1.6.0 line. This note is the written amendment the 1.6 plan calls AC-17: every
+Status: **current** for the 1.6.0 and 1.7.0 lines. This note is the written amendment the 1.6 plan calls AC-17: every
 behaviour claim about the app in this release is evidenced on the Android emulator only. A physical phone is
 not provided for this programme (founder decision, 2026-12-05); no phone claim is made anywhere in the docs,
 the store copy or the site.

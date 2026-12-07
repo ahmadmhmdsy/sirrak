@@ -5,6 +5,31 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.7.0] - 2026-12-07
+
+The read-aloud release (plan [docs/58](docs/58-pocketpal-parity-plan.md) Part 2; record [docs/61](docs/61-1.7.0-release-record.md)): answers can be read aloud by the speech engine the user already has installed, never by a voice Sirrak ships and never by a network voice. This is the fallback branch of the approved plan with a recorded amendment (§6 of the record) and is marked experimental pending founder ratification. Every device claim below is an emulator claim on `sirrak36`; no physical-phone behaviour is asserted.
+
+### Added
+
+- **Read an answer aloud with the device's own voice.** An answer action plays or stops speech; it appears only when an installed Arabic voice can synthesize offline (the docs/59 §4.4 rule, unit-tested as a pure selection function). Settings names the installed engine, or the exact obstacle with a Re-check button; a synthetic-speech disclosure says no voice is shipped and nothing is sent to a server. Leaving the app stops the audio, and a slow or missing engine leaves no dead button: the state is `Checking`/`Unavailable` and the action is absent.
+- **Recovery without a restart.** Installing an engine or voice and tapping Re-check moves the card from unavailable to ready in one rebind; the same path returns cleanly when nothing is installed.
+
+### Fixed
+
+- **Read-aloud would have silently vanished on every Android 11+ phone.** The app targets Android 11+, where package visibility hides text-to-speech engines unless the manifest declares `<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>`. Without it `TextToSpeech` initialises with `ERROR` even on a device with a working engine; the defect was found only by device verification on the emulator, and the declaration is now in the manifest.
+
+### Tests
+
+- 22 new JVM tests: 16 for the controller (states, play/stop/toggle, replacing an utterance, stale callbacks, refresh, 20 sequential plays) and 6 for the offline voice selection.
+
+### Unchanged
+
+- Privacy, accounts and telemetry are unchanged: no new endpoint, permission, engine or licence; no voice data is shipped and no network voice is used. The GPL eSpeak NG build used to exercise the ready path on the emulator is test furniture and is not in any artifact.
+
+### Limits
+
+- System voices differ per device; a phone whose only Arabic voice is network-marked sees the unavailable state. Voice quality depends on the device engine and is not claimed; the emulator run has no audible audio and no listening evidence.
+
 ## [1.6.0] - 2026-12-06
 
 The evidence release (plan [docs/58](docs/58-pocketpal-parity-plan.md); record [docs/56](docs/56-1.5.0-release-record.md) §14): every public claim is checkable, and every model card answers the buying question before a download starts. Published on the founder's emulator-only decision: every device claim below is an emulator claim, and no physical-phone behaviour is asserted.

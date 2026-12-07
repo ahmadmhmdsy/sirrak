@@ -312,6 +312,9 @@ object AppComposition {
             // M10: dictation. Asr installs the engine/store/recorder/controller; Voice contributes the
             // mic, the status strip and the Settings card, and bridges transcripts to the composer.
             AsrPlugin(application),
+            // M13: read-aloud through the system voice. The host binds the engine; Voice adds the
+            // per-answer action and the Settings state card. No voice data is shipped.
+            ReadAloudPlugin(application),
             VoicePlugin(),
             // M11: model manager + onboarding. The plugin owns the Settings card and the onboarding
             // screens; the host above owns the catalogue, the device report and the downloader.

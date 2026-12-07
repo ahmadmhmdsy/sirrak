@@ -57,4 +57,17 @@
     <string name="dictation_reason_duplicate_role">The selection contains two files for the same role.</string>
     <string name="dictation_reason_too_large">The model is larger than the allowed limit.</string>
     <string name="dictation_reason_generic">The model could not be imported.</string>
+    <!-- M13 read-aloud: the system voice only; Sirrak ships no voice data. -->
+    <string name="read_aloud_section_title">Read-aloud</string>
+    <string name="read_aloud_status">Status</string>
+    <string name="read_aloud_status_checking">Checking the speech engine…</string>
+    <string name="read_aloud_status_ready">Ready — %1$s</string>
+    <string name="read_aloud_status_no_engine">Unavailable — no speech engine on this device</string>
+    <string name="read_aloud_status_no_arabic">Unavailable — no Arabic voice installed</string>
+    <string name="read_aloud_status_no_offline_arabic">Unavailable — the installed Arabic voice needs a network connection, which Sirrak does not use</string>
+    <string name="read_aloud_recheck">Re-check</string>
+    <string name="read_aloud_play">Read the answer aloud</string>
+    <string name="read_aloud_stop">Stop reading</string>
+    <string name="read_aloud_note">Reads the answer with a synthetic voice from the speech engine installed on your device. Sirrak ships no voice data, never sends the text to a server, and the voice quality is the device engine\'s. If no Arabic-capable engine is installed, the read-aloud button is absent; install one or an Arabic voice in the system settings, then re-check.</string>
+
 </resources>

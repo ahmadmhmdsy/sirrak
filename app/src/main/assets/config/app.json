@@ -8,6 +8,7 @@
       "chat",
       "settings",
       "asr",
+      "read_aloud",
       "voice",
       "models",
       "privacy"

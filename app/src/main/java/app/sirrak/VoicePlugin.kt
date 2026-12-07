@@ -22,10 +22,13 @@ import app.sirrak.core.speech.DictationController
 import app.sirrak.core.speech.DictationMode
 import app.sirrak.core.speech.DictationSettings
 import app.sirrak.core.speech.DictationState
+import app.sirrak.core.speech.ReadAloudController
 import app.sirrak.core.speech.SpeechModelStore
 import app.sirrak.core.speech.TranscriptionEngine
 import app.sirrak.feature.voice.DictationMicButton
 import app.sirrak.feature.voice.DictationStatusRow
+import app.sirrak.feature.voice.ReadAloudButton
+import app.sirrak.feature.voice.ReadAloudSettingsSection
 import app.sirrak.feature.voice.VoiceSettingsSection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +51,7 @@ class VoicePlugin : Plugin {
         TranscriptionEngine::class.java,
         SpeechModelStore::class.java,
         DictationSettings::class.java,
+        ReadAloudController::class.java,
         ComposerTextRequests::class.java,
         AppNavigator::class.java,
     )
@@ -57,6 +61,7 @@ class VoicePlugin : Plugin {
         val engine = scope.service(TranscriptionEngine::class.java)
         val models = scope.service(SpeechModelStore::class.java)
         val settings = scope.service(DictationSettings::class.java)
+        val readAloud = scope.service(ReadAloudController::class.java)
         val requests = scope.service(ComposerTextRequests::class.java)
         val navigator = scope.service(AppNavigator::class.java)
 
@@ -78,6 +83,11 @@ class VoicePlugin : Plugin {
                     DictationStatusRow(controller = controller)
                 }
             }
+        }
+        // M13: the read-aloud action sits with the other per-answer actions; it renders nothing when
+        // the device has no Arabic system voice (docs/58 TTS-B).
+        scope.slotList(Slots.ChatAnswerActions, order = 20) {
+            ReadAloudButton(controller = readAloud)
         }
         scope.door(
             SettingsDoor(
@@ -101,6 +111,7 @@ class VoicePlugin : Plugin {
                     onBack = { navigator.back() },
                 ) {
                     VoiceSettingsSection(engine = engine, models = models, settings = settings)
+                    ReadAloudSettingsSection(controller = readAloud)
                 }
             },
         )

@@ -607,3 +607,18 @@ Two AVDs appear in the 1.6 evidence: `review36b` (`emulator-5556`, W2 measuremen
 `sirrak36` (`emulator-5558`, W3 and W7, 720 x 1280 at 320 dpi on the host GPU). docs/60 records why the
 density had to be corrected from the AVD's 420 dpi default, and that the first W3 captures at that wrong
 density were a device-configuration symptom, not an app defect.
+
+---
+
+## 16. Amendment — 1.7.0 system-voice read-aloud (2026-12-07)
+
+Part 2 said: if no voice route passes TTS-A, 1.7 ships the fallback and "voice leaves the headline". TTS-A2
+cannot run under the emulator-only decision, so the shipped-voice route did not pass. 1.7.0 ships the
+fallback branch with one recorded deviation: a **system-voice read-aloud** that uses only an installed,
+offline Arabic engine, is explicit, ships no voice bytes, and makes no quality claim (record:
+docs/61-1.7.0-release-record.md; licence amendment: docs/59 §10). The release notes label it experimental and
+pending founder ratification; 1.8 removes the surface if declined.
+
+The rest of Part 2's fail-branch content (eval page extension, persona records, deterministic tools, benchmark
+variance, moat-repair seed) is **not** in 1.7.0 and remains scheduled into 1.8 as the plan ordered; 1.7.0
+deliberately keeps one release in flight.

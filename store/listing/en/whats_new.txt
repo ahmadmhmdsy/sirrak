@@ -1,6 +1,6 @@
-1.6.0 — the evidence release.
-- Model cards name licence, source, quant, context and a device-measured tok/s range.
-- Retry on another model: both attempts stay, failures are typed, the old answer is restored.
-- Document sources sit in a nonce fence, so document text cannot pose as an instruction.
-- A public eval page lists the 42 deterministic cases and what they do not measure.
-- Undeclared-licence models cannot auto-download; privacy is unchanged.
+1.7.0 — the read-aloud release, system voice only.
+- Read an answer aloud with the voice already on your phone; no voice is bundled, nothing is sent to a server.
+- It appears only when an offline Arabic voice is installed; Settings names the engine or the obstacle, with Re-check.
+- Leaving the app stops speech; the play control becomes stop while reading.
+- Experimental: quality depends on your device engine; no quality claim.
+- Privacy unchanged: no new endpoint, account or permission.

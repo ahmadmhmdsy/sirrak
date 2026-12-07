@@ -508,3 +508,23 @@ image model at most 1.5 GB appears (2.0 candidate with a safety filter and Play 
 - *docs/04-product-spec.md* — amended release labels (TTS/voice, tools, benchmark, SET-3/SET-6).
 - *build/research/pocketpal/council2/* and *council3/* — round-2/3 memos (git-ignored).
 
+---
+
+## 10. Amendment — 2026-12-07: the system-voice route adopted for 1.7
+
+The decision above refuses the GPL voice route and keeps the shipped-voice route gated on TTS-A1 (desk) and
+TTS-A2 (phone measurement). Under the founder's emulator-only decision (docs/56 §12) TTS-A2 cannot run, so
+the shipped-voice route cannot pass its gate in 1.7.
+
+1.7 therefore ships a **system-voice fallback**: the answer is read by the text-to-speech engine the user
+already has installed, with the docs/59 §4.4 guards enforced in code and tests — the engine is never a silent
+default, a voice that requires a network connection is refused and named, no voice data is redistributed, and
+the action is user-started. The four licence questions are satisfied trivially because no bytes are shipped;
+the user's own installed engine is not part of Sirrak's redistribution.
+
+This does **not** reopen the GPL route: the eSpeak NG build used on the emulator to exercise the ready path is
+test furniture, never bundled or referenced as the product's voice (docs/61 §5.3).
+
+The route is experimental and revocable, makes no voice-quality claim, and is marked pending founder
+ratification in docs/61 §6. If declined, 1.8 removes the read-aloud surface; the manifest package-visibility
+fix and the disclosure stay.
