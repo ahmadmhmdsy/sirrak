@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 1.7.0",
-      "Signed download: 1.7.0 · 140 MiB · Android 9+",
+      "Version 1.8.0",
+      "Signed download: 1.8.0 · 140 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -150,6 +150,16 @@
         "body": "Import PDF, DOCX, EPUB, Markdown or text, index locally, and ask with citations you can open — retrieval is embeddings plus Arabic BM25."
       },
       {
+        "icon": "chat",
+        "title": "Five Arabic personas",
+        "body": "Teacher, researcher, writer, translator and summariser seats; each carries a prompt, a greeting and suggested questions, and the seat is saved with its conversation."
+      },
+      {
+        "icon": "sliders",
+        "title": "Local tools that compute",
+        "body": "Calculator, Hijri/Gregorian date conversion and unit conversion behind explicit buttons; the app recomputes the result on the device instead of trusting the model."
+      },
+      {
         "icon": "models",
         "title": "Model control",
         "body": "A curated catalogue with device-aware recommendations (including a compact 2 GB tier), resumable checksum-verified downloads, a storage manager and Hugging Face import."
@@ -230,12 +240,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v1.7.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v1.8.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 1.7.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 1.8.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -264,7 +274,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v1.7.0 · versionCode 24",
+        "value": "v1.8.0 · versionCode 25",
         "ltr": true
       },
       {
@@ -281,7 +291,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 1.7.0 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 1.8.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",

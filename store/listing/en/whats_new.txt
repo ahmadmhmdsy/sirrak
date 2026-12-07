@@ -1,6 +1,6 @@
-1.7.0 — the read-aloud release, system voice only.
-- Read an answer aloud with the voice already on your phone; no voice is bundled, nothing is sent to a server.
-- It appears only when an offline Arabic voice is installed; Settings names the engine or the obstacle, with Re-check.
-- Leaving the app stops speech; the play control becomes stop while reading.
-- Experimental: quality depends on your device engine; no quality claim.
+1.8.0 — the moat-repair release.
+- One stored copy per document: re-importing does not duplicate the file or its index; deleting an attachment deletes its document.
+- Five curated Arabic personas (teacher, researcher, writer, translator, summariser) with greetings and suggested questions.
+- Three local tools behind explicit buttons: calculator, Hijri/Gregorian dates, unit conversion.
+- Scanned PDFs are unsupported.
 - Privacy unchanged: no new endpoint, account or permission.

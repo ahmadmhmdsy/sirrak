@@ -5,6 +5,38 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.8.0] - 2026-12-07
+
+The moat-repair release (plan [docs/58](docs/58-pocketpal-parity-plan.md) Part 3 and §17; record [docs/62](docs/62-1.8.0-release-record.md)): one stored copy per document, five curated Arabic personas, three deterministic local tools behind explicit buttons, and two more release gates. T5 was measured on the emulator and **did not pass**, so the model-chosen tool loop stays off and 1.9 ships without it. Every device claim below is an emulator claim on `sirrak36`; no physical-phone behaviour is asserted.
+
+### Added
+
+- **One stored copy per document.** A document imported twice is now one file with one index: a migration moves existing duplicates to the single-copy layout (journal + SHA-256 check before deleting a byte), new imports never duplicate, and deleting media deletes its document with it. Documents attached to a chat are temporary by default and are removed with the chat; keeping one leaves it in the library.
+- **Five curated Arabic personas.** معلّم، باحث، كاتب، مترجم and ملخّص are content records with a prompt, a greeting, three suggested questions and a recommended model, localised in Arabic and English. A seat writes the conversation's system prompt (it wins over the app/model default), is shown as a badge, and survives a cold relaunch; hand-editing the prompt drops the seat instead of silently reapplying it. No accounts, avatars or marketplace.
+- **Three deterministic local tools behind explicit buttons.** Calculator (decimal arithmetic), Hijri↔Gregorian date conversion (arithmetic tabular calendar, may differ by a day or two from sighting calendars) and unit conversion (length, mass, temperature) recompute locally and show their result; there is no network tool and the curated allowlist is enforced by the executor.
+- **Two more release gates.** A native-payload allowlist and a dead-code check now fail the release check when an unexpected native library or an unreachable production symbol appears.
+
+### Changed
+
+- Importing a document that already exists reuses the stored copy and reports it as the same document; the library no longer shows two rows for one file.
+- The scanned-PDF limit is now explicit: extraction handles text-layer PDFs, DOCX, EPUB, Markdown and text, and **scanned PDFs are unsupported** (no Arabic-capable on-device OCR engine ships); the app says so instead of returning an empty result.
+
+### Measured
+
+- **T5 tool gate: failed.** 40 Arabic prompts per model through the shipped engine, greedy decoding, no grammar constraint: Qwen2.5-1.5B-Instruct format 26/26 but decision 27/40 (67.5%); Qwen2.5-0.5B-Instruct format 16/26 (61.5%) and decision 23/40 (57.5%); 0 allowlist violations. The gate needs ≥90% format and ≥70% decision on two models ([docs/t5-1.8](docs/t5-1.8/README.md), raw answers committed). Consequence: the model-chosen tool loop is not enabled; tools stay behind explicit buttons.
+
+### Deferred
+
+- The share target, the quick-settings tile, the A-3 local-search defect fix and the A-4 diagnostics export are not in 1.8.0. They are deferred in the docs/59 §8.4 drop order (A-4, then share target, then A-3) and re-slotted after this release; no public copy claims them.
+
+### Tests
+
+- New JVM tests cover the single-copy migration and rollback, the media document lifecycle, the persona content records and precedence matrix, the three tools and the allowlist executor, and the two new release checks. Device evidence is the emulator set in [docs/60](docs/60-emulator-only-evidence.md).
+
+### Limits
+
+- Tools are deterministic and local but not model-selected in this release; the T5 numbers are emulator measurements of shown models, not phone claims, and the date conversion is arithmetic Hijri rather than a sighting calendar.
+
 ## [1.7.0] - 2026-12-07
 
 The read-aloud release (plan [docs/58](docs/58-pocketpal-parity-plan.md) Part 2; record [docs/61](docs/61-1.7.0-release-record.md)): answers can be read aloud by the speech engine the user already has installed, never by a voice Sirrak ships and never by a network voice. This is the fallback branch of the approved plan with a recorded amendment (§6 of the record) and is marked experimental pending founder ratification. Every device claim below is an emulator claim on `sirrak36`; no physical-phone behaviour is asserted.

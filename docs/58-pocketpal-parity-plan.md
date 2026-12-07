@@ -642,8 +642,8 @@ Part 3's six core work packages shipped in 1.8.0 (record: docs/62-1.8.0-release-
 
 **T5 does not pass.** Measured on the emulator with the shipped engine: Qwen2.5-1.5B-Instruct format
 26/26 but decision 27/40 (67.5%); Qwen2.5-0.5B-Instruct format 16/26 (61.5%) and decision 23/40 (57.5%).
-The gate needs >=90% format and >=70% decision on two models (docs/06 §17; method, raw answers and
-limits: docs/t5-1.8/README.md). The plan's below-gate branch therefore applies: **1.9 ships without the
+The gate needs >=90% format and >=70% decision on two models (docs/06 §14.3, T5 row; method, raw
+answers and limits: docs/t5-1.8/README.md). The plan's below-gate branch therefore applies: **1.9 ships without the
 model-chosen tool loop**, tools stay behind explicit buttons, and these fixtures remain as the evidence.
 
 **Deferred, in the docs/59 §8.4 drop order:** A-4 diagnostics export, the share target and QS tile, then

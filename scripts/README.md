@@ -31,7 +31,8 @@ pwsh -File scripts/ui-regression.ps1 -UpdateBaseline  # accept the current scree
 pwsh -File scripts/ui-regression.ps1 -Serial emulator-5556
 ```
 
-Screens covered (1.5.0 set): `home` (no-model conversation, one labelled action and the engine chip),
+Screens covered (current set): `home` (no-model conversation, the persona chip row, the labelled action
+and the engine chip),
 `library-models` (Library tab, models segment: the no-model chip is the shopping trip itself and opens
 this page rather than a sheet), `library-media` (Library tab, media segment: C10 format note on the empty
 shelf) and `settings-top` (Settings root, first doors). Current captures are written to `ui-current/`
@@ -40,8 +41,9 @@ bottom bar at `Tap-Scaled 0.50 0.91` (Library) and `0.16 0.91` (Settings) and th
 `0.17 0.20`; no chip tap and no Back are used, so a root-tab Back can never leave the app mid-run.
 
 Baseline provenance: refreshed on `emulator-5558` (`sirrak36`, API 36, 720x1280 at 320 dpi) on 7 Dec 2026
-from the 1.6.0 release build (versionCode 23) after `pm clear`: a fresh install, the onboarding skipped once,
-no model and no media. All four screens then matched at distance 0 on a second run. The previous baseline was
+from the signed 1.8.0 release build (versionCode 25) after `pm clear`: a fresh install, the onboarding skipped once,
+no model and no media; the persona chip row is the intended 1.8 UI change that required this refresh.
+All four screens then matched at distance 0 on a second run. The previous baseline was
 the 1.5.0 set captured on `emulator-5556` (`review36b`) with a `wm size 720x1280` / `wm density 320`
 override. Refresh the baseline only together with an intended UI change, and commit the new PNGs in the same
 change as the code; the version row on `settings-top` changes when `versionName` changes, so refresh once
