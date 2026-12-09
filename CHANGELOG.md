@@ -5,6 +5,39 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [1.9.0] - 2026-12-09
+
+The measured release (plan [docs/58](docs/58-pocketpal-parity-plan.md) §17; record [docs/63](docs/63-1.9.0-release-record.md)): the four 1.8 deferrals, the two measured additions (A-2, A-7), the assistant entry, and the consequence of T5 — the model-chosen tool loop stays off. Every device claim below is an emulator claim on `sirrak36`; no physical-phone behaviour is asserted.
+
+### Added
+
+- **Share text into a fresh draft.** An `ACTION_SEND text/plain` from any app opens a new chat with the text in the composer. It is never auto-sent, the warm path is delivered to the running instance, and no permission or endpoint is involved.
+- **Quick-settings tile.** A `TileService` opens a new, empty chat from the shade. It holds no inference, no service and no permission, and uses the PendingIntent launch on API 34+.
+- **Local diagnostics report (A-4).** Settings can build a plain-text report from the device state the app already keeps (engine, models, storage, network log tail, settings) with an explicit share step; nothing is uploaded.
+- **Two-model comparison with measured stats (A-2).** The retry door can re-ask the same question on another installed model; each attempt keeps its own engine-measured tokens, prefill and speed, and both sides print those numbers instead of estimates.
+- **Full local backup and restore (A-7).** One versioned ZIP the user names and keeps, holding chats, attachments, the Library shelf, the document index and the main settings. The format is whitelisted: model weights, voice packs, the embedding bundle and the diagnostics log are never walked. Restore checks schema, package, newer-app refusal, paths, sizes and SHA-256 before it writes, extracts to staging, and shows a preview first; a failed restore changes nothing.
+- **Assistant entry (`ACTION_ASSIST`).** Declaring the filter makes Sirrak a candidate in the system "Digital assistant app" picker; the user chooses it there, Android shows its own consent screen, and the gesture opens a new chat. No overlay, no VoiceInteractionService, no recognition service, no role request in code, and assist extras are ignored rather than read.
+
+### Changed
+
+- **The tool loop stays off.** 1.8's T5 gate failed (1.5B decision 27/40; 0.5B format 16/26 and decision 23/40); 1.9 ships the below-gate branch, so the three tools remain behind explicit buttons and no model-issued tool call is shown.
+- Local search (A-3) now shows the matched excerpt and stops re-reading the transcript files on every query.
+
+### Fixed
+
+- The per-answer measurement line no longer disappears after a cold reopen: the durable transcript carries its own optional stats block (the export path already did), and the real-file round-trip test is the regression.
+- The quick-settings tile's deprecated Intent launch is now guarded to pre-API 34 and lint-suppressed only there, so the release gate has 0 errors.
+
+### Tests
+
+- **1,134 JVM tests, 0 failures** across 13 modules (candidate tree); the release gates, copy lint, site/store/repo validators and the emulator regression run are recorded in docs/63. Device evidence for every 1.9 surface is in [docs/60](docs/60-emulator-only-evidence.md).
+
+### Limits
+
+- The backup excludes model weights, voice packs, the embedding bundle and diagnostics by rule (docs/59 §4.7); restore replaces matching paths and never merges two histories.
+- The assistant entry is available only where the system offers the choice and the user makes it; the app does not request, prompt for or take over the role.
+- All numbers and screenshots come from the emulator; there is no phone performance, thermal, battery, keyboard, TalkBack or voice-quality evidence.
+
 ## [1.8.0] - 2026-12-07
 
 The moat-repair release (plan [docs/58](docs/58-pocketpal-parity-plan.md) Part 3 and §17; record [docs/62](docs/62-1.8.0-release-record.md)): one stored copy per document, five curated Arabic personas, three deterministic local tools behind explicit buttons, and two more release gates. T5 was measured on the emulator and **did not pass**, so the model-chosen tool loop stays off and 1.9 ships without it. Every device claim below is an emulator claim on `sirrak36`; no physical-phone behaviour is asserted.

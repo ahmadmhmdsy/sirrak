@@ -1,6 +1,7 @@
-1.8.0 — the moat-repair release.
-- One stored copy per document: re-importing does not duplicate the file or its index; deleting an attachment deletes its document.
-- Five curated Arabic personas (teacher, researcher, writer, translator, summariser) with greetings and suggested questions.
-- Three local tools behind explicit buttons: calculator, Hijri/Gregorian dates, unit conversion.
-- Scanned PDFs are unsupported.
-- Privacy unchanged: no new endpoint, account or permission.
+1.9.0 — the measured release.
+- Share text into a fresh draft, start chats from the quick-settings tile, or pick Sirrak as your assistant in Settings.
+- One-file backup and restore for chats, attachments, library, documents and settings; model weights never included.
+- Compare two installed models on one question with measured tokens and speed.
+- A local diagnostics report you can save and share.
+- Local search shows the matched excerpt.
+- Privacy unchanged: no new endpoint or permission.

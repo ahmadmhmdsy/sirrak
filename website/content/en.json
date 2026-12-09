@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 1.8.0",
-      "Signed download: 1.8.0 · 140 MiB · Android 9+",
+      "Version 1.9.0",
+      "Signed download: 1.9.0 · 140 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -160,6 +160,16 @@
         "body": "Calculator, Hijri/Gregorian date conversion and unit conversion behind explicit buttons; the app recomputes the result on the device instead of trusting the model."
       },
       {
+        "icon": "document",
+        "title": "One-file backup and restore",
+        "body": "Export your chats, attachments, library shelf, document index and main settings to one ZIP you choose; restore checks it first, shows what it holds, and never includes model weights or voice packs."
+      },
+      {
+        "icon": "chat",
+        "title": "Reach it without opening the app",
+        "body": "Share text into a fresh draft, start a new chat from the Android quick-settings tile, or choose Sirrak as the assistant in Settings — the app never overlays your screen, never reads it and never auto-sends."
+      },
+      {
         "icon": "models",
         "title": "Model control",
         "body": "A curated catalogue with device-aware recommendations (including a compact 2 GB tier), resumable checksum-verified downloads, a storage manager and Hugging Face import."
@@ -182,8 +192,8 @@
     "rows": [
       {
         "label": "JVM unit tests",
-        "value": "560",
-        "note": "0 failures across 9 modules, the same selection CI runs"
+        "value": "1,134",
+        "note": "0 failures across 13 modules, the same selection CI runs"
       },
       {
         "label": "Arabic evaluation",
@@ -193,7 +203,7 @@
       {
         "label": "Android lint",
         "value": "0 errors",
-        "note": "36 reviewed warnings, no suppressions for this surface"
+        "note": "57 reviewed warnings, no suppressions for this surface"
       },
       {
         "label": "Network calls when idle",
@@ -240,12 +250,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v1.8.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v1.9.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 1.8.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 1.9.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -274,7 +284,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v1.8.0 · versionCode 25",
+        "value": "v1.9.0 · versionCode 26",
         "ltr": true
       },
       {
@@ -291,7 +301,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 1.8.0 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 1.9.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -341,7 +351,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "48 documents, from the M1 shell to the 1.5.0 release record"
+        "note": "56 documents, from the M1 shell to the 1.9.0 release record"
       },
       {
         "label": "Architecture",
