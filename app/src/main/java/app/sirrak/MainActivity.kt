@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.sirrak.core.runtime.AppContext
 import app.sirrak.core.runtime.AppNavigator
+import app.sirrak.core.runtime.GenerationContinuation
 import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.core.speech.ReadAloudController
 
@@ -70,12 +71,32 @@ class MainActivity : ComponentActivity() {
         private const val CHAT_DESTINATION = "chat"
     }
 
+    override fun onStart() {
+        super.onStart()
+        // 2.0 B1: the app is visible again, so the process no longer needs the foreground service.
+        // The answer keeps streaming in the app-owned scope either way.
+        if (this::container.isInitialized) ContinuationService.stop(this)
+    }
+
     override fun onStop() {
         super.onStop()
         // docs/58 TTS-B: leaving the app stops read-aloud. The engine itself is released with the
         // app graph, so returning to the app does not rebind it.
         if (this::container.isInitialized) {
             runCatching { container.service(ReadAloudController::class.java).stop() }
+            // 2.0 B1: an answer that is still streaming may finish while the app is away. The service
+            // is bounded to five minutes, shows one notification with Stop, and starts no work of its
+            // own; a configuration change must not start it.
+            if (!isChangingConfigurations) {
+                val continuation = runCatching {
+                    container.service(GenerationContinuation::class.java)
+                }.getOrNull()
+                if (continuation?.active?.value == true) {
+                    ContinuationService.start(this)
+                } else {
+                    ContinuationService.stop(this)
+                }
+            }
         }
     }
 }

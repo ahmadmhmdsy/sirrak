@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 1.9.0",
-      "Signed download: 1.9.0 · 140 MiB · Android 9+",
+      "Version 2.0.0",
+      "Signed download: 2.0.0 · 140 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -170,6 +170,11 @@
         "body": "Share text into a fresh draft, start a new chat from the Android quick-settings tile, or choose Sirrak as the assistant in Settings — the app never overlays your screen, never reads it and never auto-sends."
       },
       {
+        "icon": "chat",
+        "title": "An answer that finishes when you leave",
+        "body": "If an answer is still streaming when you leave the app, one notification with Stop lets it finish for up to five minutes. It never starts an answer on its own, never asks the model anything new, and the hard stop keeps the partial answer instead of losing it."
+      },
+      {
         "icon": "models",
         "title": "Model control",
         "body": "A curated catalogue with device-aware recommendations (including a compact 2 GB tier), resumable checksum-verified downloads, a storage manager and Hugging Face import."
@@ -192,7 +197,7 @@
     "rows": [
       {
         "label": "JVM unit tests",
-        "value": "1,134",
+        "value": "1,137",
         "note": "0 failures across 13 modules, the same selection CI runs"
       },
       {
@@ -250,12 +255,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v1.9.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v2.0.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 1.9.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 2.0.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -284,7 +289,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v1.9.0 · versionCode 26",
+        "value": "v2.0.0 · versionCode 27",
         "ltr": true
       },
       {
@@ -301,7 +306,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 1.9.0 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 2.0.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -351,7 +356,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "56 documents, from the M1 shell to the 1.9.0 release record"
+        "note": "58 documents, from the M1 shell to the 2.0.0 release record"
       },
       {
         "label": "Architecture",

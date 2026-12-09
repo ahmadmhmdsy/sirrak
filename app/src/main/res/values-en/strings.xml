@@ -226,6 +226,14 @@
     <string name="download_notification_size_unknown">%1$s · size not known yet · %2$s</string>
     <string name="download_notification_cancel">Cancel</string>
 
+    <!-- 2.0 B1 bounded continuation: one notification while a started answer finishes in the
+         background; the five-minute limit and the Stop action are the whole contract. -->
+    <string name="continuation_notification_channel">Answer continuation</string>
+    <string name="continuation_notification_channel_description">One notification while an answer you already started finishes in the background. It ends when the answer is done, after five minutes at most, or with Stop.</string>
+    <string name="continuation_notification_title">Sirrak is finishing the answer</string>
+    <string name="continuation_notification_text">Continues for at most 5 minutes · starts no new work</string>
+    <string name="continuation_notification_stop">Stop</string>
+
     <!-- M3a 3.4: live speed/ETA, shared by the Downloads row, the header chip and the notification.
          The measured numbers arrive pre-formatted, so digits stay Latin; only the unit words are local. -->
     <string name="download_notification_text_live">%1$s · %2$s · %3$s</string>

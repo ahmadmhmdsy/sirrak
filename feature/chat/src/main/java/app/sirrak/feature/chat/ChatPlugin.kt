@@ -7,6 +7,7 @@ import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.ContextWindowProvider
 import app.sirrak.core.runtime.ConversationLibrary
 import app.sirrak.core.runtime.Destination
+import app.sirrak.core.runtime.GenerationContinuation
 import app.sirrak.core.runtime.GenerationSettingsProvider
 import app.sirrak.core.runtime.ImagePreparer
 import app.sirrak.core.runtime.InferenceEngine
@@ -64,6 +65,11 @@ class ChatPlugin(
     private val promptPresets: List<PromptPreset> = emptyList(),
     /** App language, so a persona's prompt/greeting resolves to the reader's language. */
     private val language: StateFlow<AppLanguage>? = null,
+    /**
+     * 2.0 B1: the host's bounded-continuation seam. The host keeps the same instance and observes it
+     * from the Activity; null keeps previews and hosts without the service exactly as before.
+     */
+    private val continuation: GenerationContinuation? = null,
 ) : Plugin {
     override val id: String = "chat"
 
@@ -109,6 +115,8 @@ class ChatPlugin(
             // 1.8 personas: content, not code.
             promptPresets = promptPresets,
             language = language,
+            // 2.0 B1: the store reports streaming here; the Activity owns the service lifecycle.
+            continuation = continuation,
         )
         // Dispose by stopping the stream, not by wiping the transcript: the active conversation is
         // persisted and its file survives; only an explicit delete from the library removes history.

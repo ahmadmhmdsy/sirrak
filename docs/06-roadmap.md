@@ -6,9 +6,10 @@
 **Release-name amendment (2026-12-05, revised by council round 3):** the old v1.1/v1.2 labels are retired.
 Phase 4/5 now map to *docs/58*: 1.6 evidence (2027-01-28), 1.7 read-aloud-or-fallback (2027-03-15, TTS-A gated),
 1.8 moat + tool platform (2027-05-31 plan; **shipped 2026-12-07**), 1.9 measured release with A-2/A-7 and the loop only if
-T5 passes (target 2027-09-15; **shipped 2026-12-09**), 2.0 platform release in 2028 H1 (GPU A/B on two devices, assistant role, image
-spike, bounded continuation — one major surface per release). Leaderboard upload and NPU packs are refused; GPU is
-a 2.0 conditional experiment; production rollout is founder-gated until the feature set is confirmed.
+T5 passes (target 2027-09-15; **shipped 2026-12-09**), 2.0 platform release (**shipped 2026-12-09** under the
+emulator-only decision: bounded continuation is the one new major surface; GPU A/B, the assistant role and the image
+spike are refused or deferred with their revisit conditions in docs/64). Leaderboard upload and NPU packs are refused;
+GPU remains an unshipped conditional experiment; production rollout is founder-gated until the feature set is confirmed.
 
 **1.8.0 outcome (2026-12-07):** the six core packages shipped; **T5 failed** (measured: 1.5B decision 67.5%,
 0.5B format 61.5% and decision 57.5%, 0 allowlist violations), so the below-gate branch applies and **1.9 ships
@@ -20,6 +21,16 @@ quick-settings tile, the A-3 search fix, the A-4 diagnostics report, the A-2 two
 measured stats and the A-7 full local backup/restore, plus the ACTION_ASSIST entry (user-chosen in system
 Settings; no overlay, no screen reading). The model-chosen tool loop remains off, as T5 requires. Record:
 docs/63; emulator evidence: docs/60.
+
+**2.0.0 outcome (2026-12-09):** shipped as a platform release under the emulator-only decision, with
+**bounded continuation** as its one new major surface: an answer the user already sent may finish while the
+app is in the background, under one visible notification with Stop, with a hard five-minute bound — it never
+starts inference on its own. The other three approved 2.0 items could not be shipped honestly on one
+emulator and a GitHub-only path, so docs/64 records them as **refused/deferred with the condition that would
+revisit each**: the two-device GPU A/B, the `ROLE_ASSISTANT` session surface with its device matrix and Play
+pre-review, and image generation (no licence-clean model exists that fits the target). The 1.9
+`ACTION_ASSIST` entry remains the assistant surface. Record: docs/65; design and refusals: docs/64;
+emulator evidence: docs/60.
 
 ---
 
@@ -33,7 +44,7 @@ docs/63; emulator evidence: docs/60.
 | **P3 — Polish & launch** | 10–12 | 3 weeks | Performance, policy, closed beta, store assets | v1.0 on Play + GitHub + F-Droid |
 | **P4 — 1.6/1.7** | 13–18 | 6 weeks | Evidence release (measured cards, retry, fence, eval), then read-aloud-or-fallback | 1.6 (2027-01-28), 1.7 (2027-03-15) |
 | **P5 — 1.8/1.9** | 19–24 | 6 weeks | Moat repair, personas, tool platform, share/QS, additions; loop only if T5 passes | 1.8 (late May 2027); 1.9 (target 2027-09-15) |
-| **P6 — 2.0** | 2028 H1 | ~20 weeks | GPU A/B on two devices, assistant role, image spike, bounded continuation | One major surface per release; two-device evidence; Play pre-review |
+| **P6 — 2.0** | 2028 H1 | ~20 weeks | GPU A/B on two devices, assistant role, image spike, bounded continuation (**shipped 2026-12-09 under the emulator-only decision: bounded continuation only**) | One major surface per release; the two-device and Play gates were unsatisfiable under the emulator-only decision, so the refusal/deferral is documented in docs/64 |
 
 Calendar assumption: 25–35 productive hours/week; no full-time. If availability drops below 20 h/week,
 stretch by 30–40% rather than cut quality gates.
@@ -411,7 +422,7 @@ of `common/» into the APK. It is a test, not a milestone: fail = park, no sunk 
 | P3 Polish & launch | weeks 10–12 | unchanged; adds the launch gates named in §3.5 A16/A19/A20 of doc 17 |
 | P4 1.6/1.7 | weeks 13–18 | **1.6 evidence release** (W1–W7 in docs/58), then **1.7 read-aloud-or-fallback** (TTS-A gated, no GPL component); tools/personas move to 1.8 |
 | P5 1.8/1.9 | weeks 19–24+ | **1.8 moat + tool platform**: RAG single copy, personas, tool platform (registry/allowlist/executor/three tools/flag), T5 on two models (**shipped 1.8.0 on 2026-12-07; T5 failed, loop stays off**); share target + QS tile, A-3 fix and A-4 diagnostics re-slotted after 1.8.0; **1.9 measured release**: ships without the model-chosen loop, A-2, A-7, ACTION_ASSIST, local API conditional (**shipped 1.9.0 on 2026-12-09**) |
-| P6 2.0 | 2028 H1 | **GPU measured A/B** (two devices), **assistant role** (matrix + Play pre-review), **image-generation spike** (user-imported model only), **bounded continuation** — one major surface per release; NPU refused |
+| P6 2.0 | 2028 H1 | **GPU measured A/B** (two devices), **assistant role** (matrix + Play pre-review), **image-generation spike** (user-imported model only), **bounded continuation** — one major surface per release; NPU refused. **Shipped 2026-12-09** under the emulator-only decision: bounded continuation only; GPU, assistant role and image generation are refused/deferred in docs/64 with their revisit conditions |
 
 **Time reality:** M4–M6 ≈ 13–17 working days in the plan; in fact M4, M5 and M6 all closed on 19 Nov.
 The v1.0 target was **re-checked at the M6 gate on 19 Nov 2026: the gate passed**, so the themes-to-v1.0.1

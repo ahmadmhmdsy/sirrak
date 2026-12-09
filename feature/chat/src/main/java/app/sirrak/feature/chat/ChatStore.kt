@@ -37,6 +37,7 @@ import app.sirrak.core.runtime.EngineChunk
 import app.sirrak.core.runtime.EngineReasons
 import app.sirrak.core.runtime.EngineStats
 import app.sirrak.core.runtime.EngineStatus
+import app.sirrak.core.runtime.GenerationContinuation
 import app.sirrak.core.runtime.GenerationOptions
 import app.sirrak.core.runtime.GenerationOverrides
 import app.sirrak.core.runtime.GenerationSettingsProvider
@@ -79,6 +80,11 @@ class ChatStore(
     private val library: ContentRepository,
     /** Optional app-owned scope: turns keep streaming when the screen leaves composition. */
     private val appScope: CoroutineScope? = null,
+    /**
+     * 2.0 B1: the host's bounded-continuation seam. Null keeps tests and previews exactly as before:
+     * a turn still streams on [appScope], nothing reports it and no outside stop exists.
+     */
+    private val continuation: GenerationContinuation? = null,
     /** Optional durable memory; null keeps this store purely in-memory. */
     private val conversation: ConversationStore? = null,
     /**
@@ -233,8 +239,19 @@ class ChatStore(
 
     val items = mutableStateListOf<Item>()
 
-    var streaming by mutableStateOf(false)
-        private set
+    private var streamingState by mutableStateOf(false)
+
+    /**
+     * True while a turn is streaming. The setter is the single place that reports it to the host's
+     * 2.0 continuation seam, so no caller can change the state without telling the host.
+     */
+    var streaming: Boolean
+        get() = streamingState
+        private set(value) {
+            if (streamingState == value) return
+            streamingState = value
+            continuation?.setActive(value)
+        }
 
     /**
      * Attachments the user picked but has not sent. They belong to [conversationId]: the bytes are
@@ -412,6 +429,9 @@ class ChatStore(
     private var writtenSave = 0L
 
     init {
+        // 2.0 B1: the notification's Stop action and the five-minute hard stop end up here; it is the
+        // same path as the on-screen Stop button, so a partial answer is marked stopped, never lost.
+        continuation?.bindStop { stop() }
         if (conversations != null) {
             restoreOrCreateConversation()
         } else {

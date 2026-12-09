@@ -5,6 +5,36 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.0.0] - 2026-12-09
+
+The platform release under the emulator-only decision (design and refusals: [docs/64](docs/64-2.0.0-platform-amendment.md); record: [docs/65](docs/65-2.0.0-release-record.md)): **bounded continuation** is the one new major surface, and the other three approved 2.0 items are refused or deferred with the condition that would reopen each instead of being claimed. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.
+
+### Added
+
+- **Bounded continuation.** If an answer is still streaming when you leave the app, a foreground service finishes it under one silent low-importance notification with **Stop**. It starts only on the transition out of a visible activity and only while a turn is streaming, hard-stops after five minutes, never starts inference, never asks the model anything and never writes a new turn. Stop and the hard bound use the same store path as the on-screen Stop button, so the partial answer is kept as stopped, not lost. If notification permission is denied Android suppresses the notification and the service still runs; a refused background start is silent and nothing crashes.
+- FOREGROUND_SERVICE_SPECIAL_USE with a declared specialUse service subtype that states this exact contract; no other permission, endpoint or service changed.
+
+### Changed
+
+- Version 2.0.0 (versionCode 27). No other endpoint, permission, catalogue or licence change from 1.9.0.
+
+### Not shipped - recorded, not hidden
+
+- **GPU A/B refused for 2.0:** the approved admission condition (a second measured device and the phone SoC named) is unmet; an emulator host GPU is not a phone GPU. CPU-only stays.
+- **ROLE_ASSISTANT session surface deferred:** its device matrix and Play pre-review cannot exist under the emulator-only, GitHub-only decision. The 1.9 ACTION_ASSIST entry remains the assistant surface.
+- **Image generation closed as negative** at the model-licence step: no candidate that fits the 6 GB target is licence-clean for shipping, so no engine, model, catalogue row or UI ships and no copy claims it.
+
+### Tests
+
+- 3 new JVM tests (ChatStoreContinuationTest) pin the seam: inactive before a send, active while streaming, inactive after it settles; the host stop goes through the store stop path and keeps the partial answer as stopped.
+- Emulator pass (docs/60 section 2.0): notification and Stop action, background completion, the hard bound with a debug-only 15-second override, and the denied-notification path. The full test count and gate results are in [docs/65](docs/65-2.0.0-release-record.md).
+
+### Limits
+
+- The shipped bound is a five-minute constant; the same stop path was exercised on the emulator with a debug-only 15-second override. Five minutes of background decoding was not thermally or battery-measured on a phone - no phone exists in this programme.
+- Notification copy follows the device locale, exactly as model-download notifications already do; the in-app language is separate.
+- All numbers and screenshots are emulator-only.
+
 ## [1.9.0] - 2026-12-09
 
 The measured release (plan [docs/58](docs/58-pocketpal-parity-plan.md) §17; record [docs/63](docs/63-1.9.0-release-record.md)): the four 1.8 deferrals, the two measured additions (A-2, A-7), the assistant entry, and the consequence of T5 — the model-chosen tool loop stays off. Every device claim below is an emulator claim on `sirrak36`; no physical-phone behaviour is asserted.

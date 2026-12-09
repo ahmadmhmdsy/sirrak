@@ -53,7 +53,7 @@ TTS-A2) is a phone artefact. A device must be in hand by **2026-12-15**.
 | **Part 2 — 1.7 "read-aloud or the fallback"** | A1 01-15, A2 01-29, ship **2027-03-15** | Voice pass (21–24.5 d) or fallback (9–11 d); Play closed test of the frozen 1.6 AAB 01-26→02-09 | TTS-A1/A2, TTS-B, S0-3/4, D7 |
 | **Part 3 — 1.8 "fix the moat before widening it"** | late May 2027 | RAG debt, personas-as-records, tool **platform** (explicit buttons), licence-class gate, T5 on ≥2 models; the share target + QS tile, the A-3 fix and A-4 diagnostics were **re-slotted into 1.9** (§17) | APK ≤ +20 MB, no new permission |
 | **Part 4 — 1.9 "the measured release"** | target Q4 2027 (09-15), conditional | The 1.8 deferrals (share target + QS tile, A-3 fix, A-4 diagnostics), Model-chosen loop **only if T5 passes** (it did not: §17), A-2, A-7, ACTION_ASSIST entry, local API if requested | T5 re-run; no new permission |
-| **Part 5 — 2.0 "the platform release"** | 2028 H1 | GPU A/B on two devices, assistant role, image-generation spike, bounded background continuation — one major surface per release | Two-device evidence; clean model; Play pre-review |
+| **Part 5 — 2.0 "the platform release"** | 2028 H1 (**shipped 2026-12-09 under the emulator-only decision**) | GPU A/B on two devices, assistant role, image-generation spike, bounded background continuation — one major surface per release. Shipped: **bounded continuation only**; the other three are refused/deferred in docs/64 with their revisit conditions | Two-device evidence, clean model and Play pre-review could not exist under the emulator-only, GitHub-only decision, so the refusal is recorded rather than faked (docs/64) |
 
 **What I need from the founder before any code** (detail in §8): a device; named strangers/listeners/rater;
 the espeak-ng GPL posture; support and APK budgets; December availability; the never-gate list in writing; Play
@@ -658,4 +658,30 @@ comparison with measured stats, the A-7 full local backup/restore and the ACTION
 implemented and device-verified on the emulator (docs/60). 1.9 ships **without** the model-chosen
 tool loop, as the T5 below-gate branch above requires. The local API stayed a conditional request
 that the founder did not make, so it is not in 1.9.0.
+
+
+
+## 18. Amendment — 2.0.0 platform release under the emulator-only decision (2026-12-09)
+
+Part 5 was written for a two-device, Play-distributed release. The founder decision of 2026-12-05
+(docs/56 §12) leaves one emulator and GitHub releases, so 2.0.0 ships the one item that is testable
+and provable under that decision, and records the rest honestly (docs/64 is the design and refusal
+record; docs/65 the release record):
+
+- **Shipped — bounded continuation:** an answer the user already sent may finish while the app is in
+  the background. One low-importance notification with Stop, starts only on the transition out of a
+  visible activity and only while a turn streams, hard-stops after five minutes, never starts
+  inference, never writes a new turn; the partial state is the same stopped-answer state the on-screen
+  Stop produces. Emulator evidence: docs/60 §2.0; tests: 3 new JVM tests.
+- **Deferred — ROLE_ASSISTANT session surface:** the approved device matrix and Play pre-review cannot
+  exist here. Revisit when a named device set and either Play review or a written founder acceptance
+  exist. The 1.9 ACTION_ASSIST entry remains the assistant surface.
+- **Refused for 2.0 — GPU A/B:** the admission condition ("a second measured device exists and the
+  phone's SoC is named") is unmet; an emulator's desktop GPU is not a phone GPU. CPU-only stays.
+- **Closed negative — image generation:** no model that fits the 6 GB target is licence-clean for
+  shipping; no engine, model, catalogue row or UI for it ships, and no public copy claims it.
+
+The 2.0 exit gate is emulator-only evidence: every shipped claim points at a committed gate result or
+an emulator capture, and every refused item names the condition that would reopen it. Play rollout
+remains founder-gated (docs/58 §12); this release changes nothing about that.
 

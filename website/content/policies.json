@@ -5,7 +5,7 @@
     "en": {
       "title": "Privacy policy",
       "description": "How Sirrak handles your data: everything stays on your device. The network is touched only when you start a model download, a Hugging Face search or a capped header check. No telemetry or accounts.",
-      "updated": "Last updated: 9 December 2026 · Policy version 2 · Applies to 1.9.0",
+      "updated": "Last updated: 9 December 2026 · Policy version 3 · Applies to 2.0.0",
       "summary": [
         "Sirrak is an on-device assistant: chats, documents, media, models and settings stay in app-private storage.",
         "Network features are three, each started by you: a model download, a search of the public Hugging Face index, and a capped header probe that estimates whether a model fits. There is no telemetry, no analytics, no crash reporting, no ads and no account.",
@@ -45,6 +45,7 @@
             "Internet and network state: model downloads, Hugging Face search and the Wi-Fi-only default.",
             "Microphone: only while you start or hold dictation.",
             "Notifications: download progress for a download you started (optional; the download also runs without it where Android allows).",
+            "Foreground service (special use): only to finish an answer you already sent after you leave the app — one notification with Stop, at most five minutes, no new work and no network.",
             "No location, contacts, phone or SMS permissions. Images, audio and documents are only read through the Android system picker after you choose them."
           ]
         },
@@ -66,7 +67,7 @@
         {
           "heading": "Changes to this policy",
           "paragraphs": [
-            "This policy is versioned with the app (current version: 2, 6 December 2026, shipped with 1.5.0). Material changes will be shown in the app before they take effect, and this page will keep the same URL."
+            "This policy is versioned with the app (current version: 3, 9 December 2026, shipped with 2.0.0; the version bump records the bounded background answer completion and its declared foreground-service type). Material changes will be shown in the app before they take effect, and this page will keep the same URL."
           ]
         },
         {
@@ -79,8 +80,8 @@
     },
     "ar": {
       "title": "سياسة الخصوصية",
-      "description": "كيف يتعامل سِرِّك مع بياناتك: كل شيء يبقى على جهازك، ولا تُلمَس الشبكة إلا حين تبدأ تنزيل نموذج أو تبحث في Hugging Face، ولا شيء يجري في الخلفية. بلا تتبّع ولا حسابات ولا قياسات.",
-      "updated": "آخر تحديث: 9 ديسمبر 2026 · إصدار السياسة 2 · ينطبق على 1.9.0",
+      "description": "كل شيء يبقى على جهازك؛ لا تُلمَس الشبكة إلا حين تبدأ تنزيل نموذج أو تبحث في Hugging Face، ولا يعمل في الخلفية إلا إكمال إجابة بدأتها أنت بإشعار ظاهر. بلا تتبّع ولا حسابات.",
+      "updated": "آخر تحديث: 9 ديسمبر 2026 · إصدار السياسة 3 · ينطبق على 2.0.0",
       "summary": [
         "سِرِّك مساعد يعمل على الجهاز: المحادثات والمستندات والوسائط والنماذج والإعدادات تبقى في تخزين التطبيق الخاص.",
         "الميزات الشبكية ثلاث، وكل واحدة تبدأها أنت: تنزيل نموذج، والبحث في فهرس Hugging Face العام، وفحص محدود لترويسة ملف تقديرًا لتوافقه مع الهاتف. لا تتبّع ولا تحليلات ولا تقارير أعطال ولا إعلانات ولا حساب.",
@@ -120,6 +121,7 @@
             "الإنترنت وحالة الشبكة: تنزيلات النماذج والبحث في Hugging Face والافتراضي «عبر Wi-Fi فقط».",
             "الميكروفون: فقط عند بدء الإملاء أو إمساكه.",
             "الإشعارات: تقدّم تنزيل بدأته أنت (اختيارية؛ ويعمل التنزيل بدونها حيث يسمح أندرويد).",
+            "خدمة في المقدمة (استخدام خاص): فقط لإكمال إجابة أرسلتها أنت بعد مغادرتك التطبيق — إشعار واحد بزر إيقاف، وخمس دقائق كحد أقصى، بلا عمل جديد وبلا شبكة.",
             "لا أذونات للموقع أو جهات الاتصال أو الهاتف أو الرسائل. ولا تُقرأ الصور والصوت والمستندات إلا عبر منتقي النظام بعد اختيارك."
           ]
         },
@@ -141,7 +143,7 @@
         {
           "heading": "التغييرات على هذه السياسة",
           "paragraphs": [
-            "تُصدَر هذه السياسة بإصدار مع التطبيق (الإصدار الحالي: 2، 6 ديسمبر 2026، مع 1.5.0). التغييرات الجوهرية تُعرض في التطبيق قبل سريانها، وتبقى هذه الصفحة على العنوان نفسه."
+            "تُصدَر هذه السياسة بإصدار مع التطبيق (الإصدار الحالي: 3، 9 ديسمبر 2026، مع 2.0.0؛ ورفع الإصدار يسجّل إكمال الإجابة في الخلفية ضمن حدّ، ونوع الخدمة الأمامية المعلن). التغييرات الجوهرية تُعرض في التطبيق قبل سريانها، وتبقى هذه الصفحة على العنوان نفسه."
           ]
         },
         {

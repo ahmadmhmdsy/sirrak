@@ -57,6 +57,10 @@ phone measurement.
 - 1.8 T5 tool gate (see the section below): 80 model answers (40 Arabic prompts x 2 instruction-tuned
   GGUFs) produced through the real engine on the emulator, scored for JSON format, tool/argument
   decision and allowlist violations. This is a capability measurement, not a phone-speed claim.
+- 2.0 bounded continuation (see the section below): a started answer finished while the app was in the
+  background under a visible notification with Stop, the Stop action ended it, the hard bound stopped
+  it without a tap, and with the notification permission denied the service still ran with the
+  notification suppressed.
 
 ## What it does not cover
 
@@ -79,6 +83,26 @@ Evidence is kept out of git (build/ux-audit, build/models) and referenced by nam
 | W6 denied-notification evidence | `build/ux-audit/review-1.6/w6/` — `01-rationale.png` (rationale shown with the permission refused), `02-download-denied-chip.png` and `03-download-progress-denied.png` (chip percent/size/speed and "الإشعارات مغلقة؛ التقدّم يبقى ظاهرًا هنا." while the download runs), `04-cancelled.png` (cancelled state) |
 | 1.9 share, tile and search | `build/share-target-1.9.png`, `build/share-warm-1.9.png`, `build/qs-panel-1.9.png`, `build/qs-tile-1.9.png`, `build/search-snippet-1.9.png` (section below) |
 | 1.9 diagnostics, A/B, backup, assist | `build/diagnostics-*.png`, `build/diagnostics-report-1.9.json`, `build/ab-*.png`, `build/backup-*.png`, `build/assist-*.png` (sections below) |
+| 2.0 bounded continuation | `build/continuation-2.0-notification.png`, `continuation-2.0-background-completed.png`, `continuation-2.0-stop-from-notification.png`, `continuation-2.0-hard-bound.png`, `continuation-2.0-notification-denied.png`, `continuation-2.0-streaming-before-home.png`, `continuation-2.0-evidence.txt`, `continuation-2.0-logcat.txt` (section below) |
+
+## 2.0 bounded continuation
+
+Evidence on `sirrak36` (720 x 1280, 320 dpi), debug build clean-installed, LFM2.5 350M Q4_K_M imported;
+files live in `build/`. Full transcript with the dumpsys values: `continuation-2.0-evidence.txt`;
+filtered logcat: `continuation-2.0-logcat.txt`. Design and contract: docs/64 §3.
+
+| File | Shows |
+|---|---|
+| `continuation-2.0-notification.png` | the shade while a started answer finishes with the app away: one silent low-importance notification "Sirrak is finishing the answer", "Continues for at most 5 minutes · starts no new work", and the STOP action |
+| `continuation-2.0-background-completed.png` | after returning: the full 512-token answer that finished while the app was in the background (8.7 tok/s, 8.4 s prefill), with the service and its notification already gone |
+| `continuation-2.0-stop-from-notification.png` | after tapping STOP in the shade: "أوقفت الإجابة." with its retry link, service and notification gone |
+| `continuation-2.0-hard-bound.png` | after the debug-only 15-second bound elapsed with no user action: "أوقفت الإجابة."; the shipped constant is 300000 ms and the extra is ignored in release builds |
+| `continuation-2.0-notification-denied.png` | with `POST_NOTIFICATIONS` revoked: streaming continued in the background under the service with no notification record, and the app reopened with the answer still arriving |
+| `continuation-2.0-streaming-before-home.png` | the state before Home: the answer still in prefill, so the continuation is finishing a turn the user already sent |
+
+What this pass does not show: phone performance, thermal or battery effect of background decode, or
+any GPU behaviour. The five-minute value itself is a constant; the same stop path was exercised with a
+debug-only 15-second override, and the release build always uses 300000 ms.
 
 ## 1.9 local search, share target, quick-settings tile and diagnostics
 

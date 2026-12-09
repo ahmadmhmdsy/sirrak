@@ -190,6 +190,12 @@ a direct conflict with a Sirrak goal or principle (docs/04 §1.1), not a matter 
   hard stop). **Image generation:** no 1.x; the engine is clean (stable-diffusion.cpp MIT, MNN Apache-2.0) but
   every model that fits 6 GB is OpenRAIL or non-commercial, so the only lawful shape is a 2.0 three-day spike
   with a user-imported model, no curated model, licence shown before first run — and it may still fail.
+- **Outcome in 2.0.0 (2026-12-09):** only the bounded continuation shipped, exactly in the allowed shape
+  (one visible notification with Stop, hard five-minute bound, never starts work, only finishes a turn the
+  user already sent; docs/64 §3). The `ROLE_ASSISTANT` session surface is deferred because its device matrix
+  and Play pre-review cannot exist under the emulator-only, GitHub-only decision. The image-generation
+  spike closed negative at the model-licence step before engine integration: no candidate model that fits
+  the target is licence-clean for shipping. No public copy claims the deferred or refused items.
 
 ### 3.11 What we do copy — ideas, never code or assets
 

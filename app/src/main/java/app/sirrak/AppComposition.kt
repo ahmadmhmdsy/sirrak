@@ -15,6 +15,7 @@ import app.sirrak.core.runtime.ComposerTextRequests
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.ContextWindowProvider
 import app.sirrak.core.runtime.ConversationLibrary
+import app.sirrak.core.runtime.GenerationContinuation
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelIdentity
 import app.sirrak.core.runtime.ModelSettingsStore
@@ -166,6 +167,15 @@ object AppComposition {
             SharedIntake::class.java,
             sharedIntake,
             owner = "host:shared-intake",
+        )
+        // 2.0 B1: one seam for bounded continuation. The chat store reports whether an answer is
+        // streaming; the Activity starts the foreground service when the app leaves and stops it on
+        // return. The seam cannot start work: only an answer the user already asked for continues.
+        val generationContinuation = GenerationContinuation()
+        context.provideService(
+            GenerationContinuation::class.java,
+            generationContinuation,
+            owner = "host:generation-continuation",
         )
         // M11: model manager. The catalogue is an asset, the device report is measured, and one
         // host-owned downloader serialises downloads so two 1 GB files never race for storage. The
@@ -419,6 +429,8 @@ object AppComposition {
                 // greeting in the language the reader chose, without owning a second store.
                 promptPresets = content.promptPresets.presets,
                 language = settingsService.language,
+                // 2.0 B1: bounded continuation of an already-streaming answer.
+                continuation = generationContinuation,
             ),
             SettingsPlugin(),
             // M10: dictation. Asr installs the engine/store/recorder/controller; Voice contributes the

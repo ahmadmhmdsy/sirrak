@@ -19,6 +19,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- 2.0 B1 bounded continuation: finishing an answer that is already streaming while the app is
+         in the background is not a data sync, media or location job, so the honest declaration is
+         the special-use type with a stated subtype. The service starts only on the transition out of
+         a visible activity, shows one notification with Stop, and hard-stops after five minutes; it
+         never starts inference of its own. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <!-- M13 read-aloud: Android 11 package visibility hides text-to-speech engines unless the app
          declares this query. Without it TextToSpeech initialises with ERROR and read-aloud silently
          disappears even on a phone that has an Arabic voice installed. -->
@@ -86,6 +93,18 @@
             android:name=".DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- 2.0 B1: bounded continuation. Only an answer the user already started can continue, for
+             at most five minutes, with a visible notification and a Stop action. The special-use
+             subtype says exactly that; nothing else may use this service. -->
+        <service
+            android:name=".ContinuationService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="continues an already-streaming local answer for at most five minutes while the app is backgrounded; starts no new inference" />
+        </service>
 
         <!-- M9: hands the camera app a one-shot writable Uri for a capture; no storage permission. -->
         <provider

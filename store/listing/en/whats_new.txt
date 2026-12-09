@@ -1,7 +1,5 @@
-1.9.0 — the measured release.
-- Share text into a fresh draft, start chats from the quick-settings tile, or pick Sirrak as your assistant in Settings.
-- One-file backup and restore for chats, attachments, library, documents and settings; model weights never included.
-- Compare two installed models on one question with measured tokens and speed.
-- A local diagnostics report you can save and share.
-- Local search shows the matched excerpt.
-- Privacy unchanged: no new endpoint or permission.
+2.0.0 — the platform release.
+- If an answer is still streaming when you leave the app, one notification with Stop lets it finish for at most five minutes; it never starts work on its own.
+- The hard stop keeps the partial answer as stopped instead of losing it.
+- One new foreground-service permission is declared for that; no new endpoint, account or telemetry.
+- GPU acceleration, a full assistant session and image generation are not included; the reasons are in the public records.
