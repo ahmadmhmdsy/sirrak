@@ -32,6 +32,8 @@ import app.sirrak.core.speech.DictationMode
 import app.sirrak.core.speech.DictationSettings
 import app.sirrak.core.speech.SpeechImportException
 import app.sirrak.core.speech.SpeechModel
+import app.sirrak.core.speech.SpeechModelInstaller
+import app.sirrak.core.speech.SpeechModelSourceHost
 import app.sirrak.core.speech.SpeechModelStore
 import app.sirrak.core.speech.SpeechReasons
 import app.sirrak.core.speech.TranscriptionEngine
@@ -50,9 +52,15 @@ fun VoiceSettingsSection(
     models: SpeechModelStore,
     settings: DictationSettings,
     modifier: Modifier = Modifier,
+    installer: SpeechModelInstaller? = null,
+    sources: SpeechModelSourceHost? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val acquisition = remember(sources, installer, scope) {
+        SpeechAcquisitionController(sources = sources, installer = installer, scope = scope)
+    }
+    val acquisitionState by acquisition.state.collectAsStateWithLifecycle()
     val installed by models.models.collectAsStateWithLifecycle()
     val selected by models.selected.collectAsStateWithLifecycle()
     val engineStatus by engine.status.collectAsStateWithLifecycle()
@@ -61,6 +69,8 @@ fun VoiceSettingsSection(
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<SpeechModel?>(null) }
+    // One busy rule for the file import and the source sheet: both write through the same store.
+    val busyAny = busy || acquisitionState.installing
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
@@ -89,7 +99,7 @@ fun VoiceSettingsSection(
         SettingsSection(title = stringResource(R.string.dictation_section_title)) {
             SettingsRow(
                 label = stringResource(R.string.dictation_status),
-                value = engineStatusLabel(engineStatus, busy),
+                value = engineStatusLabel(engineStatus, busyAny),
             )
             SettingsRow(
                 label = stringResource(R.string.dictation_model),
@@ -103,8 +113,8 @@ fun VoiceSettingsSection(
             }
             SettingsDivider()
             SettingsRow(
-                label = stringResource(R.string.dictation_import),
-                onClick = { if (!busy) picker.launch(arrayOf("*/*")) },
+                label = stringResource(R.string.dictation_add_model),
+                onClick = { if (!busyAny) acquisition.open() },
             )
             if (installed.isNotEmpty()) {
                 SettingsDivider()
@@ -117,11 +127,11 @@ fun VoiceSettingsSection(
                             model.sizeLabel
                         },
                         onClick = {
-                            if (!busy && selected?.id != model.id) models.select(model.id)
+                            if (!busyAny && selected?.id != model.id) models.select(model.id)
                         },
                         trailing = {
                             IconButton(
-                                onClick = { if (!busy) pendingDelete = model },
+                                onClick = { if (!busyAny) pendingDelete = model },
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Delete,
@@ -158,6 +168,12 @@ fun VoiceSettingsSection(
             failure?.let { reason -> SettingsNote(speechReasonLabel(reason)) }
         }
     }
+
+    SpeechSourceSheet(
+        controller = acquisition,
+        state = acquisitionState,
+        onPickFiles = { if (!busyAny) picker.launch(arrayOf("*/*")) },
+    )
 
     pendingDelete?.let { model ->
         AlertDialog(
