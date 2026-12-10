@@ -318,6 +318,10 @@ object AppComposition {
             downloadBridge,
             owner = "host:download-queue",
         )
+        // 2.1.0: a finished or failed transfer posts one result notification even when the app is in
+        // the background or on a screen that does not render the queue. It observes the persisted
+        // queue, so INSTALLED means the store really accepted the file (see the class contract).
+        DownloadResultsNotifier(application, downloadBridge, downloadScope)
         // One observer owns the staging -> store step, so a finished download becomes a model even if
         // the screen that started it is gone.
         context.provideService(

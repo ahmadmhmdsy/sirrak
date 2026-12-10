@@ -1,7 +1,6 @@
 package app.sirrak
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -40,7 +39,10 @@ class DownloadService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createChannel()
+        // 2.1.0: the channels are created once by the application too; the service only guarantees
+        // they exist before it promotes itself, so a long-lived process cannot outlive the code path
+        // that first created them.
+        DownloadNotifications.createChannels(this)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -207,21 +209,6 @@ class DownloadService : Service() {
                 minutes = getString(R.string.download_eta_minutes),
             ),
         )
-    }
-
-    private fun createChannel() {
-        val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.download_notification_channel),
-            // Low importance: progress belongs in the shade, never as a sound or heads-up alert.
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = getString(R.string.download_notification_channel_description)
-            setShowBadge(false)
-        }
-        manager.createNotificationChannel(channel)
     }
 
     private fun DownloadProgress.isActive(): Boolean =

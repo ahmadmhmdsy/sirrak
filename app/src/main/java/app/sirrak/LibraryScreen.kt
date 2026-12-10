@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +61,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.PillTone
 import app.sirrak.core.design.ReadingColumn
@@ -273,11 +277,21 @@ fun LibraryScreen(
     // docs/58 W6: the pre-download line uses this connection's own downstream estimate (Android's
     // capability figure), never a device or model claim. Null stays null: no number is invented.
     val connectionBytesPerSecond = remember(context) { downstreamBytesPerSecond(context) }
-    val notificationsDenied = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) != PackageManager.PERMISSION_GRANTED
+    // 2.1.0: one answer for the progress channel, the result channel and the app-wide switch. A
+    // denied Android 13 grant, the system switch or a blocked channel all mean the same thing to the
+    // reader: no download alert outside the app. Refresh on resume because the repair lives in system
+    // settings, and the 2026-12-10 report shows a silent denial looked like a broken download.
+    var notificationsOff by remember { mutableStateOf(!DownloadNotifications.enabled(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsOff = !DownloadNotifications.enabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -309,6 +323,7 @@ fun LibraryScreen(
         ActivityResultContracts.RequestPermission(),
     ) {
         notificationAsked = true
+        notificationsOff = !DownloadNotifications.enabled(context)
         val transfer = pendingTransfer
         pendingTransfer = null
         transfer?.invoke()
@@ -337,13 +352,21 @@ fun LibraryScreen(
         // Read the queue after the attempt: enqueue pumps, so the row this tap targeted may already be
         // the active one and its Busy outcome is a start, not a queue event (C4 rows 6+10).
         when (val report = classifyStartOutcome(outcome, bridge.active(), bridge.metered())) {
-            is StartReport.Started -> startNote = uiContext.getString(
-                if (report.onMeteredNetwork) {
-                    R.string.library_download_started_metered
+            is StartReport.Started -> {
+                val started = uiContext.getString(
+                    if (report.onMeteredNetwork) {
+                        R.string.library_download_started_metered
+                    } else {
+                        R.string.library_download_started_wifi
+                    },
+                )
+                // 2.1.0: the start sentence never promises a notification the system will drop.
+                startNote = if (notificationsOff) {
+                    started + " " + uiContext.getString(R.string.library_download_started_in_app_only)
                 } else {
-                    R.string.library_download_started_wifi
-                },
-            )
+                    started
+                }
+            }
 
             is StartReport.NeedsConsent -> meteredTask = report.task
             is StartReport.Queued -> {
@@ -413,6 +436,39 @@ fun LibraryScreen(
         }
     }
 
+    /**
+     * 2.1.0: retry is a start attempt, not a queue edit. Before this it only re-queued and pumped, so
+     * on the default Wi-Fi-only policy a retry on mobile data changed nothing, said nothing and posted
+     * nothing - the exact 2026-12-10 report. Routing it through [reportStart] gives every outcome a
+     * visible sentence: started, waiting for the other transfer, or the metered consent question.
+     */
+    fun retryTask(id: String) {
+        withNotificationPermission {
+            enqueueProblem = null
+            startNote = null
+            queuedNotice.clear()
+            if (!bridge.retry(id)) {
+                startNote = uiContext.getString(R.string.library_download_retry_failed)
+                return@withNotificationPermission
+            }
+            reportStart(bridge.startWithOutcome(id, allowMetered = false))
+        }
+    }
+
+    /** The same rule as [retryTask]: resuming a paused transfer asks before it can spend data. */
+    fun resumeTask(id: String) {
+        withNotificationPermission {
+            enqueueProblem = null
+            startNote = null
+            queuedNotice.clear()
+            if (!bridge.resume(id)) {
+                startNote = uiContext.getString(R.string.library_download_retry_failed)
+                return@withNotificationPermission
+            }
+            reportStart(bridge.startWithOutcome(id, allowMetered = false))
+        }
+    }
+
     LaunchedEffect(startNote) {
         if (startNote != null) {
             delay(4_000)
@@ -453,7 +509,7 @@ fun LibraryScreen(
                 ActiveDownloadChip(task = task, progress = liveProgress, onClick = { segment = 1 })
                 // W6 denied path: with the notification refused the chip above is the only progress
                 // surface, and this sentence says so instead of leaving the user with a silent download.
-                if (notificationsDenied) {
+                if (notificationsOff) {
                     Text(
                         text = stringResource(R.string.library_download_notifications_off),
                         style = MaterialTheme.typography.labelSmall,
@@ -490,6 +546,15 @@ fun LibraryScreen(
                 }
             }
         }
+        // 2.1.0: the tap outcome is pinned above the scroll surface, not inserted as the list's first
+        // item. A model card is often below the fold, and the 2026-12-10 report was exactly "I tapped
+        // and the page said nothing" because the old note lived at the top of the scrolled list.
+        startNote?.let { note ->
+            SettingsNote(note, Modifier.padding(horizontal = 4.dp))
+        }
+        enqueueProblem?.let { code ->
+            SettingsNote(stringResource(R.string.library_queue_rejected, code), Modifier.padding(horizontal = 4.dp))
+        }
         Spacer(Modifier.height(12.dp))
         // C1-O1/P2: one lazy scroll surface. Every row below is its own stable-keyed item, so a long
         // installed or queue list composes only what is on screen; the header and the segmented control
@@ -500,6 +565,19 @@ fun LibraryScreen(
                 .padding(horizontal = 20.dp),
             contentPadding = PaddingValues(bottom = 28.dp),
         ) {
+            // 2.1.0: before anything else, say when Android is dropping every download alert and
+            // offer the only repair an app may offer. Shown only once there is a download to care
+            // about, so a fresh install is not nagged before its first model.
+            if (notificationsOff && tasks.isNotEmpty()) {
+                item(key = "banner:notifications-off") {
+                    Column {
+                        NotificationsOffCard(
+                            onOpenSettings = { DownloadNotifications.openSettings(uiContext) },
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+            }
             adoptionEvent?.let { event ->
                 item(key = "banner:adoption") {
                     Column {
@@ -515,22 +593,6 @@ fun LibraryScreen(
                 item(key = "banner:restore-problems") {
                     Column {
                         RestoreProblemCard(onClear = { bridge.clearRestoreProblems() })
-                        Spacer(Modifier.height(12.dp))
-                    }
-                }
-            }
-            enqueueProblem?.let { code ->
-                item(key = "banner:enqueue-problem") {
-                    Column {
-                        SettingsNote(stringResource(R.string.library_queue_rejected, code))
-                        Spacer(Modifier.height(12.dp))
-                    }
-                }
-            }
-            startNote?.let { note ->
-                item(key = "banner:start-note") {
-                    Column {
-                        SettingsNote(note)
                         Spacer(Modifier.height(12.dp))
                     }
                 }
@@ -558,14 +620,14 @@ fun LibraryScreen(
                     onDelete = { model -> pendingDelete = model },
                     onStart = ::start,
                     onPauseTask = { id -> bridge.pause(id) },
-                    onResumeTask = { id -> withNotificationPermission { bridge.resume(id) } },
+                    onResumeTask = ::resumeTask,
                     onCancelTask = { id -> bridge.cancel(id) },
-                    onRetryTask = { id -> withNotificationPermission { bridge.retry(id) } },
+                    onRetryTask = ::retryTask,
                     onRemoveTask = { id -> bridge.remove(id) },
                     hasHuggingFaceSearch = hasHuggingFaceSearch,
                     timingSummaries = timingSummaries,
                     connectionBytesPerSecond = connectionBytesPerSecond,
-                    showNotificationRationale = notificationsDenied,
+                    showNotificationRationale = notificationsOff,
                     onOpenHuggingFace = { navigator.push(PageIds.HF_SEARCH) },
                     onTrySmaller = { entry -> smallerEntry = entry },
                 )
@@ -575,9 +637,9 @@ fun LibraryScreen(
                     installed = installed,
                     onStartTask = ::startQueued,
                     onPauseTask = { id -> bridge.pause(id) },
-                    onResumeTask = { id -> withNotificationPermission { bridge.resume(id) } },
+                    onResumeTask = ::resumeTask,
                     onCancelTask = { id -> bridge.cancel(id) },
-                    onRetryTask = { id -> withNotificationPermission { bridge.retry(id) } },
+                    onRetryTask = ::retryTask,
                     onRemoveTask = { id -> bridge.remove(id) },
                     onDelete = { model -> pendingDelete = model },
                 )
@@ -1709,6 +1771,37 @@ private fun taskTone(phase: DownloadTaskPhase): PillTone = when (phase) {
     DownloadTaskPhase.VERIFYING -> PillTone.OK
     DownloadTaskPhase.QUEUED, DownloadTaskPhase.CANCELLED -> PillTone.NEUTRAL
     DownloadTaskPhase.ACTIVE, DownloadTaskPhase.PAUSED -> PillTone.WARN
+}
+
+/**
+ * 2.1.0: the visible half of a denied/blocked notification switch. The transfer itself is unaffected
+ * and the active chip/rows below carry progress, so the card names what is lost (outside-app progress
+ * and completion) instead of calling the download broken.
+ */
+@Composable
+private fun NotificationsOffCard(onOpenSettings: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.library_download_notifications_off_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.library_download_notifications_off_detail),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.library_download_notifications_open_settings))
+            }
+        }
+    }
 }
 
 @Composable

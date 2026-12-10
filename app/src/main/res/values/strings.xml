@@ -246,6 +246,23 @@
     <string name="download_notification_size_unknown">%1$s · الحجم غير معروف بعد · %2$s</string>
     <string name="download_notification_cancel">إلغاء</string>
 
+    <!-- 2.1.0: a finished or failed transfer is a result, not just the disappearance of the
+         progress notification. The result channel is silent and stays in the shade until used. -->
+    <string name="download_result_channel">نتائج التنزيل</string>
+    <string name="download_result_channel_description">إشعار واحد عند اكتمال التنزيل أو تعذّره، ويفتح التطبيق عند النقر.</string>
+    <string name="download_result_completed_title">اكتمل التنزيل</string>
+    <string name="download_result_completed_text">اكتمل تنزيل %1$s وهو جاهز في المكتبة.</string>
+    <string name="download_result_failed_title">لم يكتمل التنزيل</string>
+    <string name="download_result_failed_text">لم يكتمل تنزيل %1$s. افتح التطبيق لمعرفة السبب وإعادة المحاولة.</string>
+
+    <!-- 2.1.0: the downloads page explains a denied/blocked notification switch and offers the one
+         repair Android allows an app to offer: its own notification settings. -->
+    <string name="library_download_notifications_off_title">إشعارات التنزيل مغلقة</string>
+    <string name="library_download_notifications_off_detail">التنزيلات تستمر، لكن أندرويد لن يعرض تقدّمها أو نتيجتها خارج التطبيق. فعّل الإشعارات لتصلك النتيجة حتى لو غادرت التطبيق.</string>
+    <string name="library_download_notifications_open_settings">فتح إعدادات الإشعارات</string>
+    <string name="library_download_started_in_app_only">بدأ التنزيل. الإشعارات مغلقة، لذا يظهر التقدّم هنا فقط.</string>
+    <string name="library_download_retry_failed">تعذّرت إعادة المحاولة؛ لم تتغيّر القائمة.</string>
+
     <!-- 2.0 B1 bounded continuation: one notification while a started answer finishes in the
          background; the five-minute limit and the Stop action are the whole contract. -->
     <string name="continuation_notification_channel">استكمال الإجابة</string>

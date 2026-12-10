@@ -17,6 +17,9 @@ class SirrakApplication : Application() {
         // (<applicationId>:engine) is started by the service and must not duplicate repositories,
         // watchers or a second native engine instance while it runs inference requests.
         if (Application.getProcessName() != packageName) return
+        // 2.1.0: both download channels exist before the first transfer, so Android settings lists
+        // them and a denied/blocked switch can be explained by the Library instead of looking broken.
+        DownloadNotifications.createChannels(this)
         container = AppComposition.build(this)
         installCrashRecorder()
     }

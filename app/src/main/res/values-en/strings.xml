@@ -226,6 +226,23 @@
     <string name="download_notification_size_unknown">%1$s · size not known yet · %2$s</string>
     <string name="download_notification_cancel">Cancel</string>
 
+    <!-- 2.1.0: a finished or failed transfer is a result, not just the disappearance of the
+         progress notification. The result channel is silent and stays in the shade until used. -->
+    <string name="download_result_channel">Download results</string>
+    <string name="download_result_channel_description">One notification when a download finishes or fails; tapping opens the app.</string>
+    <string name="download_result_completed_title">Download complete</string>
+    <string name="download_result_completed_text">%1$s finished downloading and is ready in the Library.</string>
+    <string name="download_result_failed_title">Download did not finish</string>
+    <string name="download_result_failed_text">%1$s did not finish downloading. Open the app to see the reason and retry.</string>
+
+    <!-- 2.1.0: the downloads page explains a denied/blocked notification switch and offers the one
+         repair Android allows an app to offer: its own notification settings. -->
+    <string name="library_download_notifications_off_title">Download notifications are off</string>
+    <string name="library_download_notifications_off_detail">Downloads continue, but Android cannot show their progress or result outside the app. Turn notifications on to be told when a download finishes.</string>
+    <string name="library_download_notifications_open_settings">Open notification settings</string>
+    <string name="library_download_started_in_app_only">Download started. Notifications are off, so progress is shown here only.</string>
+    <string name="library_download_retry_failed">Could not retry; the queue did not change.</string>
+
     <!-- 2.0 B1 bounded continuation: one notification while a started answer finishes in the
          background; the five-minute limit and the Stop action are the whole contract. -->
     <string name="continuation_notification_channel">Answer continuation</string>
