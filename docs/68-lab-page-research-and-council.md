@@ -2,6 +2,9 @@
 
 **Status:** research and council ruling, 2026-12-10. **No code, model or copy ships from this document.**
 The decision it asks for is in §10; the first action after a go is the Step Zero spike in §7.2.
+**Revision, later on 2026-12-10:** the founder accepted the recommended order but chose the Lab as a **fourth bottom
+tab at launch**, with the tasks added one by one and the closely related ones combined in one step. §11 records that
+decision; where §11 and §7 differ, §11 wins. The implementation plan is docs/69.
 **Founder's request (2026-12-10, quoted):** "I would like to introduce the lab page that's will be the page for
 any other AI like process or type or task... What I mean in this page that we can put any AI type or model type
 or task that each model specify in it and not can be done in the chat, not general model. So we can put it on
@@ -511,3 +514,41 @@ three real choices: (a) approve OCR-first 2.2.0 as recommended; (b) insist on th
 launch (adds the audio-file task to justify it and ~1 week); (c) put translation first (slower, and quality/licence
 risk remains). Image generation is not a choice for this release; docs/59 and docs/64 stand. On approval, the
 next artifact is the Step Zero report with E1/E2 numbers, then the 2.2.0 implementation.
+
+## 11. Founder decision and revision (2026-12-10, later the same day)
+
+The founder answered the §10 request: proceed with the recommended order, but the Lab is a **fourth bottom tab from
+its first release**. His reasoning, in his words: he wants to expand the app, add many features and support many
+model types; not all at once — one by one, starting with the task most related to what Sirrak already ships, and
+combining related tasks in a single step where possible.
+
+This section supersedes §7.1 and §7.3 where they conflict. It does not delete their reasoning: the council's
+objections still govern what must be true before each task appears.
+
+### 11.1 The ruling as amended
+
+| Decision | Amended ruling | Condition |
+|---|---|---|
+| Lab placement | **Fourth bottom tab at launch** (tab id "lab", between Library and Settings) | The tab must carry at least one real, tested task; no "coming soon" tile ever |
+| First release task set | **OCR and audio-file transcription together** — both extract text from media, both reuse existing assets (ONNX Runtime already in the APK; Whisper already a shipped engine) | E1, E2, E4 pass; the audio task passes its own emulator acceptance |
+| OCR | PaddleOCR PP-OCRv5 det+rec, ~13 MB download, editable result | E2 CER gate (printed ≤6%, photo ≤15%) |
+| Audio-file transcription | Reuses the installed Whisper speech model; no new model family; no new engine | A file ≤10 min transcribes without OOM on emulator-5556/5558; honest limits shown |
+| Translation | **2.3 candidate**, after E3 measured against the chat baseline; no translator tile in 2.2.0 | NLLB/Seamless remain refused (docs/59 §4.4); OPUS-MT or a small Apache GGUF only if E3 passes |
+| Image generation | **Out**, unchanged from docs/59 §3.10 and docs/64 §6 | Revisit only if a licence-clean model ≤1.5 GB working set and a supported mobile runtime exist |
+| Promotion of further tasks | One at a time; a task appears only after it passes its own Step Zero; related tasks may share a release | Two tasks in 2.2.0 satisfy the "tab has real content" condition |
+
+### 11.2 What changes in the kill rules
+
+- **E1 fails and the Tesseract fallback is unacceptable:** OCR does not ship. The tab may still ship with the audio
+  task alone if E4 and the audio acceptance pass, because a real single task is honest; the founder is told OCR
+  failed and why.
+- **E2 fails:** same as above — no OCR tile, audio remains, and the failure numbers go into the Step Zero record.
+- **Both E1/E2 and the audio path fail:** no Lab tab in 2.2.0. The chat photo "scan text" shortcut (Option C) is the
+  fallback and the tab waits for a task that passes.
+- **Audit rule unchanged:** a tab is a structural promise, so it never contains a disabled or "coming soon" card.
+
+### 11.3 Consequences for the implementation plan
+
+The combined launch set is recorded in docs/69, which owns the milestones, the UX contract, the architecture and the
+gates. Because the tab ships first, docs/69 also owns the navigation change (a new NavIcon), the UI-baseline update for
+all four destinations, and the store/site copy that describes the new tasks without adding a network endpoint.
