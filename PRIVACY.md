@@ -8,16 +8,16 @@ Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 
 Sirrak (سِرِّك) is a private AI assistant for Android that runs its language model on your phone. There is
 no account, no sign-in and no cloud behind it, so there is no server holding your conversations. The app
-works fully offline once a model is imported or downloaded. It touches the network only for three things
-you start yourself: a model download, a Hugging Face index search, and a capped header probe that estimates
-whether a model fits this phone.
+works fully offline once a model is imported or downloaded. It touches the network only for four things
+you start yourself: a model download, a Hugging Face index search, a capped header probe that estimates
+whether a model fits this phone, and a direct-link download of a speech or embedding file you paste.
 
 ## In short
 
 - Chats, documents, media, models and settings stay in app-private storage on your device.
 - There is no telemetry, no analytics, no crash reporting, no advertising and no account.
-- The three network features each start with a tap: model download, Hugging Face search, capped header
-  probe. Offline-only mode blocks all of them before a socket opens.
+- The four network features each start with a tap: model download, Hugging Face search, capped header
+  probe, direct-link download. Offline-only mode blocks all of them before a socket opens.
 
 ## What stays on your device
 
@@ -44,10 +44,12 @@ device, and it is removed when you uninstall Sirrak or clear its app data.
 
 ## What leaves your device
 
-Sirrak has three network features, and each starts with your tap: downloading a model, searching the
-public Hugging Face model index, and reading a capped byte range of a GGUF header to estimate device fit.
+Sirrak has four network features, and each starts with your tap: downloading a model, searching the
+public Hugging Face model index, reading a capped byte range of a GGUF header to estimate device fit, and
+downloading a speech or embedding model file from a direct link you paste.
 
-- Every request is addressed to `huggingface.co`, the public model resolver. The same host is shown in
+- Every request is addressed to `huggingface.co`, the public model resolver — or, only for a direct-link
+  download of a speech or embedding file, the https host you paste. The same hosts are shown in
   **Settings → Privacy & data → Network log**.
 - A **download** is a `GET` for the model repository and file you chose. It carries a standard user agent
   (`Sirrak/0.1 (Android; on-device model downloader)`) and — only if you typed a token for a gated model —
@@ -58,12 +60,15 @@ public Hugging Face model index, and reading a capped byte range of a GGUF heade
 - A **header probe** asks for at most 12 MB of the header of the single GGUF file you inspect, using ranged
   reads, not the whole model. Its authorization token is dropped when the transfer moves to the download
   host.
+- A **direct-link download** fetches the one speech or embedding file at the https URL you pasted. Your
+  Hugging Face token is never sent to that host; only the plain file request leaves the device.
 - Apart from the optional Hugging Face token you type (sent only in an `Authorization` header for a gated
   download or probe), none of them carries chat text, prompt, document, media, report, contact, location,
   device identifier, advertising identifier or account credential. The network layer still reveals your IP address to Hugging
-  Face, as any HTTPS request does, and its servers may log it with the time and the file or query requested.
-- Hugging Face serves the file under its own terms and privacy policy. That logging and those terms are
-  Hugging Face's, not Sirrak's.
+  Face, or to the host you pasted, as any HTTPS request does, and the server may log it with the time and
+  the file or query requested.
+- Hugging Face — and any host you paste a direct link to — serves the file under its own terms and privacy
+  policy. That logging and those terms are theirs, not Sirrak's.
 - There are no analytics, no crash reporting, no ads, no tracking and no remote accounts, and no update
   check, font fetch or asset download that could phone home on its own.
 

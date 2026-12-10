@@ -27,8 +27,10 @@
     <string name="privacy_audit_started">Started</string>
     <string name="privacy_audit_completed">Completed</string>
     <string name="privacy_audit_failed">Failed</string>
-    <string name="privacy_endpoint_model_download_purpose">Download the AI model you choose</string>
-    <string name="privacy_endpoint_model_download_when">Only when you start a download in Library → Models</string>
+    <string name="privacy_endpoint_model_download_purpose">Download the AI model, speech model or embedding file you choose</string>
+    <string name="privacy_endpoint_model_download_when">Only when you start a download you asked for in the app</string>
+    <string name="privacy_endpoint_direct_link_purpose">Download a speech or embedding model file from a link you paste</string>
+    <string name="privacy_endpoint_direct_link_when">Only when you start a download from a link you pasted</string>
     <string name="privacy_endpoint_hf_search_purpose">Search the public Hugging Face model index and read the file list of a repository you choose</string>
     <string name="privacy_endpoint_hf_search_when">Only when you open Hugging Face search, ask for more results, or open a repository you picked</string>
     <string name="privacy_endpoint_hf_probe_purpose">Read a capped byte range (at most 12 MB) of the GGUF header of the model you inspect</string>

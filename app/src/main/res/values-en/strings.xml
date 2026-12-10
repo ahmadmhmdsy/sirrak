@@ -165,7 +165,7 @@
         <item quantity="other">%1$d ready · %2$d awaiting indexing</item>
     </plurals>
     <string name="embedding_reindex_pending">Index the pending documents now</string>
-    <string name="embedding_import_note">The Gemma licence does not allow this app to ship the weights, so import the .litertlm file you downloaded yourself. It is checked once before it is accepted and never leaves the device.</string>
+    <string name="embedding_import_note">The Gemma licence does not allow this app to ship the weights, so you bring the .litertlm file from a source you choose — a file on this device, a Hugging Face repository, or a link you paste. It is checked once before it is accepted and never leaves the device.</string>
     <string name="embedding_working">Working in the background; a cold model load may take a second or two.</string>
     <string name="embedding_error_too_large">The file exceeds the embedding-model size limit.</string>
     <string name="embedding_error_empty">The file is empty.</string>

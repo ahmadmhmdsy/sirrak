@@ -32,6 +32,14 @@ pre-review, and image generation (no licence-clean model exists that fits the ta
 `ACTION_ASSIST` entry remains the assistant surface. Record: docs/65; design and refusals: docs/64;
 emulator evidence: docs/60.
 
+**2.1.0 outcome (2026-12-10):** the founder-report follow-up: downloads now report start, finish and
+failure in a notification and on the Downloads page (with notification-permission recovery and
+consent-aware retry/resume); the dictation and embedding cards accept a file, a Hugging Face repository
+or a direct link, showing the file set and size before the download and refusing offline/metered
+connections explicitly; and Hugging Face search gained resource-kind and task/language/sort/speech-technique
+filters with localised states. A pasted direct link is declared as a fourth user-initiated network
+request (policy version 4). Record: docs/67; plan: docs/66; emulator evidence: docs/67 §5.
+
 ---
 
 ## 1. Timeline at a glance

@@ -5,6 +5,43 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.1.0] - 2026-12-10
+
+The founder-report release (plan: [docs/66](docs/66-2.1.0-download-feedback-and-model-sources.md); record: [docs/67](docs/67-2.1.0-release-record.md)): the three gaps he reported after testing 2.0.0 on 2026-12-10 — downloads that reported nothing when they started or finished, speech and embedding models that could only be imported from files the user was assumed to already own, and a Hugging Face browser without filters. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.
+
+### Added
+
+- **Download results you can see.** A finished or failed download now posts one silent, auto-cancel notification, separate from the progress notification: success names the model and opens the app, failure says the download did not finish and opens the download row. The Library states the same outcome in-app. The decision is pure and unit-tested (`DownloadResultDecisionTest`), and the notifier is seeded on start so a process launch never announces old rows.
+- **Notification-permission recovery.** When notifications are denied, blocked at app level, or the download channel is off, the Downloads page carries one persistent card that says what is lost and a button that opens this app's notification settings; a start attempt in that state says plainly that the transfer continues in-app only.
+- **Consent-aware retry and resume.** Retry and resume go through the same classifier as a first start: started on Wi-Fi, waiting for Wi-Fi, or the metered-consent dialog. A retry can no longer silently do nothing on mobile data.
+- **Speech model sources.** The dictation card offers three sources: files on the device, a Hugging Face repository, or a direct `.zip` link. A repository is listed through the Hub API; the sherpa-onnx Whisper set is detected from the file list with explicit precision variants; the archive is checked for the named files, size and SHA-256 before the existing store imports it atomically and selects the model. Result notifications name the installed model. Wi-Fi-only and offline mode are explicit refusals; `.tar.bz2` is refused with a specific unsupported-format sentence.
+- **Embedding model sources.** The Advanced card offers the same three sources for the single `.litertlm` file the existing store already validates; only `.litertlm` is listed, a link must be https and end in `.litertlm`, the 1.2 GB cap applies, and the display name is kept instead of showing the fixed file name.
+- **Hugging Face discovery.** Search is filtered by resource kind (chat GGUF, speech, embeddings) and by task, language and sort, plus a speech technique (Whisper / sherpa-onnx) for the speech kind. Every state (loading, empty, error, read-only) is localised in Arabic and English; resources the app cannot install yet are shown read-only, never with a download button.
+- **A fourth user-initiated network request** is declared for a pasted direct link in the endpoint registry (`app.json`), the generated claim set, Play data-safety, the website policy (version 4) and `PRIVACY.md`; a direct-link request never carries the Hugging Face token.
+
+### Changed
+
+- Version 2.1.0 (versionCode 28).
+- The dictation status row says an installed model "loads on first use" instead of a bare "not loaded"; the model, size and language rows are unchanged.
+- An installed embedding model shows the name it was imported with instead of the fixed internal file name.
+
+### Tests
+
+- 1,235 JVM tests, 0 failures, 0 errors (minimum 950 from `store/store-spec.json`); the new tests are `DownloadResultDecisionTest` (4), `EmbeddingSourceParserTest` (7), the Hugging Face revision/status cases in `HfClientTest` (3) and the embedding display-name case (1), together with the 9 new `SpeechArchive`/`SpeechVariants`/`SpeechSources` cases committed with the acquisition core.
+- Emulator evidence (docs/67 §5, `build/evidence-2.1/`, git-ignored): denied/granted notification paths, progress/completion/failure notifications, retry on restored Wi-Fi, Hugging Face repository listing and install of Whisper `csukuangfj/sherpa-onnx-whisper-tiny` (98.8 MiB) with notification 4105, embedding `litert-community/embeddinggemma-2-740m-litert-lm` (485 MB) with notification 4107 and the load-check, direct-link and offline refusals, and the Hugging Face speech filters with results.
+
+### Not shipped - recorded, not hidden
+
+- Other hubs (Ollama, ModelScope) and GitHub releases that publish only archives other than `.zip` are not supported; the link dialog says so instead of failing obscurely.
+- No speech engine other than the existing sherpa-onnx Whisper integration and no embedding format other than `.litertlm` is claimed.
+- Multi-file speech packages are downloaded and verified as one package on an app-owned scope; leaving Settings does not cancel a started install, but process death re-downloads (no partial install is ever left behind).
+
+### Limits
+
+- Emulator-only: no phone performance, thermal, battery, keyboard, TalkBack or voice-quality claim.
+- Notification text follows the device locale (English on `sirrak36`) while in-app UI is Arabic — the same known nuance as model-download notifications.
+- The Hugging Face budget is anonymous and debounced; a large result set is loaded page by page and "more results" is explicit.
+
 ## [2.0.0] - 2026-12-09
 
 The platform release under the emulator-only decision (design and refusals: [docs/64](docs/64-2.0.0-platform-amendment.md); record: [docs/65](docs/65-2.0.0-release-record.md)): **bounded continuation** is the one new major surface, and the other three approved 2.0 items are refused or deferred with the condition that would reopen each instead of being claimed. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.

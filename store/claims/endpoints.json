@@ -3,13 +3,20 @@
   "source": "app/src/main/assets/config/app.json",
   "generatedBy": "scripts/claims.ps1",
   "comment": "Generated claim set. Do not edit by hand; run scripts/claims.ps1 after changing app.json.",
-  "endpointCount": 3,
+  "endpointCount": 4,
   "endpoints": [
     {
       "id": "model_download",
       "host": "huggingface.co",
-      "purpose": "Download the AI model you choose",
-      "whenUsed": "Only when you start a model download",
+      "purpose": "Download the AI model, speech model or embedding file you choose",
+      "whenUsed": "Only when you start a download you asked for in the app",
+      "userInitiated": true
+    },
+    {
+      "id": "direct_link",
+      "host": "the https host you paste",
+      "purpose": "Download a speech or embedding model file from a link you paste",
+      "whenUsed": "Only when you start a download from a link you pasted",
       "userInitiated": true
     },
     {

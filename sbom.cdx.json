@@ -6,8 +6,8 @@
     "component": {
       "type": "application",
       "name": "Sirrak",
-      "version": "2.0.0",
-      "purl": "pkg:generic/sirrak@2.0.0",
+      "version": "2.1.0",
+      "purl": "pkg:generic/sirrak@2.1.0",
       "licenses": [
         {
           "id": "Apache-2.0",

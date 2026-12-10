@@ -1,4 +1,4 @@
-Sirrak is a private assistant for Arabic and English that runs the language model on your phone. Chat, dictation, questions about your documents and model management all work without a network; the app uses the network only for three things you start yourself — a model download, a Hugging Face search, or a capped GGUF header probe.
+Sirrak is a private assistant for Arabic and English that runs the language model on your phone. Chat, dictation, questions about your documents and model management all work without a network; the app uses the network only for four things you start yourself — a model download, a Hugging Face search, a capped GGUF header probe, or a direct-link download of a speech or embedding file you pasted.
 
 WHERE TO GET IT
 Sirrak is distributed today as a signed APK from GitHub Releases, and it is not on Google Play or F-Droid yet. The APK is about 139 MiB, universal for arm64-v8a and x86_64, and signed with the project certificate (SHA-256 4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806), so you can check it with apksigner before you install. The source and the build records are public under Apache-2.0.
@@ -24,6 +24,6 @@ REQUIREMENTS
 LICENCE AND PRIVACY
 - App code: Apache-2.0. A built-in credits list covers every engine, library and font, with the full licence texts offline.
 - No account, no cloud, no ads, no analytics, no telemetry and no crash reporting service. There is no server that stores your chats, documents or reports.
-- The network features are three, and each starts with your tap: a model download, a Hugging Face search (the words you type go to the public model index), and a capped GGUF header probe. A gated model sends only your own Hugging Face token, held in memory only.
+- The network features are four, and each starts with your tap: a model download, a Hugging Face search (the words you type go to the public model index), a capped GGUF header probe, and a direct-link download of a speech or embedding file. A gated model sends only your own Hugging Face token, held in memory only; a direct-link download never sends it.
 
 Sirrak is not affiliated with, endorsed by, or sponsored by any model provider.

@@ -5,12 +5,12 @@ Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 1.1.0 has three user-initiated network features, not
+**Read this before answering in the console.** 2.1.0 has four user-initiated network features, not
 one, and two of them send user input off the device. Answer:
 
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All three are optional and user-started — nothing is sent in the background, on launch or without a tap. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. Every other type is **No**. | `app/src/main/assets/config/app.json:44-69` (three endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
+| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All four are optional and user-started — nothing is sent in the background, on launch or without a tap. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:46-87` (four endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
 | Does your app share data with third parties? | **Yes — the same search text goes to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. | as above; must match the in-app network log and `PRIVACY.md`. |
 
 Every other declared data type — messages, files and docs, audio, app activity, device or other IDs,

@@ -48,7 +48,7 @@
     "wordmark": "سِرِّك",
     "latin": "SIRRAK",
     "headline": "Your own assistant.\nIt never leaves your phone.",
-    "lead": "Sirrak runs a real language model, Arabic dictation and document search on your Android phone. No account, no cloud, no telemetry — every network request is one you start: a model download, a Hugging Face search, or a capped file-header check.",
+    "lead": "Sirrak runs a real language model, Arabic dictation and document search on your Android phone. No account, no cloud, no telemetry — every network request is one you start: a model download, a Hugging Face search, a capped file-header check, or a download from a link you paste. Downloads now report when they start, finish or fail, and the speech and embedding cards accept files already on the device, a Hugging Face repository or a direct link.",
     "primary": {
       "label": "Download the signed APK",
       "href": "https://github.com/ahmadmhmdsy/sirrak/releases/latest"
@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 2.0.0",
-      "Signed download: 2.0.0 · 140 MiB · Android 9+",
+      "Version 2.1.0",
+      "Signed download: 2.1.0 · 140 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -90,8 +90,8 @@
     "items": [
       {
         "n": "01",
-        "title": "Bring a model — or start with the demo",
-        "body": "Onboarding recommends a model that fits your phone and downloads it with resume and a checksum. No model is bundled: every catalogue entry shows its licence before you download it.",
+        "title": "Bring a model — or import your own",
+        "body": "Onboarding recommends a model that fits your phone and downloads it with resume and a checksum; the download reports its start, finish or failure. No model is bundled: every catalogue entry shows its licence before you download it.",
         "screenshot": {
           "src": "assets/screenshots/03-model-manager-ar.png",
           "alt": "Model manager with a recommended model and storage details"
@@ -111,7 +111,7 @@
       {
         "n": "03",
         "title": "Dictate instead of typing",
-        "body": "On-device Whisper transcribes Arabic or English. The recording strip keeps a live timer while it listens; the transcript is appended to the composer — never sent on its own — and the audio never leaves the phone.",
+        "body": "On-device Whisper transcribes Arabic or English. The recording strip keeps a live timer while it listens; the transcript is appended to the composer — never sent on its own — and the audio never leaves the phone. If the model is not on the device yet, the dictation card can fetch it from a Hugging Face repository or a direct .zip link.",
         "screenshot": {
           "src": "assets/screenshots/07-dictation-ar.png",
           "alt": "Dictation recording strip with its timer and stop/cancel controls above the composer"
@@ -126,13 +126,13 @@
           "src": "assets/screenshots/05-privacy-ar.png",
           "alt": "Privacy settings with the offline-only switch and network log"
         },
-        "callout": "Every request starts with your tap: a model download, a Hugging Face search, or a header probe"
+        "callout": "Every request starts with your tap: a model download, a Hugging Face search, a header probe, or a link you paste"
       }
     ]
   },
   "inventory": {
     "title": "What is in the box",
-    "lead": "Everything below ships in the same Apache-2.0 app. Nothing needs an account, and nothing phones home.",
+    "lead": "Everything below ships in the same Apache-2.0 app. Nothing needs an account, and the only network traffic is the requests you start.",
     "items": [
       {
         "icon": "chat",
@@ -180,6 +180,21 @@
         "body": "A curated catalogue with device-aware recommendations (including a compact 2 GB tier), resumable checksum-verified downloads, a storage manager and Hugging Face import."
       },
       {
+        "icon": "models",
+        "title": "Downloads you can see",
+        "body": "Starting, finishing and failing a download all leave a visible trace: a progress notification while it runs, a result notification when it finishes or fails, and the same state on the downloads page. Retry and resume ask before using mobile data; if notifications are off, a card on the downloads page opens this app's settings."
+      },
+      {
+        "icon": "mic",
+        "title": "Speech and embedding models, three ways",
+        "body": "The dictation and embedding cards accept files already on the device, a Hugging Face repository, or a direct link — a .zip for speech, a .litertlm file for embeddings. The detected file set and size are shown before the download, the files are verified before import, and offline or metered connections are refused in plain words."
+      },
+      {
+        "icon": "document",
+        "title": "Hugging Face search with filters",
+        "body": "Search the public Hub by resource kind — chat GGUF, speech or embeddings — then narrow by task, language, sort and speech technique (Whisper or sherpa-onnx). Loading, empty, error and read-only states are localised in Arabic and English."
+      },
+      {
         "icon": "sliders",
         "title": "Engine control",
         "body": "Temperature, top-p, top-k, repeat penalty, context size, chat templates and prompts — data layers whose effective values are provable in one log line."
@@ -197,7 +212,7 @@
     "rows": [
       {
         "label": "JVM unit tests",
-        "value": "1,137",
+        "value": "1,235",
         "note": "0 failures across 13 modules, the same selection CI runs"
       },
       {
@@ -208,12 +223,12 @@
       {
         "label": "Android lint",
         "value": "0 errors",
-        "note": "57 reviewed warnings, no suppressions for this surface"
+        "note": "60 reviewed warnings, no suppressions for this surface"
       },
       {
         "label": "Network calls when idle",
         "value": "none",
-        "note": "the audit shows only user-started downloads"
+        "note": "the audit shows only requests you start"
       },
       {
         "label": "APK signature",
@@ -255,12 +270,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v2.0.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v2.1.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 2.0.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 2.1.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -289,7 +304,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v2.0.0 · versionCode 27",
+        "value": "v2.1.0 · versionCode 28",
         "ltr": true
       },
       {
@@ -306,7 +321,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 2.0.0 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 2.1.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -337,7 +352,7 @@
       },
       {
         "q": "Where do the models come from?",
-        "a": "A curated catalogue with recommendations (Qwen2.5, LFM2.5 350M for 2 GB phones and other GGUF models), a local GGUF import, or a Hugging Face repository import. Every model's licence is shown before download; nothing is bundled."
+        "a": "A curated catalogue with recommendations (Qwen2.5, LFM2.5 350M for 2 GB phones and other GGUF models), a local GGUF import, or a Hugging Face repository. Speech and embedding models can come from files on the device, a Hugging Face repository or a direct .zip / .litertlm link. Every model's licence is shown before download; nothing is bundled."
       },
       {
         "q": "Why is the APK 140 MiB?",
@@ -356,7 +371,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "58 documents, from the M1 shell to the 2.0.0 release record"
+        "note": "60 documents, from the M1 shell to the 2.1.0 release record"
       },
       {
         "label": "Architecture",
@@ -376,7 +391,7 @@
     ]
   },
   "footer": {
-    "tagline": "An Arabic-first assistant that runs on your phone and never phones home.",
+    "tagline": "An Arabic-first assistant that runs on your phone and touches the network only when you ask.",
     "columns": [
       {
         "title": "Product",

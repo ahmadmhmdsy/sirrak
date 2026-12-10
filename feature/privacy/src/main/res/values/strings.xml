@@ -27,8 +27,10 @@
     <string name="privacy_audit_started">بدأ</string>
     <string name="privacy_audit_completed">اكتمل</string>
     <string name="privacy_audit_failed">فشل</string>
-    <string name="privacy_endpoint_model_download_purpose">تنزيل نموذج الذكاء الذي تختاره</string>
-    <string name="privacy_endpoint_model_download_when">فقط عند بدء تنزيل نموذج من المكتبة ← النماذج</string>
+    <string name="privacy_endpoint_model_download_purpose">تنزيل نموذج الذكاء أو نموذج الإملاء أو ملف التضمين الذي تختاره</string>
+    <string name="privacy_endpoint_model_download_when">فقط عند بدء تنزيل طلبته في التطبيق</string>
+    <string name="privacy_endpoint_direct_link_purpose">تنزيل ملف نموذج إملاء أو تضمين من رابط تلصقه</string>
+    <string name="privacy_endpoint_direct_link_when">فقط عند بدء تنزيل من رابط لصقته</string>
     <string name="privacy_endpoint_hf_search_purpose">البحث في فهرس نماذج Hugging Face العام وقراءة قائمة ملفات مستودع تختاره</string>
     <string name="privacy_endpoint_hf_search_when">فقط عند فتح البحث في Hugging Face، أو طلب المزيد من النتائج، أو فتح مستودع اخترته</string>
     <string name="privacy_endpoint_hf_probe_purpose">قراءة مقطع محدود (12 م.ب كحد أقصى) من ترويسة GGUF للنموذج الذي تفحصه</string>

@@ -29,11 +29,12 @@ class AppConfigTest {
         assertEquals("girih_ink", config.theme.defaultPack)
         // P3: the shipped build declares every network endpoint it can reach, by data.
         assertFalse(config.privacy.offlineByDefault)
-        assertEquals(3, config.privacy.endpoints.size)
+        assertEquals(4, config.privacy.endpoints.size)
         val byId = config.privacy.endpoints.associateBy { it.id }
-        assertEquals(setOf("model_download", "hf_search", "hf_probe"), byId.keys)
+        assertEquals(setOf("model_download", "hf_search", "hf_probe", "direct_link"), byId.keys)
         byId.values.forEach { endpoint ->
-            assertEquals("huggingface.co", endpoint.host)
+            val expectedHost = if (endpoint.id == "direct_link") "the https host you paste" else "huggingface.co"
+            assertEquals(expectedHost, endpoint.host)
             assertEquals(endpoint.id, endpoint.purposeKey)
         }
         assertTrue(AppConfigLoader.validate(config).isEmpty())

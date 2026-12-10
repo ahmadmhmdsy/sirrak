@@ -47,10 +47,18 @@
       {
         "id": "model_download",
         "host": "huggingface.co",
-        "purpose": "Download the AI model you choose",
-        "whenUsed": "Only when you start a model download",
+        "purpose": "Download the AI model, speech model or embedding file you choose",
+        "whenUsed": "Only when you start a download you asked for in the app",
         "userInitiated": true,
         "purposeKey": "model_download"
+      },
+      {
+        "id": "direct_link",
+        "host": "the https host you paste",
+        "purpose": "Download a speech or embedding model file from a link you paste",
+        "whenUsed": "Only when you start a download from a link you pasted",
+        "userInitiated": true,
+        "purposeKey": "direct_link"
       },
       {
         "id": "hf_search",

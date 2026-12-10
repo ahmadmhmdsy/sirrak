@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-10",
   "privacy": {
     "en": {
       "title": "Privacy policy",
-      "description": "How Sirrak handles your data: everything stays on your device. The network is touched only when you start a model download, a Hugging Face search or a capped header check. No telemetry or accounts.",
-      "updated": "Last updated: 9 December 2026 · Policy version 3 · Applies to 2.0.0",
+      "description": "Everything stays on your device. The network is used only for a model download, a Hugging Face search, a capped header check or a direct-link download you start. No telemetry or accounts.",
+      "updated": "Last updated: 10 December 2026 · Policy version 4 · Applies to 2.1.0",
       "summary": [
         "Sirrak is an on-device assistant: chats, documents, media, models and settings stay in app-private storage.",
-        "Network features are three, each started by you: a model download, a search of the public Hugging Face index, and a capped header probe that estimates whether a model fits. There is no telemetry, no analytics, no crash reporting, no ads and no account.",
+        "Network features are four, each started by you: a model download, a search of the public Hugging Face index, a capped header probe that estimates whether a model fits, and a download from a direct link you paste. There is no telemetry, no analytics, no crash reporting, no ads and no account.",
         "Offline-only mode is enforced before any socket opens and cancels a running download."
       ],
       "sections": [
@@ -28,10 +28,10 @@
         {
           "heading": "What leaves your device",
           "paragraphs": [
-            "Sirrak has three network features, and each one starts with your tap: downloading a model, searching the public Hugging Face model index, and reading a capped byte range of a model file's header to estimate whether it fits this phone."
+            "Sirrak has four network features, and each one starts with your tap: downloading a model, searching the public Hugging Face model index, reading a capped byte range of a model file's header to estimate whether it fits this phone, and downloading a speech or embedding file from a link you paste."
           ],
           "bullets": [
-            "Every request goes to the host shown in Settings → Privacy & data → Network log (currently huggingface.co, the public model resolver).",
+            "Every request goes to the host shown in Settings → Privacy & data → Network log (currently huggingface.co, the public model resolver, or the https host you paste for a direct-link download).",
             "A download request contains the model file path you chose, a standard user agent and — only if you typed a token for a gated model — that token. No chat text, prompt, document, media, report or device identifier is sent with it.",
             "A search sends the words you typed to the public model index; opening a repository sends that repository's public name to read its file list.",
             "A header probe asks for at most 12 MB of the header of the single GGUF file you inspect, not the whole model. Its token is dropped when the transfer moves to the download host.",
@@ -67,7 +67,7 @@
         {
           "heading": "Changes to this policy",
           "paragraphs": [
-            "This policy is versioned with the app (current version: 3, 9 December 2026, shipped with 2.0.0; the version bump records the bounded background answer completion and its declared foreground-service type). Material changes will be shown in the app before they take effect, and this page will keep the same URL."
+            "This policy is versioned with the app (current version: 4, 10 December 2026, shipped with 2.1.0; the version bump declares a direct link you paste as a fourth user-initiated network request). Material changes will be shown in the app before they take effect, and this page will keep the same URL."
           ]
         },
         {
@@ -80,11 +80,11 @@
     },
     "ar": {
       "title": "سياسة الخصوصية",
-      "description": "كل شيء يبقى على جهازك؛ لا تُلمَس الشبكة إلا حين تبدأ تنزيل نموذج أو تبحث في Hugging Face، ولا يعمل في الخلفية إلا إكمال إجابة بدأتها أنت بإشعار ظاهر. بلا تتبّع ولا حسابات.",
-      "updated": "آخر تحديث: 9 ديسمبر 2026 · إصدار السياسة 3 · ينطبق على 2.0.0",
+      "description": "كل شيء يبقى على جهازك؛ لا تُلمَس الشبكة إلا حين تبدأ تنزيل نموذج أو بحثًا في Hugging Face أو فحص ترويسة أو تنزيلًا من رابط تلصقه. بلا تتبّع ولا حسابات.",
+      "updated": "آخر تحديث: 10 ديسمبر 2026 · إصدار السياسة 4 · ينطبق على 2.1.0",
       "summary": [
         "سِرِّك مساعد يعمل على الجهاز: المحادثات والمستندات والوسائط والنماذج والإعدادات تبقى في تخزين التطبيق الخاص.",
-        "الميزات الشبكية ثلاث، وكل واحدة تبدأها أنت: تنزيل نموذج، والبحث في فهرس Hugging Face العام، وفحص محدود لترويسة ملف تقديرًا لتوافقه مع الهاتف. لا تتبّع ولا تحليلات ولا تقارير أعطال ولا إعلانات ولا حساب.",
+        "الميزات الشبكية أربع، وكل واحدة تبدأها أنت: تنزيل نموذج، والبحث في فهرس Hugging Face العام، وفحص محدود لترويسة ملف تقديرًا لتوافقه مع الهاتف، وتنزيل من رابط مباشر تلصقه. لا تتبّع ولا تحليلات ولا تقارير أعطال ولا إعلانات ولا حساب.",
         "وضع «دون اتصال فقط» يُفرَض قبل فتح أي اتصال، ويلغي التنزيل الجاري."
       ],
       "sections": [
@@ -104,10 +104,10 @@
         {
           "heading": "ما يغادر جهازك",
           "paragraphs": [
-            "للتطبيق ثلاث ميزات شبكية، وكل واحدة تبدأ بلمستك: تنزيل نموذج، والبحث في فهرس نماذج Hugging Face العام، وقراءة مقطع محدود من ترويسة ملف نموذج تقديرًا لتوافقه مع هذا الهاتف."
+            "للتطبيق أربع ميزات شبكية، وكل واحدة تبدأ بلمستك: تنزيل نموذج، والبحث في فهرس نماذج Hugging Face العام، وقراءة مقطع محدود من ترويسة ملف نموذج تقديرًا لتوافقه مع هذا الهاتف، وتنزيل ملف إملاء أو تضمين من رابط مباشر تلصقه."
           ],
           "bullets": [
-            "كل طلب يذهب إلى المضيف الظاهر في الإعدادات ← الخصوصية والبيانات ← سجل الشبكة (حاليًا huggingface.co، مصدر النماذج العامة).",
+            "كل طلب يذهب إلى المضيف الظاهر في الإعدادات ← الخصوصية والبيانات ← سجل الشبكة (حاليًا huggingface.co، مصدر النماذج العامة، أو المضيف الذي تلصقه في رابط مباشر).",
             "طلب التنزيل يحتوي مسار ملف النموذج الذي اخترته، ووكيل مستخدم قياسي، ورمزك فقط إن كتبت رمزًا لنموذج مقيّد. ولا يُرسَل معه أي نص محادثة أو تعليمات أو مستند أو وسيط أو بلاغ أو معرّف جهاز.",
             "البحث يرسل الكلمات التي كتبتها إلى فهرس النماذج العام؛ وفتح مستودع يرسل اسمه العام لقراءة قائمة ملفاته.",
             "فحص الترويسة يطلب 12 م.ب كحد أقصى من ترويسة ملف GGUF الذي تفحصه وحده، لا النموذج كله. ويُسقَط الرمز عند انتقال النقل إلى مضيف التنزيل.",
@@ -143,7 +143,7 @@
         {
           "heading": "التغييرات على هذه السياسة",
           "paragraphs": [
-            "تُصدَر هذه السياسة بإصدار مع التطبيق (الإصدار الحالي: 3، 9 ديسمبر 2026، مع 2.0.0؛ ورفع الإصدار يسجّل إكمال الإجابة في الخلفية ضمن حدّ، ونوع الخدمة الأمامية المعلن). التغييرات الجوهرية تُعرض في التطبيق قبل سريانها، وتبقى هذه الصفحة على العنوان نفسه."
+            "تُصدَر هذه السياسة بإصدار مع التطبيق (الإصدار الحالي: 4، 10 ديسمبر 2026، مع 2.1.0؛ ورفع الإصدار يعلن الرابط المباشر الذي تلصقه كطلب شبكي رابع تبدأه أنت). التغييرات الجوهرية تُعرض في التطبيق قبل سريانها، وتبقى هذه الصفحة على العنوان نفسه."
           ]
         },
         {

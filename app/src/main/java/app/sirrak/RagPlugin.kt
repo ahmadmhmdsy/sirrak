@@ -274,6 +274,7 @@ fun EmbeddingModelSettingsSection(
                 )
             }
             SettingsNote(stringResource(R.string.embedding_source_note))
+            SettingsNote(stringResource(R.string.embedding_import_note))
             if (busy) {
                 SettingsNote(stringResource(R.string.embedding_working))
             }

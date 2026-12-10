@@ -177,7 +177,7 @@
         <item quantity="other">%1$d مستند جاهز · %2$d بانتظار الفهرسة</item>
     </plurals>
     <string name="embedding_reindex_pending">فهرسة المستندات المنتظرة الآن</string>
-    <string name="embedding_import_note">لا يمكن تضمين أوزان Gemma مع التطبيق وفق شروط الترخيص؛ استورد ملف ‎.litertlm‎ الذي حمّلته بنفسك. يُجرّب الملف فعليًا قبل اعتماده ويبقى على جهازك.</string>
+    <string name="embedding_import_note">لا يمكن تضمين أوزان Gemma مع التطبيق وفق شروط الترخيص؛ أنت تجلب ملف ‎.litertlm‎ من مصدر تختاره — ملف على هذا الجهاز، أو مستودع Hugging Face، أو رابط تلصقه. يُجرّب الملف فعليًا قبل اعتماده ويبقى على جهازك.</string>
     <string name="embedding_working">تعمل العملية في الخلفية؛ قد يستغرق تحميل النموذج ثانية أو ثانيتين.</string>
     <string name="embedding_error_too_large">الملف يتجاوز الحد المسموح لنموذج التضمين.</string>
     <string name="embedding_error_empty">الملف فارغ.</string>

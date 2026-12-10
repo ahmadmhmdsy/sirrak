@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy</title>
-<meta name="description" content="How Sirrak handles your data: everything stays on your device. The network is touched only when you start a model download, a Hugging Face search or a capped header check. No telemetry or accounts.">
+<meta name="description" content="Everything stays on your device. The network is used only for a model download, a Hugging Face search, a capped header check or a direct-link download you start. No telemetry or accounts.">
 <meta name="author" content="Sirrak contributors">
 <meta name="theme-color" content="#F7F3EA">
 <meta name="color-scheme" content="light">
@@ -23,7 +23,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sirrak · سِرِّك">
 <meta property="og:title" content="Privacy policy">
-<meta property="og:description" content="How Sirrak handles your data: everything stays on your device. The network is touched only when you start a model download, a Hugging Face search or a capped header check. No telemetry or accounts.">
+<meta property="og:description" content="Everything stays on your device. The network is used only for a model download, a Hugging Face search, a capped header check or a direct-link download you start. No telemetry or accounts.">
 <meta property="og:url" content="https://ahmadmhmdsy.github.io/sirrak/privacy/">
 <meta property="og:image" content="https://ahmadmhmdsy.github.io/sirrak/assets/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -34,9 +34,9 @@
 <meta property="og:locale:alternate" content="ar_IQ">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Privacy policy">
-<meta name="twitter:description" content="How Sirrak handles your data: everything stays on your device. The network is touched only when you start a model download, a Hugging Face search or a capped header check. No telemetry or accounts.">
+<meta name="twitter:description" content="Everything stays on your device. The network is used only for a model download, a Hugging Face search, a capped header check or a direct-link download you start. No telemetry or accounts.">
 <meta name="twitter:image" content="https://ahmadmhmdsy.github.io/sirrak/assets/og-image.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"PrivacyPolicy","name":"Privacy policy","description":"How Sirrak handles your data: everything stays on your device. The network is touched only when you start a model download, a Hugging Face search or a capped header check. No telemetry or accounts.","url":"https://ahmadmhmdsy.github.io/sirrak/privacy/","inLanguage":"en","datePublished":"2026-12-09","dateModified":"2026-12-09","isPartOf":{"@type":"WebSite","name":"Sirrak · سِرِّك","url":"https://ahmadmhmdsy.github.io/sirrak/","inLanguage":["ar","en"],"publisher":{"@type":"Organization","name":"Sirrak","url":"https://ahmadmhmdsy.github.io/sirrak/","logo":"https://ahmadmhmdsy.github.io/sirrak/assets/icon-512.png","sameAs":["https://github.com/ahmadmhmdsy/sirrak"]}},"publisher":{"@type":"Organization","name":"Sirrak","url":"https://ahmadmhmdsy.github.io/sirrak/","logo":"https://ahmadmhmdsy.github.io/sirrak/assets/icon-512.png","sameAs":["https://github.com/ahmadmhmdsy/sirrak"]}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"PrivacyPolicy","name":"Privacy policy","description":"Everything stays on your device. The network is used only for a model download, a Hugging Face search, a capped header check or a direct-link download you start. No telemetry or accounts.","url":"https://ahmadmhmdsy.github.io/sirrak/privacy/","inLanguage":"en","datePublished":"2026-12-10","dateModified":"2026-12-10","isPartOf":{"@type":"WebSite","name":"Sirrak · سِرِّك","url":"https://ahmadmhmdsy.github.io/sirrak/","inLanguage":["ar","en"],"publisher":{"@type":"Organization","name":"Sirrak","url":"https://ahmadmhmdsy.github.io/sirrak/","logo":"https://ahmadmhmdsy.github.io/sirrak/assets/icon-512.png","sameAs":["https://github.com/ahmadmhmdsy/sirrak"]}},"publisher":{"@type":"Organization","name":"Sirrak","url":"https://ahmadmhmdsy.github.io/sirrak/","logo":"https://ahmadmhmdsy.github.io/sirrak/assets/icon-512.png","sameAs":["https://github.com/ahmadmhmdsy/sirrak"]}}]}</script>
 </head>
 <body class="policy">
 <a class="skip" href="#main">Skip to content</a>
@@ -57,11 +57,11 @@
 <div class="wrap policy-wrap">
 <header class="policy-head">
 <a class="policy-back" href="../">Back to Sirrak</a>
-<p class="policy-dateline">Last updated: 9 December 2026 · Policy version 3 · Applies to 2.0.0</p>
+<p class="policy-dateline">Last updated: 10 December 2026 · Policy version 4 · Applies to 2.1.0</p>
 <h1>Privacy policy</h1>
 <ul class="policy-summary">
 <li>Sirrak is an on-device assistant: chats, documents, media, models and settings stay in app-private storage.</li>
-<li>Network features are three, each started by you: a model download, a search of the public Hugging Face index, and a capped header probe that estimates whether a model fits. There is no telemetry, no analytics, no crash reporting, no ads and no account.</li>
+<li>Network features are four, each started by you: a model download, a search of the public Hugging Face index, a capped header probe that estimates whether a model fits, and a download from a direct link you paste. There is no telemetry, no analytics, no crash reporting, no ads and no account.</li>
 <li>Offline-only mode is enforced before any socket opens and cancels a running download.</li>
 </ul>
 </header>
@@ -81,9 +81,9 @@
 </section>
 <section class="policy-section">
 <h2>What leaves your device</h2>
-<p>Sirrak has three network features, and each one starts with your tap: downloading a model, searching the public Hugging Face model index, and reading a capped byte range of a model file&#39;s header to estimate whether it fits this phone.</p>
+<p>Sirrak has four network features, and each one starts with your tap: downloading a model, searching the public Hugging Face model index, reading a capped byte range of a model file&#39;s header to estimate whether it fits this phone, and downloading a speech or embedding file from a link you paste.</p>
 <ul>
-<li>Every request goes to the host shown in Settings → Privacy &amp; data → Network log (currently huggingface.co, the public model resolver).</li>
+<li>Every request goes to the host shown in Settings → Privacy &amp; data → Network log (currently huggingface.co, the public model resolver, or the https host you paste for a direct-link download).</li>
 <li>A download request contains the model file path you chose, a standard user agent and — only if you typed a token for a gated model — that token. No chat text, prompt, document, media, report or device identifier is sent with it.</li>
 <li>A search sends the words you typed to the public model index; opening a repository sends that repository&#39;s public name to read its file list.</li>
 <li>A header probe asks for at most 12 MB of the header of the single GGUF file you inspect, not the whole model. Its token is dropped when the transfer moves to the download host.</li>
@@ -116,14 +116,14 @@
 </section>
 <section class="policy-section">
 <h2>Changes to this policy</h2>
-<p>This policy is versioned with the app (current version: 3, 9 December 2026, shipped with 2.0.0; the version bump records the bounded background answer completion and its declared foreground-service type). Material changes will be shown in the app before they take effect, and this page will keep the same URL.</p>
+<p>This policy is versioned with the app (current version: 4, 10 December 2026, shipped with 2.1.0; the version bump declares a direct link you paste as a fourth user-initiated network request). Material changes will be shown in the app before they take effect, and this page will keep the same URL.</p>
 </section>
 <section class="policy-section">
 <h2>Contact</h2>
 <p>Privacy questions: open an issue at github.com/ahmadmhmdsy/sirrak/issues labelled privacy. Security problems: use the private advisory form on the security page — never a public issue.</p>
 </section>
 </article>
-<p class="policy-footnote">Last updated: 9 December 2026 · Policy version 3 · Applies to 2.0.0 · <a href="https://github.com/ahmadmhmdsy/sirrak">An Arabic-first assistant that runs on your phone and never phones home.</a></p>
+<p class="policy-footnote">Last updated: 10 December 2026 · Policy version 4 · Applies to 2.1.0 · <a href="https://github.com/ahmadmhmdsy/sirrak">An Arabic-first assistant that runs on your phone and touches the network only when you ask.</a></p>
 </div>
 </main>
 <footer class="site-footer">
@@ -131,7 +131,7 @@
 <div class="footer-top">
 <div>
 <p class="footer-mark" lang="ar">سِرِّك</p>
-<p class="footer-tagline">An Arabic-first assistant that runs on your phone and never phones home.</p>
+<p class="footer-tagline">An Arabic-first assistant that runs on your phone and touches the network only when you ask.</p>
 </div>
 <div class="footer-columns">
 <div>
