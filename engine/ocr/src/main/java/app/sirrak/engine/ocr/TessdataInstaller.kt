@@ -1,6 +1,8 @@
 package app.sirrak.engine.ocr
 
 import android.content.Context
+import app.sirrak.core.lab.LabOcrException
+import app.sirrak.core.lab.LabOcrFailure
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -18,7 +20,7 @@ internal class TessdataInstaller(private val context: Context) {
     fun ensure(assetPath: String, language: String): File {
         val directory = File(context.filesDir, "tessdata")
         if (!directory.isDirectory && !directory.mkdirs()) {
-            throw OcrException(OcrFailure.MODEL_MISSING, "cannot create " + directory.absolutePath)
+            throw LabOcrException(LabOcrFailure.MODEL_MISSING, "cannot create " + directory.absolutePath)
         }
         val target = File(directory, language + ".traineddata")
         val assetLength = assetLength(assetPath)
@@ -35,12 +37,12 @@ internal class TessdataInstaller(private val context: Context) {
             }
         } catch (io: IOException) {
             temporary.delete()
-            throw OcrException(OcrFailure.MODEL_MISSING, "cannot copy " + assetPath, io)
+            throw LabOcrException(LabOcrFailure.MODEL_MISSING, "cannot copy " + assetPath, io)
         }
         if (temporary.length() != assetLength) {
             temporary.delete()
-            throw OcrException(
-                OcrFailure.MODEL_MISSING,
+            throw LabOcrException(
+                LabOcrFailure.MODEL_MISSING,
                 "short traineddata copy: " + temporary.length() + " of " + assetLength + " bytes",
             )
         }
@@ -57,6 +59,6 @@ internal class TessdataInstaller(private val context: Context) {
     private fun assetLength(assetPath: String): Long = try {
         context.assets.open(assetPath).use { it.available().toLong() }
     } catch (io: IOException) {
-        throw OcrException(OcrFailure.MODEL_MISSING, "missing bundled asset " + assetPath, io)
+        throw LabOcrException(LabOcrFailure.MODEL_MISSING, "missing bundled asset " + assetPath, io)
     }
 }

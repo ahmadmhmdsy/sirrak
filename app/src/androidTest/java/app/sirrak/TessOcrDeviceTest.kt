@@ -1,34 +1,34 @@
 package app.sirrak
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.sirrak.core.lab.LabImage
+import app.sirrak.core.lab.LabOcrService
 import app.sirrak.engine.ocr.TesseractOcrEngine
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Step Zero E2 and the M1 engine proof for the 2.2.0 Lab OCR task (docs/70).
+ * Step Zero E2 and the M2 engine proof for the 2.2.0 Lab OCR task (docs/70).
  *
- * Drives the real :engine:ocr seam - the pinned Tesseract4Android 4.9.0 AAR plus the shipped
- * illumination-flattening preprocessing and the bundled tessdata_fast Arabic model - on the two
- * sample pages whose host numbers are recorded in docs/70, and fails if either page misses its
- * documented aligned-CER gate: printed lines <= 6%, photo lines <= 15%.
+ * Drives the real :engine:ocr implementation behind the :core:lab seam - the pinned
+ * Tesseract4Android 4.9.0 AAR plus the shipped illumination-flattening preprocessing and the bundled
+ * tessdata_fast Arabic model - on the two sample pages whose host numbers are recorded in docs/70,
+ * and fails if either page misses its documented aligned-CER gate: printed lines <= 6%, photo lines
+ * <= 15%. Input goes through the same encoded-image path the Lab screen uses (PNG bytes from the
+ * gallery, JPEG bytes from the camera), not a ready-made Bitmap.
  */
 @RunWith(AndroidJUnit4::class)
 class TessOcrDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val testAssets = InstrumentationRegistry.getInstrumentation().context.assets
-    private val engine = TesseractOcrEngine(context)
-
-    @After
-    fun closeEngine() {
-        engine.close()
-    }
+    private val engine: LabOcrService = TesseractOcrEngine(context)
 
     @Test
     fun printedPageMeetsCerGate() {
@@ -46,6 +46,21 @@ class TessOcrDeviceTest {
         assertTrue("photo page CER ${recognized.cer} must be <= 0.15", recognized.cer <= 0.15)
     }
 
+    /** The camera delivers JPEG; the decode path must read it exactly like the gallery's PNG. */
+    @Test
+    fun jpegFromTheCameraPathIsReadable() {
+        val png = testAssets.open("tess/msa_clean.png").use { it.readBytes() }
+        val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size)
+        val jpeg = ByteArrayOutputStream().use { output ->
+            assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output))
+            output.toByteArray()
+        }
+        bitmap.recycle()
+        val page = runBlocking { engine.extract(LabImage(jpeg, "image/jpeg")) }
+        Log.i(TAG, "jpeg page lines=${page.lines.size} page=${page.width}x${page.height} engineMs=${page.elapsedMs}")
+        assertTrue("jpeg page produced ${page.lines.size} lines; expected at least 15", page.lines.size >= 15)
+    }
+
     private data class Recognized(
         val lines: Int,
         val cer: Double,
@@ -55,12 +70,8 @@ class TessOcrDeviceTest {
     )
 
     private fun recognize(assetName: String): Recognized {
-        val bitmap = testAssets.open("tess/$assetName.png").use { BitmapFactory.decodeStream(it) }
-        val page = try {
-            runBlocking { engine.extract(bitmap) }
-        } finally {
-            bitmap.recycle()
-        }
+        val bytes = testAssets.open("tess/$assetName.png").use { it.readBytes() }
+        val page = runBlocking { engine.extract(LabImage(bytes, "image/png")) }
         val reference = testAssets.open("tess/$assetName.txt").bufferedReader().use { it.readText() }
             .split('\n').map { it.trim() }.filter { it.isNotEmpty() }
         return Recognized(page.lines.size, alignedCer(reference, page.lines), page.width, page.height, page.elapsedMs)

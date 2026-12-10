@@ -24,27 +24,28 @@ class AppCompositionTest {
         FakePlugin("about"),
         FakePlugin("chat"),
         FakePlugin("settings"),
+        FakePlugin("lab"),
     )
 
     /** Mirrors assets/config/app.json: explicit order, empty enabled (= all manifest plugins). */
     private val shippedConfig = AppConfig(
         features = FeaturesConfig(
-            order = listOf("library", "engine", "about", "chat", "settings"),
+            order = listOf("library", "engine", "about", "chat", "settings", "lab"),
             enabled = emptyList(),
         ),
     )
 
     @Test
-    fun `shipped config keeps all five features in declared order`() {
+    fun `shipped config keeps all six features in declared order`() {
         val resolved = AppComposition.resolveManifest(manifest, shippedConfig)
-        assertEquals(listOf("library", "engine", "about", "chat", "settings"), resolved.map { it.id })
+        assertEquals(listOf("library", "engine", "about", "chat", "settings", "lab"), resolved.map { it.id })
     }
 
     @Test
     fun `removing a manifest line removes the feature with an untouched config`() {
         val withoutAbout = manifest.filterNot { it.id == "about" }
         val resolved = AppComposition.resolveManifest(withoutAbout, shippedConfig)
-        assertEquals(listOf("library", "engine", "chat", "settings"), resolved.map { it.id })
+        assertEquals(listOf("library", "engine", "chat", "settings", "lab"), resolved.map { it.id })
     }
 
     @Test
@@ -73,9 +74,9 @@ class AppCompositionTest {
     fun `order from config wins over manifest order`() {
         val resolved = AppComposition.resolveManifest(manifest, shippedConfig.copy(
             features = shippedConfig.features.copy(
-                order = listOf("chat", "settings", "library", "engine", "about"),
+                order = listOf("chat", "settings", "library", "engine", "about", "lab"),
             ),
         ))
-        assertEquals(listOf("chat", "settings", "library", "engine", "about"), resolved.map { it.id })
+        assertEquals(listOf("chat", "settings", "library", "engine", "about", "lab"), resolved.map { it.id })
     }
 }

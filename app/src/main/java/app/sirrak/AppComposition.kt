@@ -31,6 +31,7 @@ import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelDownloader
 import app.sirrak.core.models.NetworkPolicy
 import app.sirrak.core.models.OnboardingStore
+import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.privacy.AiReportQueue
 import app.sirrak.core.privacy.NetworkAudit
 import app.sirrak.core.privacy.OfflineModeStore
@@ -53,11 +54,13 @@ import app.sirrak.diagnostics.DiagnosticsLog
 import app.sirrak.diagnostics.DiagnosticsService
 import app.sirrak.engine.embeddings.LiteRtEmbeddingProviderFactory
 import app.sirrak.engine.llamacpp.LlamaCppEngine
+import app.sirrak.engine.ocr.TesseractOcrEngine
 import app.sirrak.downloads.DownloadBridge
 import app.sirrak.downloads.DownloadPort
 import app.sirrak.downloads.QueueFileStore
 import app.sirrak.rag.PdfBoxExtractor
 import app.sirrak.feature.chat.ChatPlugin
+import app.sirrak.feature.lab.LabPlugin
 import app.sirrak.feature.models.ModelManagerPlugin
 import app.sirrak.feature.privacy.PrivacyPlugin
 import app.sirrak.feature.settings.SettingsPlugin
@@ -409,6 +412,14 @@ object AppComposition {
             owner = "host:embeddings",
         )
 
+        // 2.2.0 Lab: the OCR engine is a host binding. The Lab feature asks the container for the
+        // core:lab seam and names no Tesseract type, so the engine stays swappable.
+        context.provideService(
+            LabOcrService::class.java,
+            TesseractOcrEngine(application),
+            owner = "host:lab-ocr",
+        )
+
         // The engine is a host-level choice, not a feature: exactly one InferenceEngine provider is
         // installed, selected by config. Feature modules never name a concrete engine.
         val enginePlugin = resolveEnginePlugin(application, config)
@@ -450,6 +461,8 @@ object AppComposition {
             // M11: model manager + onboarding. The plugin owns the Settings card and the onboarding
             // screens; the host above owns the catalogue, the device report and the downloader.
             ModelManagerPlugin(),
+            // 2.2.0: the Lab tab. In 2.2.0 it lists the OCR task; the audio-file task joins it in M4.
+            LabPlugin(),
             // P3: privacy surfaces. The host above owns the stores and the endpoint registry; the
             // plugin contributes the Settings group and the per-answer report action. Flipping
             // offline-only on cancels a running download through this host hook.

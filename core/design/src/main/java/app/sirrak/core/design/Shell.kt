@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.LocalLibrary
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.animation.core.tween
 private fun iconFor(icon: NavIcon) = when (icon) {
     NavIcon.CHAT -> Icons.Outlined.ChatBubbleOutline
     NavIcon.LIBRARY -> Icons.Outlined.LocalLibrary
+    NavIcon.LAB -> Icons.Outlined.Science
     NavIcon.SETTINGS -> Icons.Outlined.Tune
 }
 

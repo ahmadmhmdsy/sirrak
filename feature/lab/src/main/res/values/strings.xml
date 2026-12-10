@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_lab">المختبر</string>
+    <string name="lab_title">المختبر</string>
+    <string name="lab_subtitle">مهام تعمل على جهازك</string>
+    <string name="lab_footer">نضيف مهمة جديدة فقط بعد أن تنجح في اختبارات التطبيق.</string>
+    <string name="lab_ready">جاهز</string>
+    <string name="lab_task_open">فتح المهمة</string>
+
+    <string name="lab_task_ocr_title">استخراج النص من صورة</string>
+    <string name="lab_task_ocr_summary">اقرأ صفحة مطبوعة من صورة، وعدّل النص قبل نسخه.</string>
+    <string name="lab_task_ocr_limits">صورة واحدة، دون ملفات PDF. النص نتيجة قابلة للتعديل، وليست نسخة كاملة من الصفحة.</string>
+
+    <string name="lab_back">رجوع</string>
+    <string name="lab_task_audio_title">تحويل ملف صوتي إلى نص</string>
+    <string name="lab_task_audio_summary">حوّل تسجيلًا محفوظًا إلى نص قابل للتعديل، دون الحاجة إلى اتصال.</string>
+    <string name="lab_task_audio_limits">ملف واحد حتى ١٠ دقائق وبحجم ١٠٠ ميغابايت. تحويل الكلام يحتاج تنزيل نموذج من المكتبة أولًا.</string>
+    <string name="lab_ocr_title">استخراج النص</string>
+    <string name="lab_ocr_pick_gallery">اختيار صورة</string>
+    <string name="lab_ocr_pick_camera">التقاط صورة</string>
+    <string name="lab_ocr_empty">اختر صورة لصفحة مطبوعة لاستخراج نصها.</string>
+    <string name="lab_ocr_extract">استخراج النص</string>
+    <string name="lab_ocr_extracting">جارٍ استخراج النص…</string>
+    <string name="lab_ocr_working_note">تعمل القراءة على جهازك. قد تستغرق الصفحة الكبيرة بضع ثوانٍ.</string>
+    <string name="lab_ocr_result_label">النص المستخرج</string>
+    <string name="lab_ocr_result_hint">يمكنك تعديل النص قبل نسخه أو مشاركته.</string>
+    <string name="lab_ocr_copy">نسخ</string>
+    <string name="lab_ocr_copied">نُسخ النص</string>
+    <string name="lab_ocr_share">مشاركة</string>
+    <string name="lab_ocr_share_title">نص مستخرج</string>
+    <string name="lab_ocr_another">صورة أخرى</string>
+    <string name="lab_ocr_retry">حاول مرة أخرى</string>
+    <string name="lab_ocr_preview">الصورة المختارة</string>
+    <string name="lab_ocr_camera_missing">لا يوجد تطبيق كاميرا على هذا الجهاز.</string>
+    <string name="lab_ocr_pick_failed">تعذّر فتح الصورة المختارة.</string>
+    <string name="lab_ocr_error_model">تعذّر تجهيز محرك القراءة على هذا الجهاز.</string>
+    <string name="lab_ocr_error_image">تعذّرت قراءة الصورة. جرّب صورة أخرى.</string>
+    <string name="lab_ocr_error_memory">الذاكرة غير كافية لهذه الصورة. جرّب صورة أصغر.</string>
+    <string name="lab_ocr_error_engine">تعذّر استخراج النص. جرّب صورة أخرى.</string>
+    <string name="lab_ocr_empty_result">لم نجد نصًا في هذه الصورة. جرّب صورة أوضح.</string>
+</resources>

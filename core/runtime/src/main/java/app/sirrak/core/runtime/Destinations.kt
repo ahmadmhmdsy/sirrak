@@ -5,7 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class NavIcon { CHAT, LIBRARY, SETTINGS }
+enum class NavIcon { CHAT, LIBRARY, LAB, SETTINGS }
 
 /** A top-level destination contributed by a feature plugin. The host never names a route itself. */
 data class Destination(

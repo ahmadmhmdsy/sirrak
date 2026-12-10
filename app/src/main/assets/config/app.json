@@ -12,7 +12,8 @@
       "tools",
       "voice",
       "models",
-      "privacy"
+      "privacy",
+      "lab"
     ],
     "enabled": []
   },

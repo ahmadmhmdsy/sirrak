@@ -320,6 +320,15 @@ iteration before public launch.
 | offline | **دون اتصال** | — |
 | Wi-Fi only | **عبر Wi-Fi فقط** | — |
 | Safetensors | **Safetensors** (لا يُحمَّل على الجهاز؛ يُحوَّل إلى GGUF) | Do not imply on-device support. |
+| Lab | **المختبر** | "المعمل" (workshop) and "المخبر" (informant/lab) both misread; the tab is المختبر. |
+| extract text from an image | **استخراج النص من صورة** | "قراءة الصور" is vague; "نسخ الصورة" promises a perfect copy the engine does not give. |
+| editable text / editable result | **نص قابل للتعديل** | — |
+| transcription (audio file) | **تحويل الكلام إلى نص** | "تفريغ صوتي" is common but "تفريغ" also means emptying; keep the explicit phrase. |
+| copy | **نسخ** | — |
+| share | **مشاركة** | — |
+| camera / take photo | **الكاميرا / التقاط صورة** | "تصوير" is the process; the action label is التقاط صورة. |
+| image / gallery | **صورة / المعرض** | "الألبوم" carries a music-library connotation. |
+| screenshot | **لقطة شاشة** | — |
 
 ## 9. What changed in the repository
 

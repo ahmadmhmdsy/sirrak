@@ -133,6 +133,8 @@ dependencies {
     // renders the privacy settings, the network log, the reports list and the per-answer report action.
     implementation(project(":core:privacy"))
     implementation(project(":feature:privacy"))
+    // 2.2.0 Lab: the fourth destination and its task pages; the OCR engine is bound below.
+    implementation(project(":feature:lab"))
 
     implementation(libs.androidx.core.ktx)
     // P3.6: AndroidX ExifInterface (lint: the platform one has known security bugs). Same API as the

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_lab">Lab</string>
+    <string name="lab_title">Lab</string>
+    <string name="lab_subtitle">Tasks that run on your device</string>
+    <string name="lab_footer">A new task is added only after it passes the app tests.</string>
+    <string name="lab_ready">Ready</string>
+    <string name="lab_task_open">Open task</string>
+
+    <string name="lab_task_ocr_title">Extract text from an image</string>
+    <string name="lab_task_ocr_summary">Read a printed page from a photo and edit the text before copying it.</string>
+    <string name="lab_task_ocr_limits">One image, no PDFs. The text is an editable result, not a perfect copy of the page.</string>
+
+    <string name="lab_back">Back</string>
+    <string name="lab_task_audio_title">Turn an audio file into text</string>
+    <string name="lab_task_audio_summary">Turn a saved recording into editable text without a connection.</string>
+    <string name="lab_task_audio_limits">One file, up to 10 minutes and 100 MB. Speech recognition needs a model downloaded from the Library first.</string>
+    <string name="lab_ocr_title">Extract text</string>
+    <string name="lab_ocr_pick_gallery">Choose image</string>
+    <string name="lab_ocr_pick_camera">Take photo</string>
+    <string name="lab_ocr_empty">Choose a photo of a printed page to extract its text.</string>
+    <string name="lab_ocr_extract">Extract text</string>
+    <string name="lab_ocr_extracting">Extracting text…</string>
+    <string name="lab_ocr_working_note">Reading happens on your device. A large page can take a few seconds.</string>
+    <string name="lab_ocr_result_label">Extracted text</string>
+    <string name="lab_ocr_result_hint">You can edit the text before copying or sharing it.</string>
+    <string name="lab_ocr_copy">Copy</string>
+    <string name="lab_ocr_copied">Text copied</string>
+    <string name="lab_ocr_share">Share</string>
+    <string name="lab_ocr_share_title">Extracted text</string>
+    <string name="lab_ocr_another">Another image</string>
+    <string name="lab_ocr_retry">Try again</string>
+    <string name="lab_ocr_preview">Chosen image</string>
+    <string name="lab_ocr_camera_missing">No camera app is available on this device.</string>
+    <string name="lab_ocr_pick_failed">The chosen image could not be opened.</string>
+    <string name="lab_ocr_error_model">The reading engine could not be prepared on this device.</string>
+    <string name="lab_ocr_error_image">The image could not be read. Try another image.</string>
+    <string name="lab_ocr_error_memory">Not enough memory for this image. Try a smaller one.</string>
+    <string name="lab_ocr_error_engine">The text could not be extracted. Try another image.</string>
+    <string name="lab_ocr_empty_result">No text was found in this image. Try a clearer photo.</string>
+</resources>

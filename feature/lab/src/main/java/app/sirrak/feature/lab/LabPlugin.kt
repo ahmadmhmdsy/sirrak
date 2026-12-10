@@ -1,0 +1,61 @@
+package app.sirrak.feature.lab
+
+import app.sirrak.core.lab.LabOcrService
+import app.sirrak.core.lab.LabTasks
+import app.sirrak.core.runtime.AppNavigator
+import app.sirrak.core.runtime.Destination
+import app.sirrak.core.runtime.NavIcon
+import app.sirrak.core.runtime.PageContribution
+import app.sirrak.core.runtime.PageIds
+import app.sirrak.core.runtime.Plugin
+import app.sirrak.core.runtime.PluginScope
+
+/**
+ * The Lab destination (docs/69 §3): a fourth tab between Library and Settings that only ever lists
+ * tasks which are complete. In 2.2.0 the OCR task ships first; the audio-file task joins the same
+ * registry and list in M4, so the page needs no redesign when it lands.
+ */
+class LabPlugin : Plugin {
+    override val id: String = "lab"
+
+    override val requires: List<Class<*>> = listOf(
+        AppNavigator::class.java,
+        // The engine is a host binding (:app installs :engine:ocr); this feature sees only the seam.
+        LabOcrService::class.java,
+    )
+
+    override fun install(scope: PluginScope) {
+        val navigator = scope.service(AppNavigator::class.java)
+        val ocr = scope.service(LabOcrService::class.java)
+
+        scope.destination(
+            Destination(
+                id = "lab",
+                labelRes = R.string.nav_lab,
+                icon = NavIcon.LAB,
+                // After Library (10) and before Settings (20): the founder's fourth-tab order.
+                order = 15,
+                content = {
+                    LabScreen(
+                        tasks = LabImplementedTasks,
+                        onOpenTask = { taskId ->
+                            if (taskId == LabTasks.OCR_ID) navigator.push(PageIds.LAB_OCR)
+                        },
+                    )
+                },
+            ),
+        )
+
+        scope.page(
+            PageContribution(PageIds.LAB_OCR, labelRes = R.string.lab_task_ocr_title) {
+                LabOcrScreen(engine = ocr, onBack = { navigator.back() })
+            },
+        )
+    }
+}
+
+/**
+ * Task ids this build can actually open. The registry in :core:lab lists every planned task so ids
+ * and copy keys are stable; this list is the honest gate on what the Lab page may show.
+ */
+internal val LabImplementedTasks: List<String> = listOf(LabTasks.OCR_ID)
