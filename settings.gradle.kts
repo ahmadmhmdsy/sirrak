@@ -14,7 +14,12 @@ dependencyResolutionManagement {
         // M10: the pinned sherpa-onnx release AAR (Apache-2.0) is a local file, like the spike
         // pinned it. Local-file dependencies keep the offline build reproducible without a
         // network repository and without a version range that could drift.
-        flatDir { dirs(rootDir.resolve("engine/whisper/libs")) }
+        flatDir {
+            dirs(
+                rootDir.resolve("engine/whisper/libs"),
+                rootDir.resolve("engine/ocr/libs"),
+            )
+        }
     }
 }
 

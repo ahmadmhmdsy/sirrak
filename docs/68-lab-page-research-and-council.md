@@ -552,3 +552,33 @@ objections still govern what must be true before each task appears.
 The combined launch set is recorded in docs/69, which owns the milestones, the UX contract, the architecture and the
 gates. Because the tab ships first, docs/69 also owns the navigation change (a new NavIcon), the UI-baseline update for
 all four destinations, and the store/site copy that describes the new tasks without adding a network endpoint.
+
+## 12. Step Zero outcome and engine amendment (2026-12-10, late)
+
+The Step Zero gates in §7.2 were run; docs/70 owns the record. Outcome in one paragraph:
+
+- **E2 passed, but not with the planned engine.** Profiled on an 80-line sample set (four pages: clean and
+  photo-simulated, Arabic-only and Arabic mixed with digits/dates/Latin), the PaddleOCR PP-OCRv5 det + Arabic rec
+  route found every line (20/20 on photo pages) but failed the printed-line CER gate: **10.8 % printed (gate ≤6 %),
+  17.1 % photo (gate ≤15 %), 0/80 line-exact**, because the recogniser dropped Western digits, dates and embedded
+  Latin runs and emitted visual-order text. The documented **Tesseract fallback** (§7.2 risk row, §11.2) passed with
+  **printed 1.85 %, photo 7.5 %** using the 1.43 MB Apache-2.0 `tessdata_fast` Arabic model and a grey illumination
+  flattening step, **1.1 % / 6.3 % / 2.6 % / 8.7 %** across the four pages.
+- **Decision:** the OCR engine is **Tesseract4Android 4.9.0** (Apache-2.0, Tesseract 5.5.1 + Leptonica 1.85.0) with
+  the traineddata bundled in the APK. No ONNX Runtime binding, no multi-file model download, no new network feature;
+  the app stays at four endpoints. The vendored AAR, its native dependencies and the traineddata enter the licence
+  registry.
+- **E1 as originally written is cancelled**: there is no second ONNX runtime to coexist with, so the gate becomes an
+  app-build/launch/dictation smoke plus the on-device OCR device test. E4's per-device APK target is ~8.95 MB for
+  arm64-v8a (universal sideload APK about +16.9 MB); M5 decides the release APK's ABI set.
+- **The device test passed on the emulator** (`TessOcrDeviceTest`, 2/2, `sirrak36`): printed CER **1.39 %** (20 lines),
+  photo CER **5.79 %** (19 lines), both inside the gates and within 0.5 pp of the host numbers, so the vendored 5.5.1
+  engine and the Kotlin preprocessing reproduce the prototype. Emulator timing only (6.5 s printed, 2.9 s photo,
+  including first-run asset copy and page decode), not a phone measurement; docs/70 §4 owns the record.
+- **The kill rules in §11.2 were not triggered**: OCR ships on the fallback, the audio task remains as planned.
+- **An audio defect found while spiking the second task is in scope:** the pinned sherpa-onnx AAR truncates every
+  recogniser call at 29.5 s, so the shipped Media Library path silently keeps only the first 29.5 s of longer items.
+  2.2.0 must fix it with chunked transcription and a regression test (`build/research/lab/audio-task.md`, docs/70 §5).
+
+docs/69 revision 2 carries the amended plan (module responsibilities, milestones, gates); docs/70 carries the numbers.
+

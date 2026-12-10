@@ -145,6 +145,12 @@ dependencies {
     // PDF text extraction (Apache-2.0). Fonts need an Android Context, which is why this lives in
     // :app rather than in the pure-JVM :core:rag module.
     implementation(libs.pdfbox.android)
+    // 2.2.0 Lab Step Zero E1: the pinned Tesseract4Android 4.9.0 release AAR (Apache-2.0;
+    // Tesseract 5.5.1 + Leptonica 1.85.0), resolved from the local flatDir declared in
+    // settings.gradle.kts exactly like the sherpa-onnx AAR, so the build needs no network.
+    // The engine decision and its measured evidence are in docs/70; M1 moves this dependency
+    // into :engine:ocr together with the wrapper.
+    implementation(mapOf("name" to "tesseract4android-4.9.0", "ext" to "aar"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

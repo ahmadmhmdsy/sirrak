@@ -129,7 +129,8 @@ object LicenceRules {
                 if (entry.note.isNotBlank()) appendLine("  " + entry.note)
                 appendLine()
             }
-            appendLine("Model weights are not bundled with the app. Each model is downloaded by the user under")
-            appendLine("its own licence, shown in the model catalogue before download.")
+            appendLine("Except for the Tesseract Arabic language data listed above, model weights are not bundled")
+            appendLine("with the app. Those models are downloaded by the user under their own licence, shown in the")
+            appendLine("model catalogue before download.")
         }
 }

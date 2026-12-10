@@ -119,6 +119,42 @@ Whisper (ggml) - MIT
   Licence: https://opensource.org/license/mit
   User-imported dictation model.
 
+Tesseract4Android 4.9.0 - Apache-2.0
+  Copyright 2017-2026 Tesseract4Android contributors
+  https://github.com/adaptech-cz/tesseract4android
+  Licence: https://www.apache.org/licenses/LICENSE-2.0
+  Vendored AAR under engine/ocr/libs; the Android wrapper around the Tesseract engine.
+
+Tesseract OCR 5.5.1 - Apache-2.0
+  Copyright 2006-2026 Google LLC and Tesseract OCR contributors
+  https://github.com/tesseract-ocr/tesseract
+  Licence: https://www.apache.org/licenses/LICENSE-2.0
+  On-device OCR engine; native libraries ship inside the Tesseract4Android AAR.
+
+Leptonica 1.85.0 - BSD-2-Clause
+  Copyright 2001-2026 Dan Bloomberg
+  https://github.com/DanBloomberg/leptonica
+  Licence: https://opensource.org/license/bsd-2-clause
+  Image-processing library linked by the Tesseract engine.
+
+libjpeg 9f - IJG
+  Copyright 1991-2026 Thomas G. Lane and the Independent JPEG Group
+  https://www.ijg.org/
+  Licence: https://www.ijg.org/files/README
+  JPEG decoder linked by Leptonica inside the Tesseract4Android AAR.
+
+libpng 1.6.48 - libpng-2.0
+  Copyright 1995-2026 the PNG Reference Library Authors
+  https://www.libpng.org/pub/png/libpng.html
+  Licence: https://www.libpng.org/pub/png/src/libpng-LICENSE.txt
+  PNG decoder linked by Leptonica inside the Tesseract4Android AAR.
+
+Tesseract Arabic language data (tessdata_fast) 4.1.0 - Apache-2.0
+  Copyright 2014-2026 Tesseract OCR contributors
+  https://github.com/tesseract-ocr/tessdata_fast
+  Licence: https://www.apache.org/licenses/LICENSE-2.0
+  Bundled Arabic OCR language data (1,432,056 B), copied to app storage on first use.
+
 JUnit 4 4.13.2 - EPL-1.0
   Copyright JUnit contributors
   https://junit.org/junit4/
@@ -131,5 +167,6 @@ AndroidX Test 1.6.2 - Apache-2.0
   Licence: https://www.apache.org/licenses/LICENSE-2.0
   Device-test-only; not shipped in the APK.
 
-Model weights are not bundled with the app. Each model is downloaded by the user under
-its own licence, shown in the model catalogue before download.
+Except for the Tesseract Arabic language data listed above, model weights are not bundled
+with the app. Those models are downloaded by the user under their own licence, shown in the
+model catalogue before download.

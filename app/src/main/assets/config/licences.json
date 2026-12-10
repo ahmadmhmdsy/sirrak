@@ -234,6 +234,76 @@
       "note": "User-imported dictation model."
     },
     {
+      "id": "tesseract4android",
+      "name": "Tesseract4Android",
+      "version": "4.9.0",
+      "licence": "Apache-2.0",
+      "kind": "engine",
+      "copyright": "Copyright 2017-2026 Tesseract4Android contributors",
+      "url": "https://github.com/adaptech-cz/tesseract4android",
+      "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "note": "Vendored AAR under engine/ocr/libs; the Android wrapper around the Tesseract engine.",
+      "textAsset": "licenses/Apache-2.0.txt"
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract OCR",
+      "version": "5.5.1",
+      "licence": "Apache-2.0",
+      "kind": "engine",
+      "copyright": "Copyright 2006-2026 Google LLC and Tesseract OCR contributors",
+      "url": "https://github.com/tesseract-ocr/tesseract",
+      "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "note": "On-device OCR engine; native libraries ship inside the Tesseract4Android AAR.",
+      "textAsset": "licenses/Apache-2.0.txt"
+    },
+    {
+      "id": "leptonica",
+      "name": "Leptonica",
+      "version": "1.85.0",
+      "licence": "BSD-2-Clause",
+      "kind": "library",
+      "copyright": "Copyright 2001-2026 Dan Bloomberg",
+      "url": "https://github.com/DanBloomberg/leptonica",
+      "licenceUrl": "https://opensource.org/license/bsd-2-clause",
+      "note": "Image-processing library linked by the Tesseract engine."
+    },
+    {
+      "id": "libjpeg",
+      "name": "libjpeg",
+      "version": "9f",
+      "licence": "IJG",
+      "kind": "library",
+      "copyright": "Copyright 1991-2026 Thomas G. Lane and the Independent JPEG Group",
+      "url": "https://www.ijg.org/",
+      "licenceUrl": "https://www.ijg.org/files/README",
+      "note": "JPEG decoder linked by Leptonica inside the Tesseract4Android AAR."
+    },
+    {
+      "id": "libpng",
+      "name": "libpng",
+      "version": "1.6.48",
+      "licence": "libpng-2.0",
+      "kind": "library",
+      "copyright": "Copyright 1995-2026 the PNG Reference Library Authors",
+      "url": "https://www.libpng.org/pub/png/libpng.html",
+      "licenceUrl": "https://www.libpng.org/pub/png/src/libpng-LICENSE.txt",
+      "note": "PNG decoder linked by Leptonica inside the Tesseract4Android AAR."
+    },
+    {
+      "id": "tessdata-ara",
+      "name": "Tesseract Arabic language data (tessdata_fast)",
+      "version": "4.1.0",
+      "licence": "Apache-2.0",
+      "kind": "model",
+      "copyright": "Copyright 2014-2026 Tesseract OCR contributors",
+      "url": "https://github.com/tesseract-ocr/tessdata_fast",
+      "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+      "bundled": true,
+      "note": "Bundled Arabic OCR language data (1,432,056 B), copied to app storage on first use.",
+      "textAsset": "licenses/Apache-2.0.txt"
+    },
+    {
       "id": "junit",
       "name": "JUnit 4",
       "version": "4.13.2",

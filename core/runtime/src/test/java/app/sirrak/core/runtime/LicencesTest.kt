@@ -82,7 +82,8 @@ class LicencesTest {
         assertTrue(text.contains("Alpha - MIT"))
         assertTrue(text.contains("Beta - OFL-1.1"))
         assertTrue(text.contains("Sirrak 1.0.0"))
-        assertTrue(text.contains("Model weights are not bundled"))
+        assertTrue(text.contains("Except for the Tesseract Arabic language data"))
+        assertTrue(text.contains("model weights are not bundled"))
     }
 
     @Test

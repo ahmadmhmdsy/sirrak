@@ -596,6 +596,180 @@
       ]
     },
     {
+      "type": "library",
+      "name": "Tesseract4Android",
+      "version": "4.9.0",
+      "scope": "required",
+      "purl": "pkg:generic/tesseract4android@4.9.0",
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/adaptech-cz/tesseract4android"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "engine"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Tesseract OCR",
+      "version": "5.5.1",
+      "scope": "required",
+      "purl": "pkg:generic/tesseract@5.5.1",
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/tesseract-ocr/tesseract"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "engine"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Leptonica",
+      "version": "1.85.0",
+      "scope": "required",
+      "purl": "pkg:generic/leptonica@1.85.0",
+      "licenses": [
+        {
+          "name": "BSD-2-Clause",
+          "url": "https://opensource.org/license/bsd-2-clause"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/DanBloomberg/leptonica"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "library"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libjpeg",
+      "version": "9f",
+      "scope": "required",
+      "purl": "pkg:generic/libjpeg@9f",
+      "licenses": [
+        {
+          "name": "IJG",
+          "url": "https://www.ijg.org/files/README"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.ijg.org/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "library"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpng",
+      "version": "1.6.48",
+      "scope": "required",
+      "purl": "pkg:generic/libpng@1.6.48",
+      "licenses": [
+        {
+          "name": "libpng-2.0",
+          "url": "https://www.libpng.org/pub/png/src/libpng-LICENSE.txt"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://www.libpng.org/pub/png/libpng.html"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "library"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "Tesseract Arabic language data (tessdata_fast)",
+      "version": "4.1.0",
+      "scope": "required",
+      "purl": "pkg:generic/tessdata-ara@4.1.0",
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/tesseract-ocr/tessdata_fast"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "model"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
       "type": "application",
       "name": "JUnit 4",
       "version": "4.13.2",
