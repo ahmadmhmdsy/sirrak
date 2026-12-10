@@ -8,11 +8,10 @@
     <string name="hf_search_title">Search Hugging Face</string>
     <string name="hf_search_field_label">Model or author name</string>
     <string name="hf_search_field_placeholder">e.g. Qwen2.5-1.5B-GGUF</string>
-    <string name="hf_search_action">Search</string>
     <string name="hf_search_clear">Clear</string>
     <string name="hf_search_loading">Searching…</string>
     <string name="hf_search_initial">Type a model or author name to see GGUF models from Hugging Face.</string>
-    <string name="hf_search_empty">No matching results. Try fewer words or the English name.</string>
+    <string name="hf_search_empty">Try fewer words or the English name.</string>
     <string name="hf_search_more">More results</string>
     <string name="hf_search_more_loading">Loading more…</string>
     <string name="hf_search_more_failed">Could not load more results.</string>
@@ -28,6 +27,41 @@
     <string name="hf_search_failure_rate">The free request limit was reached temporarily. Wait a moment and try again.</string>
     <string name="hf_search_failure_gated">This content needs a Hugging Face account.</string>
     <string name="hf_search_failure_generic">The search could not be completed. Try again.</string>
+
+    <!-- 1.5.0: resource-kind search filters (founder request 2026-12-10) -->
+    <string name="hf_filters_title">Filter results</string>
+    <string name="hf_filters_clear">Clear filters</string>
+    <string name="hf_filter_task">Task</string>
+    <string name="hf_filter_technology">Technology</string>
+    <string name="hf_filter_format">Format</string>
+    <string name="hf_filter_language">Language</string>
+    <string name="hf_filter_sort">Sort</string>
+    <string name="hf_filter_all">All</string>
+    <string name="hf_language_arabic">Arabic</string>
+    <string name="hf_language_english">English</string>
+    <string name="hf_sort_downloads">Downloads</string>
+    <string name="hf_sort_likes">Likes</string>
+    <string name="hf_sort_last_modified">Newest</string>
+    <string name="hf_kind_chat_gguf">GGUF models</string>
+    <string name="hf_kind_speech">Speech</string>
+    <string name="hf_kind_embeddings">Embeddings</string>
+    <string name="hf_task_filter_whisper">Whisper</string>
+    <string name="hf_task_filter_sherpa">sherpa-onnx</string>
+    <string name="hf_task_filter_litertlm">LiteRT (.litertlm)</string>
+    <string name="hf_task_filter_embeddings">General embeddings</string>
+    <string name="hf_search_initial_speech">Type a speech-to-text resource name, such as whisper or sherpa-onnx.</string>
+    <string name="hf_search_initial_embeddings">Type a LiteRT or embedding resource name, such as litertlm.</string>
+    <string name="hf_search_empty_title">No matching results</string>
+    <string name="hf_search_empty_filters_title">No results for these filters</string>
+    <string name="hf_search_source_note_sorted">Results from Hugging Face, sorted by %1$s.</string>
+    <string name="hf_search_row_size">Smallest file: %1$s</string>
+    <string name="hf_search_row_size_quant">Smallest file: %1$s · %2$s</string>
+    <string name="hf_kind_readonly_note">These kinds are read-only in this build; adding their resources to the library is coming.</string>
+    <string name="hf_results_more">More available</string>
+    <plurals name="hf_results_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
 
     <!-- Repo page -->
     <string name="hf_repo_loading">Reading the repository…</string>
@@ -158,4 +192,25 @@
     <string name="hf_card_base_model">Base model</string>
     <string name="hf_card_updated">Last updated</string>
     <string name="hf_card_not_declared">Not declared</string>
+
+    <!-- 1.5.0: speech and LiteRT resources are discovery-only in this build. -->
+    <string name="hf_resource_readonly_badge">Read-only</string>
+    <string name="hf_resource_speech_title">Speech recognition resource (Whisper / sherpa-onnx)</string>
+    <string name="hf_resource_speech_body">This repository is for speech recognition. Nothing downloads or probes it now, because this build does not import this kind yet.</string>
+    <string name="hf_resource_litertlm_title">LiteRT resource (.litertlm)</string>
+    <string name="hf_resource_litertlm_body">This repository is in the LiteRT-LM format. Nothing downloads or probes it now, because this build does not import this kind yet.</string>
+    <string name="hf_resource_evidence_label">Evidence</string>
+    <string name="hf_resource_evidence_file">File names</string>
+    <string name="hf_resource_evidence_pipeline">Declared task on Hugging Face</string>
+    <string name="hf_resource_evidence_tag">Repository tag</string>
+    <string name="hf_resource_evidence_unknown">Not enough evidence</string>
+    <string name="hf_resource_verification_label">Verification</string>
+    <string name="hf_resource_verification_verified">Verified from file names</string>
+    <string name="hf_resource_verification_unverified">Not verified</string>
+    <string name="hf_resource_files_label">Files in the repository</string>
+    <string name="hf_resource_import_note">Adding speech and embedding resources from the library sources is coming in a later build.</string>
+    <plurals name="hf_resource_file_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
 </resources>

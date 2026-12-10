@@ -91,6 +91,66 @@ class HfClientTest {
         assertTrue("a blank query must not reach the audit hook", requests.isEmpty())
     }
 
+    @Test
+    fun `the unfiltered search keeps the shipped URL byte for byte`() = runBlocking {
+        val transport = FakeTransport(ok("[]"))
+
+        client(transport).search(arabicQuery)
+
+        assertEquals(
+            "https://huggingface.co/api/models?search=$encodedArabic" +
+                "&filter=gguf&sort=downloads&direction=-1&limit=20",
+            transport.urls.single(),
+        )
+    }
+
+    @Test
+    fun `a filtered search sends only whitelisted recipe values`() = runBlocking {
+        val transport = FakeTransport(ok("[]"))
+        val filters = HfSearchFilters(
+            kind = HfResourceKind.SPEECH_RECOGNITION,
+            task = HfSearchTask.SPEECH_SHERPA,
+            language = HfSearchLanguage.ARABIC,
+            sort = HfSearchSort.LAST_MODIFIED,
+        )
+
+        client(transport).search("sherpa", filters).requireValue()
+
+        val url = transport.urls.single()
+        assertTrue(url.contains("search=sherpa"))
+        assertTrue("the ANDed tags are the closed tag set, got $url", url.contains("filter=automatic-speech-recognition,sherpa-onnx,ar"))
+        assertFalse("a tag-only recipe must not constrain pipeline_tag, got $url", url.contains("pipeline_tag="))
+        assertTrue(url.contains("sort=lastModified"))
+        assertTrue(url.contains("direction=-1"))
+        assertTrue(url.contains("limit=20"))
+    }
+
+    @Test
+    fun `a task recipe adds its pipeline tag beside the container tag`() = runBlocking {
+        val transport = FakeTransport(ok("[]"))
+        val filters = HfSearchFilters(kind = HfResourceKind.CHAT_GGUF, task = HfSearchTask.CHAT_VISION)
+
+        client(transport).search("qwen", filters).requireValue()
+
+        val url = transport.urls.single()
+        assertTrue("the GGUF container tag stays, got $url", url.contains("filter=gguf"))
+        assertTrue("the task is a closed pipeline id, got $url", url.contains("pipeline_tag=image-text-to-text"))
+        assertFalse("no caller text may add a second filter, got $url", url.contains("filter=gguf,"))
+    }
+
+    @Test
+    fun `an embedding recipe uses the litertlm tag without a pipeline tag`() = runBlocking {
+        val transport = FakeTransport(ok("[]"))
+        val filters = HfSearchFilters().withKind(HfResourceKind.EMBEDDINGS)
+
+        client(transport).search("litert", filters).requireValue()
+
+        val url = transport.urls.single()
+        assertTrue(url.contains("filter=litertlm"))
+        assertFalse(url.contains("pipeline_tag="))
+        assertFalse("the chat filter must not leak into another kind, got $url", url.contains("filter=gguf"))
+    }
+
     // ------------------------------------------------------------------ cursor pagination
 
     @Test

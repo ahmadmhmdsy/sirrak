@@ -292,27 +292,60 @@ class HfClient(
 ) {
 
     /**
-     * One page of GGUF repos ordered by downloads. [query] is trimmed and UTF-8 percent-encoded, so
-     * an Arabic search works; a blank query returns [HfCodes.BLANK_QUERY] without a call. [limit]
-     * is clamped to 1..100 — the Hub's page range — so a caller cannot spend the anonymous budget
-     * on an oversized page.
+     * One page of GGUF repos ordered by downloads: the shipped browser's call, kept source-compatible
+     * for every existing caller. It is exactly [search] with the default [HfSearchFilters], so the
+     * URL stays identical. [query] is trimmed and UTF-8 percent-encoded, so an Arabic search works;
+     * a blank query returns [HfCodes.BLANK_QUERY] without a call. [limit] is clamped to 1..100 — the
+     * Hub's page range — so a caller cannot spend the anonymous budget on an oversized page.
      */
     suspend fun search(
         query: String,
+        limit: Int = DEFAULT_LIMIT,
+        authorization: String? = null,
+    ): HfResult<HfPage<HfModelSummary>> = search(query, HfSearchFilters(), limit, authorization)
+
+    /**
+     * One page of results for a closed recipe. The only caller text that can reach the URL is the
+     * percent-encoded [query]; every other parameter value is a fixed enum member in
+     * [HfSearchFilters], so a caller cannot inject a Hub parameter, a tag or a sort key.
+     *
+     * A blank query still short-circuits before the socket and the audit hook.
+     */
+    suspend fun search(
+        query: String,
+        filters: HfSearchFilters,
         limit: Int = DEFAULT_LIMIT,
         authorization: String? = null,
     ): HfResult<HfPage<HfModelSummary>> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return HfResult.Failure(HfCodes.BLANK_QUERY, retryable = false)
         val pageSize = limit.coerceIn(MIN_LIMIT, MAX_LIMIT)
-        val url = buildString {
-            append(API_BASE)
-            append("/api/models?search=")
-            append(URLEncoder.encode(trimmed, Charsets.UTF_8.name()))
-            append("&filter=gguf&sort=downloads&direction=-1&limit=")
-            append(pageSize)
+        return execute(HfCallKind.SEARCH, searchUrl(trimmed, filters, pageSize), authorization, ::parseSearch)
+    }
+
+    /**
+     * The Hub models search URL for one filters recipe. Parameter order is kept stable so the
+     * default URL reads exactly as it did before filters existed; the tag and pipeline values come
+     * from the closed enums, never from a caller.
+     */
+    private fun searchUrl(query: String, filters: HfSearchFilters, pageSize: Int): String = buildString {
+        append(API_BASE)
+        append("/api/models?search=")
+        append(URLEncoder.encode(query, Charsets.UTF_8.name()))
+        filters.tagFilter.takeIf { it.isNotEmpty() }?.let { tags ->
+            append("&filter=")
+            append(tags)
         }
-        return execute(HfCallKind.SEARCH, url, authorization, ::parseSearch)
+        filters.pipelineTag?.let { pipelineTag ->
+            append("&pipeline_tag=")
+            append(pipelineTag)
+        }
+        append("&sort=")
+        append(filters.sort.apiValue)
+        append("&direction=")
+        append(filters.direction.apiValue)
+        append("&limit=")
+        append(pageSize)
     }
 
     /**

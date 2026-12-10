@@ -16,7 +16,14 @@ import app.sirrak.core.models.HfCodes
 import app.sirrak.core.models.HfModelSummary
 import app.sirrak.core.models.HfRepoFile
 import app.sirrak.core.models.HfRepoInfo
+import app.sirrak.core.models.HfResourceClassification
+import app.sirrak.core.models.HfResourceClassifier
+import app.sirrak.core.models.HfResourceKind
 import app.sirrak.core.models.HfResult
+import app.sirrak.core.models.HfSearchFilters
+import app.sirrak.core.models.HfSearchLanguage
+import app.sirrak.core.models.HfSearchSort
+import app.sirrak.core.models.HfSearchTask
 import app.sirrak.core.models.ModelFitEngine
 
 /** What the search page is doing; each phase has one honest body instead of a spinner over stale rows. */
@@ -80,10 +87,39 @@ class HfSearchSession(private val client: HfClient) {
     var pagingFailure by mutableStateOf<String?>(null)
         private set
 
-    private var lastQuery: String? = null
+    /** The current closed recipe; changing any chip re-runs the search for the same query. */
+    var filters by mutableStateOf(HfSearchFilters())
+        private set
+
+    /** The exact (text, recipe) pair a call was made for, so recomposition never re-spends budget. */
+    private var lastRequest: Pair<String, HfSearchFilters>? = null
 
     fun onQueryChange(value: String) {
         query = value
+    }
+
+    /** Switches the resource kind and its task chip; the next debounced tick runs the new search. */
+    fun setKind(kind: HfResourceKind) {
+        filters = filters.withKind(kind)
+    }
+
+    /** Selects one task/subtype chip of the current kind. */
+    fun setTask(task: HfSearchTask) {
+        filters = filters.withTask(task)
+    }
+
+    /** Selects a language tag, or null for "all languages". */
+    fun setLanguage(language: HfSearchLanguage?) {
+        filters = filters.withLanguage(language)
+    }
+
+    fun setSort(sort: HfSearchSort) {
+        filters = filters.withSort(sort)
+    }
+
+    /** Clears the chips (task back to the kind default, language and sort reset); kind stays. */
+    fun resetChips() {
+        filters = filters.resetChips()
     }
 
     /**
@@ -96,7 +132,7 @@ class HfSearchSession(private val client: HfClient) {
             clearResults()
             return
         }
-        if (text == lastQuery) return
+        if (lastRequest == text to filters) return
         runSearch(text)
     }
 
@@ -110,9 +146,15 @@ class HfSearchSession(private val client: HfClient) {
     suspend fun loadMore() {
         val cursor = nextCursor ?: return
         if (phase != HfSearchPhase.LOADED) return
+        // A filter change starts a new result set; an old cursor must not append to it.
+        if (lastRequest != query.trim() to filters) return
+        val request = lastRequest
         phase = HfSearchPhase.LOADING_MORE
         pagingFailure = null
-        when (val result = client.page(cursor)) {
+        val result = client.page(cursor)
+        // A chip tap during the page call owns a new result set; this page must not append to it.
+        if (lastRequest != request) return
+        when (result) {
             is HfResult.Success -> {
                 results = results + result.value.items
                 nextCursor = result.value.nextCursorUrl
@@ -140,12 +182,16 @@ class HfSearchSession(private val client: HfClient) {
     }
 
     private suspend fun runSearch(text: String) {
-        lastQuery = text
+        val request = text to filters
+        lastRequest = request
         phase = HfSearchPhase.LOADING
         failure = null
         blockedReason = null
         pagingFailure = null
-        when (val result = client.search(text)) {
+        val result = client.search(text, filters)
+        // A newer request (a chip tap during the call) owns the page now; this answer is stale.
+        if (lastRequest != request) return
+        when (result) {
             is HfResult.Success -> {
                 results = result.value.items
                 nextCursor = result.value.nextCursorUrl
@@ -169,7 +215,7 @@ class HfSearchSession(private val client: HfClient) {
     private fun clearResults() {
         results = emptyList()
         nextCursor = null
-        lastQuery = null
+        lastRequest = null
         phase = HfSearchPhase.IDLE
         failure = null
         blockedReason = null
@@ -208,6 +254,21 @@ class HfRepoSession(
         private set
     var files by mutableStateOf<List<HfRepoFile>>(emptyList())
         private set
+
+    /** How many files the Hub listed at all; the read-only card states this count, not the GGUF one. */
+    var listedFileCount by mutableStateOf(0)
+        private set
+
+    /** The family this repo is, with its evidence; null until the file tree (and card) answered. */
+    var resource by mutableStateOf<HfResourceClassification?>(null)
+        private set
+
+    /**
+     * The family when it is not the importable GGUF one. The page then shows a read-only card: this
+     * build has no speech or LiteRT importer, so it must not offer a probe or a download.
+     */
+    val readOnlyKind: HfResourceKind?
+        get() = resource?.kind?.takeIf { it != HfResourceKind.CHAT_GGUF }
 
     /** Path of the file the user selected; null until the list loads (the first file is selected). */
     var selectedPath by mutableStateOf<String?>(null)
@@ -289,8 +350,10 @@ class HfRepoSession(
             return
         }
         val token = tokenProvider()
-        when (val result = client.files(repoId, token)) {
-            is HfResult.Success -> files = HfBrowseLogic.ggufFiles(result.value)
+        resource = null
+        listedFileCount = 0
+        val listed = when (val result = client.files(repoId, token)) {
+            is HfResult.Success -> result.value
             is HfResult.Blocked -> {
                 blockedReason = result.reason
                 phase = HfRepoPhase.BLOCKED
@@ -306,8 +369,17 @@ class HfRepoSession(
                 return
             }
         }
+        listedFileCount = listed.size
+        val paths = listed.map { it.path }
+        // File names are the strongest evidence and answer even when the card call fails.
+        resource = HfResourceClassifier.classify(pipelineTag = null, tags = emptyList(), fileNames = paths)
+        files = HfBrowseLogic.ggufFiles(listed)
         when (val card = client.detail(repoId, token)) {
-            is HfResult.Success -> info = card.value
+            is HfResult.Success -> {
+                info = card.value
+                // The card adds the declared pipeline tag and tags to the file evidence.
+                resource = HfResourceClassifier.classify(card.value.task, card.value.tags, paths)
+            }
             else -> info = null
         }
         phase = HfRepoPhase.LOADED

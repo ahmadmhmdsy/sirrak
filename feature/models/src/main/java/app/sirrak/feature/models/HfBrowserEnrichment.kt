@@ -239,8 +239,19 @@ enum class HfHintState {
     UNAVAILABLE,
 }
 
-/** One repo's hint state plus, once known, the hint itself. */
-data class HfRepoHint(val state: HfHintState, val hint: HfFitHint? = null)
+/**
+ * One repo's hint state plus, once known, the hint itself and the honest size facts behind it: the
+ * smallest runnable GGUF's real byte count and the quantisation label its file name carries. Both
+ * are null when unknown; [quantization] is a name label, never a measurement.
+ */
+data class HfRepoHint(
+    val state: HfHintState,
+    val hint: HfFitHint? = null,
+    /** Real size of the smallest runnable GGUF the repo lists, or null when not known. */
+    val smallestBytes: Long? = null,
+    /** Quantisation label from that file's name ("Q4_K_M"), or null when it carries none. */
+    val quantization: String? = null,
+)
 
 /**
  * Bounded, cancellable per-result fit hints for the first search page. The search response carries
@@ -313,10 +324,16 @@ class HfRepoPrefetcher(
             is HfResult.Success -> {
                 // AC-7/M8: judge the smallest file that could be the model, not a projector or shard.
                 val smallest = HfBrowseLogic.runnableGgufFiles(result.value)
-                    .map { it.sizeBytes }
-                    .filter { it > 0L }
-                    .minOrNull()
-                HfRepoHint(HfHintState.READY, HfBrowserEnrichment.fitHint(smallest, capacity()))
+                    .filter { it.sizeBytes > 0L }
+                    .minByOrNull { it.sizeBytes }
+                HfRepoHint(
+                    state = HfHintState.READY,
+                    hint = HfBrowserEnrichment.fitHint(smallest?.sizeBytes, capacity()),
+                    // The same file list answers "how big is the smallest model" without a new call.
+                    smallestBytes = smallest?.sizeBytes,
+                    quantization = smallest?.let { HfBrowseLogic.quantizationFromPath(it.path) }
+                        ?.takeIf { it.isNotEmpty() },
+                )
             }
             // A blocked or failed hint is silent: the row shows no fit claim rather than a guess.
             else -> HfRepoHint(HfHintState.UNAVAILABLE)

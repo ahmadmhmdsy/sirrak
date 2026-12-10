@@ -331,6 +331,50 @@ class HfBrowserEnrichmentTest {
     }
 
     @Test
+    fun `a READY hint carries the smallest file's real size and its name label`() = runBlocking {
+        val source = FakeSource(
+            namedFilesByRepo = mapOf(
+                "org/quantized" to listOf(
+                    file("mmproj-model-f16.gguf", 100L),
+                    file("model-Q8_0.gguf", 900L),
+                    file("model-Q4_K_M.gguf", 500L),
+                ),
+            ),
+        )
+        val prefetcher = HfRepoPrefetcher(source, ::capacity)
+        prefetcher.prefetch(listOf("org/quantized"))
+
+        val hint = prefetcher.hintOf("org/quantized")
+        assertEquals(HfHintState.READY, hint.state)
+        assertEquals("the projector must not become the size fact", 500L * mb, hint.smallestBytes)
+        assertEquals("the quantisation is the file-name label, not a measurement", "Q4_K_M", hint.quantization)
+    }
+
+    @Test
+    fun `size facts stay null when the files do not carry them`() = runBlocking {
+        val source = FakeSource(
+            namedFilesByRepo = mapOf(
+                // A plain name and a named file without a quantization token.
+                "org/plain" to listOf(file("model.gguf", 400L)),
+                // Only projectors: no runnable model, so no size claim either.
+                "org/projector" to listOf(file("mmproj-model-f16.gguf", 100L)),
+            ),
+        )
+        val prefetcher = HfRepoPrefetcher(source, ::capacity)
+        prefetcher.prefetch(listOf("org/plain", "org/projector"))
+
+        val plain = prefetcher.hintOf("org/plain")
+        assertEquals(400L * mb, plain.smallestBytes)
+        assertNull("an unlabelled file has no quantization to show", plain.quantization)
+
+        val projector = prefetcher.hintOf("org/projector")
+        assertEquals(HfHintState.READY, projector.state)
+        assertNull(projector.smallestBytes)
+        assertNull(projector.quantization)
+        assertEquals(HfFitHint.UNKNOWN, projector.hint)
+    }
+
+    @Test
     fun `the hint judges the smallest runnable file, not a projector, a shard or a matrix`() = runBlocking {
         val source = FakeSource(
             namedFilesByRepo = mapOf(

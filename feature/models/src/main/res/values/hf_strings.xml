@@ -8,11 +8,10 @@
     <string name="hf_search_title">البحث في Hugging Face</string>
     <string name="hf_search_field_label">اسم النموذج أو المطوّر</string>
     <string name="hf_search_field_placeholder">مثال: Qwen2.5-1.5B-GGUF</string>
-    <string name="hf_search_action">بحث</string>
     <string name="hf_search_clear">مسح</string>
     <string name="hf_search_loading">جارٍ البحث…</string>
     <string name="hf_search_initial">اكتب اسم نموذج أو مطوّر لعرض نماذج GGUF من Hugging Face.</string>
-    <string name="hf_search_empty">لا نتائج مطابقة. جرّب كلمات أقل أو اكتب الاسم بالإنجليزية.</string>
+    <string name="hf_search_empty">جرّب كلمات أقل أو اكتب الاسم بالإنجليزية.</string>
     <string name="hf_search_more">المزيد من النتائج</string>
     <string name="hf_search_more_loading">جارٍ تحميل المزيد…</string>
     <string name="hf_search_more_failed">تعذّر تحميل المزيد من النتائج.</string>
@@ -28,6 +27,45 @@
     <string name="hf_search_failure_rate">بلغنا حدّ الطلبات المجانية مؤقتًا. انتظر قليلًا ثم أعد المحاولة.</string>
     <string name="hf_search_failure_gated">هذا المحتوى يتطلب حساب Hugging Face.</string>
     <string name="hf_search_failure_generic">تعذّر إكمال البحث. أعد المحاولة.</string>
+
+    <!-- 1.5.0: resource-kind search filters (founder request 2026-12-10) -->
+    <string name="hf_filters_title">تصفية النتائج</string>
+    <string name="hf_filters_clear">مسح التصفية</string>
+    <string name="hf_filter_task">المهمة</string>
+    <string name="hf_filter_technology">التقنية</string>
+    <string name="hf_filter_format">الصيغة</string>
+    <string name="hf_filter_language">اللغة</string>
+    <string name="hf_filter_sort">الترتيب</string>
+    <string name="hf_filter_all">الكل</string>
+    <string name="hf_language_arabic">العربية</string>
+    <string name="hf_language_english">الإنجليزية</string>
+    <string name="hf_sort_downloads">التنزيلات</string>
+    <string name="hf_sort_likes">الإعجابات</string>
+    <string name="hf_sort_last_modified">الأحدث</string>
+    <string name="hf_kind_chat_gguf">نماذج GGUF</string>
+    <string name="hf_kind_speech">تحويل الكلام</string>
+    <string name="hf_kind_embeddings">تضمينات</string>
+    <string name="hf_task_filter_whisper">Whisper</string>
+    <string name="hf_task_filter_sherpa">sherpa-onnx</string>
+    <string name="hf_task_filter_litertlm">LiteRT (.litertlm)</string>
+    <string name="hf_task_filter_embeddings">تضمينات عامة</string>
+    <string name="hf_search_initial_speech">اكتب اسم مورد تحويل كلام، مثل whisper أو sherpa-onnx.</string>
+    <string name="hf_search_initial_embeddings">اكتب اسم مورد LiteRT أو تضمينات، مثل litertlm.</string>
+    <string name="hf_search_empty_title">لا نتائج مطابقة</string>
+    <string name="hf_search_empty_filters_title">لا نتائج بهذه التصفية</string>
+    <string name="hf_search_source_note_sorted">النتائج من Hugging Face، مرتّبة حسب %1$s.</string>
+    <string name="hf_search_row_size">أصغر ملف: %1$s</string>
+    <string name="hf_search_row_size_quant">أصغر ملف: %1$s · %2$s</string>
+    <string name="hf_kind_readonly_note">هذه الأنواع للعرض فقط في هذا الإصدار؛ إضافة مواردها إلى المكتبة قادمة.</string>
+    <string name="hf_results_more">المزيد متاح</string>
+    <plurals name="hf_results_count">
+        <item quantity="zero">لا نتائج</item>
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="two">نتيجتان</item>
+        <item quantity="few">%1$d نتائج</item>
+        <item quantity="many">%1$d نتيجة</item>
+        <item quantity="other">%1$d نتيجة</item>
+    </plurals>
 
     <!-- Repo page -->
     <string name="hf_repo_loading">جارٍ قراءة بيانات المستودع…</string>
@@ -158,4 +196,29 @@
     <string name="hf_card_base_model">النموذج الأساس</string>
     <string name="hf_card_updated">آخر تحديث</string>
     <string name="hf_card_not_declared">غير معلن</string>
+
+    <!-- 1.5.0: speech and LiteRT resources are discovery-only in this build. -->
+    <string name="hf_resource_readonly_badge">عرض فقط</string>
+    <string name="hf_resource_speech_title">مورد تحويل كلام (Whisper / sherpa-onnx)</string>
+    <string name="hf_resource_speech_body">هذا المستودع لتحويل الكلام. لا يبدأ الآن أي تنزيل أو فحص ترويسة، لأن هذا الإصدار لا يستورد هذا النوع بعد.</string>
+    <string name="hf_resource_litertlm_title">مورد LiteRT (.litertlm)</string>
+    <string name="hf_resource_litertlm_body">هذا المستودع بصيغة LiteRT-LM. لا يبدأ الآن أي تنزيل أو فحص، لأن هذا الإصدار لا يستورد هذا النوع بعد.</string>
+    <string name="hf_resource_evidence_label">الدليل</string>
+    <string name="hf_resource_evidence_file">أسماء الملفات</string>
+    <string name="hf_resource_evidence_pipeline">المهمة المعلنة على Hugging Face</string>
+    <string name="hf_resource_evidence_tag">وسم المستودع</string>
+    <string name="hf_resource_evidence_unknown">لا دليل كافٍ</string>
+    <string name="hf_resource_verification_label">التحقق</string>
+    <string name="hf_resource_verification_verified">مؤكَّد من أسماء الملفات</string>
+    <string name="hf_resource_verification_unverified">غير متحقَّق</string>
+    <string name="hf_resource_files_label">الملفات في المستودع</string>
+    <string name="hf_resource_import_note">إضافة موارد الكلام والتضمينات من مصادر المكتبة قادمة في إصدار لاحق.</string>
+    <plurals name="hf_resource_file_count">
+        <item quantity="zero">لا ملفات</item>
+        <item quantity="one">ملف واحد</item>
+        <item quantity="two">ملفان</item>
+        <item quantity="few">%1$d ملفات</item>
+        <item quantity="many">%1$d ملفًا</item>
+        <item quantity="other">%1$d ملف</item>
+    </plurals>
 </resources>

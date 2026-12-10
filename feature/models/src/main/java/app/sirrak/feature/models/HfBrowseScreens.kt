@@ -1,8 +1,11 @@
 package app.sirrak.feature.models
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,11 +23,17 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +47,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -56,6 +67,12 @@ import app.sirrak.core.models.HfCallKind
 import app.sirrak.core.models.HfCodes
 import app.sirrak.core.models.HfModelSummary
 import app.sirrak.core.models.HfRepoFile
+import app.sirrak.core.models.HfResourceClassification
+import app.sirrak.core.models.HfResourceEvidence
+import app.sirrak.core.models.HfResourceKind
+import app.sirrak.core.models.HfSearchLanguage
+import app.sirrak.core.models.HfSearchSort
+import app.sirrak.core.models.HfSearchTask
 import app.sirrak.core.models.ModelFitEngine
 import app.sirrak.core.runtime.GgufFile
 import java.text.NumberFormat
@@ -82,12 +99,15 @@ fun HfSearchPage(
 ) {
     val scope = rememberCoroutineScope()
     val query = session.query
+    val filters = session.filters
     // 1.4.0: at most eight repo-info calls per results page, two at a time; leaving cancels the rest.
-    val prefetchIds = session.results.map { it.id }
+    // Only the GGUF kind can use a fit hint, so other kinds spend no prefetch budget at all.
+    val prefetchIds = if (filters.kind == HfResourceKind.CHAT_GGUF) session.results.map { it.id } else emptyList()
     LaunchedEffect(prefetchIds) {
         if (prefetchIds.isNotEmpty()) prefetcher.prefetch(prefetchIds)
     }
-    LaunchedEffect(query) {
+    // A chip tap and a keystroke share one debounce: a burst of clicks spends one API call.
+    LaunchedEffect(query, filters) {
         if (query.isNotBlank()) delay(SEARCH_DEBOUNCE_MS)
         session.onDebouncedQuery()
     }
@@ -132,12 +152,14 @@ fun HfSearchPage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp),
             )
+            Spacer(Modifier.height(12.dp))
+            HfSearchControls(session = session)
             Spacer(Modifier.height(14.dp))
 
             when (session.phase) {
                 HfSearchPhase.IDLE -> HfStateCard(
                     title = stringResource(R.string.hf_search_field_label),
-                    body = stringResource(R.string.hf_search_initial),
+                    body = stringResource(hfKindInitialRes(filters.kind)),
                 )
                 HfSearchPhase.LOADING -> HfLoadingRow(stringResource(R.string.hf_search_loading))
                 HfSearchPhase.BLOCKED -> {
@@ -161,18 +183,47 @@ fun HfSearchPage(
                     onRetry = { scope.launch { session.retry() } },
                 )
                 HfSearchPhase.LOADING_MORE -> {
-                    SearchResults(session, prefetcher, onOpenRepo)
+                    SearchResults(
+                        session = session,
+                        prefetcher = prefetcher,
+                        onOpenRepo = onOpenRepo,
+                        showGGUFSize = filters.kind == HfResourceKind.CHAT_GGUF,
+                    )
                     Spacer(Modifier.height(12.dp))
                     HfLoadingRow(stringResource(R.string.hf_search_more_loading))
                 }
                 HfSearchPhase.LOADED -> {
                     if (session.results.isEmpty()) {
+                        val chipsActive = session.filters.hasActiveChips
                         HfStateCard(
-                            title = stringResource(R.string.hf_search_action),
+                            title = stringResource(
+                                if (chipsActive) {
+                                    R.string.hf_search_empty_filters_title
+                                } else {
+                                    R.string.hf_search_empty_title
+                                },
+                            ),
                             body = stringResource(R.string.hf_search_empty),
+                            actionLabel = if (chipsActive) stringResource(R.string.hf_filters_clear) else null,
+                            onAction = if (chipsActive) session::resetChips else null,
                         )
                     } else {
-                        SearchResults(session, prefetcher, onOpenRepo)
+                        HfResultCount(session)
+                        Spacer(Modifier.height(10.dp))
+                        if (filters.kind != HfResourceKind.CHAT_GGUF) {
+                            Text(
+                                text = stringResource(R.string.hf_kind_readonly_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+                            )
+                        }
+                        SearchResults(
+                            session = session,
+                            prefetcher = prefetcher,
+                            onOpenRepo = onOpenRepo,
+                            showGGUFSize = filters.kind == HfResourceKind.CHAT_GGUF,
+                        )
                         Spacer(Modifier.height(12.dp))
                         session.pagingFailure?.let {
                             Text(
@@ -191,7 +242,14 @@ fun HfSearchPage(
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = stringResource(R.string.hf_search_source_note),
+                            text = if (filters.sort == HfSearchSort.DOWNLOADS) {
+                                stringResource(R.string.hf_search_source_note)
+                            } else {
+                                stringResource(
+                                    R.string.hf_search_source_note_sorted,
+                                    stringResource(hfSortLabelRes(filters.sort)),
+                                )
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -203,25 +261,212 @@ fun HfSearchPage(
     }
 }
 
+/**
+ * The resource-kind selector and the chip groups, rendered as one card. Everything it sends is a
+ * closed enum member in [app.sirrak.core.models.HfSearchFilters]; the labels are the only strings.
+ */
 @Composable
-private fun SearchResults(
-    session: HfSearchSession,
-    prefetcher: HfRepoPrefetcher,
-    onOpenRepo: (String) -> Unit,
+private fun HfSearchControls(session: HfSearchSession) {
+    val filters = session.filters
+    HfKindSelector(kind = filters.kind, onSelect = session::setKind)
+    Spacer(Modifier.height(10.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.hf_filters_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (filters.hasActiveChips) {
+                    TextButton(onClick = session::resetChips) {
+                        Text(stringResource(R.string.hf_filters_clear))
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            val tasks = HfSearchTask.forKind(filters.kind)
+            HfChipGroup(
+                label = stringResource(hfFilterGroupRes(filters.kind)),
+                options = tasks.map { task ->
+                    HfChipOption(
+                        label = stringResource(hfTaskLabelRes(task)),
+                        selected = task == filters.effectiveTask,
+                    )
+                },
+                onSelect = { index -> session.setTask(tasks[index]) },
+            )
+            HfChipGroup(
+                label = stringResource(R.string.hf_filter_language),
+                options = listOf(
+                    HfChipOption(
+                        label = stringResource(R.string.hf_filter_all),
+                        selected = filters.language == null,
+                    ),
+                ) + HfSearchLanguage.entries.map { language ->
+                    HfChipOption(
+                        label = stringResource(hfLanguageLabelRes(language)),
+                        selected = filters.language == language,
+                    )
+                },
+                onSelect = { index ->
+                    session.setLanguage(
+                        if (index == 0) null else HfSearchLanguage.entries[index - 1],
+                    )
+                },
+            )
+            HfChipGroup(
+                label = stringResource(R.string.hf_filter_sort),
+                options = HfSearchSort.entries.map { sort ->
+                    HfChipOption(
+                        label = stringResource(hfSortLabelRes(sort)),
+                        selected = filters.sort == sort,
+                    )
+                },
+                onSelect = { index -> session.setSort(HfSearchSort.entries[index]) },
+            )
+        }
+    }
+}
+
+/** One single-choice segment per resource family; the labels stay short enough for three segments. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HfKindSelector(kind: HfResourceKind, onSelect: (HfResourceKind) -> Unit) {
+    val kinds = HfResourceKind.entries
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        kinds.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == kind,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = kinds.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    activeBorderColor = MaterialTheme.colorScheme.primary,
+                    inactiveContainerColor = Color.Transparent,
+                    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    inactiveBorderColor = MaterialTheme.colorScheme.outline,
+                ),
+            ) {
+                Text(
+                    text = stringResource(hfKindLabelRes(option)),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** One localised chip option; [selected] is the single-choice state of its group. */
+private data class HfChipOption(val label: String, val selected: Boolean)
+
+/** A wrapping, single-choice chip row; the same Material 3 chip the settings family already uses. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HfChipGroup(
+    label: String,
+    options: List<HfChipOption>,
+    onSelect: (Int) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        session.results.forEach { model ->
-            HfModelRow(
-                model = model,
-                hint = prefetcher.hintOf(model.id),
-                onClick = { onOpenRepo(model.id) },
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(Modifier.height(4.dp))
+    FlowRow {
+        options.forEachIndexed { index, option ->
+            FilterChip(
+                selected = option.selected,
+                onClick = { onSelect(index) },
+                label = {
+                    Text(
+                        text = option.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                modifier = Modifier.padding(end = 6.dp, bottom = 6.dp),
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            )
+        }
+    }
+}
+
+/** The honest result count: the loaded rows, plus "more available" only when a cursor exists. */
+@Composable
+private fun HfResultCount(session: HfSearchSession) {
+    val count = session.results.size
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = pluralStringResource(R.plurals.hf_results_count, count, count),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (session.nextCursor != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.hf_results_more),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
 @Composable
-private fun HfModelRow(model: HfModelSummary, hint: HfRepoHint, onClick: () -> Unit) {
+private fun SearchResults(
+    session: HfSearchSession,
+    prefetcher: HfRepoPrefetcher,
+    onOpenRepo: (String) -> Unit,
+    showGGUFSize: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        session.results.forEach { model ->
+            HfModelRow(
+                model = model,
+                hint = prefetcher.hintOf(model.id),
+                showGGUFSize = showGGUFSize,
+                onClick = { onOpenRepo(model.id) },
+            )
+        }
+    }
+}
+
+/** The smallest runnable file and its quantisation label: facts from the file list, not a verdict. */
+@Composable
+private fun HfGGUFSizeLine(hint: HfRepoHint) {
+    if (hint.state != HfHintState.READY) return
+    val bytes = hint.smallestBytes ?: return
+    val size = sizeLabel(bytes)
+    val text = hint.quantization?.let { quantization ->
+        stringResource(R.string.hf_search_row_size_quant, size, quantization)
+    } ?: stringResource(R.string.hf_search_row_size, size)
+    Spacer(Modifier.height(6.dp))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun HfModelRow(
+    model: HfModelSummary,
+    hint: HfRepoHint,
+    showGGUFSize: Boolean,
+    onClick: () -> Unit,
+) {
     Surface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
@@ -246,6 +491,7 @@ private fun HfModelRow(model: HfModelSummary, hint: HfRepoHint, onClick: () -> U
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (showGGUFSize) HfGGUFSizeLine(hint = hint)
                 if (model.gated) {
                     Spacer(Modifier.height(8.dp))
                     StatusPill(
@@ -479,6 +725,17 @@ private fun HfLoadedRepo(
         Spacer(Modifier.height(12.dp))
     }
 
+    // Speech and LiteRT resources are discovery-only in this build: no probe, no download button.
+    val readOnlyKind = session.readOnlyKind
+    if (readOnlyKind != null) {
+        HfReadOnlyResourceCard(
+            kind = readOnlyKind,
+            resource = session.resource,
+            listedFileCount = session.listedFileCount,
+        )
+        return
+    }
+
     Text(
         text = stringResource(R.string.hf_repo_files_title),
         style = MaterialTheme.typography.titleMedium,
@@ -539,6 +796,82 @@ private fun HfLoadedRepo(
         onOpenDownloads = onOpenDownloads,
         onRequestTightConfirm = onRequestTightConfirm,
     )
+}
+
+/**
+ * The honest read-only card for a speech or LiteRT resource. It names the evidence and the
+ * verification state instead of implying the model works with this build's engine.
+ */
+@Composable
+private fun HfReadOnlyResourceCard(
+    kind: HfResourceKind,
+    resource: HfResourceClassification?,
+    listedFileCount: Int,
+) {
+    val titleRes = when (kind) {
+        HfResourceKind.SPEECH_RECOGNITION -> R.string.hf_resource_speech_title
+        HfResourceKind.EMBEDDINGS -> R.string.hf_resource_litertlm_title
+        HfResourceKind.CHAT_GGUF -> return
+    }
+    val bodyRes = when (kind) {
+        HfResourceKind.SPEECH_RECOGNITION -> R.string.hf_resource_speech_body
+        HfResourceKind.EMBEDDINGS -> R.string.hf_resource_litertlm_body
+        HfResourceKind.CHAT_GGUF -> return
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(titleRes),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = stringResource(R.string.hf_resource_readonly_badge),
+                    tone = PillTone.NEUTRAL,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(bodyRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            HfKeyValue(
+                label = stringResource(R.string.hf_resource_evidence_label),
+                value = stringResource(hfEvidenceRes(resource?.evidence)),
+            )
+            HfKeyValue(
+                label = stringResource(R.string.hf_resource_verification_label),
+                value = stringResource(
+                    if (resource?.verified == true) {
+                        R.string.hf_resource_verification_verified
+                    } else {
+                        R.string.hf_resource_verification_unverified
+                    },
+                ),
+            )
+            HfKeyValue(
+                label = stringResource(R.string.hf_resource_files_label),
+                value = pluralStringResource(
+                    R.plurals.hf_resource_file_count,
+                    listedFileCount,
+                    listedFileCount,
+                ),
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.hf_resource_import_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @Composable
@@ -1121,6 +1454,64 @@ private fun probeFailureRes(code: String?): Int = when {
     code == GgufProbeCodes.MALFORMED -> R.string.hf_probe_failure_malformed
     code == HfCodes.GATED || code?.startsWith("http_40") == true -> R.string.hf_probe_failure_gated
     else -> R.string.hf_probe_failure_generic
+}
+
+/** Short segment labels for the three resource families. */
+@StringRes
+private fun hfKindLabelRes(kind: HfResourceKind): Int = when (kind) {
+    HfResourceKind.CHAT_GGUF -> R.string.hf_kind_chat_gguf
+    HfResourceKind.SPEECH_RECOGNITION -> R.string.hf_kind_speech
+    HfResourceKind.EMBEDDINGS -> R.string.hf_kind_embeddings
+}
+
+/** What an empty query means in each family; the kind selector must explain itself. */
+@StringRes
+private fun hfKindInitialRes(kind: HfResourceKind): Int = when (kind) {
+    HfResourceKind.CHAT_GGUF -> R.string.hf_search_initial
+    HfResourceKind.SPEECH_RECOGNITION -> R.string.hf_search_initial_speech
+    HfResourceKind.EMBEDDINGS -> R.string.hf_search_initial_embeddings
+}
+
+/** The task group is named honestly: a task for GGUF, a technology for speech, a format for LiteRT. */
+@StringRes
+private fun hfFilterGroupRes(kind: HfResourceKind): Int = when (kind) {
+    HfResourceKind.CHAT_GGUF -> R.string.hf_filter_task
+    HfResourceKind.SPEECH_RECOGNITION -> R.string.hf_filter_technology
+    HfResourceKind.EMBEDDINGS -> R.string.hf_filter_format
+}
+
+/** One localised chip label per closed task recipe. */
+@StringRes
+private fun hfTaskLabelRes(task: HfSearchTask): Int = when (task) {
+    HfSearchTask.CHAT_ALL, HfSearchTask.SPEECH_ALL -> R.string.hf_filter_all
+    HfSearchTask.CHAT_TEXT -> R.string.hf_task_text_generation
+    HfSearchTask.CHAT_VISION -> R.string.hf_task_image_text_to_text
+    HfSearchTask.SPEECH_WHISPER -> R.string.hf_task_filter_whisper
+    HfSearchTask.SPEECH_SHERPA -> R.string.hf_task_filter_sherpa
+    HfSearchTask.EMBEDDINGS_LITERTLM -> R.string.hf_task_filter_litertlm
+    HfSearchTask.EMBEDDINGS_GENERAL -> R.string.hf_task_filter_embeddings
+}
+
+@StringRes
+private fun hfLanguageLabelRes(language: HfSearchLanguage): Int = when (language) {
+    HfSearchLanguage.ARABIC -> R.string.hf_language_arabic
+    HfSearchLanguage.ENGLISH -> R.string.hf_language_english
+}
+
+@StringRes
+private fun hfSortLabelRes(sort: HfSearchSort): Int = when (sort) {
+    HfSearchSort.DOWNLOADS -> R.string.hf_sort_downloads
+    HfSearchSort.LIKES -> R.string.hf_sort_likes
+    HfSearchSort.LAST_MODIFIED -> R.string.hf_sort_last_modified
+}
+
+/** The evidence line names what the family was classified from, never more than that. */
+@StringRes
+private fun hfEvidenceRes(evidence: HfResourceEvidence?): Int = when (evidence) {
+    HfResourceEvidence.FILE_NAME -> R.string.hf_resource_evidence_file
+    HfResourceEvidence.PIPELINE_TAG -> R.string.hf_resource_evidence_pipeline
+    HfResourceEvidence.REPO_TAG -> R.string.hf_resource_evidence_tag
+    HfResourceEvidence.NONE, null -> R.string.hf_resource_evidence_unknown
 }
 
 private fun noticeRes(notice: HfDownloadNotice): Int = when (notice) {
