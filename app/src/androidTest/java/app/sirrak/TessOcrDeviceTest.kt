@@ -1,133 +1,69 @@
 package app.sirrak
 
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.googlecode.tesseract.android.TessBaseAPI
-import java.io.File
+import app.sirrak.engine.ocr.TesseractOcrEngine
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Step Zero E1/E2 on-device proof for the 2.2.0 Lab OCR engine (docs/70).
+ * Step Zero E2 and the M1 engine proof for the 2.2.0 Lab OCR task (docs/70).
  *
- * Runs the pinned Tesseract4Android 4.9.0 AAR with the bundled tessdata_fast Arabic model on the
- * two sample pages whose host-side numbers are recorded in docs/70, and fails if either page
- * misses its documented CER gate: printed lines <= 6%, photo lines <= 15%.
- *
- * The illumination flattening here is the same preprocessing the host prototype measured; M1
- * moves it into :engine:ocr.
+ * Drives the real :engine:ocr seam - the pinned Tesseract4Android 4.9.0 AAR plus the shipped
+ * illumination-flattening preprocessing and the bundled tessdata_fast Arabic model - on the two
+ * sample pages whose host numbers are recorded in docs/70, and fails if either page misses its
+ * documented aligned-CER gate: printed lines <= 6%, photo lines <= 15%.
  */
 @RunWith(AndroidJUnit4::class)
 class TessOcrDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val testAssets = InstrumentationRegistry.getInstrumentation().context.assets
+    private val engine = TesseractOcrEngine(context)
+
+    @After
+    fun closeEngine() {
+        engine.close()
+    }
 
     @Test
     fun printedPageMeetsCerGate() {
-        val started = System.nanoTime()
-        val result = recognize("msa_clean")
-        val elapsedMs = (System.nanoTime() - started) / 1_000_000
-        Log.i(TAG, "printed page lines=${result.lines} CER=${result.cer} elapsedMs=$elapsedMs")
-        assertTrue("printed page printed ${result.lines} lines; expected at least 15", result.lines >= 15)
-        assertTrue("printed page CER ${result.cer} must be <= 0.06", result.cer <= 0.06)
+        val recognized = recognize("msa_clean")
+        Log.i(TAG, "printed page lines=${recognized.lines} CER=${recognized.cer} page=${recognized.width}x${recognized.height} engineMs=${recognized.elapsedMs}")
+        assertTrue("printed page printed ${recognized.lines} lines; expected at least 15", recognized.lines >= 15)
+        assertTrue("printed page CER ${recognized.cer} must be <= 0.06", recognized.cer <= 0.06)
     }
 
     @Test
     fun photoPageMeetsCerGate() {
-        val started = System.nanoTime()
-        val result = recognize("msa_photo")
-        val elapsedMs = (System.nanoTime() - started) / 1_000_000
-        Log.i(TAG, "photo page lines=${result.lines} CER=${result.cer} elapsedMs=$elapsedMs")
-        assertTrue("photo page printed ${result.lines} lines; expected at least 15", result.lines >= 15)
-        assertTrue("photo page CER ${result.cer} must be <= 0.15", result.cer <= 0.15)
+        val recognized = recognize("msa_photo")
+        Log.i(TAG, "photo page lines=${recognized.lines} CER=${recognized.cer} page=${recognized.width}x${recognized.height} engineMs=${recognized.elapsedMs}")
+        assertTrue("photo page printed ${recognized.lines} lines; expected at least 15", recognized.lines >= 15)
+        assertTrue("photo page CER ${recognized.cer} must be <= 0.15", recognized.cer <= 0.15)
     }
 
-    private data class Recognized(val lines: Int, val cer: Double)
+    private data class Recognized(
+        val lines: Int,
+        val cer: Double,
+        val width: Int,
+        val height: Int,
+        val elapsedMs: Long,
+    )
 
     private fun recognize(assetName: String): Recognized {
-        ensureTrainedData()
         val bitmap = testAssets.open("tess/$assetName.png").use { BitmapFactory.decodeStream(it) }
-        val prepared = flattenIllumination(bitmap)
-
-        val tess = TessBaseAPI()
-        check(tess.init(context.filesDir.absolutePath, "ara")) { "Tesseract init failed" }
-        try {
-            tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK)
-            tess.setImage(prepared)
-            val text = tess.getUTF8Text().orEmpty()
-            val produced = text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-            val reference = testAssets.open("tess/$assetName.txt").bufferedReader().use { it.readText() }
-                .split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-            return Recognized(produced.size, alignedCer(reference, produced))
+        val page = try {
+            runBlocking { engine.extract(bitmap) }
         } finally {
-            tess.recycle()
-            prepared.recycle()
             bitmap.recycle()
         }
-    }
-
-    private fun ensureTrainedData() {
-        val dir = File(context.filesDir, "tessdata").apply { mkdirs() }
-        val model = File(dir, "ara.traineddata")
-        if (model.length() > 0L) return
-        context.assets.open("tessdata/ara.traineddata").use { input ->
-            model.outputStream().use { output -> input.copyTo(output) }
-        }
-    }
-
-    /**
-     * Divides the grayscale page by a wide box-blurred copy of itself, the host prototype's
-     * "illum" preprocessing: it removes a photographed page's illumination gradient without
-     * binarising, so Tesseract's own thresholding keeps the thin Arabic strokes.
-     */
-    private fun flattenIllumination(source: Bitmap): Bitmap {
-        val width = source.width
-        val height = source.height
-        val pixels = IntArray(width * height)
-        source.getPixels(pixels, 0, width, 0, 0, width, height)
-        val gray = IntArray(pixels.size)
-        for (i in pixels.indices) {
-            val color = pixels[i]
-            val red = (color shr 16) and 0xFF
-            val green = (color shr 8) and 0xFF
-            val blue = color and 0xFF
-            gray[i] = (red * 299 + green * 587 + blue * 114) / 1000
-        }
-        val radius = 48
-        val horizontal = IntArray(gray.size)
-        for (y in 0 until height) {
-            val row = y * width
-            var sum = 0
-            for (x in -radius..radius) sum += gray[row + x.coerceIn(0, width - 1)]
-            for (x in 0 until width) {
-                horizontal[row + x] = sum / (2 * radius + 1)
-                sum -= gray[row + (x - radius).coerceIn(0, width - 1)]
-                sum += gray[row + (x + radius + 1).coerceIn(0, width - 1)]
-            }
-        }
-        val background = IntArray(gray.size)
-        for (x in 0 until width) {
-            var sum = 0
-            for (y in -radius..radius) sum += horizontal[y.coerceIn(0, height - 1) * width + x]
-            for (y in 0 until height) {
-                background[y * width + x] = sum / (2 * radius + 1)
-                sum -= horizontal[(y - radius).coerceIn(0, height - 1) * width + x]
-                sum += horizontal[(y + radius + 1).coerceIn(0, height - 1) * width + x]
-            }
-        }
-        val output = IntArray(pixels.size)
-        for (i in pixels.indices) {
-            val backgroundValue = background[i].coerceAtLeast(1)
-            val value = (gray[i] * 255 / backgroundValue).coerceIn(0, 255)
-            output[i] = (0xFF shl 24) or (value shl 16) or (value shl 8) or value
-        }
-        val flattened = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        flattened.setPixels(output, 0, width, 0, 0, width, height)
-        return flattened
+        val reference = testAssets.open("tess/$assetName.txt").bufferedReader().use { it.readText() }
+            .split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        return Recognized(page.lines.size, alignedCer(reference, page.lines), page.width, page.height, page.elapsedMs)
     }
 
     private fun alignedCer(reference: List<String>, produced: List<String>): Double {

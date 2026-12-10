@@ -145,12 +145,12 @@ dependencies {
     // PDF text extraction (Apache-2.0). Fonts need an Android Context, which is why this lives in
     // :app rather than in the pure-JVM :core:rag module.
     implementation(libs.pdfbox.android)
-    // 2.2.0 Lab Step Zero E1: the pinned Tesseract4Android 4.9.0 release AAR (Apache-2.0;
-    // Tesseract 5.5.1 + Leptonica 1.85.0), resolved from the local flatDir declared in
-    // settings.gradle.kts exactly like the sherpa-onnx AAR, so the build needs no network.
-    // The engine decision and its measured evidence are in docs/70; M1 moves this dependency
-    // into :engine:ocr together with the wrapper.
-    implementation(mapOf("name" to "tesseract4android-4.9.0", "ext" to "aar"))
+    // 2.2.0 Lab: the pure-JVM task registry and the OCR engine (the Tesseract4Android 4.9.0 AAR
+    // wrapper with the illumination-flattening preprocessing). The engine module owns the vendored
+    // AAR resolved from the local flatDir in settings.gradle.kts; the decision and its measured
+    // evidence are in docs/70. :app stays the composition root and names no Tesseract type.
+    implementation(project(":core:lab"))
+    implementation(project(":engine:ocr"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -169,6 +169,9 @@ dependencies {
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // The OCR device proof drives the real :engine:ocr seam (the AAR plus the shipped preprocessing),
+    // not TessBaseAPI directly, so the test covers what the app will call in 2.2.0.
+    androidTestImplementation(project(":engine:ocr"))
     // B6-O3: the dialog-dismissal contract is a Compose UI test. Test-only dependencies, explicitly
     // pinned to 1.7.6. No existing dependency or BOM version changes: the compose runtime of the app
     // itself stays whatever the BOM resolves, and these artifacts only join the test APK.
