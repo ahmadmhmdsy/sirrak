@@ -184,6 +184,36 @@
     <string name="embedding_error_load">تعذّر تحميل الملف كنموذج تضمين صالح.</string>
     <string name="embedding_error_storage">تعذّر حفظ النموذج على الجهاز؛ تحقق من المساحة.</string>
     <string name="embedding_error_generic">تعذّر استيراد نموذج التضمين.</string>
+    <string name="embedding_source_hf">من Hugging Face</string>
+    <string name="embedding_source_link">من رابط مباشر</string>
+    <string name="embedding_source_note">لا تُضمَّن الأوزان مع التطبيق. اختر ملف ‎.litertlm‎ من ملفات جهازك، أو ابحث عنه في مستودع Hugging Face، أو ألصق رابط https مباشرًا. يُجرَّب الملف قبل اعتماده ويبقى على جهازك.</string>
+    <string name="embedding_source_hf_title">نموذج تضمين من Hugging Face</string>
+    <string name="embedding_source_hf_hint">ألصق معرّف المستودع بصيغة owner/name أو رابط صفحته. تُعرض ملفات ‎.litertlm‎ فقط.</string>
+    <string name="embedding_source_link_title">نموذج تضمين من رابط مباشر</string>
+    <string name="embedding_source_link_hint">ألصق رابط https ينتهي بـ ‎.litertlm‎.</string>
+    <string name="embedding_source_repo">المستودع</string>
+    <string name="embedding_source_url">الرابط</string>
+    <string name="embedding_source_check">فحص المصدر</string>
+    <string name="embedding_source_scanning">جارٍ فحص المصدر…</string>
+    <string name="embedding_source_files_found">اختر الملف الذي تريد تثبيته:</string>
+    <string name="embedding_source_downloading">جارٍ التنزيل… %1$d٪</string>
+    <string name="embedding_source_downloading_sized">جارٍ التنزيل… %1$d٪ (%2$s من %3$s)</string>
+    <string name="embedding_source_verifying">جارٍ التحقق من الملف…</string>
+    <string name="embedding_source_installing">جارٍ تثبيت النموذج…</string>
+    <string name="embedding_source_done">تم تثبيت %1$s واعتماده.</string>
+    <string name="embedding_source_cancel">إلغاء التنزيل</string>
+    <string name="embedding_source_error_offline">وضع عدم الاتصال مفعّل؛ أوقفه أولًا ثم أعد المحاولة.</string>
+    <string name="embedding_source_error_metered">التنزيل متاح على شبكة Wi‑Fi غير محدودة فقط.</string>
+    <string name="embedding_source_error_network">تعذّر الوصول إلى المصدر؛ تحقق من الشبكة وأعد المحاولة.</string>
+    <string name="embedding_source_error_not_found">لم يُعثر على المصدر؛ تحقق من المعرّف أو الرابط.</string>
+    <string name="embedding_source_error_gated">المصدر يتطلب قبول الترخيص أو تسجيل الدخول بحساب Hugging Face.</string>
+    <string name="embedding_source_error_invalid_repo">أدخل معرّف مستودع صحيحًا بصيغة owner/name أو رابط صفحته.</string>
+    <string name="embedding_source_error_no_file">لا يحتوي هذا المستودع على ملف ‎.litertlm‎.</string>
+    <string name="embedding_source_error_invalid_link">أدخل رابط https مباشرًا صالحًا.</string>
+    <string name="embedding_source_error_link_format">الرابط يجب أن ينتهي بـ ‎.litertlm‎؛ ملفات ‎.zip‎ غير مقبولة هنا.</string>
+    <string name="embedding_source_error_too_large">الملف يتجاوز الحد المسموح لنموذج التضمين.</string>
+    <string name="embedding_source_error_integrity">فشل التحقق من الملف المنزَّل؛ أعد المحاولة.</string>
+    <string name="embedding_source_error_empty">الحقل فارغ.</string>
 
     <string name="library_documents_title">المستندات</string>
     <string name="library_documents_empty">لا مستندات على الجهاز بعد. استورد ملف PDF أو Markdown أو نصًا أو DOCX أو EPUB.</string>
@@ -254,6 +284,14 @@
     <string name="download_result_completed_text">اكتمل تنزيل %1$s وهو جاهز في المكتبة.</string>
     <string name="download_result_failed_title">لم يكتمل التنزيل</string>
     <string name="download_result_failed_text">لم يكتمل تنزيل %1$s. افتح التطبيق لمعرفة السبب وإعادة المحاولة.</string>
+    <string name="download_result_speech_completed_title">نموذج الإملاء جاهز</string>
+    <string name="download_result_speech_completed_text">%1$s مثبّت ومُختار للإملاء.</string>
+    <string name="download_result_speech_failed_title">لم يُثبَّت نموذج الإملاء</string>
+    <string name="download_result_speech_failed_text">تعذّر تثبيت %1$s. افتح التطبيق لمعرفة السبب وتجربة مصدر آخر.</string>
+    <string name="download_result_embedding_completed_title">نموذج التضمين جاهز</string>
+    <string name="download_result_embedding_completed_text">%1$s مثبّت واعتُمد بعد التحقق من تحميله.</string>
+    <string name="download_result_embedding_failed_title">لم يُثبَّت نموذج التضمين</string>
+    <string name="download_result_embedding_failed_text">تعذّر تثبيت %1$s. افتح التطبيق لمعرفة السبب وتجربة مصدر آخر.</string>
 
     <!-- 2.1.0: the downloads page explains a denied/blocked notification switch and offers the one
          repair Android allows an app to offer: its own notification settings. -->

@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +17,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.content.Context
+import app.sirrak.core.models.HfClient
+import app.sirrak.core.privacy.NetworkAudit
+import app.sirrak.core.privacy.OfflineModeStore
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsPageScaffold
@@ -52,10 +62,38 @@ class RagPlugin(
         RagService::class.java,
         FileEmbeddingModelStore::class.java,
         AppNavigator::class.java,
+        Context::class.java,
+        HfClient::class.java,
+        HfTokenStore::class.java,
+        NetworkAudit::class.java,
+        OfflineModeStore::class.java,
     )
 
     override fun install(scope: PluginScope) {
         val navigator = scope.service(AppNavigator::class.java)
+        val context = scope.service(Context::class.java)
+        val tokenStore = scope.service(HfTokenStore::class.java)
+        val audit = scope.service(NetworkAudit::class.java)
+        val offline = scope.service(OfflineModeStore::class.java)
+        // 2.1.0: the embedding file may come from the picker (as before) or from the Hub / a direct
+        // link. The bytes use the same transport, audit endpoint and Wi-Fi/offline rules as a model
+        // download, and the store probe is still the only thing that accepts the file.
+        val acquisitionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val host = EmbeddingAcquisitionHost(
+            client = scope.service(HfClient::class.java),
+            tokenProvider = { tokenStore.token.value },
+            transport = HttpDownloadTransport(audit = audit, endpointId = "model_download"),
+            network = AndroidNetworkPolicy(context, offline),
+            offline = offline,
+            cacheDir = File(context.cacheDir, EMBEDDING_CACHE_DIR),
+        )
+        val acquirer = EmbeddingAcquirer(
+            host = host,
+            store = embeddings,
+            scope = acquisitionScope,
+            onCompleted = { name -> DownloadNotifications.embeddingCompleted(context, name) },
+            onFailed = { name -> DownloadNotifications.embeddingFailed(context, name) },
+        )
         scope.door(
             SettingsDoor(
                 id = "advanced",
@@ -82,15 +120,25 @@ class RagPlugin(
                     title = stringResource(R.string.settings_advanced_title),
                     onBack = { navigator.back() },
                 ) {
-                    EmbeddingModelSettingsSection(embeddings = embeddings, rag = rag)
+                    EmbeddingModelSettingsSection(
+                        embeddings = embeddings,
+                        rag = rag,
+                        host = host,
+                        acquirer = acquirer,
+                    )
                 }
             },
         )
         // Reverse-order disposal: the repository's collector stops first, then the native provider.
         scope.effect {
+            acquisitionScope.cancel()
             runCatching { rag.close() }
             runCatching { embeddings.close() }
         }
+    }
+
+    private companion object {
+        const val EMBEDDING_CACHE_DIR = "embedding_sources"
     }
 }
 
@@ -103,6 +151,8 @@ class RagPlugin(
 fun EmbeddingModelSettingsSection(
     embeddings: FileEmbeddingModelStore,
     rag: RagService,
+    host: EmbeddingAcquisitionHost,
+    acquirer: EmbeddingAcquirer,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -111,6 +161,11 @@ fun EmbeddingModelSettingsSection(
     var installed by remember { mutableStateOf(embeddings.installedModel()) }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    var sourceDialog by remember { mutableStateOf<EmbeddingSourceKind?>(null) }
+    val acquireState by acquirer.state.collectAsStateWithLifecycle()
+    val acquiring = acquireState is EmbeddingAcquireState.Downloading ||
+        acquireState is EmbeddingAcquireState.Verifying ||
+        acquireState is EmbeddingAcquireState.Importing
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -131,6 +186,13 @@ fun EmbeddingModelSettingsSection(
                     if (result is EmbeddingModelImport.Rejected) failure = result.reason
                 }
             }
+        }
+    }
+
+    LaunchedEffect(acquireState) {
+        if (acquireState is EmbeddingAcquireState.Done) {
+            installed = embeddings.installedModel()
+            failure = null
         }
     }
 
@@ -162,6 +224,16 @@ fun EmbeddingModelSettingsSection(
                 // A .litertlm file has no registered MIME type, so the embedding picker shows all
                 // files; the store rejects anything that is not a loadable model.
                 onClick = { picker.launch(arrayOf("*/*")) },
+            )
+            SettingsDivider()
+            SettingsRow(
+                label = stringResource(R.string.embedding_source_hf),
+                onClick = { sourceDialog = EmbeddingSourceKind.HUGGING_FACE },
+            )
+            SettingsDivider()
+            SettingsRow(
+                label = stringResource(R.string.embedding_source_link),
+                onClick = { sourceDialog = EmbeddingSourceKind.LINK },
             )
             if (installed != null) {
                 SettingsDivider()
@@ -201,14 +273,32 @@ fun EmbeddingModelSettingsSection(
                     },
                 )
             }
-            SettingsNote(stringResource(R.string.embedding_import_note))
+            SettingsNote(stringResource(R.string.embedding_source_note))
             if (busy) {
                 SettingsNote(stringResource(R.string.embedding_working))
+            }
+            EmbeddingAcquireNote(acquireState)?.let { note ->
+                SettingsNote(note)
+            }
+            if (acquiring) {
+                SettingsRow(
+                    label = stringResource(R.string.embedding_source_cancel),
+                    onClick = { acquirer.cancel() },
+                )
             }
             failure?.let { reason ->
                 SettingsNote(stringResource(embeddingErrorLabel(reason)))
             }
         }
+    }
+
+    sourceDialog?.let { kind ->
+        EmbeddingSourceDialog(
+            kind = kind,
+            host = host,
+            onStart = { request -> acquirer.start(request) },
+            onDismiss = { sourceDialog = null },
+        )
     }
 }
 

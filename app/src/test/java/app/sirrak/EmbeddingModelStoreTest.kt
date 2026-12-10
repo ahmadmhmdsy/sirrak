@@ -67,6 +67,20 @@ class EmbeddingModelStoreTest {
     }
 
     @Test
+    fun theImportedDisplayNameSurvivesTheFixedFileName() = runBlocking {
+        val store = FileEmbeddingModelStore(root, FakeEmbeddingFactory())
+        store.import("embeddinggemma-2-740m.litertlm", bytes.size.toLong()) { ByteArrayInputStream(bytes) }
+
+        assertEquals("embeddinggemma-2-740m.litertlm", store.installedModel()?.displayName)
+        // A later process (app restart) must still show the chosen name, not "embedding.litertlm".
+        val reopened = FileEmbeddingModelStore(root, FakeEmbeddingFactory())
+        assertEquals("embeddinggemma-2-740m.litertlm", reopened.installedModel()?.displayName)
+
+        reopened.remove()
+        assertNull(reopened.installedModel())
+    }
+
+    @Test
     fun importRejectsEmptyAndTooLargeWithoutTouchingTheInstalledModel() = runBlocking {
         val factory = FakeEmbeddingFactory()
         val store = FileEmbeddingModelStore(root, factory)

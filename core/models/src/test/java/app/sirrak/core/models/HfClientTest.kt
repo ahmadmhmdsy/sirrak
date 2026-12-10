@@ -287,6 +287,39 @@ class HfClientTest {
         assertTrue(transport.urls.isEmpty())
     }
 
+    @Test
+    fun `filesAt reads the named revision instead of main`() = runBlocking {
+        val transport = FakeTransport(ok("[]"))
+
+        client(transport).filesAt("org/tiny-GGUF", revision = "dev", authorization = null)
+
+        assertEquals(
+            "https://huggingface.co/api/models/org/tiny-GGUF/tree/dev?recursive=true",
+            transport.urls.single(),
+        )
+    }
+
+    @Test
+    fun `an unsafe revision fails without a call`() = runBlocking {
+        val transport = FakeTransport(ok("[]"))
+
+        val failure = client(transport).filesAt("org/tiny-GGUF", revision = "../main", authorization = null)
+            .requireFailure()
+
+        assertEquals(HfCodes.INVALID_REPO, failure.code)
+        assertTrue(transport.urls.isEmpty())
+    }
+
+    @Test
+    fun `a 404 from the tree call keeps the status for a not-found sentence`() = runBlocking {
+        val failure = client(FakeTransport(HfHttpResponse(status = 404, body = "")))
+            .filesAt("org/missing-GGUF", revision = "main", authorization = null)
+            .requireFailure()
+
+        assertEquals(HfCodes.HTTP_ERROR, failure.code)
+        assertEquals(404, failure.status)
+    }
+
     // ------------------------------------------------------------------ details
 
     @Test

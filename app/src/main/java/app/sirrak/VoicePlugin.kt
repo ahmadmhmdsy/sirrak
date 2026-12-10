@@ -23,6 +23,8 @@ import app.sirrak.core.speech.DictationMode
 import app.sirrak.core.speech.DictationSettings
 import app.sirrak.core.speech.DictationState
 import app.sirrak.core.speech.ReadAloudController
+import app.sirrak.core.speech.SpeechModelInstaller
+import app.sirrak.core.speech.SpeechModelSourceHost
 import app.sirrak.core.speech.SpeechModelStore
 import app.sirrak.core.speech.TranscriptionEngine
 import app.sirrak.feature.voice.DictationMicButton
@@ -54,6 +56,8 @@ class VoicePlugin : Plugin {
         ReadAloudController::class.java,
         ComposerTextRequests::class.java,
         AppNavigator::class.java,
+        SpeechModelInstaller::class.java,
+        SpeechModelSourceHost::class.java,
     )
 
     override fun install(scope: PluginScope) {
@@ -64,6 +68,8 @@ class VoicePlugin : Plugin {
         val readAloud = scope.service(ReadAloudController::class.java)
         val requests = scope.service(ComposerTextRequests::class.java)
         val navigator = scope.service(AppNavigator::class.java)
+        val speechInstaller = scope.service(SpeechModelInstaller::class.java)
+        val speechSources = scope.service(SpeechModelSourceHost::class.java)
 
         val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         bridgeScope.launch {
@@ -110,7 +116,13 @@ class VoicePlugin : Plugin {
                     title = stringResource(R.string.settings_voice_title),
                     onBack = { navigator.back() },
                 ) {
-                    VoiceSettingsSection(engine = engine, models = models, settings = settings)
+                    VoiceSettingsSection(
+                        engine = engine,
+                        models = models,
+                        settings = settings,
+                        installer = speechInstaller,
+                        sources = speechSources,
+                    )
                     ReadAloudSettingsSection(controller = readAloud)
                 }
             },

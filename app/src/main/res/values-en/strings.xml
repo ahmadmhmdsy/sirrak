@@ -172,6 +172,36 @@
     <string name="embedding_error_load">The file could not be loaded as a valid embedding model.</string>
     <string name="embedding_error_storage">The model could not be saved; check free space.</string>
     <string name="embedding_error_generic">The embedding model could not be imported.</string>
+    <string name="embedding_source_hf">From Hugging Face</string>
+    <string name="embedding_source_link">From a direct link</string>
+    <string name="embedding_source_note">The weights are not shipped with the app. Pick a .litertlm file from this device, browse a Hugging Face repository, or paste a direct https link. The file is checked before it is accepted and stays on your device.</string>
+    <string name="embedding_source_hf_title">Embedding model from Hugging Face</string>
+    <string name="embedding_source_hf_hint">Paste a repository id (owner/name) or its page URL. Only .litertlm files are listed.</string>
+    <string name="embedding_source_link_title">Embedding model from a direct link</string>
+    <string name="embedding_source_link_hint">Paste an https link that ends with .litertlm.</string>
+    <string name="embedding_source_repo">Repository</string>
+    <string name="embedding_source_url">Link</string>
+    <string name="embedding_source_check">Check source</string>
+    <string name="embedding_source_scanning">Checking the source…</string>
+    <string name="embedding_source_files_found">Choose the file to install:</string>
+    <string name="embedding_source_downloading">Downloading… %1$d%%</string>
+    <string name="embedding_source_downloading_sized">Downloading… %1$d%% (%2$s of %3$s)</string>
+    <string name="embedding_source_verifying">Verifying the file…</string>
+    <string name="embedding_source_installing">Installing the model…</string>
+    <string name="embedding_source_done">%1$s is installed and accepted.</string>
+    <string name="embedding_source_cancel">Cancel download</string>
+    <string name="embedding_source_error_offline">Offline mode is on; turn it off and try again.</string>
+    <string name="embedding_source_error_metered">Downloads run on unmetered Wi‑Fi only.</string>
+    <string name="embedding_source_error_network">The source could not be reached; check the network and try again.</string>
+    <string name="embedding_source_error_not_found">The source was not found; check the id or link.</string>
+    <string name="embedding_source_error_gated">The source needs a licence accepted or a Hugging Face account sign-in.</string>
+    <string name="embedding_source_error_invalid_repo">Enter a valid repository id (owner/name) or its page URL.</string>
+    <string name="embedding_source_error_no_file">This repository has no .litertlm file.</string>
+    <string name="embedding_source_error_invalid_link">Enter a valid direct https link.</string>
+    <string name="embedding_source_error_link_format">The link must end with .litertlm; .zip files are not accepted here.</string>
+    <string name="embedding_source_error_too_large">The file exceeds the embedding-model size limit.</string>
+    <string name="embedding_source_error_integrity">The downloaded file failed verification; try again.</string>
+    <string name="embedding_source_error_empty">The field is empty.</string>
 
     <string name="library_documents_title">Documents</string>
     <string name="library_documents_empty">No documents on this device yet. Import a PDF, Markdown, text, DOCX or EPUB file.</string>
@@ -234,6 +264,14 @@
     <string name="download_result_completed_text">%1$s finished downloading and is ready in the Library.</string>
     <string name="download_result_failed_title">Download did not finish</string>
     <string name="download_result_failed_text">%1$s did not finish downloading. Open the app to see the reason and retry.</string>
+    <string name="download_result_speech_completed_title">Speech model ready</string>
+    <string name="download_result_speech_completed_text">%1$s is installed and selected for dictation.</string>
+    <string name="download_result_speech_failed_title">Speech model was not installed</string>
+    <string name="download_result_speech_failed_text">%1$s could not be installed. Open the app to see the reason and try another source.</string>
+    <string name="download_result_embedding_completed_title">Embedding model ready</string>
+    <string name="download_result_embedding_completed_text">%1$s is installed and passed the load check.</string>
+    <string name="download_result_embedding_failed_title">Embedding model was not installed</string>
+    <string name="download_result_embedding_failed_text">%1$s could not be installed. Open the app to see the reason and try another source.</string>
 
     <!-- 2.1.0: the downloads page explains a denied/blocked notification switch and offers the one
          repair Android allows an app to offer: its own notification settings. -->

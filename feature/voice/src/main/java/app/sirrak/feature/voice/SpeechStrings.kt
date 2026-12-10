@@ -40,6 +40,9 @@ fun speechReasonRes(reason: String?): Int = when (reason) {
     SpeechReasons.SOURCE_REPO_GATED -> R.string.dictation_reason_source_repo_gated
     SpeechReasons.SOURCE_NETWORK_FAILED -> R.string.dictation_reason_source_network_failed
     SpeechReasons.SOURCE_UNAVAILABLE -> R.string.dictation_reason_source_unavailable
+    SpeechReasons.SOURCE_OFFLINE -> R.string.dictation_reason_source_offline
+    SpeechReasons.SOURCE_METERED -> R.string.dictation_reason_source_metered
+    SpeechReasons.SOURCE_LINK_NOT_FOUND -> R.string.dictation_reason_source_link_not_found
     SpeechReasons.SOURCE_NO_WHISPER_FILES -> R.string.dictation_reason_source_no_whisper_files
     SpeechReasons.SOURCE_MISSING_ENCODER -> R.string.dictation_reason_source_missing_encoder
     SpeechReasons.SOURCE_MISSING_DECODER -> R.string.dictation_reason_source_missing_decoder

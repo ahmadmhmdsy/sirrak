@@ -67,6 +67,9 @@ class FileEmbeddingModelStore(
      * import clears it; removing the model clears it; nothing else disables the guard (ADR-4).
      */
     private val failureMarker = File(dir, FAILURE_MARKER)
+    // The imported file is always renamed to one fixed name so the provider path never changes; this
+    // sidecar keeps the name the reader actually chose, so the card does not claim a generic file name.
+    private val displayNameFile = File(dir, DISPLAY_NAME_FILE)
     private val loadMutex = Mutex()
     private val stateMutex = Any()
     private var provider: EmbeddingProvider? = null
@@ -83,7 +86,7 @@ class FileEmbeddingModelStore(
     }
 
     fun installedModel(): EmbeddingModelInfo? = if (modelFile.isFile) {
-        EmbeddingModelInfo(modelFile.name, modelFile.length())
+        EmbeddingModelInfo(storedDisplayName() ?: modelFile.name, modelFile.length())
     } else {
         null
     }
@@ -183,6 +186,7 @@ class FileEmbeddingModelStore(
             }
             loadFailed = false
             clearLoadFailure()
+            runCatching { displayNameFile.writeText(displayName.take(MAX_DISPLAY_NAME)) }
             _status.value = EmbeddingStatus.Ready(modelId, dimensions)
             EmbeddingModelImport.Imported(EmbeddingModelInfo(displayName, total))
         } catch (error: Exception) {
@@ -197,6 +201,7 @@ class FileEmbeddingModelStore(
         closeProvider()
         loadFailed = false
         clearLoadFailure()
+        runCatching { displayNameFile.delete() }
         val deleted = !modelFile.exists() || modelFile.delete()
         _status.value = if (modelFile.isFile) {
             EmbeddingStatus.Failed(REASON_STORAGE)
@@ -240,6 +245,10 @@ class FileEmbeddingModelStore(
         EmbeddingStatus.Missing
     }
 
+    private fun storedDisplayName(): String? = runCatching {
+        displayNameFile.takeIf { it.isFile }?.readText()?.trim()
+    }.getOrNull()?.takeIf { it.isNotEmpty() }
+
     private fun replace(temp: File, target: File): Boolean {
         if (temp.renameTo(target)) return true
         target.delete()
@@ -254,6 +263,8 @@ class FileEmbeddingModelStore(
         const val REASON_IMPORT = "embedding_import_failed"
         private const val TEMP_SUFFIX = ".tmp"
         private const val FAILURE_MARKER = "load-failed.txt"
+        private const val DISPLAY_NAME_FILE = "display-name.txt"
+        private const val MAX_DISPLAY_NAME = 120
         private const val COPY_BUFFER = 64 * 1024
         private const val LOAD_FAILED = "embedding_load_failed"
     }

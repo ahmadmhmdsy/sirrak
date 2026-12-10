@@ -99,7 +99,7 @@ fun VoiceSettingsSection(
         SettingsSection(title = stringResource(R.string.dictation_section_title)) {
             SettingsRow(
                 label = stringResource(R.string.dictation_status),
-                value = engineStatusLabel(engineStatus, busyAny),
+                value = engineStatusLabel(engineStatus, busyAny, hasModel = selected != null),
             )
             SettingsRow(
                 label = stringResource(R.string.dictation_model),
@@ -199,10 +199,17 @@ fun VoiceSettingsSection(
 }
 
 @Composable
-private fun engineStatusLabel(status: TranscriptionStatus, busy: Boolean): String = when {
+private fun engineStatusLabel(
+    status: TranscriptionStatus,
+    busy: Boolean,
+    hasModel: Boolean,
+): String = when {
     busy -> stringResource(R.string.dictation_status_working)
     status == TranscriptionStatus.READY -> stringResource(R.string.dictation_status_ready)
     status == TranscriptionStatus.LOADING -> stringResource(R.string.dictation_status_loading)
     status == TranscriptionStatus.FAILED -> stringResource(R.string.dictation_status_failed)
+    // An installed model that the engine has not opened yet is not "missing": the old bare
+    // "not loaded" read as if nothing were installed. Say what happens next instead.
+    hasModel -> stringResource(R.string.dictation_status_installed)
     else -> stringResource(R.string.dictation_status_unloaded)
 }

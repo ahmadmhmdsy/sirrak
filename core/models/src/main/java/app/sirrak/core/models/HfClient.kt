@@ -150,12 +150,16 @@ sealed interface HfResult<out T> {
 
     /**
      * The call was attempted but produced no usable answer. [retryable] is known at the failure
-     * site; [retryAfterSeconds] is filled from Retry-After on [HfCodes.RATE_LIMITED].
+     * site; [retryAfterSeconds] is filled from Retry-After on [HfCodes.RATE_LIMITED]; [status] is
+     * the HTTP status when the Hub answered, so a caller that must distinguish "no such repository"
+     * (404) from "the Hub failed" (5xx) can — one narrow use, the speech-model source, where the
+     * wrong sentence would blame the connection for a typo.
      */
     data class Failure(
         val code: String,
         val retryable: Boolean,
         val retryAfterSeconds: Long? = null,
+        val status: Int? = null,
     ) : HfResult<Nothing>
 }
 
@@ -366,11 +370,26 @@ class HfClient(
      * is what fills the downloader's expected size and checksum, so the page calls it once per repo
      * and caches the answer — never once per rendered row.
      */
-    suspend fun files(repo: String, authorization: String? = null): HfResult<List<HfRepoFile>> {
+    suspend fun files(repo: String, authorization: String? = null): HfResult<List<HfRepoFile>> =
+        filesAt(repo = repo, revision = DEFAULT_REVISION, authorization = authorization)
+
+    /**
+     * The files of [repo] at [revision], flattened (`recursive=true`). A speech-model source may name
+     * a non-default revision (a `/tree/<revision>` page pasted by the reader), and listing `main`
+     * there would describe different bytes than the plan downloads. The revision is validated with
+     * the same shape [app.sirrak.core.speech.SpeechRepo] accepts before it becomes a URL path.
+     */
+    suspend fun filesAt(
+        repo: String,
+        revision: String,
+        authorization: String? = null,
+    ): HfResult<List<HfRepoFile>> {
         val id = repoIdOrNull(repo) ?: return HfResult.Failure(HfCodes.INVALID_REPO, retryable = false)
+        if (!REVISION.matches(revision)) return HfResult.Failure(HfCodes.INVALID_REPO, retryable = false)
         return execute(
             kind = HfCallKind.METADATA,
-            url = "$API_BASE/api/models/$id/tree/main?recursive=true",
+            url = "$API_BASE/api/models/$id/tree/" +
+                URLEncoder.encode(revision, Charsets.UTF_8.name()) + "?recursive=true",
             authorization = authorization,
             parse = ::parseFiles,
         )
@@ -444,14 +463,18 @@ class HfClient(
             code = HfCodes.RATE_LIMITED,
             retryable = true,
             retryAfterSeconds = retryAfterSeconds(response),
+            status = response.status,
         )
 
         // The Hub answers a gated or private repo with 401/403: the fix is a token, not a retry.
         response.status == STATUS_UNAUTHORIZED || response.status == STATUS_FORBIDDEN ->
-            HfResult.Failure(code = HfCodes.GATED, retryable = false)
+            HfResult.Failure(code = HfCodes.GATED, retryable = false, status = response.status)
 
-        response.status !in 200..299 ->
-            HfResult.Failure(code = HfCodes.HTTP_ERROR, retryable = response.status >= 500)
+        response.status !in 200..299 -> HfResult.Failure(
+            code = HfCodes.HTTP_ERROR,
+            retryable = response.status >= 500,
+            status = response.status,
+        )
 
         else -> null
     }
@@ -619,6 +642,7 @@ class HfClient(
     private companion object {
         const val API_HOST = "huggingface.co"
         const val API_BASE = "https://$API_HOST"
+        const val DEFAULT_REVISION = "main"
         const val DEFAULT_LIMIT = 20
         const val MIN_LIMIT = 1
         const val MAX_LIMIT = 100
@@ -627,5 +651,8 @@ class HfClient(
         const val STATUS_TOO_MANY_REQUESTS = 429
         const val DEFAULT_RETRY_AFTER_SECONDS = 60L
         val NEXT_LINK = Regex("<([^>]+)>\\s*;\\s*rel=\"?next\"?")
+
+        /** The revision shape a Hub tree call accepts as one URL path segment. */
+        val REVISION = Regex("^[A-Za-z0-9._-]{1,100}$")
     }
 }

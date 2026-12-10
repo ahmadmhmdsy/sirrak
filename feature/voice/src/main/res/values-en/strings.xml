@@ -7,6 +7,7 @@
     <string name="dictation_status_loading">Loading…</string>
     <string name="dictation_status_failed">Could not load</string>
     <string name="dictation_status_unloaded">Not loaded</string>
+    <string name="dictation_status_installed">Installed · loads on first use</string>
     <string name="dictation_status_working">Working…</string>
     <string name="dictation_model">Model</string>
     <string name="dictation_no_model">No model</string>
@@ -103,6 +104,9 @@
     <string name="dictation_reason_source_repo_gated">This repository needs a sign-in or a licence acceptance, so the app cannot download it.</string>
     <string name="dictation_reason_source_network_failed">Could not reach the source. Check your connection and try again.</string>
     <string name="dictation_reason_source_unavailable">This build cannot download models yet. Use “From files”.</string>
+    <string name="dictation_reason_source_offline">Offline-only mode is on, so no model can be downloaded. Turn it off in Privacy &amp; data, then try again.</string>
+    <string name="dictation_reason_source_metered">Speech-model downloads wait for Wi-Fi. Connect to Wi-Fi, then try again.</string>
+    <string name="dictation_reason_source_link_not_found">The file was not found at that link. Check the link or use another source.</string>
     <string name="dictation_reason_source_no_whisper_files">No Whisper files were found in this source.</string>
     <string name="dictation_reason_source_missing_encoder">The source has no encoder file.</string>
     <string name="dictation_reason_source_missing_decoder">The source has no decoder file.</string>

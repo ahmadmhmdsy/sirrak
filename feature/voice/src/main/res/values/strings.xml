@@ -7,6 +7,7 @@
     <string name="dictation_status_loading">جارٍ التحميل…</string>
     <string name="dictation_status_failed">تعذّر التحميل</string>
     <string name="dictation_status_unloaded">غير محمّل</string>
+    <string name="dictation_status_installed">مثبّت · يُحمّل عند أول إملاء</string>
     <string name="dictation_status_working">جارٍ العمل…</string>
     <string name="dictation_model">النموذج</string>
     <string name="dictation_no_model">لا يوجد نموذج</string>
@@ -103,6 +104,9 @@
     <string name="dictation_reason_source_repo_gated">هذا المستودع يحتاج تسجيل دخول أو قبول ترخيص، ولا يمكن تنزيله من التطبيق.</string>
     <string name="dictation_reason_source_network_failed">تعذّر الاتصال بالمصدر. تحقّق من اتصالك ثم أعد المحاولة.</string>
     <string name="dictation_reason_source_unavailable">هذه النسخة لا تستطيع تنزيل النماذج بعد. استخدم «من ملفات».</string>
+    <string name="dictation_reason_source_offline">الوضع غير المتصل مفعّل، فلا يمكن تنزيل نموذج. أوقفه من «الخصوصية والبيانات» ثم أعد المحاولة.</string>
+    <string name="dictation_reason_source_metered">تنزيل نموذج الصوت ينتظر شبكة Wi-Fi. اتصل بشبكة Wi-Fi ثم أعد المحاولة.</string>
+    <string name="dictation_reason_source_link_not_found">لم يُعثر على الملف عند هذا الرابط. تحقّق من الرابط أو استخدم مصدرًا آخر.</string>
     <string name="dictation_reason_source_no_whisper_files">لم يُعثر على ملفات Whisper في هذا المصدر.</string>
     <string name="dictation_reason_source_missing_encoder">لا يوجد ملف مُرمِّز (encoder) في المصدر.</string>
     <string name="dictation_reason_source_missing_decoder">لا يوجد ملف مُفكِّك ترميز (decoder) في المصدر.</string>

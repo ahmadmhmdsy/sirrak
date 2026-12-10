@@ -40,6 +40,14 @@ object DownloadNotifications {
     const val COMPLETED_ID = 4103
     const val FAILED_ID = 4104
 
+    /** Speech models get their own slots: installing a Whisper set must not overwrite a model result. */
+    const val SPEECH_COMPLETED_ID = 4105
+    const val SPEECH_FAILED_ID = 4106
+
+    /** Embedding models get their own slots too, for the same reason. */
+    const val EMBEDDING_COMPLETED_ID = 4107
+    const val EMBEDDING_FAILED_ID = 4108
+
     /**
      * Creates both channels. Called from [SirrakApplication] so Android settings lists them even before
      * a first download, and from the service before it promotes itself.
@@ -124,6 +132,46 @@ object DownloadNotifications {
             id = FAILED_ID,
             title = context.getString(R.string.download_result_failed_title),
             text = context.getString(R.string.download_result_failed_text, displayName),
+        )
+    }
+
+    /** A speech model downloaded from a source and is now the selected dictation model. */
+    fun speechCompleted(context: Context, displayName: String) {
+        post(
+            context = context,
+            id = SPEECH_COMPLETED_ID,
+            title = context.getString(R.string.download_result_speech_completed_title),
+            text = context.getString(R.string.download_result_speech_completed_text, displayName),
+        )
+    }
+
+    /** A speech install stopped with a stable reason; the Settings card shows the sentence. */
+    fun speechFailed(context: Context, displayName: String) {
+        post(
+            context = context,
+            id = SPEECH_FAILED_ID,
+            title = context.getString(R.string.download_result_speech_failed_title),
+            text = context.getString(R.string.download_result_speech_failed_text, displayName),
+        )
+    }
+
+    /** An embedding model downloaded from a source and passed the load probe. */
+    fun embeddingCompleted(context: Context, displayName: String) {
+        post(
+            context = context,
+            id = EMBEDDING_COMPLETED_ID,
+            title = context.getString(R.string.download_result_embedding_completed_title),
+            text = context.getString(R.string.download_result_embedding_completed_text, displayName),
+        )
+    }
+
+    /** An embedding download or import was rejected; the Advanced card shows the sentence. */
+    fun embeddingFailed(context: Context, displayName: String) {
+        post(
+            context = context,
+            id = EMBEDDING_FAILED_ID,
+            title = context.getString(R.string.download_result_embedding_failed_title),
+            text = context.getString(R.string.download_result_embedding_failed_text, displayName),
         )
     }
 
