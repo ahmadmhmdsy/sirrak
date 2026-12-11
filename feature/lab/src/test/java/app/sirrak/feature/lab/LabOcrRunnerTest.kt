@@ -72,6 +72,17 @@ class LabOcrRunnerTest {
     }
 
     @Test
+    fun aCancelledRunReturnsToIdleInsteadOfSpinning() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val runner = LabOcrRunner(FakeService(result = result, gate = gate))
+        val job = launch { runner.extract(image) }
+        while (runner.state.value !is LabOcrUiState.Working) yield()
+        job.cancel()
+        job.join()
+        assertEquals(LabOcrUiState.Idle, runner.state.value)
+    }
+
+    @Test
     fun oneRunAtATimeAndResetIsIgnoredMidRun() = runBlocking {
         val gate = CompletableDeferred<Unit>()
         val service = FakeService(result = result, gate = gate)

@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -47,7 +48,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
+import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.lab.LabDraft
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabImage
@@ -57,6 +60,8 @@ import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabRunService
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,6 +98,9 @@ fun LabOcrScreen(
     var pendingCapture by remember { mutableStateOf<File?>(null) }
     var accepting by remember { mutableStateOf(false) }
     var activeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var runJob by remember { mutableStateOf<Job?>(null) }
+    var previewFailed by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<Int?>(null) }
     val emptyDrafts = remember { MutableStateFlow<List<LabDraft>>(emptyList()) }
     val liveDrafts by (runs?.drafts ?: emptyDrafts).collectAsStateWithLifecycle()
     val activeDraft = activeId?.let { id -> liveDrafts.firstOrNull { it.id == id } }
@@ -115,6 +123,21 @@ fun LabOcrScreen(
         else -> LabOcrUiState.Failed(LabOcrFailure.ENGINE_FAILED)
     }
 
+    // a11y P1-02: the audio page spoke its phases; OCR was silent outside audio, so TalkBack heard
+    // nothing when a run started, finished, or failed. One polite announcement per change, through the
+    // shared primitive chat and audio use.
+    val announcement = when (val current = state) {
+        is LabOcrUiState.Working -> stringResource(R.string.lab_ocr_extracting)
+        is LabOcrUiState.Done -> stringResource(
+            if (current.result.text.isEmpty()) R.string.lab_ocr_empty_result else R.string.lab_ocr_announce_done,
+        )
+        is LabOcrUiState.Failed -> stringResource(
+            if (interrupted) R.string.lab_ocr_error_interrupted else failureMessage(current.failure),
+        )
+        LabOcrUiState.Idle -> null
+    }
+    announcement?.let { AnnounceOnce(it) }
+
     fun acceptBytes(bytes: ByteArray?, mimeType: String?) {
         if (bytes == null || bytes.isEmpty()) {
             notice = R.string.lab_ocr_pick_failed
@@ -123,7 +146,10 @@ fun LabOcrScreen(
         image = LabImage(bytes, mimeType)
         editorText = ""
         notice = null
+        info = null
         activeId = null
+        runJob?.cancel()
+        runJob = null
         runner.reset()
     }
 
@@ -173,8 +199,12 @@ fun LabOcrScreen(
     LaunchedEffect(image) {
         preview?.recycle()
         preview = null
+        previewFailed = false
         val bytes = image?.bytes ?: return@LaunchedEffect
-        preview = withContext(Dispatchers.IO) { decodePreview(bytes) }
+        val decoded = withContext(Dispatchers.IO) { decodePreview(bytes) }
+        preview = decoded
+        // SC-N-04: a page that cannot be previewed still deserves a line, not a blank gap.
+        previewFailed = decoded == null
     }
     val currentPreview = rememberUpdatedState(preview)
     DisposableEffect(Unit) {
@@ -189,10 +219,31 @@ fun LabOcrScreen(
     fun startExtraction() {
         val current = image ?: return
         notice = null
+        info = null
         if (runs != null) {
             activeId = runs.startOcr(current)
         } else {
-            scope.launch { runner.extract(current) }
+            runJob = scope.launch { runner.extract(current) }
+        }
+    }
+
+    // IX-F-07: OCR could only be stopped by leaving the page and discarding the draft. The page now
+    // owns the stop, through the same app-scoped owner the audio page cancels, and the fallback job.
+    fun cancelExtraction() {
+        val id = activeId
+        if (runs != null && id != null) {
+            runs.cancel(id)
+        } else {
+            runJob?.cancel()
+        }
+        runJob = null
+        info = R.string.lab_ocr_cancelled
+    }
+
+    LaunchedEffect(info) {
+        if (info != null) {
+            delay(CANCEL_NOTE_MILLIS)
+            info = null
         }
     }
 
@@ -227,6 +278,14 @@ fun LabOcrScreen(
                 }
             } else {
                 Preview(preview = preview)
+                if (image != null && previewFailed) {
+                    Text(
+                        text = stringResource(R.string.lab_ocr_preview_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.statusLiveRegion(),
+                    )
+                }
                 when (val currentState = state) {
                     LabOcrUiState.Working -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,6 +294,7 @@ fun LabOcrScreen(
                             Text(
                                 text = stringResource(R.string.lab_ocr_extracting),
                                 style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.statusLiveRegion(),
                             )
                         }
                         Text(
@@ -244,6 +304,9 @@ fun LabOcrScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        TextButton(onClick = ::cancelExtraction) {
+                            Text(stringResource(R.string.lab_ocr_cancel))
+                        }
                     }
                     is LabOcrUiState.Done -> {
                         val result = currentState
@@ -252,6 +315,7 @@ fun LabOcrScreen(
                                 text = stringResource(R.string.lab_ocr_empty_result),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.statusLiveRegion(),
                             )
                         } else {
                             LabResultEditor(
@@ -276,6 +340,7 @@ fun LabOcrScreen(
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.statusLiveRegion(),
                         )
                         if (image != null) {
                             Button(onClick = ::startExtraction) {
@@ -290,7 +355,10 @@ fun LabOcrScreen(
                         image = null
                         editorText = ""
                         notice = null
+                        info = null
                         activeId = null
+                        runJob?.cancel()
+                        runJob = null
                         runner.reset()
                     },
                     enabled = state !is LabOcrUiState.Working,
@@ -301,6 +369,14 @@ fun LabOcrScreen(
                     text = stringResource(message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                )
+            }
+            info?.let { message ->
+                Text(
+                    text = stringResource(message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.statusLiveRegion(),
                 )
             }
         }
@@ -352,5 +428,6 @@ private fun decodePreview(bytes: ByteArray): Bitmap? = try {
 
 
 private const val PREVIEW_MAX_SIDE = 1600
+private const val CANCEL_NOTE_MILLIS = 4_000L
 private const val CAPTURE_DIRECTORY = "captures"
 private const val FILE_PROVIDER_SUFFIX = ".fileprovider"

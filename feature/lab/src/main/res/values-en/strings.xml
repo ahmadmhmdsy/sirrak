@@ -58,6 +58,10 @@
     <string name="lab_ocr_error_memory">Not enough memory for this image. Try a smaller one.</string>
     <string name="lab_ocr_error_engine">The text could not be extracted. Try another image.</string>
     <string name="lab_ocr_empty_result">No text was found in this image. Try a clearer photo.</string>
+    <string name="lab_ocr_cancel">Cancel</string>
+    <string name="lab_ocr_cancelled">Extraction cancelled. You can try again.</string>
+    <string name="lab_ocr_announce_done">Text extraction finished. The text is ready to edit.</string>
+    <string name="lab_ocr_preview_failed">The preview could not be shown; you can still extract the text.</string>
     <string name="lab_result_label">Text</string>
     <string name="lab_result_hint">You can edit the text before copying or sharing it.</string>
     <string name="lab_result_copy">Copy</string>

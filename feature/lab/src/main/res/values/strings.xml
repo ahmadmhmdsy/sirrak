@@ -58,6 +58,10 @@
     <string name="lab_ocr_error_memory">الذاكرة غير كافية لهذه الصورة. جرّب صورة أصغر.</string>
     <string name="lab_ocr_error_engine">تعذّر استخراج النص. جرّب صورة أخرى.</string>
     <string name="lab_ocr_empty_result">لم نجد نصًا في هذه الصورة. جرّب صورة أوضح.</string>
+    <string name="lab_ocr_cancel">إلغاء</string>
+    <string name="lab_ocr_cancelled">أُلغي الاستخراج. يمكنك المحاولة من جديد.</string>
+    <string name="lab_ocr_announce_done">اكتمل استخراج النص. النص جاهز للتعديل.</string>
+    <string name="lab_ocr_preview_failed">تعذّر عرض معاينة الصورة، ويمكنك متابعة الاستخراج.</string>
     <string name="lab_result_label">النص</string>
     <string name="lab_result_hint">يمكنك تعديل النص قبل نسخه أو مشاركته.</string>
     <string name="lab_result_copy">نسخ</string>

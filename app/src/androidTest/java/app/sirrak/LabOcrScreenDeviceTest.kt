@@ -2,7 +2,12 @@ package app.sirrak
 
 import android.util.Log
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -17,6 +22,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.sirrak.core.design.LocalAppContext
 import app.sirrak.core.design.SirrakTheme
 import app.sirrak.core.lab.LabImage
+import app.sirrak.core.lab.LabOcrException
+import app.sirrak.core.lab.LabOcrFailure
+import app.sirrak.core.lab.LabOcrResult
+import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabTasks
 import app.sirrak.core.runtime.AppConfig
 import app.sirrak.core.runtime.AppContext
@@ -26,6 +35,7 @@ import app.sirrak.feature.lab.LabOcrScreen
 import app.sirrak.feature.lab.LabScreen
 import app.sirrak.feature.lab.R as LabR
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +58,11 @@ class LabOcrScreenDeviceTest {
     private val extractLabel = context.getString(LabR.string.lab_ocr_extract)
     private val copyLabel = context.getString(LabR.string.lab_result_copy)
     private val copiedLabel = context.getString(LabR.string.lab_result_copied)
+    private val extractingLabel = context.getString(LabR.string.lab_ocr_extracting)
+    private val cancelLabel = context.getString(LabR.string.lab_ocr_cancel)
+    private val cancelledLabel = context.getString(LabR.string.lab_ocr_cancelled)
+    private val anotherLabel = context.getString(LabR.string.lab_ocr_another)
+    private val modelErrorLabel = context.getString(LabR.string.lab_ocr_error_model)
     private val taskTitle = context.getString(LabR.string.lab_task_ocr_title)
 
     @Test
@@ -101,6 +116,73 @@ class LabOcrScreenDeviceTest {
         Log.i(TAG, "ocr ui rssPeakKb=" + peakRssKb() + " textChars=" + fieldText.length)
         compose.onNodeWithText(copyLabel).performScrollTo().performClick()
         compose.onNodeWithText(copiedLabel).performScrollTo().assertIsDisplayed()
+        // a11y P1-02: the confirmation is a polite live region, so TalkBack reads it without focus.
+        compose.onNodeWithText(copiedLabel).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
+    }
+
+    @Test
+    fun theWorkingStateIsAnnouncedAndTheRunCanBeStopped() {
+        val gate = CompletableDeferred<Unit>()
+        val engine = object : LabOcrService {
+            override suspend fun extract(image: LabImage): LabOcrResult {
+                gate.await()
+                return LabOcrResult("نص تجريبي", listOf("نص تجريبي"), 1, 1, 0L)
+            }
+        }
+        val bytes = testAssets.open("tess/msa_clean.png").use { it.readBytes() }
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContext provides AppContext(AppConfig())) {
+                SirrakTheme(mode = ThemeMode.SYSTEM) {
+                    LabOcrScreen(engine = engine, onBack = {}, initialImage = LabImage(bytes, "image/png"))
+                }
+            }
+        }
+        compose.onNode(hasText(extractLabel) and hasClickAction()).assertIsDisplayed().performClick()
+        compose.waitUntil(timeoutMillis = 20_000L) {
+            compose.onAllNodesWithText(extractingLabel).fetchSemanticsNodes().isNotEmpty()
+        }
+        // a11y P1-02: start is a polite live region.
+        compose.onNodeWithText(extractingLabel).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
+        // SC-N-04: another image stays unavailable while the run is in flight.
+        compose.onNodeWithText(anotherLabel).performScrollTo().assertIsNotEnabled()
+        // IX-F-07: the page can stop its own run without leaving.
+        compose.onNodeWithText(cancelLabel).performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 20_000L) {
+            compose.onAllNodesWithText(cancelledLabel).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(cancelledLabel).performScrollTo().assertIsDisplayed().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
+        compose.onAllNodesWithText(extractingLabel).assertCountEquals(0)
+        gate.complete(Unit)
+    }
+
+    @Test
+    fun aFailedExtractionIsAnnouncedByALiveRegion() {
+        val engine = object : LabOcrService {
+            override suspend fun extract(image: LabImage): LabOcrResult =
+                throw LabOcrException(LabOcrFailure.MODEL_MISSING, "no model on this device")
+        }
+        val bytes = testAssets.open("tess/msa_clean.png").use { it.readBytes() }
+        compose.setContent {
+            CompositionLocalProvider(LocalAppContext provides AppContext(AppConfig())) {
+                SirrakTheme(mode = ThemeMode.SYSTEM) {
+                    LabOcrScreen(engine = engine, onBack = {}, initialImage = LabImage(bytes, "image/png"))
+                }
+            }
+        }
+        compose.onNode(hasText(extractLabel) and hasClickAction()).assertIsDisplayed().performClick()
+        compose.waitUntil(timeoutMillis = 20_000L) {
+            compose.onAllNodesWithText(modelErrorLabel).fetchSemanticsNodes().isNotEmpty()
+        }
+        // a11y P1-02: failure is a polite live region too.
+        compose.onNodeWithText(modelErrorLabel).assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite),
+        )
     }
 
     private fun peakRssKb(): Long = runCatching {

@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
@@ -94,7 +98,20 @@ fun LabAudioScreen(
             LabAudioFailure.entries.firstOrNull { it.id == activeDraft.failureId } ?: LabAudioFailure.FAILED,
         )
     }
-    val availability = remember(service) { service.availability() }
+    // SC-N-08: availability used to be one snapshot per composition, so a speech model installed
+    // while the page was open (Settings sits on top of it) never reached the card. Re-read on resume,
+    // the same pattern the Library uses for a system setting.
+    var availability by remember(service) { mutableStateOf(service.availability()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, service) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                availability = service.availability()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val shareTitle = stringResource(R.string.lab_audio_share_title)
 
     var uri by remember { mutableStateOf(initialUri) }

@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.sirrak.core.design.statusLiveRegion
 import kotlinx.coroutines.delay
 
 /**
@@ -89,10 +90,13 @@ internal fun LabResultActions(
             }
         }
         if (copied) {
+            // a11y P1-02: the confirmation is a new node, so it needs the live region itself; the
+            // chat copy confirmation uses the same primitive.
             Text(
                 text = stringResource(R.string.lab_result_copied),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.statusLiveRegion(),
             )
         }
     }
