@@ -1,6 +1,7 @@
 package app.sirrak.feature.lab
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,12 +14,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,6 +37,9 @@ import app.sirrak.core.design.PillTone
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenHeader
 import app.sirrak.core.design.StatusPill
+import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftKind
+import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabTask
 import app.sirrak.core.lab.LabTasks
 
@@ -35,6 +47,11 @@ import app.sirrak.core.lab.LabTasks
  * The Lab root: a vertical list of complete tasks, not a grid, because Arabic task names are long and
  * 200 % text must wrap rather than clip (docs/69 §3.2). A card is the action; the honest limits are on
  * the card itself, and the footer names no future task.
+ *
+ * 2.2.5 (J-P0-2): below the cards, the last jobs the Lab ran are listed with the status they really
+ * reached. A run belongs to the app, not to the page that started it, so a result (or an interrupted
+ * job) is still here after back, rotation or a restart; a finished job's edited text is kept until the
+ * reader discards it.
  */
 @Composable
 fun LabScreen(
@@ -44,8 +61,13 @@ fun LabScreen(
     // 2.2.1 (a11y P1-01): the audio card said «جاهز» even when no speech model was installed.
     // The caller passes the service's own availability so the pill cannot promise a dead task.
     audioReady: Boolean = true,
+    drafts: List<LabDraft> = emptyList(),
+    onDiscardDraft: (String) -> Unit = {},
 ) {
     val visible = LabTasks.ordered.filter { it.id in tasks }
+    var pendingDiscard by remember { mutableStateOf<LabDraft?>(null) }
+    var openDraft by remember { mutableStateOf<LabDraft?>(null) }
+    val shareTitle = stringResource(R.string.lab_result_share_title)
     ReadingColumn(modifier = modifier) {
         ScreenHeader(title = stringResource(R.string.lab_title))
         Column(
@@ -68,6 +90,21 @@ fun LabScreen(
                     onClick = { onOpenTask(task.id) },
                 )
             }
+            if (drafts.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.lab_drafts_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+                drafts.forEach { draft ->
+                    LabDraftRow(
+                        draft = draft,
+                        onOpen = { openDraft = draft },
+                        onDiscard = { pendingDiscard = draft },
+                    )
+                }
+            }
             Spacer(Modifier.size(10.dp))
             Text(
                 text = stringResource(R.string.lab_footer),
@@ -77,6 +114,175 @@ fun LabScreen(
             Spacer(Modifier.size(28.dp))
         }
     }
+
+    openDraft?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { openDraft = null },
+            title = {
+                Text(
+                    stringResource(
+                        when (draft.kind) {
+                            LabDraftKind.OCR -> R.string.lab_task_ocr_title
+                            LabDraftKind.AUDIO -> R.string.lab_task_audio_title
+                        },
+                    ),
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        StatusPill(
+                            text = stringResource(draftStatusText(draft.status)),
+                            tone = draftTone(draft.status),
+                        )
+                        draft.source?.let { source ->
+                            val name = source.substringAfterLast('/').ifBlank { source }
+                            Text(
+                                text = stringResource(R.string.lab_draft_source, name),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        }
+                    }
+                    if (draft.text.isNotBlank()) {
+                        SelectionContainer { Text(text = draft.text, style = MaterialTheme.typography.bodyMedium) }
+                    } else {
+                        Text(
+                            text = stringResource(draftPreviewText(draft)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { openDraft = null }) {
+                    Text(stringResource(R.string.lab_draft_close))
+                }
+            },
+            dismissButton = {
+                if (draft.text.isNotBlank()) {
+                    LabResultActions(text = draft.text, shareTitle = shareTitle)
+                }
+            },
+        )
+    }
+
+    pendingDiscard?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { pendingDiscard = null },
+            title = { Text(stringResource(R.string.lab_draft_discard_title)) },
+            text = { Text(stringResource(R.string.lab_draft_discard_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDiscard = null
+                    onDiscardDraft(draft.id)
+                }) { Text(stringResource(R.string.lab_draft_discard_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDiscard = null }) {
+                    Text(stringResource(R.string.lab_draft_discard_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun LabDraftRow(draft: LabDraft, onOpen: () -> Unit, onDiscard: () -> Unit) {
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = when (draft.kind) {
+                    LabDraftKind.OCR -> Icons.Outlined.DocumentScanner
+                    LabDraftKind.AUDIO -> Icons.Outlined.AudioFile
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(
+                            when (draft.kind) {
+                                LabDraftKind.OCR -> R.string.lab_task_ocr_title
+                                LabDraftKind.AUDIO -> R.string.lab_task_audio_title
+                            },
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusPill(
+                        text = stringResource(draftStatusText(draft.status)),
+                        tone = draftTone(draft.status),
+                    )
+                }
+                Text(
+                    text = draftPreview(draft),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onDiscard) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.lab_draft_discard_action),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun draftPreview(draft: LabDraft): String = when (draft.status) {
+    LabDraftStatus.RUNNING -> stringResource(R.string.lab_draft_running)
+    LabDraftStatus.INTERRUPTED -> stringResource(R.string.lab_draft_interrupted)
+    LabDraftStatus.FAILED -> stringResource(R.string.lab_draft_failed)
+    LabDraftStatus.CANCELLED -> stringResource(R.string.lab_draft_cancelled)
+    LabDraftStatus.DONE -> draft.text.ifBlank { stringResource(R.string.lab_draft_empty) }
+}
+
+private fun draftPreviewText(draft: LabDraft): Int = when (draft.status) {
+    LabDraftStatus.RUNNING -> R.string.lab_draft_running
+    LabDraftStatus.INTERRUPTED -> R.string.lab_draft_interrupted
+    LabDraftStatus.FAILED -> R.string.lab_draft_failed
+    LabDraftStatus.CANCELLED -> R.string.lab_draft_cancelled
+    LabDraftStatus.DONE -> R.string.lab_draft_empty
+}
+
+private fun draftTone(status: LabDraftStatus): PillTone = when (status) {
+    LabDraftStatus.DONE -> PillTone.OK
+    LabDraftStatus.RUNNING -> PillTone.NEUTRAL
+    LabDraftStatus.FAILED -> PillTone.BLOCK
+    LabDraftStatus.INTERRUPTED -> PillTone.WARN
+    LabDraftStatus.CANCELLED -> PillTone.WARN
+}
+
+private fun draftStatusText(status: LabDraftStatus): Int = when (status) {
+    LabDraftStatus.RUNNING -> R.string.lab_draft_status_running
+    LabDraftStatus.DONE -> R.string.lab_draft_status_done
+    LabDraftStatus.FAILED -> R.string.lab_draft_status_failed
+    LabDraftStatus.INTERRUPTED -> R.string.lab_draft_status_interrupted
+    LabDraftStatus.CANCELLED -> R.string.lab_draft_status_cancelled
 }
 
 @Composable

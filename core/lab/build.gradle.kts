@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -28,5 +29,9 @@ android {
 }
 
 dependencies {
+    // The Lab draft record is a serialized file (tolerant codec in :core:lab) and a StateFlow on the
+    // run seam; both are plain Kotlin so the unit tests stay on the JVM.
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
 }

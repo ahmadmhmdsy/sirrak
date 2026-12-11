@@ -2,6 +2,7 @@ package app.sirrak.feature.lab
 
 import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioService
+import app.sirrak.core.lab.LabDraftStore
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabTasks
 import app.sirrak.core.runtime.AppNavigator
@@ -11,6 +12,11 @@ import app.sirrak.core.runtime.PageContribution
 import app.sirrak.core.runtime.PageIds
 import app.sirrak.core.runtime.Plugin
 import app.sirrak.core.runtime.PluginScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * The Lab destination (docs/69 §3): a fourth tab between Library and Settings that only ever lists
@@ -26,12 +32,22 @@ class LabPlugin : Plugin {
         // sees only the two :core:lab seams.
         LabOcrService::class.java,
         LabAudioService::class.java,
+        // 2.2.5 (J-P0-2): the draft file is the host's; the feature owns the record and the codec.
+        LabDraftStore::class.java,
     )
 
     override fun install(scope: PluginScope) {
         val navigator = scope.service(AppNavigator::class.java)
         val ocr = scope.service(LabOcrService::class.java)
         val audio = scope.service(LabAudioService::class.java)
+        val drafts = scope.service(LabDraftStore::class.java)
+        // The one run owner: app-scoped, so leaving a task page no longer cancels its job.
+        val runs = LabRuns(
+            ocr = ocr,
+            audio = audio,
+            store = drafts,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
 
         scope.destination(
             Destination(
@@ -41,9 +57,12 @@ class LabPlugin : Plugin {
                 // After Library (10) and before Settings (20): the founder's fourth-tab order.
                 order = 15,
                 content = {
+                    val liveDrafts by runs.drafts.collectAsStateWithLifecycle()
                     LabScreen(
                         tasks = LabImplementedTasks,
                         audioReady = audio.availability() == LabAudioAvailability.Ready,
+                        drafts = liveDrafts,
+                        onDiscardDraft = runs::discard,
                         onOpenTask = { taskId ->
                             when (taskId) {
                                 LabTasks.OCR_ID -> navigator.push(PageIds.LAB_OCR)
@@ -57,7 +76,7 @@ class LabPlugin : Plugin {
 
         scope.page(
             PageContribution(PageIds.LAB_OCR, labelRes = R.string.lab_task_ocr_title) {
-                LabOcrScreen(engine = ocr, onBack = { navigator.back() })
+                LabOcrScreen(engine = ocr, runs = runs, onBack = { navigator.back() })
             },
         )
 
@@ -65,6 +84,7 @@ class LabPlugin : Plugin {
             PageContribution(PageIds.LAB_AUDIO, labelRes = R.string.lab_task_audio_title) {
                 LabAudioScreen(
                     service = audio,
+                    runs = runs,
                     onBack = { navigator.back() },
                     // Speech models live in Settings > Voice. The old push(PageIds.MODELS) named a page
                     // nobody contributes, so the shell closed the stack and dropped the reader on the

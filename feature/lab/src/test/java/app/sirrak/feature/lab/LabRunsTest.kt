@@ -1,0 +1,214 @@
+package app.sirrak.feature.lab
+
+import app.sirrak.core.lab.LabAudioAvailability
+import app.sirrak.core.lab.LabAudioFailure
+import app.sirrak.core.lab.LabAudioPhase
+import app.sirrak.core.lab.LabAudioResult
+import app.sirrak.core.lab.LabAudioService
+import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftKind
+import app.sirrak.core.lab.LabDraftStatus
+import app.sirrak.core.lab.LabDraftStore
+import app.sirrak.core.lab.LabImage
+import app.sirrak.core.lab.LabOcrException
+import app.sirrak.core.lab.LabOcrFailure
+import app.sirrak.core.lab.LabOcrResult
+import app.sirrak.core.lab.LabOcrService
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LabRunsTest {
+
+    private val image = LabImage(byteArrayOf(1, 2, 3), "image/png")
+
+    private class FakeStore(initial: List<LabDraft> = emptyList()) : LabDraftStore {
+        var loaded = initial
+        val saves = mutableListOf<List<LabDraft>>()
+        override fun load(): List<LabDraft> = loaded
+        override fun save(drafts: List<LabDraft>) {
+            saves += drafts
+            loaded = drafts
+        }
+    }
+
+    private class FakeOcr(
+        private val answer: () -> LabOcrResult,
+    ) : LabOcrService {
+        override suspend fun extract(image: LabImage): LabOcrResult = answer()
+    }
+
+    private class GatedOcr : LabOcrService {
+        val gate = CompletableDeferred<Unit>()
+        override suspend fun extract(image: LabImage): LabOcrResult {
+            gate.await()
+            return LabOcrResult("متأخر", listOf("متأخر"), 10, 10, 9L)
+        }
+    }
+
+    private class FakeAudio(
+        private val answer: () -> LabAudioResult,
+    ) : LabAudioService {
+        override fun availability() = LabAudioAvailability.Ready
+        override suspend fun transcribe(
+            uri: String,
+            onPhase: (LabAudioPhase) -> Unit,
+            onProgress: (done: Int, total: Int) -> Unit,
+        ): LabAudioResult = answer()
+    }
+
+    private fun runs(
+        store: LabDraftStore,
+        ocr: LabOcrService = FakeOcr { LabOcrResult("نص", listOf("نص"), 10, 10, 1L) },
+        audio: LabAudioService = FakeAudio { LabAudioResult.Done("كلام", 2, 1_000L) },
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    ) = LabRuns(
+        ocr = ocr,
+        audio = audio,
+        store = store,
+        scope = scope,
+        clock = { 1_000L },
+        ids = { "id-1" },
+    )
+
+
+    private suspend fun awaitDraft(
+        drafts: StateFlow<List<LabDraft>>,
+        id: String,
+        predicate: (LabDraft) -> Boolean,
+    ): LabDraft = withTimeout(5_000L) {
+        var found = drafts.value.firstOrNull { it.id == id && predicate(it) }
+        while (found == null) {
+            delay(10L)
+            found = drafts.value.firstOrNull { it.id == id && predicate(it) }
+        }
+        found
+    }
+
+    @Test
+    fun aRunOutlivesTheCallerAndLandsInTheStore() = runBlocking {
+        val store = FakeStore()
+        val runs = runs(store)
+        val id = runs.startOcr(image)
+        assertEquals(LabDraftStatus.RUNNING, runs.drafts.value.first { it.id == id }.status)
+        val done = awaitDraft(runs.drafts, id) { it.status != LabDraftStatus.RUNNING }
+        assertEquals(LabDraftStatus.DONE, done.status)
+        assertEquals("نص", done.text)
+        assertEquals(LabDraftKind.OCR, done.kind)
+        assertEquals("نص", store.loaded.first { it.id == id }.text)
+    }
+
+    @Test
+    fun aKnownEngineFailureIsSavedWithItsCode() = runBlocking {
+        val store = FakeStore()
+        val runs = runs(
+            store,
+            ocr = FakeOcr { throw LabOcrException(LabOcrFailure.OUT_OF_MEMORY, "too big") },
+        )
+        val id = runs.startOcr(image)
+        val failed = awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.FAILED }
+        assertEquals(LabOcrFailure.OUT_OF_MEMORY.id, failed.failureId)
+        assertEquals("", failed.text)
+    }
+
+    @Test
+    fun anUnexpectedCrashIsAFailureNotACrash() = runBlocking {
+        val runs = runs(FakeStore(), ocr = FakeOcr { error("engine exploded") })
+        val id = runs.startOcr(image)
+        val failed = awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.FAILED }
+        assertEquals(LabOcrFailure.ENGINE_FAILED.id, failed.failureId)
+    }
+
+    @Test
+    fun audioResultsAndRefusalsLandInTheirOwnDrafts() = runBlocking {
+        val store = FakeStore()
+        val runs = runs(
+            store,
+            audio = FakeAudio { LabAudioResult.Failed(LabAudioFailure.TOO_LONG) },
+        )
+        val failedId = runs.startAudio("content://audio/1")
+        val failed = awaitDraft(runs.drafts, failedId) { it.status == LabDraftStatus.FAILED }
+        assertEquals(LabAudioFailure.TOO_LONG.id, failed.failureId)
+        assertEquals(LabDraftKind.AUDIO, failed.kind)
+        assertEquals("content://audio/1", failed.source)
+    }
+
+    @Test
+    fun cancellingStopsTheRunAndKeepsTheCancelledRecord() = runBlocking {
+        val store = FakeStore()
+        val ocr = GatedOcr()
+        val runs = runs(store, ocr = ocr)
+        val id = runs.startOcr(image)
+        runs.cancel(id)
+        val cancelled = awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.CANCELLED }
+        assertEquals(LabDraftStatus.CANCELLED, cancelled.status)
+        assertEquals(LabDraftStatus.CANCELLED, store.loaded.single().status)
+        ocr.gate.complete(Unit)
+        delay(200L)
+        assertEquals(LabDraftStatus.CANCELLED, runs.drafts.value.single { it.id == id }.status)
+    }
+
+    @Test
+    fun cancellingAFinishedJobChangesNothing() = runBlocking {
+        val store = FakeStore()
+        val runs = runs(store)
+        val id = runs.startOcr(image)
+        awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.DONE }
+        runs.cancel(id)
+        assertEquals(LabDraftStatus.DONE, runs.drafts.value.single { it.id == id }.status)
+    }
+
+    @Test
+    fun anEditedTextIsKeptAndFlushed() = runBlocking {
+        val store = FakeStore()
+        val runs = runs(store)
+        val id = runs.startOcr(image)
+        awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.DONE }
+        runs.updateText(id, "نص معدَّل")
+        runs.updateText(id, "نص معدَّل أكثر")
+        withTimeout(5_000L) {
+            while (store.loaded.first { draft -> draft.id == id }.text != "نص معدَّل أكثر") delay(20L)
+        }
+        assertEquals("نص معدَّل أكثر", runs.drafts.value.first { it.id == id }.text)
+    }
+
+    @Test
+    fun aRunningRecordFromTheLastProcessStartsInterrupted() {
+        val stale = LabDraft(
+            id = "old",
+            kind = LabDraftKind.OCR,
+            status = LabDraftStatus.RUNNING,
+            createdAtEpochMs = 10L,
+        )
+        val store = FakeStore(listOf(stale))
+        val runs = runs(store)
+        assertEquals(LabDraftStatus.INTERRUPTED, runs.drafts.value.single().status)
+        assertEquals(LabDraftStatus.INTERRUPTED, store.loaded.single().status)
+    }
+
+    @Test
+    fun discardingRemovesTheDraftAndRewritesTheFile() {
+        val done = LabDraft(
+            id = "old",
+            kind = LabDraftKind.OCR,
+            status = LabDraftStatus.DONE,
+            createdAtEpochMs = 10L,
+            text = "kept until discarded",
+        )
+        val store = FakeStore(listOf(done))
+        val runs = runs(store)
+        runs.discard("old")
+        assertTrue(runs.drafts.value.isEmpty())
+        assertTrue(store.loaded.isEmpty())
+        assertNull(runs.drafts.value.firstOrNull())
+    }
+}

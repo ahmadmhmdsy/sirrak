@@ -33,6 +33,7 @@ import app.sirrak.core.models.ModelDownloader
 import app.sirrak.core.models.NetworkPolicy
 import app.sirrak.core.models.OnboardingStore
 import app.sirrak.core.lab.LabAudioService
+import app.sirrak.core.lab.LabDraftStore
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.privacy.AiReportQueue
 import app.sirrak.core.privacy.NetworkAudit
@@ -65,6 +66,7 @@ import app.sirrak.downloads.QueueFileStore
 import app.sirrak.rag.PdfBoxExtractor
 import app.sirrak.feature.chat.ChatPlugin
 import app.sirrak.feature.lab.LabPlugin
+import app.sirrak.lab.FileLabDraftStore
 import app.sirrak.feature.models.ModelManagerPlugin
 import app.sirrak.feature.privacy.PrivacyPlugin
 import app.sirrak.feature.settings.SettingsPlugin
@@ -437,6 +439,14 @@ object AppComposition {
             LabOcrService::class.java,
             TesseractOcrEngine(application),
             owner = "host:lab-ocr",
+        )
+
+        // 2.2.5 (J-P0-2): the Lab drafts live in one small JSON file so a run and its edited text
+        // outlive the page and the process; the feature owns the codec, the host owns the path.
+        context.provideService(
+            LabDraftStore::class.java,
+            FileLabDraftStore(application.filesDir),
+            owner = "host:lab-drafts",
         )
 
         // 2.2.0 Lab audio task: one host service over the speech decoder and the selected Whisper model.

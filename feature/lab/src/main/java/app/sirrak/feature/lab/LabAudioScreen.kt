@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,8 +44,13 @@ import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioFailure
 import app.sirrak.core.lab.LabAudioLimits
 import app.sirrak.core.lab.LabAudioPhase
+import app.sirrak.core.lab.LabAudioResult
 import app.sirrak.core.lab.LabAudioService
+import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftStatus
+import app.sirrak.core.lab.LabRunService
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -60,6 +66,9 @@ fun LabAudioScreen(
     // Speech weights are installed in Settings > Voice, not in the Library (2.2.1, defect F-01).
     onOpenSpeechSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    // 2.2.5 (J-P0-2): the shipped Lab passes its app-scoped owner; a page composed alone by a test
+    // keeps the page-scoped runner below.
+    runs: LabRunService? = null,
     // Device-test seam: the system picker is a separate activity, so a test hands the page a URI directly.
     initialUri: String? = null,
     initialName: String? = null,
@@ -67,7 +76,24 @@ fun LabAudioScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val runner = remember(service) { LabAudioRunner(service) }
-    val state by runner.state.collectAsStateWithLifecycle()
+    val runnerState by runner.state.collectAsStateWithLifecycle()
+    var activeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val emptyDrafts = remember { MutableStateFlow<List<LabDraft>>(emptyList()) }
+    val liveDrafts by (runs?.drafts ?: emptyDrafts).collectAsStateWithLifecycle()
+    val activeDraft = activeId?.let { id -> liveDrafts.firstOrNull { it.id == id } }
+    val state: LabAudioUiState = when {
+        runs == null -> runnerState
+        activeDraft == null -> LabAudioUiState.Idle
+        activeDraft.status == LabDraftStatus.RUNNING -> LabAudioUiState.Working(LabAudioPhase.TRANSCRIBING)
+        activeDraft.status == LabDraftStatus.DONE -> LabAudioUiState.Done(
+            LabAudioResult.Done(activeDraft.text, chunks = 0, durationMs = 0L),
+        )
+        activeDraft.status == LabDraftStatus.INTERRUPTED ||
+            activeDraft.status == LabDraftStatus.CANCELLED -> LabAudioUiState.Cancelled
+        else -> LabAudioUiState.Failed(
+            LabAudioFailure.entries.firstOrNull { it.id == activeDraft.failureId } ?: LabAudioFailure.FAILED,
+        )
+    }
     val availability = remember(service) { service.availability() }
     val shareTitle = stringResource(R.string.lab_audio_share_title)
 
@@ -88,6 +114,7 @@ fun LabAudioScreen(
         displayName = displayNameOf(context, picked) ?: picked.lastPathSegment
         editorText = ""
         notice = null
+        activeId = null
         runner.reset()
     }
 
@@ -100,13 +127,21 @@ fun LabAudioScreen(
     fun start() {
         val current = uri ?: return
         notice = null
-        job = scope.launch { runner.transcribe(current) }
+        if (runs != null) {
+            activeId = runs.startAudio(current)
+        } else {
+            job = scope.launch { runner.transcribe(current) }
+        }
     }
 
     fun cancel() {
         if (cancelling) return
         cancelling = true
-        job?.cancel()
+        if (runs != null) {
+            activeId?.let { id -> runs.cancel(id) }
+        } else {
+            job?.cancel()
+        }
     }
 
     fun anotherFile() {
@@ -115,6 +150,7 @@ fun LabAudioScreen(
         displayName = null
         editorText = ""
         notice = null
+        activeId = null
         runner.reset()
     }
 
@@ -132,11 +168,22 @@ fun LabAudioScreen(
     announcement?.let { AnnounceOnce(it) }
 
     // P0-2: the system back gesture and the page's own back button both meet the same guard.
+    // P0-2 kept the leave guard: it no longer protects the run from being lost (the app scope does
+    // that), but leaving a ten-minute job is still a decision the reader should confirm.
     BackHandler(enabled = working) { leaveConfirm = true }
 
     PageScaffold(
         title = stringResource(R.string.lab_audio_title),
-        onBack = { if (working) leaveConfirm = true else onBack() },
+        onBack = {
+            if (working && runs != null) {
+                // Leaving is safe with an app-scoped run, but the reader still hears that it continues.
+                leaveConfirm = true
+            } else if (working) {
+                leaveConfirm = true
+            } else {
+                onBack()
+            }
+        },
         backContentDescription = stringResource(R.string.lab_back),
         modifier = modifier,
     ) {
@@ -196,7 +243,14 @@ fun LabAudioScreen(
                                 }
                             }
                             is LabAudioUiState.Working -> {
-                                if (current.phase == LabAudioPhase.DECODING) {
+                                if (runs != null) {
+                                    WorkingLine(stringResource(R.string.lab_audio_transcribing))
+                                    Text(
+                                        text = stringResource(R.string.lab_audio_working_background),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else if (current.phase == LabAudioPhase.DECODING) {
                                     WorkingLine(stringResource(R.string.lab_audio_decoding))
                                 } else if (current.total <= 0) {
                                     // The first window takes seconds on a phone; before it lands there is no
@@ -225,7 +279,13 @@ fun LabAudioScreen(
                                 }
                             }
                             is LabAudioUiState.Done -> {
-                                LabResultEditor(value = editorText, onValueChange = { editorText = it })
+                                LabResultEditor(
+                                    value = editorText,
+                                    onValueChange = { changed ->
+                                        editorText = changed
+                                        activeId?.let { id -> runs?.updateText(id, changed) }
+                                    },
+                                )
                                 Text(
                                     text = stringResource(R.string.lab_audio_result_note),
                                     style = MaterialTheme.typography.bodySmall,
@@ -283,21 +343,48 @@ fun LabAudioScreen(
     if (leaveConfirm) {
         AlertDialog(
             onDismissRequest = { leaveConfirm = false },
-            title = { Text(stringResource(R.string.lab_audio_leave_title)) },
-            text = { Text(stringResource(R.string.lab_audio_leave_body)) },
+            title = {
+                Text(
+                    stringResource(
+                        if (runs != null) R.string.lab_audio_leave_background_title else R.string.lab_audio_leave_title,
+                    ),
+                )
+            },
+            text = {
+                Text(
+                    stringResource(
+                        if (runs != null) R.string.lab_audio_leave_background_body else R.string.lab_audio_leave_body,
+                    ),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
-                    // Leaving cancels the run: the runner has already been told, and the page does
-                    // not keep a background job that could finish into a dead composition.
-                    job?.cancel()
-                    job = null
+                    // Only the page-scoped fallback cancels here; the app-scoped run keeps going.
+                    if (runs == null) {
+                        job?.cancel()
+                        job = null
+                    }
                     leaveConfirm = false
                     onBack()
-                }) { Text(stringResource(R.string.lab_audio_leave_confirm)) }
+                }) {
+                    Text(
+                        stringResource(
+                            if (runs != null) {
+                                R.string.lab_audio_leave_background_confirm
+                            } else {
+                                R.string.lab_audio_leave_confirm
+                            },
+                        ),
+                    )
+                }
             },
             dismissButton = {
                 TextButton(onClick = { leaveConfirm = false }) {
-                    Text(stringResource(R.string.lab_audio_leave_keep))
+                    Text(
+                        stringResource(
+                            if (runs != null) R.string.lab_audio_leave_background_keep else R.string.lab_audio_leave_keep,
+                        ),
+                    )
                 }
             },
         )

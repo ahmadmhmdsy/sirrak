@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,24 +48,34 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.PageScaffold
+import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabImage
 import app.sirrak.core.lab.LabOcrFailure
+import app.sirrak.core.lab.LabOcrResult
 import app.sirrak.core.lab.LabOcrService
+import app.sirrak.core.lab.LabRunService
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
  * The OCR task page (docs/69 §3.3): one image from the gallery or the camera, one extraction on the
- * device, then an editable result with copy and share. There is no progress percentage because the
- * engine reports none; the state is indeterminate and cancellable by leaving the page.
+ * device, then an editable result with copy and share.
+ *
+ * 2.2.5 (J-P0-2): the shipped Lab passes [runs], the app-scoped owner. Leaving the page no longer
+ * cancels the extraction and the edited text is persisted under the draft id. The [runner] stays as the
+ * page-scoped fallback a device test composes the page with, exactly like the bare-host download
+ * fallback in onboarding.
  */
 @Composable
 fun LabOcrScreen(
     engine: LabOcrService,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    runs: LabRunService? = null,
     // Device-test seam: the picker is a system activity, so a UI test hands the page a bundled page
     // directly and still runs the real engine through the same extraction button.
     initialImage: LabImage? = null,
@@ -72,7 +83,7 @@ fun LabOcrScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val runner = remember(engine) { LabOcrRunner(engine) }
-    val state by runner.state.collectAsStateWithLifecycle()
+    val runnerState by runner.state.collectAsStateWithLifecycle()
     val shareTitle = stringResource(R.string.lab_result_share_title)
 
     var image by remember { mutableStateOf(initialImage) }
@@ -81,6 +92,28 @@ fun LabOcrScreen(
     var notice by remember { mutableStateOf<Int?>(null) }
     var pendingCapture by remember { mutableStateOf<File?>(null) }
     var accepting by remember { mutableStateOf(false) }
+    var activeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val emptyDrafts = remember { MutableStateFlow<List<LabDraft>>(emptyList()) }
+    val liveDrafts by (runs?.drafts ?: emptyDrafts).collectAsStateWithLifecycle()
+    val activeDraft = activeId?.let { id -> liveDrafts.firstOrNull { it.id == id } }
+    val interrupted = runs != null && activeDraft?.status == LabDraftStatus.INTERRUPTED
+
+    val state: LabOcrUiState = when {
+        runs == null -> runnerState
+        activeDraft == null -> LabOcrUiState.Idle
+        activeDraft.status == LabDraftStatus.RUNNING -> LabOcrUiState.Working
+        activeDraft.status == LabDraftStatus.DONE -> LabOcrUiState.Done(
+            LabOcrResult(
+                text = activeDraft.text,
+                lines = activeDraft.text.lines(),
+                width = 0,
+                height = 0,
+                elapsedMs = 0L,
+            ),
+        )
+        activeDraft.status == LabDraftStatus.CANCELLED -> LabOcrUiState.Idle
+        else -> LabOcrUiState.Failed(LabOcrFailure.ENGINE_FAILED)
+    }
 
     fun acceptBytes(bytes: ByteArray?, mimeType: String?) {
         if (bytes == null || bytes.isEmpty()) {
@@ -90,6 +123,7 @@ fun LabOcrScreen(
         image = LabImage(bytes, mimeType)
         editorText = ""
         notice = null
+        activeId = null
         runner.reset()
     }
 
@@ -155,7 +189,11 @@ fun LabOcrScreen(
     fun startExtraction() {
         val current = image ?: return
         notice = null
-        scope.launch { runner.extract(current) }
+        if (runs != null) {
+            activeId = runs.startOcr(current)
+        } else {
+            scope.launch { runner.extract(current) }
+        }
     }
 
     PageScaffold(
@@ -171,7 +209,9 @@ fun LabOcrScreen(
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (image == null) {
+            // After rotation the picked image (a Bitmap) is gone, but the run and its result are not:
+            // the draft still drives the body, so the text is not lost with the composition.
+            if (image == null && state is LabOcrUiState.Idle) {
                 Text(
                     text = stringResource(R.string.lab_ocr_empty),
                     style = MaterialTheme.typography.bodyMedium,
@@ -198,7 +238,9 @@ fun LabOcrScreen(
                             )
                         }
                         Text(
-                            text = stringResource(R.string.lab_ocr_working_note),
+                            text = stringResource(
+                                if (runs != null) R.string.lab_ocr_working_note_background else R.string.lab_ocr_working_note,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -212,7 +254,13 @@ fun LabOcrScreen(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         } else {
-                            LabResultEditor(value = editorText, onValueChange = { editorText = it })
+                            LabResultEditor(
+                                value = editorText,
+                                onValueChange = { changed ->
+                                    editorText = changed
+                                    activeId?.let { id -> runs?.updateText(id, changed) }
+                                },
+                            )
                             LabResultActions(text = editorText, shareTitle = shareTitle)
                         }
                     }
@@ -223,22 +271,30 @@ fun LabOcrScreen(
                     }
                     is LabOcrUiState.Failed -> {
                         Text(
-                            text = stringResource(failureMessage(currentState.failure)),
+                            text = stringResource(
+                                if (interrupted) R.string.lab_ocr_error_interrupted else failureMessage(currentState.failure),
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
-                        Button(onClick = ::startExtraction) {
-                            Text(stringResource(R.string.lab_ocr_retry))
+                        if (image != null) {
+                            Button(onClick = ::startExtraction) {
+                                Text(stringResource(R.string.lab_ocr_retry))
+                            }
                         }
                     }
                 }
-                OutlinedButton(onClick = {
-                    // Back to the two source buttons; the failure text and the run state are cleared.
-                    image = null
-                    editorText = ""
-                    notice = null
-                    runner.reset()
-                }) { Text(stringResource(R.string.lab_ocr_another)) }
+                OutlinedButton(
+                    onClick = {
+                        // Back to the two source buttons; the failure text and the run state are cleared.
+                        image = null
+                        editorText = ""
+                        notice = null
+                        activeId = null
+                        runner.reset()
+                    },
+                    enabled = state !is LabOcrUiState.Working,
+                ) { Text(stringResource(R.string.lab_ocr_another)) }
             }
             notice?.let { message ->
                 Text(
