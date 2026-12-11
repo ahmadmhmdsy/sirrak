@@ -3,6 +3,7 @@ package app.sirrak.feature.lab
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -15,12 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
 import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioFailure
@@ -53,7 +57,8 @@ import kotlinx.coroutines.launch
 fun LabAudioScreen(
     service: LabAudioService,
     onBack: () -> Unit,
-    onOpenModels: () -> Unit,
+    // Speech weights are installed in Settings > Voice, not in the Library (2.2.1, defect F-01).
+    onOpenSpeechSettings: () -> Unit,
     modifier: Modifier = Modifier,
     // Device-test seam: the system picker is a separate activity, so a test hands the page a URI directly.
     initialUri: String? = null,
@@ -71,6 +76,11 @@ fun LabAudioScreen(
     var editorText by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<Int?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
+    // F-02: cancellation now has an immediate, visible state instead of a button that looks idle.
+    var cancelling by remember { mutableStateOf(false) }
+    // P0-2: a running transcription must not disappear on system back without a word.
+    var leaveConfirm by remember { mutableStateOf(false) }
+    val working = state is LabAudioUiState.Working
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { picked ->
         if (picked == null) return@rememberLauncherForActivityResult
@@ -82,6 +92,7 @@ fun LabAudioScreen(
     }
 
     LaunchedEffect(state) {
+        if (state !is LabAudioUiState.Working) cancelling = false
         val done = state as? LabAudioUiState.Done ?: return@LaunchedEffect
         editorText = done.result.text
     }
@@ -93,8 +104,9 @@ fun LabAudioScreen(
     }
 
     fun cancel() {
+        if (cancelling) return
+        cancelling = true
         job?.cancel()
-        job = null
     }
 
     fun anotherFile() {
@@ -106,9 +118,25 @@ fun LabAudioScreen(
         runner.reset()
     }
 
+    // a11y P1-02: the page's state changes were silent to TalkBack. One polite announcement per
+    // phase change, through the same shared primitive chat and voice use.
+    val announcement = when (val current = state) {
+        is LabAudioUiState.Working -> stringResource(
+            if (current.phase == LabAudioPhase.DECODING) R.string.lab_audio_decoding else R.string.lab_audio_transcribing,
+        )
+        is LabAudioUiState.Done -> stringResource(R.string.lab_audio_announce_done)
+        is LabAudioUiState.Failed -> stringResource(failureMessage(current.failure))
+        LabAudioUiState.Cancelled -> stringResource(R.string.lab_audio_cancelled)
+        LabAudioUiState.Idle -> null
+    }
+    announcement?.let { AnnounceOnce(it) }
+
+    // P0-2: the system back gesture and the page's own back button both meet the same guard.
+    BackHandler(enabled = working) { leaveConfirm = true }
+
     PageScaffold(
         title = stringResource(R.string.lab_audio_title),
-        onBack = onBack,
+        onBack = { if (working) leaveConfirm = true else onBack() },
         backContentDescription = stringResource(R.string.lab_back),
         modifier = modifier,
     ) {
@@ -126,8 +154,8 @@ fun LabAudioScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                    Button(onClick = onOpenModels) {
-                        Text(stringResource(R.string.lab_audio_open_library))
+                    Button(onClick = onOpenSpeechSettings) {
+                        Text(stringResource(R.string.lab_audio_open_settings))
                     }
                 }
                 LabAudioAvailability.MissingEngine -> Text(
@@ -188,8 +216,12 @@ fun LabAudioScreen(
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
-                                OutlinedButton(onClick = ::cancel) {
-                                    Text(stringResource(R.string.lab_audio_cancel))
+                                OutlinedButton(onClick = ::cancel, enabled = !cancelling) {
+                                    Text(
+                                        stringResource(
+                                            if (cancelling) R.string.lab_audio_cancelling else R.string.lab_audio_cancel,
+                                        ),
+                                    )
                                 }
                             }
                             is LabAudioUiState.Done -> {
@@ -246,6 +278,29 @@ fun LabAudioScreen(
                 )
             }
         }
+    }
+
+    if (leaveConfirm) {
+        AlertDialog(
+            onDismissRequest = { leaveConfirm = false },
+            title = { Text(stringResource(R.string.lab_audio_leave_title)) },
+            text = { Text(stringResource(R.string.lab_audio_leave_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    // Leaving cancels the run: the runner has already been told, and the page does
+                    // not keep a background job that could finish into a dead composition.
+                    job?.cancel()
+                    job = null
+                    leaveConfirm = false
+                    onBack()
+                }) { Text(stringResource(R.string.lab_audio_leave_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { leaveConfirm = false }) {
+                    Text(stringResource(R.string.lab_audio_leave_keep))
+                }
+            },
+        )
     }
 }
 

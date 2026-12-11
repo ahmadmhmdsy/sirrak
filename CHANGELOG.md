@@ -5,6 +5,35 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.1] - 2026-12-11
+
+The trust patch after the eight-seat 2.2.0 audit (reports in [docs/audit-2.2/](docs/audit-2.2/), ruling in [docs/72](docs/72-audit-2.2-council.md)): every fix below removes a moment where the shipped app disagreed with what it showed the user. The feature work 2.2.0 shipped is unchanged; no endpoint, permission, model, catalogue row or licence changed. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.
+
+### Fixed
+
+- **The Lab audio dead end.** The missing-model action pushed a page id no plugin contributes, so the shell silently closed the stack and the tap returned the reader to the Lab list — while the sentence beside it named the Library, which cannot provide a speech model at all. The button now opens **Settings › Voice**, where «إضافة نموذج إملاء» actually lives, and both sentences say so (audit fresh-install P0 C1; interaction F-01; a11y P0).
+- **Leaving a running transcription.** System back and the page back button now ask before discarding a run; confirming cancels it and keeps no text. «إلغاء» immediately shows «جارٍ الإلغاء…» and disables itself, and cancellation is honoured at the first suspension boundary after decoding instead of running on silently (journey P0-2; interaction F-02; perf P1-3/P1-4).
+- **The first-run download cannot become a phantom.** Skipping onboarding while its transfer is running now asks first, and confirming cancels the transfer; the notification «إلغاء» action also cancels a first-run transfer that no queue row owns, instead of doing nothing while bytes kept arriving (journey P0-1, phase 1 moments 5–8).
+- **Offline-only mode no longer leaves a running row.** The switch cancels through the persisted queue when a row owns the transfer, so the Library cannot show an ACTIVE download that no service is serving (journey P1-2).
+- **Library › Downloads rows act.** An installed row opens the same model detail page as النماذج instead of being a button that does nothing (interaction F-03). «إلغاء» asks first and says that pause keeps the downloaded bytes (F-04). A queued row no longer promises an automatic start when no download is running (F-11).
+- **The Hugging Face downloads notice and button.** The notice names Library › Downloads, and the button that had been compiled out opens that segment (interaction F-05).
+- **Honest readiness and spelling.** The Lab audio card says «يحتاج نموذجًا» instead of «جاهز» until a speech model is installed (a11y P1-01); the card 10/100 limits use formatted numbers instead of Arabic-Indic digits; «سرّاق» ("thief") is corrected to «سِرِّك» in four voice consent/read-aloud strings, and the missing-kasra spelling in onboarding is corrected; the Privacy screen and onboarding now count **four** user-started network purposes, matching About and the shipped policy (screens N-01, N-02).
+- **The Lab speaks to TalkBack.** Start, phase change, completion, failure and cancellation of an audio transcription are announced once through the shared accessibility primitive, and the result/error text is a polite live region (a11y P1-02).
+
+### Changed
+
+- Version 2.2.1 (versionCode 30); the hosted product version follows the build.
+- Three dead page ids (MODELS, DOWNLOADS, MEDIA) are removed from the page registry, so the class of "push an id nobody contributes" now fails at compile time instead of silently closing the page stack.
+
+### Tests
+
+- The JVM suite and gate numbers are recorded in [docs/73](docs/73-2.2.1-release-record.md); the five-screen UI baseline was refreshed for the Lab card copy. The new JVM test is LibrarySegmentRequestTest (one-shot request, newest wins, out-of-range refused); the Lab device test was renamed to assert the Settings › Voice destination.
+
+### Not shipped - recorded, not hidden
+
+- The remaining audit P1/P2 findings are ranked in [docs/72](docs/72-audit-2.2-council.md) for 2.2.2: onboarding step-3 CTA below the first viewport, Library models first viewport, silent OCR preview failure and no OCR cancel, dictation picker-cancel shown as an import failure, notification tap not landing on the Library, busy voice rows ignoring taps, Lab availability read once per composition, and the actionless speech-load failure row.
+- Emulator-only: TalkBack announcements were added from the shared primitive and code review, not listened to on a device; no physical-phone performance, thermal, battery, keyboard or voice-quality claim is made.
+
 ## [2.2.0] - 2026-12-11
 
 The Lab release (plan: [docs/69](docs/69-lab-2.2.0-plan.md); record: [docs/71](docs/71-2.2.0-release-record.md)): a fourth bottom tab for offline extraction tasks, started with two tasks — reading text from an image and turning a saved audio file into text — plus the fix for the Library's 29.5-second audio truncation. Translation is deferred to 2.3 behind its quality gate and image generation is out of scope. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.

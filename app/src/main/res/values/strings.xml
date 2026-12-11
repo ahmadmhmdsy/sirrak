@@ -9,7 +9,7 @@
     <string name="about_version">الإصدار</string>
     <string name="about_licenses">التراخيص والاعتمادات</string>
     <string name="about_privacy">الخصوصية</string>
-    <string name="privacy_statement">لا يرسل سِرِّك محادثاتك أو ملفاتك إلى أي خادم. الطلبات الشبكية الثلاثة — تنزيل نموذج، بحث في Hugging Face، فحص ترويسة GGUF محدود — تبدأها أنت، ويُسجَّل كل منها في سجل الشبكة على جهازك.</string>
+    <string name="privacy_statement">لا يرسل سِرِّك محادثاتك أو ملفاتك إلى أي خادم. الطلبات الشبكية الأربعة — تنزيل نموذج، بحث في Hugging Face، فحص ترويسة GGUF محدود، وتنزيل من رابط مباشر تلصقه — تبدأها أنت، ويُسجَّل كل منها في سجل الشبكة على جهازك.</string>
     <plurals name="about_licences_count">
         <item quantity="zero">لا مكوّنات</item>
         <item quantity="one">مكوّن واحد</item>
@@ -379,6 +379,7 @@
     <string name="library_downloads_restore_clear">مسح القائمة</string>
     <string name="library_download_busy">تَنزيل آخر قيد التشغيل. أُضيف طلبك إلى قائمة الانتظار وسيبدأ تلقائيًا بعد انتهائه.</string>
     <string name="library_download_queued_detail">سيبدأ تلقائيًا بعد انتهاء التنزيل الحالي.</string>
+    <string name="library_download_queued_idle">لم يبدأ بعد؛ اضغط «بدء» أو انتظر شبكة Wi-Fi.</string>
     <string name="library_download_started_wifi">بدأ التنزيل على Wi-Fi.</string>
     <string name="library_download_started_metered">بدأ التنزيل على بيانات الجوال بموافقتك.</string>
     <string name="library_download_active_chip">قيد التنزيل: %1$s · %2$s</string>
@@ -435,6 +436,10 @@
     <string name="library_media_documents">المستندات</string>
     <string name="library_media_empty">لا وسائط بعد.</string>
     <string name="library_media_soon">الوسائط غير متاحة الآن.</string>
+    <string name="library_cancel_title">إلغاء تنزيل %1$s؟</string>
+    <string name="library_cancel_body">سيُلغى التنزيل وتُحذف البيانات المنزّلة منه، فيبدأ من الصفر إن أعدت المحاولة. «إيقاف مؤقت» يحفظ ما نُزّل ويمكنك المتابعة منه.</string>
+    <string name="library_cancel_confirm">إلغاء التنزيل</string>
+    <string name="library_cancel_keep">إبقاء التنزيل</string>
     <string name="library_delete_title">حذف %1$s؟</string>
     <string name="library_delete_body">سيُحذف ملف النموذج من هذا الجهاز. لا يمكن التراجع.</string>
     <string name="library_delete_confirm">احذف</string>

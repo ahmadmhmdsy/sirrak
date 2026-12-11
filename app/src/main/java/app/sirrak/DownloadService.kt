@@ -52,10 +52,18 @@ class DownloadService : Service() {
             // Cancel through the bridge, not the raw downloader: only the bridge knows which durable
             // row owns this transfer, and a direct cancel would leave that row ACTIVE for ever.
             runCatching {
-                val bridge = (application as SirrakApplication)
-                    .container
-                    .service(DownloadBridge::class.java)
-                bridge.active()?.let { bridge.cancel(it.id) }
+                val app = application as SirrakApplication
+                val bridge = app.container.service(DownloadBridge::class.java)
+                val queued = bridge.active()
+                if (queued != null) {
+                    bridge.cancel(queued.id)
+                } else {
+                    // 2.2.1: the first-run screen starts its transfer on the raw downloader, outside
+                    // the queue. With no bridge row to own the cancel, stop that transfer here instead
+                    // of leaving the tap unanswered while bytes keep arriving.
+                    val direct = app.container.service(ModelDownloader::class.java)
+                    if (direct.progress.value?.isActive() == true) direct.cancel()
+                }
             }
             stopForegroundCompat()
             stopSelf()

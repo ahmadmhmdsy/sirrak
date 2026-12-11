@@ -36,9 +36,9 @@
     <string name="dictation_source_huggingface_hint">معرّف مستودع أو رابط صفحته.</string>
     <string name="dictation_source_link">رابط تنزيل مباشر</string>
     <string name="dictation_source_link_hint">رابط https ينتهي بـ .zip يحتوي ملفات النموذج.</string>
-    <string name="dictation_source_privacy_note">لا يتصل سرّاق بالشبكة إلا بعد أن تطلب فحص مصدر أو تنزيل نموذج. تبقى النماذج في مساحة التطبيق الخاصة على جهازك.</string>
+    <string name="dictation_source_privacy_note">لا يتصل سِرِّك بالشبكة إلا بعد أن تطلب فحص مصدر أو تنزيل نموذج. تبقى النماذج في مساحة التطبيق الخاصة على جهازك.</string>
     <string name="dictation_source_hf_title">نموذج من Hugging Face</string>
-    <string name="dictation_source_hf_body">ألصق معرّف المستودع بصيغة owner/name أو رابط صفحة المستودع. يعرض سرّاق كل نسخ Whisper التي يجدها مع عدد الملفات وحجمها، وتختار أنت الدقة المناسبة.</string>
+    <string name="dictation_source_hf_body">ألصق معرّف المستودع بصيغة owner/name أو رابط صفحة المستودع. يعرض سِرِّك كل نسخ Whisper التي يجدها مع عدد الملفات وحجمها، وتختار أنت الدقة المناسبة.</string>
     <string name="dictation_source_hf_label">المستودع</string>
     <string name="dictation_source_hf_placeholder">owner/name أو https://huggingface.co/owner/name</string>
     <string name="dictation_source_link_title">نموذج من رابط</string>
@@ -126,10 +126,10 @@
     <string name="read_aloud_status_ready">جاهز — %1$s</string>
     <string name="read_aloud_status_no_engine">غير متاح — لا يوجد محرك صوت على هذا الجهاز</string>
     <string name="read_aloud_status_no_arabic">غير متاح — لا يوجد صوت عربي مثبّت</string>
-    <string name="read_aloud_status_no_offline_arabic">غير متاح — الصوت العربي المثبّت يحتاج اتصالًا بالشبكة، وسرّاق لا يستخدمه</string>
+    <string name="read_aloud_status_no_offline_arabic">غير متاح — الصوت العربي المثبّت يحتاج اتصالًا بالشبكة، وسِرِّك لا يستخدمه</string>
     <string name="read_aloud_recheck">إعادة الفحص</string>
     <string name="read_aloud_play">قراءة الإجابة بصوت عالٍ</string>
     <string name="read_aloud_stop">إيقاف القراءة</string>
-    <string name="read_aloud_note">تُقرأ الإجابة بصوت اصطناعي من محرك الصوت المثبّت على جهازك. لا يتضمن سرّاق أي صوت مضمّن، ولا يُرسل النص إلى أي خادم، وجودة الصوت تعتمد على محرك جهازك. إن لم يكن هناك محرك يدعم العربية فلن يظهر زر القراءة؛ ثبّت محركًا أو صوتًا عربيًا من إعدادات النظام ثم أعد الفحص.</string>
+    <string name="read_aloud_note">تُقرأ الإجابة بصوت اصطناعي من محرك الصوت المثبّت على جهازك. لا يتضمن سِرِّك أي صوت مضمّن، ولا يُرسل النص إلى أي خادم، وجودة الصوت تعتمد على محرك جهازك. إن لم يكن هناك محرك يدعم العربية فلن يظهر زر القراءة؛ ثبّت محركًا أو صوتًا عربيًا من إعدادات النظام ثم أعد الفحص.</string>
 
 </resources>

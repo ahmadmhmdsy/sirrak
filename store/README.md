@@ -44,15 +44,21 @@ manifest, and every launch document). Fixing it found and fixed two real launch 
 and English short descriptions were 84/89 characters (limit 80) and the English What's new was 545
 (limit 500).
 
-## Artifacts (1.4.0 release, 30 Nov 2026)
+## Artifacts (2.2.1 release, 11 Dec 2026)
 
 The signing key is present on the release machine (`keystore.properties` + `keystore/sirrak-release.jks`,
 both git-ignored), so each release below is a real signed, minified R8 build.
 
 | Version | Artifact | Path | Size | SHA-256 |
 | --- | --- | --- | --- | --- |
-| **1.4.0** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 146,364,629 B (139.58 MiB) | `8CAD4031D43D379B1B3FF058294B5FAA2FB7E52864EB870AF7820FBCB00A93FA` |
-| **1.4.0** (current) | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 65,529,965 B (62.49 MiB) | `3AD05ECB562D77F17A687BE94A57B3F378851BD15D26C673E2CC777E41F05A6A` |
+| **2.2.1** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 163,234,846 B (155.67 MiB) | `0330BA60FE95EF844538AC42FC60E9192AC8C26E1B17D15B87652E64791387B5` |
+| **2.2.1** (current) | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 73,341,299 B (69.94 MiB) | `F4C7BE95D1EE68C1D0652A690AE2DA5696C90E23C83BA1F3D4B9E2ECCC9D7372` |
+| 2.2.0 | Signed release APK (libre) | same path at that build | 163,209,418 B (155.65 MiB) | `BA2E5C0932D16892C2D2BA75E743128B8CC1A54CF594F3590BAD8874226D16AD` |
+| 2.2.0 | Signed Play AAB (play) | same path at that build | 73,329,666 B (69.93 MiB) | `F2D4674C2F11F901F8FB62EA88A8266AED333073EB79AD86A11574F7DE2D9064` |
+| 2.1.0 | Signed release APK (libre) | same path at that build | 146,838,133 B (140.04 MiB) | `02D8E27BE048834E809C7F03C4B55EACD87E400DF5C1AF2ECA0171CEB1B82402` |
+| 2.1.0 | Signed Play AAB (play) | same path at that build | 65,936,594 B (62.88 MiB) | `D68792AF27E2E611F343740C8832B2B0407CCA66ED9F08CF8933897E25E715E7` |
+| 1.4.0 | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 146,364,629 B (139.58 MiB) | `8CAD4031D43D379B1B3FF058294B5FAA2FB7E52864EB870AF7820FBCB00A93FA` |
+| 1.4.0 | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 65,529,965 B (62.49 MiB) | `3AD05ECB562D77F17A687BE94A57B3F378851BD15D26C673E2CC777E41F05A6A` |
 | 1.3.1 | Signed release APK (libre) | same path at that build | 146,298,577 B (139.52 MiB) | `B4372BF69CD2A50AADDB7462EC508CFF92D55F97C4B51C03BD122007AEE84E03` |
 | 1.3.1 | Signed Play AAB (play) | same path at that build | 65,470,914 B (62.44 MiB) | `D871E5F1F4763416C7701C2B9481F3BC7D09A51F138FE7E629DDF62F96A27F90` |
 | 1.3.0 | Signed release APK (libre) | same path at that build | 146,298,577 B (139.52 MiB) | `3CAB5E6559B680E1A90E76F00B8A7F73ABA7FDD47488B2E641025D84D3BEB490` |
@@ -67,11 +73,11 @@ Signing certificate (local release key, not F-Droid's): certificate SHA-256
 F-Droid wants. **Every rebuild changes these hashes** — `scripts/release-check.ps1` prints and records
 fresh ones, re-record them here before attaching a release to a store or F-Droid MR.
 
-The GitHub release `v1.4.0` attaches both artifacts plus `SHA256SUMS`; the emulator-verified artifact is
-the libre APK (FD-16), and the play flavour differs only in its `BuildConfig.STORE` value. Screenshots in
-`screenshots/` are refreshed from the signed releases: 01–05 and 07 from 1.3.0, and the two
-version-bearing frames 06 and 08 recaptured from 1.4.0; the UI baseline in `../scripts/ui-baseline/`
-predates all three. Provenance notes live in `screenshots/README.md`.
+The GitHub release `v2.2.1` attaches both artifacts plus `SHA256SUMS`; the emulator-verified artifact is
+the libre APK (FD-16), and the play flavour differs only in its `BuildConfig.STORE` value. The screenshots in
+`screenshots/` are still the 1.3.0/1.4.0-era set — 01–05 and 07 from 1.3.0, 06 and 08 from 1.4.0 — and contain
+no Lab frame; a 2.2.1 capture is pending. The committed five-screen UI baseline is the 2.2.1 one. Provenance
+notes live in `screenshots/README.md`.
 
 ## Still needed before publishing
 

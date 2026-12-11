@@ -297,8 +297,10 @@ founder decision and a new council.
 
 ### 4.7 Existing model licences are not "new restrictions"
 
-The app ships no model weights; the user imports GGUF/Whisper/embedding files under their own licences (Llama
-3.1 Community Licence, Gemma Terms, Qwen Apache-2.0, etc.). The app already discloses that the model licence
+The app ships no chat, speech or vision model weights; it bundles one data asset, the 1.4 MB Arabic OCR
+data file (`assets/tessdata/ara.traineddata`), so the Lab's page reading works offline from first launch.
+The user imports GGUF/Whisper/embedding files under their own licences (Llama 3.1 Community Licence, Gemma
+Terms, Qwen Apache-2.0, etc.). The app already discloses that the model licence
 is the user's choice and shows it before download. That is existing, user-visible pass-through — not a new
 restriction added by this plan. The voice is different: it would be a Sirrak-selected asset, so its licence
 must be clean. **Round 3 adds one hard rule to backups:** a full backup (A-7) holds conversations, settings and

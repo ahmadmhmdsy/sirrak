@@ -1,5 +1,6 @@
 package app.sirrak.feature.lab
 
+import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioService
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabTasks
@@ -42,6 +43,7 @@ class LabPlugin : Plugin {
                 content = {
                     LabScreen(
                         tasks = LabImplementedTasks,
+                        audioReady = audio.availability() == LabAudioAvailability.Ready,
                         onOpenTask = { taskId ->
                             when (taskId) {
                                 LabTasks.OCR_ID -> navigator.push(PageIds.LAB_OCR)
@@ -64,7 +66,10 @@ class LabPlugin : Plugin {
                 LabAudioScreen(
                     service = audio,
                     onBack = { navigator.back() },
-                    onOpenModels = { navigator.push(PageIds.MODELS) },
+                    // Speech models live in Settings > Voice. The old push(PageIds.MODELS) named a page
+                    // nobody contributes, so the shell closed the stack and dropped the reader on the
+                    // Lab list (2.2.0 device defect C1); pushing the real settings page is the fix.
+                    onOpenSpeechSettings = { navigator.push(PageIds.SETTINGS_VOICE) },
                 )
             },
         )

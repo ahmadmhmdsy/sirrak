@@ -1,6 +1,8 @@
-2.2.0 — the Lab: text from an image, speech into text.
-- A fourth tab with two offline extraction tasks that run on the device.
-- Read a printed page from a photo or a camera shot and edit the Arabic text; a 1.4 MB reading model ships in the APK.
-- Turn one saved recording up to ten minutes long into editable text with "part i of n" progress and cancel; the audio file is never kept.
-- Fixed the Library's 29.5-second truncation of long audio transcripts.
-- Still no telemetry or account.
+2.2.1 — a trust patch after the app audit:
+- Lab audio opens Settings › Voice, where speech models live.
+- Back during transcription asks; Cancel responds at once.
+- Skipping the first download asks and stops it; notification Cancel works.
+- Offline-only mode stops a download without a phantom row.
+- Installed Download rows open the model page; Cancel asks first.
+- Privacy names the four requests; fixed the «سِرِّك» spelling.
+- The Lab announces start and result to the screen reader.

@@ -14,7 +14,7 @@
     <string name="privacy_security">الإفصاح الأمني</string>
     <string name="privacy_not_published">غير منشورة بعد</string>
     <string name="privacy_open">فتح</string>
-    <string name="privacy_note">لا قياسات ولا تحليلات ولا إعلانات. لا يتصل التطبيق بالشبكة إلا عندما تبدأ أنت أمرًا: تنزيل نموذج، أو البحث في Hugging Face وفتح مستودع، أو فحص ترويسة GGUF. وكل ما تراه هنا مسجّل على جهازك ويمكنك مسحه.</string>
+    <string name="privacy_note">لا قياسات ولا تحليلات ولا إعلانات. لا يتصل التطبيق بالشبكة إلا عندما تبدأ أنت واحدة من أربعة: تنزيل نموذج، أو البحث في Hugging Face وفتح مستودع، أو فحص ترويسة GGUF محدود، أو تنزيل من رابط مباشر تلصقه. وكل ما تراه هنا مسجّل على جهازك ويمكنك مسحه.</string>
 
     <string name="privacy_audit_title">الشبكة</string>
     <string name="privacy_audit_declared">نقاط النهاية المعلنة</string>

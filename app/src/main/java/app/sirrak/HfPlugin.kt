@@ -64,6 +64,7 @@ class HfPlugin : Plugin {
         ModelFitEngine::class.java,
         NetworkAudit::class.java,
         OfflineModeStore::class.java,
+        LibrarySegmentRequest::class.java,
     )
 
     override fun install(scope: PluginScope) {
@@ -74,6 +75,7 @@ class HfPlugin : Plugin {
         val fitEngine = scope.service(ModelFitEngine::class.java)
         val audit = scope.service(NetworkAudit::class.java)
         val offline = scope.service(OfflineModeStore::class.java)
+        val librarySegments = scope.service(LibrarySegmentRequest::class.java)
 
         val tokenStore = HfTokenStore()
         val prompt = HfMeteredPromptHost()
@@ -118,7 +120,10 @@ class HfPlugin : Plugin {
         // One-entry repo cache: repo -> Downloads -> back must not refetch the same file list, and a
         // plain map would keep every visited repo's state for the whole process.
         var cachedRepo: Pair<String, HfRepoSession>? = null
-        val downloadsPageAvailable = scope.hasPage(PageIds.DOWNLOADS)
+        // 2.2.1: downloads live in the Library's «التنزيلات» segment, not a page; the hosted
+        // affordance is therefore always real, and its click selects the destination with a
+        // one-shot segment request instead of pushing a page id nobody contributes.
+        val downloadsPageAvailable = true
 
         scope.page(
             PageContribution(PageIds.HF_SEARCH, labelRes = R.string.hf_search_title) {
@@ -167,7 +172,10 @@ class HfPlugin : Plugin {
                     onDisableOffline = { offline.setOfflineOnly(false) },
                     onBack = { navigator.back() },
                     downloadsPageAvailable = downloadsPageAvailable,
-                    onOpenDownloads = { navigator.push(PageIds.DOWNLOADS) },
+                    onOpenDownloads = {
+                        librarySegments.open(LibrarySegmentRequest.DOWNLOADS)
+                        navigator.select("library")
+                    },
                 )
             },
         )

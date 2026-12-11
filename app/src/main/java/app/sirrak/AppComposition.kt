@@ -94,6 +94,13 @@ object AppComposition {
         // Host services: things no feature should have to know how to construct.
         context.provideService(Context::class.java, application.applicationContext)
         context.provideService(AppNavigator::class.java, AppNavigator(initial = null), owner = "host:navigation")
+        // 2.2.1: the Library is a destination with segments, so surfaces that must open its download
+        // desk record a one-shot request before selecting the destination (no dead page ids).
+        context.provideService(
+            LibrarySegmentRequest::class.java,
+            LibrarySegmentRequest(),
+            owner = "host:library-segments",
+        )
         val content = AssetContentRepository(application, config)
         context.provideService(ContentRepository::class.java, content, owner = "host:content")
         context.provideService(PresetRepository::class.java, content, owner = "host:presets")
@@ -491,7 +498,18 @@ object AppComposition {
                     context.service(ModelStore::class.java).selected.value?.displayName.orEmpty()
                 },
                 onOfflineEnabled = {
-                    runCatching { context.service(ModelDownloader::class.java).cancel() }
+                    // 2.2.1: cancel through the queue when a persisted row owns the transfer. A raw
+                    // downloader cancel left that row ACTIVE for ever, and the Library then showed a
+                    // running download that no service was serving.
+                    runCatching {
+                        val bridge = context.service(DownloadBridge::class.java)
+                        val queued = bridge.active()
+                        if (queued != null) {
+                            bridge.cancel(queued.id)
+                        } else {
+                            context.service(ModelDownloader::class.java).cancel()
+                        }
+                    }
                 },
             ),
             HfPlugin(),

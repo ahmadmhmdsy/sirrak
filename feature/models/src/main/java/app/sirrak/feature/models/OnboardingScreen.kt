@@ -138,6 +138,9 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     // note after the user declines instead of a silent failure.
     var meteredEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     var meteredDeclined by remember { mutableStateOf(false) }
+    // 2.2.1: skipping while the first-run transfer is running used to leave a phantom transfer that
+    // the Library could not see and the notification could not cancel. Ask first, and cancel it.
+    var confirmSkipDownload by remember { mutableStateOf(false) }
 
     // B4: the auto-resume state. [autoResumeUsed] is a plain atomic flag, not Compose state, because
     // the connectivity callback is not a composable and must read the current decision synchronously.
@@ -161,6 +164,16 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     val finish: (Boolean) -> Unit = { skipped ->
         onboardingStore.complete(skipped = skipped)
         activityContext.findActivity()?.recreate()
+    }
+    val requestFinish: (Boolean) -> Unit = { skipped ->
+        val transferRunning = progress?.phase == DownloadPhase.QUEUED ||
+            progress?.phase == DownloadPhase.DOWNLOADING ||
+            progress?.phase == DownloadPhase.VERIFYING
+        if (skipped && transferRunning) {
+            confirmSkipDownload = true
+        } else {
+            finish(skipped)
+        }
     }
     val startDownload: (CatalogueEntry, String?, Boolean) -> Unit = { entry, token, allowMetered ->
         // P3.4: contextual permission ask so the foreground download notification is visible.
@@ -190,6 +203,28 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
         } else {
             requestDownload(entry)
         }
+    }
+
+    if (confirmSkipDownload) {
+        AlertDialog(
+            onDismissRequest = { confirmSkipDownload = false },
+            title = { Text(stringResource(R.string.onboarding_skip_download_title)) },
+            text = { Text(stringResource(R.string.onboarding_skip_download_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    // The transfer belongs to this screen; leaving without stopping it is what made
+                    // the Library and the notification disagree. Cancel it, then leave.
+                    downloader.cancel()
+                    confirmSkipDownload = false
+                    finish(true)
+                }) { Text(stringResource(R.string.onboarding_skip_download_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmSkipDownload = false }) {
+                    Text(stringResource(R.string.onboarding_skip_download_keep))
+                }
+            },
+        )
     }
 
     // B4: one silent retry when the metered park meets a Wi-Fi link while this screen is in front.
@@ -332,7 +367,7 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
                         } else {
                             Spacer(Modifier.height(0.dp))
                         }
-                        TextButton(onClick = { finish(true) }) {
+                        TextButton(onClick = { requestFinish(true) }) {
                             Text(stringResource(R.string.onboarding_model_skip))
                         }
                     }
@@ -363,7 +398,7 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
                         } else {
                             Spacer(Modifier.height(0.dp))
                         }
-                        TextButton(onClick = { finish(true) }) {
+                        TextButton(onClick = { requestFinish(true) }) {
                             Text(stringResource(R.string.onboarding_model_later))
                         }
                     }

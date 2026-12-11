@@ -1,6 +1,6 @@
 # Sirrak privacy policy
 
-Last updated: 2026-11-25 · Policy version 2 · Applies to 1.1.0 (versionCode 14).
+Last updated: 2026-12-11 · Policy version 4 · Applies to 2.2.1 (versionCode 30).
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/privacy/>. The app opens this page from
@@ -29,7 +29,7 @@ whether a model fits this phone, and a direct-link download of a speech or embed
 - **Media** — images, audio clips and their on-device Whisper transcripts that you add to the Library's
   Media segment. Audio is transcribed on the phone and the recording is never uploaded. Each item is kept
   or used once according to your choice; a once-only item is never indexed and is deleted when the app
-  closes (1.1.0 does not yet tie media to a conversation).
+  closes. Media is not tied to a conversation.
 - **Models** — GGUF model files you download or import, and any projector file paired with them.
 - **Settings** — theme, language, text size, engine tuning, prompts and the offline-only switch.
 - **Dictation audio** — held in memory or a temporary file only while a transcription runs, never uploaded;
@@ -73,7 +73,7 @@ downloading a speech or embedding model file from a direct link you paste.
   check, font fetch or asset download that could phone home on its own.
 
 The optional Hugging Face token is held in memory for the current session only; the app never writes it to
-storage, the network log or a report. There is no "remember this token" option in 1.1.0.
+storage, the network log or a report. There is no "remember this token" option in 2.2.1.
 
 **Offline-only mode** is a switch in **Settings → Privacy & data**. When it is on, the app refuses every new
 network request and cancels a running download; the check runs before a socket is opened, so neither a
@@ -100,7 +100,7 @@ and only for the item you selected.
 - Delete a chat, document, media item or model from inside the app. Deleting a model removes its file from
   app-private storage.
 - Media items are kept or used once according to your choice; a once-only item is never indexed and is
-  deleted when the app closes (1.1.0 does not yet tie media to a conversation).
+  deleted when the app closes. Media is not tied to a conversation.
 - A Hugging Face token is discarded when the app process ends; it is never persisted.
 - The network log and the report queue each have a clear action and a fixed cap (50 entries, 50 reports).
 - Exports and shared reports leave only through the Android chooser you invoke.
@@ -138,7 +138,9 @@ no form and no cookie, and it does not collect, store or process anything about 
 
 ## Changes to this policy
 
-This policy is versioned with the app: version 2 accompanies 1.1.0 (25 November 2026). Material changes
+This policy is versioned with the app: version 4 was introduced with 2.2.0 (10 December 2026) and still
+applies to 2.2.1, which changes no data practice. That version bump declares the direct-link download you
+paste as the fourth user-initiated network request. Material changes
 will be shown in the app before they take effect, and this page keeps the same URL. If a future version adds
 a network feature or stores something new, this document will say so before that version ships.
 

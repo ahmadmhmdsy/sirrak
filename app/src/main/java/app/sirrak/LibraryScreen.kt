@@ -202,6 +202,8 @@ fun LibraryScreen(
     probe: AndroidDeviceProbe,
     rag: RagService? = null,
     navigator: AppNavigator,
+    // A one-shot request from another surface to open a named segment; null means "remember only".
+    segmentRequest: LibrarySegmentRequest? = null,
     hasHuggingFaceSearch: Boolean = false,
     // P5: the media shelf. Nullable so a composition that cannot build it (or a preview) still shows
     // an honest fallback instead of a screen that claims a feature it does not have.
@@ -250,11 +252,22 @@ fun LibraryScreen(
     }
 
     var segment by rememberSaveable { mutableIntStateOf(0) }
+    // Another surface asked for a segment (Hugging Face repo -> "show downloads"): consume the
+    // request once, so a later plain tab switch never re-opens a stale segment.
+    val requestedSegment = segmentRequest?.requested
+    LaunchedEffect(requestedSegment) {
+        if (requestedSegment != null) {
+            segment = requestedSegment
+            segmentRequest?.take()
+        }
+    }
     var importing by remember { mutableStateOf(false) }
     var importFailed by remember { mutableStateOf(false) }
     // AC-6/M5: one labelled entry, explained before the system picker takes over.
     var showImportSheet by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<InstalledModel?>(null) }
+    // 2.2.1 (F-04): cancel destroys the resume point, so it asks first and says what pause would keep.
+    var pendingCancel by remember { mutableStateOf<DownloadTask?>(null) }
     var meteredTask by remember { mutableStateOf<DownloadTask?>(null) }
     var tightEntry by remember { mutableStateOf<CatalogueEntry?>(null) }
     // B5: the lighter entries offered from a "won't run" card, instead of a dead disabled button.
@@ -621,7 +634,7 @@ fun LibraryScreen(
                     onStart = ::start,
                     onPauseTask = { id -> bridge.pause(id) },
                     onResumeTask = ::resumeTask,
-                    onCancelTask = { id -> bridge.cancel(id) },
+                    onCancelTask = { id -> pendingCancel = tasks.firstOrNull { it.id == id } },
                     onRetryTask = ::retryTask,
                     onRemoveTask = { id -> bridge.remove(id) },
                     hasHuggingFaceSearch = hasHuggingFaceSearch,
@@ -638,10 +651,11 @@ fun LibraryScreen(
                     onStartTask = ::startQueued,
                     onPauseTask = { id -> bridge.pause(id) },
                     onResumeTask = ::resumeTask,
-                    onCancelTask = { id -> bridge.cancel(id) },
+                    onCancelTask = { id -> pendingCancel = tasks.firstOrNull { it.id == id } },
                     onRetryTask = ::retryTask,
                     onRemoveTask = { id -> bridge.remove(id) },
                     onDelete = { model -> pendingDelete = model },
+                    onOpenModel = { model -> navigator.push(PageIds.MODEL_DETAIL, model.id) },
                 )
                 // The media shelf owns its pickers and dialogs and is not the long list C1-O1 targets;
                 // it stays one item so the two device segments (models, downloads) remain lazy rows.
@@ -666,6 +680,24 @@ fun LibraryScreen(
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
                     Text(stringResource(R.string.library_delete_cancel))
+                }
+            },
+        )
+    }
+    pendingCancel?.let { task ->
+        AlertDialog(
+            onDismissRequest = { pendingCancel = null },
+            title = { Text(stringResource(R.string.library_cancel_title, task.displayName)) },
+            text = { Text(stringResource(R.string.library_cancel_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    bridge.cancel(task.id)
+                    pendingCancel = null
+                }) { Text(stringResource(R.string.library_cancel_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCancel = null }) {
+                    Text(stringResource(R.string.library_cancel_keep))
                 }
             },
         )
@@ -1039,6 +1071,7 @@ private fun LazyListScope.libraryDownloadsSegment(
     onRetryTask: (String) -> Unit,
     onRemoveTask: (String) -> Unit,
     onDelete: (InstalledModel) -> Unit,
+    onOpenModel: (InstalledModel) -> Unit,
 ) {
     // FINISHED rows are already listed under "on device"; the queue segment shows only work that is
     // still the user's to do, newest request last.
@@ -1085,7 +1118,9 @@ private fun LazyListScope.libraryDownloadsSegment(
                 InstalledModelCard(
                     model = model,
                     selected = false,
-                    onOpen = {},
+                    // 2.2.1 (F-03): this row is the same model card as in النماذج and now opens the
+                    // same detail page instead of being a 56 dp button that does nothing.
+                    onOpen = { onOpenModel(model) },
                     onDelete = { onDelete(model) },
                     record = completedDownloadFor(tasks, model),
                 )
@@ -1581,8 +1616,19 @@ private fun DownloadTaskBody(
 ) {
     when (task.phase) {
         DownloadTaskPhase.QUEUED -> {
-            // C4 row 10: the row states the queue behaviour, not just "waiting".
-            ProgressLine(stringResource(R.string.library_download_queued_detail))
+            // C4 row 10 + 2.2.1 (F-11): say what will actually happen. "Starts after the current
+            // download" is false when nothing is running (offline-only mode, or no network yet).
+            ProgressLine(
+                stringResource(
+                    if (progress?.phase == DownloadPhase.DOWNLOADING ||
+                        progress?.phase == DownloadPhase.VERIFYING
+                    ) {
+                        R.string.library_download_queued_detail
+                    } else {
+                        R.string.library_download_queued_idle
+                    },
+                ),
+            )
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onStart) { Text(stringResource(R.string.library_queue_start)) }

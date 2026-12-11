@@ -14,7 +14,7 @@
     <string name="privacy_security">Security disclosure</string>
     <string name="privacy_not_published">Not published yet</string>
     <string name="privacy_open">Open</string>
-    <string name="privacy_note">No telemetry, analytics or ads. The app contacts the network only when you start something: downloading a model, searching Hugging Face or opening a repository, or probing a GGUF header. Everything on this page is logged on your device and can be cleared.</string>
+    <string name="privacy_note">No telemetry, analytics or ads. The app contacts the network only for four requests you start: downloading a model, searching Hugging Face or opening a repository, a capped GGUF header probe, or a direct-link download you paste. Everything on this page is logged on your device and can be cleared.</string>
 
     <string name="privacy_audit_title">Network</string>
     <string name="privacy_audit_declared">Declared endpoints</string>

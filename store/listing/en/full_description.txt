@@ -12,7 +12,7 @@ WHAT YOU CAN DO
 - Chat: streaming answers, conversation history with search and rename, attachments, regenerate and copy, per-conversation settings, and a report action for AI output.
 - Dictate: on-device sherpa-onnx Whisper in Arabic and English; a timer runs while you record, the transcript waits in the composer until you send it, and the audio never leaves the phone.
 - Ask your documents: import PDF, text, DOCX, EPUB or Markdown, index on the device, and ask questions answered from numbered sources you can open.
-- The Lab: two offline extraction tasks — read a printed page from a photo (or a camera shot) and edit the Arabic text, or turn one saved recording up to ten minutes long into editable text. Results copy and share; the audio file is never kept.
+- The Lab: two offline extraction tasks — read Arabic printed text from a photo (or a camera shot) and edit it, or turn one saved recording up to ten minutes long into editable text. Page reading works from first launch; audio transcription needs a one-time speech-model download in Settings › Voice. Results copy and share; the audio file is never kept.
 - Manage models: a curated catalogue with device-aware recommendations, resumable checksum-verified downloads, pause, cancel and retry, background progress, storage management, and Hugging Face import for anything else.
 - Tune the engine: temperature, top-p, top-k, repeat penalty, context size, streaming, chat templates and prompts.
 - Keep your privacy: a per-call network log, offline-only mode, and local AI-output reports you export only if you choose.
@@ -20,7 +20,7 @@ WHAT YOU CAN DO
 REQUIREMENTS
 - Android 9 (API 28) or newer on an arm64 phone; the x86_64 build is for emulators.
 - The signed APK is about 156 MiB, because the llama.cpp and sherpa-onnx runtimes ship inside it.
-- No chat or speech model is bundled; the Lab ships a 1.4 MB Arabic page-reading model inside the APK. Pick a chat model in onboarding or import a GGUF file; the Library manages the download and shows an honest fit estimate for this phone.
+- No chat, speech or vision model is bundled; the Lab includes a 1.4 MB Arabic OCR data file, so page reading works from first launch. Audio transcription needs a one-time speech-model download in Settings › Voice. Pick a chat model in onboarding or import a GGUF file; the Library manages the download and shows an honest fit estimate for this phone.
 
 LICENCE AND PRIVACY
 - App code: Apache-2.0. A built-in credits list covers every engine, library and font, with the full licence texts offline.

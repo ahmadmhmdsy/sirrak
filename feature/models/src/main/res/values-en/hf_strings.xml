@@ -149,7 +149,7 @@
     <string name="hf_fit_tight_body">The model may run, but free memory is close to the limit and the system may stop it. The download itself is unaffected.</string>
     <string name="hf_fit_tight_accept">Download anyway</string>
     <string name="hf_fit_tight_cancel">Cancel</string>
-    <string name="hf_download_notice_queued">Added to downloads. Follow its progress on the downloads page.</string>
+    <string name="hf_download_notice_queued">Added to downloads. Follow its progress in Library → Downloads.</string>
     <string name="hf_download_notice_started">The download started over mobile data.</string>
     <string name="hf_download_notice_duplicate">This file is already in the download list.</string>
     <string name="hf_download_notice_installed">This file is already installed.</string>
@@ -157,7 +157,7 @@
     <string name="hf_download_notice_declined">The download did not start: mobile data was declined. It stays in the list until Wi-Fi.</string>
     <string name="hf_download_notice_waiting_other">Added to the queue; it starts automatically when the current download finishes.</string>
     <string name="hf_download_notice_offline">Offline-only mode is on; nothing was added.</string>
-    <string name="hf_download_notice_start_failed">The download was added but could not start. Retry it from the downloads page.</string>
+    <string name="hf_download_notice_start_failed">The download was added but could not start. Retry it in Library → Downloads.</string>
     <string name="hf_download_open">Show downloads</string>
 
     <!-- 1.4.0: Hugging Face browser enrichment (approved in docs/50 §4) -->

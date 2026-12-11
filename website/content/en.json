@@ -86,12 +86,12 @@
   },
   "steps": {
     "title": "The first ten minutes",
-    "lead": "Four numbered moves take you from a fresh install to an assistant that answers without a network. Every screenshot below is the shipping build on a real emulator, not a mockup.",
+    "lead": "Four numbered moves take you from a fresh install to an assistant that answers without a network. The screenshots below are from the 1.3.0/1.4.0-era set on a real emulator, not a mockup; a 2.2.0 set with the Lab tab is pending.",
     "items": [
       {
         "n": "01",
         "title": "Bring a model — or import your own",
-        "body": "Onboarding recommends a model that fits your phone and downloads it with resume and a checksum; the download reports its start, finish or failure. No chat or speech model is bundled (the Lab ships a 1.4 MB Arabic reading model): every catalogue entry shows its licence before you download it.",
+        "body": "Onboarding recommends a model that fits your phone and downloads it with resume and a checksum; the download reports its start, finish or failure. No chat, speech or vision model is bundled; the Lab includes a 1.4 MB Arabic OCR data file so page reading works offline from first launch. Every catalogue entry shows its licence before you download it.",
         "screenshot": {
           "src": "assets/screenshots/03-model-manager-ar.png",
           "alt": "Model manager with a recommended model and storage details"
@@ -147,7 +147,7 @@
       {
         "icon": "scan",
         "title": "The Lab: text from an image, speech into text",
-        "body": "Two extraction tasks that run on the device with no network: read a printed page from a photo and edit the Arabic text, or turn one saved recording up to ten minutes long into editable text. Both results copy and share, and the audio file is never kept."
+        "body": "Two extraction tasks that run on the device with no network: read Arabic printed text from a photo and edit it, or turn one saved recording up to ten minutes long into editable text. Page reading works from first launch; audio transcription needs a one-time speech-model download in Settings › Voice. Both results copy and share, and the audio file is never kept."
       },
       {
         "icon": "document",
@@ -349,7 +349,7 @@
       },
       {
         "q": "Is it free? What is the catch?",
-        "a": "Sirrak is free software under Apache-2.0, with no accounts, ads or telemetry. Models are not bundled and may carry their own licences; gated models need your own Hugging Face token, kept in memory only."
+        "a": "Sirrak is free software under Apache-2.0, with no accounts, ads or telemetry. Chat, speech and vision weights are not bundled and may carry their own licences; the Lab includes a 1.4 MB Arabic OCR data file. Gated models need your own Hugging Face token, kept in memory only."
       },
       {
         "q": "Which phones are supported?",
@@ -357,7 +357,7 @@
       },
       {
         "q": "Where do the models come from?",
-        "a": "A curated catalogue with recommendations (Qwen2.5, LFM2.5 350M for 2 GB phones and other GGUF models), a local GGUF import, or a Hugging Face repository. Speech and embedding models can come from files on the device, a Hugging Face repository or a direct .zip / .litertlm link. Every model's licence is shown before download; nothing is bundled."
+        "a": "A curated catalogue with recommendations (Qwen2.5, LFM2.5 350M for 2 GB phones and other GGUF models), a local GGUF import, or a Hugging Face repository. Speech and embedding models can come from files on the device, a Hugging Face repository or a direct .zip / .litertlm link. Every model's licence is shown before download. No chat, speech or vision model is bundled; the Lab includes a 1.4 MB Arabic OCR data file for offline page reading."
       },
       {
         "q": "Why is the APK 156 MiB?",

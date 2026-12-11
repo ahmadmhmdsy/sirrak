@@ -1,16 +1,16 @@
-# Google Play — Data safety answers (P3.5)
+# Google Play — Data safety answers (2.2.1, verified 2026-12-11)
 
 These answers match the shipped code. They are written to copy-paste into Play Console → App content →
 Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 2.1.0 has four user-initiated network features, not
+**Read this before answering in the console.** 2.2.1 has four user-initiated network features, not
 one, and two of them send user input off the device. Answer:
 
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All four are optional and user-started — nothing is sent in the background, on launch or without a tap. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:46-87` (four endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
+| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All four are optional and user-started — nothing is sent in the background, on launch or without a tap. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:47-80` (four endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
 | Does your app share data with third parties? | **Yes — the same search text goes to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. | as above; must match the in-app network log and `PRIVACY.md`. |
 
 Every other declared data type — messages, files and docs, audio, app activity, device or other IDs,
@@ -18,8 +18,11 @@ location, personal info, financial info, health, contacts, calendar, photos/vide
 is **not collected** and **not shared**: it stays in app-private storage and never leaves the device.
 
 If a reviewer asks why a file download is not "sharing": it is a transfer of a public file the user
-asked for. The search text is the only user-authored content that leaves the device, and it is
-declared in the row above.
+asked for. The search text and any direct-link URL you paste are the only user-authored inputs that
+leave the device; neither is stored by Sirrak, and both are covered by the row above.
+
+The app does bundle one data asset: `assets/tessdata/ara.traineddata`, a 1.4 MB Arabic OCR data file
+(1,432,056 B) for the Lab's image task. It is app content, not user data, and is never transmitted.
 
 ## Data stored on device (never transmitted)
 
@@ -45,7 +48,7 @@ declared in the row above.
 
 | Permission | Why | When asked |
 | --- | --- | --- |
-| INTERNET, ACCESS_NETWORK_STATE | download a model the user selects, search the public model index, probe a file header | only while one of those user-initiated actions runs |
+| INTERNET, ACCESS_NETWORK_STATE | download a model the user selects (including a direct link the user pastes), search the public model index, probe a file header | only while one of those user-initiated actions runs |
 | RECORD_AUDIO | dictation, transcribed on device | first dictation |
 | FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC | keep a model download alive while backgrounded | automatic with a download |
 | POST_NOTIFICATIONS | show the download progress/cancel notification | when a download starts (Android 13+) |
@@ -57,6 +60,7 @@ permissions.
 
 - User-generated content shared by the app: none (conversations stay on device unless the user
   copies them).
-- Model answers are generated on device by a model the user installed; the app ships no model and no
-  network AI service. This affects the "AI-generated content" disclosures: the app is an on-device
-  client, not a hosted generative service.
+- Model answers are generated on device by a model the user installed; the app bundles no chat, speech
+  or vision model and uses no network AI service (it does ship a 1.4 MB Arabic OCR data file for offline
+  page reading). This affects the "AI-generated content" disclosures: the app is an on-device client, not
+  a hosted generative service.

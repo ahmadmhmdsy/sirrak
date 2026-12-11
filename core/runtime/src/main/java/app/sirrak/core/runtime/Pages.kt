@@ -22,9 +22,8 @@ data class PageRoute(
 
 /** Stable page ids shared by the host and the feature that owns the page. */
 object PageIds {
-    const val MODELS = "library.models"
-    const val DOWNLOADS = "library.downloads"
-    const val MEDIA = "library.media"
+    // The Library is a bottom destination with segments, not a page: its three shelves have no page
+    // ids, so a surface that wants the download desk selects the destination (2.2.1, defects F-01/F-05).
     const val MODEL_DETAIL = "library.model-detail"
     const val HF_SEARCH = "library.hf-search"
     const val HF_REPO = "library.hf-repo"

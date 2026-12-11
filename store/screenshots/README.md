@@ -1,4 +1,8 @@
-# Listing screenshots (P3.5)
+# Listing screenshots (P3.5; 1.3.0/1.4.0-era set)
+
+**Status (2026-12-11):** these frames predate 2.2.0. They show signed 1.3.0 and 1.4.0 builds, not
+the current release, and none shows the Lab fourth tab or the five-screen 2.2.0 baseline. A 2.2.0
+recapture is pending; do not present this set as the 2.2.0 shipping build.
 
 Captured on the API 36 emulator `emulator-5556` (1080×2400 px, portrait, 420 dpi) from the
 signed `libre` release builds on 29 Nov 2026 (Asia/Baghdad):
@@ -45,7 +49,7 @@ Two frames need their acquisition stated (no number in them is fabricated):
 | `03-model-manager-ar.png` | Library → Models: the installed LFM2.5 350M Instruct card (229 MB on disk), the import-GGUF row, and the Qwen2.5 1.5B «لن يعمل» verdict with its memory numbers | phone 3 |
 | `04-background-download.png` | Library → Downloads with a real running download (SmolVLM 500M Instruct, 74%, speed and ETA), pause/cancel actions, and the one-download-at-a-time policy copy — see the acquisition note above | phone 4 |
 | `05-privacy-ar.png` | Privacy & data: offline-only switch, on-device network log (1 request), AI-output reports (0), the policy and security-disclosure links, and the note naming the user-started network features | phone 5 |
-| `06-licences-ar.png` | Licences and credits sheet over About (signed 1.4.0): version 1.4.0, F-Droid channel, 23 components, bundled Apache-2.0 entries and offline licence texts | phone 6 |
+| `06-licences-ar.png` | Licences and credits sheet over About (signed 1.4.0): version 1.4.0, F-Droid channel, 23 components as captured (the 2.2.0 registry has 29 entries), bundled Apache-2.0 entries and offline licence texts | phone 6 |
 | `07-dictation-ar.png` | The dictation microphone rationale on the chat home without a Whisper model (no meter, no fake recording) — see the acquisition note above | phone 7 |
 | `08-settings-en.png` | English LTR settings root with the six doors and their live summaries (signed 1.4.0); About Sirrak reads 1.4.0 | phone 8 |
 

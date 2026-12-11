@@ -19,6 +19,8 @@ import app.sirrak.core.speech.SpeechReasons
 import app.sirrak.core.speech.TranscriptionEngine
 import app.sirrak.media.MediaReasons
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -59,6 +61,9 @@ class AndroidLabAudioService(
 
         onPhase(LabAudioPhase.DECODING)
         val decoded = withContext(Dispatchers.IO) { AudioFileDecoder.decodeToPcm(context, parsed) }
+        // F-02: decoding is a blocking platform call, so a cancel requested meanwhile only lands at
+        // this suspension boundary. Honour it here instead of loading a model and starting a window.
+        currentCoroutineContext().ensureActive()
         val audio = when (decoded) {
             is AudioDecodeResult.Failed -> return decodeFailure(decoded.reason)
             is AudioDecodeResult.Decoded -> decoded

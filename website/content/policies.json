@@ -5,7 +5,7 @@
     "en": {
       "title": "Privacy policy",
       "description": "Everything stays on your device. The network is used only for a model download, a Hugging Face search, a capped header check or a direct-link download you start. No telemetry or accounts.",
-      "updated": "Last updated: 11 December 2026 · Policy version 4 · Applies to 2.2.0",
+      "updated": "Last updated: 11 December 2026 · Policy version 4 · Applies to 2.2.1",
       "summary": [
         "Sirrak is an on-device assistant: chats, documents, media, models and settings stay in app-private storage.",
         "Network features are four, each started by you: a model download, a search of the public Hugging Face index, a capped header probe that estimates whether a model fits, and a download from a direct link you paste. There is no telemetry, no analytics, no crash reporting, no ads and no account.",
@@ -81,7 +81,7 @@
     "ar": {
       "title": "سياسة الخصوصية",
       "description": "كل شيء يبقى على جهازك؛ لا تُلمَس الشبكة إلا حين تبدأ تنزيل نموذج أو بحثًا في Hugging Face أو فحص ترويسة أو تنزيلًا من رابط تلصقه. بلا تتبّع ولا حسابات.",
-      "updated": "آخر تحديث: 11 ديسمبر 2026 · إصدار السياسة 4 · ينطبق على 2.2.0",
+      "updated": "آخر تحديث: 11 ديسمبر 2026 · إصدار السياسة 4 · ينطبق على 2.2.1",
       "summary": [
         "سِرِّك مساعد يعمل على الجهاز: المحادثات والمستندات والوسائط والنماذج والإعدادات تبقى في تخزين التطبيق الخاص.",
         "الميزات الشبكية أربع، وكل واحدة تبدأها أنت: تنزيل نموذج، والبحث في فهرس Hugging Face العام، وفحص محدود لترويسة ملف تقديرًا لتوافقه مع الهاتف، وتنزيل من رابط مباشر تلصقه. لا تتبّع ولا تحليلات ولا تقارير أعطال ولا إعلانات ولا حساب.",

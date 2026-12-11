@@ -1,10 +1,12 @@
 # 27 — Sirrak launch checklist (P3.7)
 
+> **Historical gate records through 1.1.0.** Current release record: [docs/71-2.2.0-release-record.md](71-2.2.0-release-record.md) (§7 unproven items, §8 gate log).
+
 The concrete, ordered list that turns the repository into a published launch candidate. Each item
 names the command or file that proves it. Nothing here needs a test phone (F8): the API 36
 `Nawa_Phone` AVD is the device under test. `[x]` marks items proven on the P3.7 record (23 Nov 2026);
 `[ ]` items still need an account, a host or a human review. The §1–§7 body is the **P3.7 baseline**
-(567 tests, lint 36 warnings); the current `1.1.0` candidate's gates and artifact are in §P3.10 at the end.
+(567 tests, lint 36 warnings); the `1.1.0` candidate's gates and artifact are recorded in §P3.10 at the end (historical).
 
 ## 1. Quality gates (must be green before cutting a build)
 

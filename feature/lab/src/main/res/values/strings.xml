@@ -5,6 +5,7 @@
     <string name="lab_subtitle">مهام تعمل على جهازك</string>
     <string name="lab_footer">نضيف مهمة جديدة فقط بعد أن تنجح في اختبارات التطبيق.</string>
     <string name="lab_ready">جاهز</string>
+    <string name="lab_needs_model">يحتاج نموذجًا</string>
     <string name="lab_task_open">فتح المهمة</string>
 
     <string name="lab_task_ocr_title">استخراج النص من صورة</string>
@@ -13,8 +14,8 @@
 
     <string name="lab_back">رجوع</string>
     <string name="lab_task_audio_title">تحويل ملف صوتي إلى نص</string>
-    <string name="lab_task_audio_summary">حوّل تسجيلًا محفوظًا إلى نص قابل للتعديل، دون الحاجة إلى اتصال.</string>
-    <string name="lab_task_audio_limits">ملف واحد حتى ١٠ دقائق وبحجم ١٠٠ ميغابايت. تحويل الكلام يحتاج تنزيل نموذج من المكتبة أولًا.</string>
+    <string name="lab_task_audio_summary">حوّل تسجيلًا محفوظًا إلى نص قابل للتعديل. يحتاج نموذجًا مرة واحدة، ثم يعمل دون اتصال.</string>
+    <string name="lab_task_audio_limits">ملف واحد حتى %1$d دقائق وبحجم %2$d ميغابايت. تحويل الكلام يحتاج نموذجًا من الإعدادات › الصوت أولًا.</string>
     <string name="lab_ocr_title">استخراج النص</string>
     <string name="lab_ocr_pick_gallery">اختيار صورة</string>
     <string name="lab_ocr_pick_camera">التقاط صورة</string>
@@ -44,15 +45,21 @@
     <string name="lab_audio_pick_another">ملف آخر</string>
     <string name="lab_audio_empty">اختر تسجيلًا محفوظًا لتحويله إلى نص.</string>
     <string name="lab_audio_limits">ملف واحد، حتى %1$d دقائق وحجم %2$d ميغابايت. مثال على الصيغ: wav وm4a وmp3 وogg.</string>
-    <string name="lab_audio_need_model">تحويل الكلام يحتاج نموذجًا صوتيًا. نزّله من المكتبة أولًا.</string>
-    <string name="lab_audio_open_library">فتح المكتبة</string>
+    <string name="lab_audio_need_model">تحويل الكلام يحتاج نموذجًا صوتيًا. نزّله من الإعدادات › الصوت أولًا.</string>
+    <string name="lab_audio_open_settings">فتح إعدادات الصوت</string>
     <string name="lab_audio_engine_missing">محرك تحويل الكلام غير متاح في هذا البناء.</string>
     <string name="lab_audio_transcribe">تحويل إلى نص</string>
     <string name="lab_audio_decoding">جارٍ فك ترميز الصوت…</string>
     <string name="lab_audio_chunk_progress">الجزء %1$d من %2$d</string>
     <string name="lab_audio_transcribing">جارٍ تحويل الكلام إلى نص…</string>
     <string name="lab_audio_cancel">إلغاء</string>
+    <string name="lab_audio_cancelling">جارٍ الإلغاء…</string>
+    <string name="lab_audio_leave_title">إلغاء التحويل؟</string>
+    <string name="lab_audio_leave_body">التحويل قيد التنفيذ. إن غادرت الآن سيُلغى ولم يُحفظ النص. يمكنك البقاء حتى ينتهي.</string>
+    <string name="lab_audio_leave_confirm">إلغاء التحويل والمغادرة</string>
+    <string name="lab_audio_leave_keep">متابعة التحويل</string>
     <string name="lab_audio_cancelled">أُلغي التحويل. لم يُحفظ أي ملف.</string>
+    <string name="lab_audio_announce_done">اكتمل التحويل. النص جاهز للتعديل.</string>
     <string name="lab_audio_another">صوت آخر</string>
     <string name="lab_audio_retry">حاول مرة أخرى</string>
     <string name="lab_audio_selected">الملف المختار</string>

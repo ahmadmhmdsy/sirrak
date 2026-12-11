@@ -12,7 +12,7 @@
         <item quantity="one">%1$d component</item>
         <item quantity="other">%1$d components</item>
     </plurals>
-    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. Only three requests go online, and you start each one: a model download, a Hugging Face search, and a capped GGUF header probe. All three are recorded in the on-device network log.</string>
+    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. Only four requests go online, and you start each one: a model download, a Hugging Face search, a capped GGUF header probe, and a direct-link download you paste. All four are recorded in the on-device network log.</string>
     <string name="about_licences_sheet_note">Every component lists its licence and copyright. Full texts for bundled components are inside the app and open offline; models are downloaded separately and their licence is shown before download.</string>
     <string name="licenses_note">Full licence texts for bundled components are inside the app and open from this list without a connection.</string>
     <string name="licences_bundled">Bundled</string>
@@ -356,6 +356,7 @@
     <string name="library_downloads_restore_clear">Clear the list</string>
     <string name="library_download_busy">Another download is running. Your request was added to the queue and it starts automatically when that one finishes.</string>
     <string name="library_download_queued_detail">It starts automatically when the current download finishes.</string>
+    <string name="library_download_queued_idle">Not started yet; tap Start or wait for Wi-Fi.</string>
     <string name="library_download_started_wifi">Download started on Wi-Fi.</string>
     <string name="library_download_started_metered">Download started on mobile data with your permission.</string>
     <string name="library_download_active_chip">Downloading: %1$s · %2$s</string>
@@ -412,6 +413,10 @@
     <string name="library_media_documents">Documents</string>
     <string name="library_media_empty">No media yet.</string>
     <string name="library_media_soon">Media is unavailable right now.</string>
+    <string name="library_cancel_title">Cancel the download of %1$s?</string>
+    <string name="library_cancel_body">The download is cancelled and its bytes are deleted, so a retry starts from zero. Pause keeps what was downloaded and continues from there.</string>
+    <string name="library_cancel_confirm">Cancel the download</string>
+    <string name="library_cancel_keep">Keep the download</string>
     <string name="library_delete_title">Delete %1$s?</string>
     <string name="library_delete_body">This removes the model file from this device. It cannot be undone.</string>
     <string name="library_delete_confirm">Delete</string>

@@ -144,8 +144,8 @@ class LabAudioDeviceTest {
     }
 
     @Test
-    fun aMissingSpeechModelSendsTheUserToTheLibrary() {
-        var openedLibrary = false
+    fun aMissingSpeechModelSendsTheUserToTheVoiceSettings() {
+        var openedVoiceSettings = false
         compose.setContent {
             CompositionLocalProvider(LocalAppContext provides AppContext(AppConfig())) {
                 SirrakTheme(mode = ThemeMode.SYSTEM) {
@@ -159,15 +159,15 @@ class LabAudioDeviceTest {
                             ) = LabAudioResult.Failed(app.sirrak.core.lab.LabAudioFailure.FAILED)
                         },
                         onBack = {},
-                        onOpenModels = { openedLibrary = true },
+                        onOpenSpeechSettings = { openedVoiceSettings = true },
                     )
                 }
             }
         }
-        compose.onNodeWithText(context.getString(LabR.string.lab_audio_open_library))
+        compose.onNodeWithText(context.getString(LabR.string.lab_audio_open_settings))
             .performScrollTo()
             .performClick()
-        assertTrue("the Library button must open the models page", openedLibrary)
+        assertTrue("the button must open Settings > Voice", openedVoiceSettings)
     }
 
     @Test
@@ -191,7 +191,7 @@ class LabAudioDeviceTest {
                     LabAudioScreen(
                         service = service,
                         onBack = {},
-                        onOpenModels = {},
+                        onOpenSpeechSettings = {},
                         initialUri = "content://test/recording",
                         initialName = "recording.wav",
                     )

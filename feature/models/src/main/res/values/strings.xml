@@ -95,8 +95,8 @@
     <string name="models_network_note">لا يعمل التطبيق في الخلفية إلا لتنزيل بدأته أنت: يتابع التنزيل بإشعار بعد مغادرة التطبيق، ثم يتوقف. أما الإنترنت فيُستخدم فقط عند طلبك — لتنزيل نموذج، أو البحث في Hugging Face وفتح مستودع، أو فحص ترويسة GGUF. لا تتبّع ولا حسابات.</string>
     <string name="models_storage_note">تبقى النماذج في مساحة التطبيق الخاصة، وحذف نموذج لا يمس محادثاتك.</string>
     <string name="onboarding_privacy_title">خصوصيتك أولًا</string>
-    <string name="onboarding_privacy_body">سِرّك يبقى على جهازك: لا حساب، لا تتبّع، ولا تُرسل محادثاتك أو صوتك أو مستنداتك إلى أي خادم.</string>
-    <string name="onboarding_privacy_network">لا يتصل التطبيق بالشبكة في الخلفية إلا لتنزيل نموذج بدأته أنت؛ يستمر التنزيل بإشعار بعد مغادرة التطبيق. غير ذلك: لا اتصال إلا عند طلبك — بحث Hugging Face أو فحص ترويسة ملف.</string>
+    <string name="onboarding_privacy_body">سِرِّك يبقى على جهازك: لا حساب، لا تتبّع، ولا تُرسل محادثاتك أو صوتك أو مستنداتك إلى أي خادم.</string>
+    <string name="onboarding_privacy_network">لا يتصل التطبيق بالشبكة في الخلفية إلا لتنزيل نموذج بدأته أنت؛ يستمر التنزيل بإشعار بعد مغادرة التطبيق. غير ذلك: لا اتصال إلا عند طلبك — بحث Hugging Face أو فحص ترويسة ملف أو تنزيل مباشر من رابط تلصقه.</string>
     <string name="onboarding_privacy_local">تعمل النماذج على الجهاز وتُخزَّن في مساحة التطبيق الخاصة.</string>
     <string name="onboarding_privacy_no_telemetry">لا تتبّع ولا إحصاءات استخدام.</string>
     <string name="onboarding_language_title">لغة الواجهة</string>
@@ -118,6 +118,10 @@
     <string name="onboarding_back">رجوع</string>
     <string name="onboarding_step_counter">%1$d من %2$d</string>
     <string name="onboarding_finish">ابدأ المحادثة</string>
+    <string name="onboarding_skip_download_title">التنزيل ما زال جاريًا</string>
+    <string name="onboarding_skip_download_body">إن تخطّيت الآن سيُلغى تنزيل النموذج الجاري، ولا يكتمل بقية الملف. تنزيله ثم متاح دائمًا من المكتبة ← النماذج.</string>
+    <string name="onboarding_skip_download_confirm">إلغاء التنزيل والمتابعة</string>
+    <string name="onboarding_skip_download_keep">متابعة التنزيل</string>
     <string name="onboarding_model_installed">تم تثبيت النموذج.</string>
     <string name="onboarding_smoke_title">اختبر النموذج</string>
     <string name="onboarding_smoke_body">سؤال عربي واحد يبيّن جودة الإجابة على جهازك. الاختبار لا يُحفظ في محادثاتك.</string>

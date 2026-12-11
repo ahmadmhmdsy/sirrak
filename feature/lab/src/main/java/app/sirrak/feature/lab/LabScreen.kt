@@ -41,6 +41,9 @@ fun LabScreen(
     tasks: List<String>,
     onOpenTask: (String) -> Unit,
     modifier: Modifier = Modifier,
+    // 2.2.1 (a11y P1-01): the audio card said «جاهز» even when no speech model was installed.
+    // The caller passes the service's own availability so the pill cannot promise a dead task.
+    audioReady: Boolean = true,
 ) {
     val visible = LabTasks.ordered.filter { it.id in tasks }
     ReadingColumn(modifier = modifier) {
@@ -59,7 +62,11 @@ fun LabScreen(
                 modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
             )
             visible.forEach { task ->
-                LabTaskCard(task = task, onClick = { onOpenTask(task.id) })
+                LabTaskCard(
+                    task = task,
+                    audioReady = audioReady,
+                    onClick = { onOpenTask(task.id) },
+                )
             }
             Spacer(Modifier.size(10.dp))
             Text(
@@ -73,7 +80,7 @@ fun LabScreen(
 }
 
 @Composable
-private fun LabTaskCard(task: LabTask, onClick: () -> Unit) {
+private fun LabTaskCard(task: LabTask, audioReady: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -104,7 +111,11 @@ private fun LabTaskCard(task: LabTask, onClick: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    StatusPill(text = stringResource(R.string.lab_ready), tone = PillTone.NEUTRAL)
+                    val ready = task.id != LabTasks.AUDIO_TRANSCRIBE_ID || audioReady
+                    StatusPill(
+                        text = stringResource(if (ready) R.string.lab_ready else R.string.lab_needs_model),
+                        tone = if (ready) PillTone.OK else PillTone.WARN,
+                    )
                 }
                 Text(
                     text = stringResource(LabCopy.summary(task.id)),

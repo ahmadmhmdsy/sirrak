@@ -153,7 +153,7 @@
     <string name="hf_fit_tight_body">قد يعمل النموذج، لكن الذاكرة الحرة قريبة من الحد وقد يوقفه النظام. التنزيل نفسه لا يتأثر.</string>
     <string name="hf_fit_tight_accept">تنزيل رغم ذلك</string>
     <string name="hf_fit_tight_cancel">إلغاء</string>
-    <string name="hf_download_notice_queued">أُضيف إلى التنزيلات. تابع التقدّم من صفحة التنزيلات.</string>
+    <string name="hf_download_notice_queued">أُضيف إلى التنزيلات. تابع التقدّم من المكتبة ← التنزيلات.</string>
     <string name="hf_download_notice_started">بدأ التنزيل عبر بيانات الجوال.</string>
     <string name="hf_download_notice_duplicate">هذا الملف موجود في التنزيلات بالفعل.</string>
     <string name="hf_download_notice_installed">هذا الملف مثبّت بالفعل.</string>
@@ -161,7 +161,7 @@
     <string name="hf_download_notice_declined">لم يبدأ التنزيل: رفضت بيانات الجوال. سيبقى في القائمة حتى Wi-Fi.</string>
     <string name="hf_download_notice_waiting_other">أُضيف إلى قائمة الانتظار؛ سيبدأ تلقائيًا بعد انتهاء التنزيل الحالي.</string>
     <string name="hf_download_notice_offline">وضع عدم الاتصال مفعّل؛ لم يُضَف أي تنزيل.</string>
-    <string name="hf_download_notice_start_failed">أُضيف التنزيل لكن تعذّر بدؤه. أعد المحاولة من صفحة التنزيلات.</string>
+    <string name="hf_download_notice_start_failed">أُضيف التنزيل لكن تعذّر بدؤه. أعد المحاولة من المكتبة ← التنزيلات.</string>
     <string name="hf_download_open">عرض التنزيلات</string>
 
     <!-- 1.4.0: Hugging Face browser enrichment (approved in docs/50 §4) -->

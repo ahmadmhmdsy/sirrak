@@ -38,6 +38,7 @@ class LibraryPlugin(
         add(ModelAdoptionCoordinator::class.java)
         add(InferenceEngine::class.java)
         add(AppNavigator::class.java)
+        add(LibrarySegmentRequest::class.java)
         // 1.8: the media shelf is a host service (single-copy links and the conversation cascade use
         // the same instance), so this plugin consumes it instead of constructing a private copy.
         add(MediaLibrary::class.java)
@@ -54,6 +55,7 @@ class LibraryPlugin(
         val timingStore = scope.service(ModelTimingStore::class.java)
         val probe = scope.service(AndroidDeviceProbe::class.java)
         val navigator = scope.service(AppNavigator::class.java)
+        val segmentRequest = scope.service(LibrarySegmentRequest::class.java)
         // 1.8: the shelf is the host-owned instance created in AppComposition (it links indexed
         // documents to their one stored copy and the chat cascade shares it).
         val media = scope.service(MediaLibrary::class.java)
@@ -79,6 +81,8 @@ class LibraryPlugin(
                         probe = probe,
                         rag = rag,
                         navigator = navigator,
+                        // A one-shot segment request from another surface (e.g. HF "show downloads").
+                        segmentRequest = segmentRequest,
                         // An optional page contributed by another plugin; without it the row is absent,
                         // so a composition that drops HF search never advertises a dead doorway.
                         hasHuggingFaceSearch = scope.hasPage(PageIds.HF_SEARCH),

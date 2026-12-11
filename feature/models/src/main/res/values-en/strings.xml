@@ -92,7 +92,7 @@
     <string name="models_storage_note">Models stay in app-private storage, and deleting a model never touches your conversations.</string>
     <string name="onboarding_privacy_title">Privacy first</string>
     <string name="onboarding_privacy_body">What you write stays on your device: no account, no tracking, and your chats, voice and documents are never sent to a server.</string>
-    <string name="onboarding_privacy_network">The app never uses the network in the background except for a model download you started; that download continues with a notification after you leave the app. Otherwise it goes online only when you ask — a Hugging Face search or a file-header probe.</string>
+    <string name="onboarding_privacy_network">The app never uses the network in the background except for a model download you started; that download continues with a notification after you leave the app. Otherwise it goes online only when you ask — a Hugging Face search, a file-header probe, or a direct-link download you paste.</string>
     <string name="onboarding_privacy_local">Models run on the device and are stored in app-private storage.</string>
     <string name="onboarding_privacy_no_telemetry">No telemetry and no usage analytics.</string>
     <string name="onboarding_language_title">Interface language</string>
@@ -114,6 +114,10 @@
     <string name="onboarding_back">Back</string>
     <string name="onboarding_step_counter">%1$d of %2$d</string>
     <string name="onboarding_finish">Start chatting</string>
+    <string name="onboarding_skip_download_title">The download is still running</string>
+    <string name="onboarding_skip_download_body">If you skip now, the model download in progress is cancelled and the rest of the file is not fetched. You can download it later from Library → Models.</string>
+    <string name="onboarding_skip_download_confirm">Cancel the download and continue</string>
+    <string name="onboarding_skip_download_keep">Keep downloading</string>
     <string name="onboarding_model_installed">The model is installed.</string>
     <string name="onboarding_smoke_title">Test the model</string>
     <string name="onboarding_smoke_body">One Arabic question shows the answer quality on your device. The test is not saved to your conversations.</string>
