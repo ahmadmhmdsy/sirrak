@@ -14,7 +14,7 @@
   <a href="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml"><img src="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml/badge.svg" alt="Site deploy status"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0">
   <img src="https://img.shields.io/badge/Android-9%2B%20(API%2028)-3ddc84.svg" alt="Android 9 or newer">
-  <img src="https://img.shields.io/badge/JVM%20tests-1%2C325%20green-brightgreen.svg" alt="1,325 green JVM tests">
+  <img src="https://img.shields.io/badge/JVM%20tests-1%2C332%20green-brightgreen.svg" alt="1,332 green JVM tests">
   <img src="https://img.shields.io/badge/telemetry-none-success.svg" alt="No telemetry">
 </p>
 
@@ -44,27 +44,30 @@ Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and fiv
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.2.5** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.2.5
-(versionCode 34, published 2026-12-11): the fifth trust release after the eight-seat 2.2.0 audit. A Lab job
-now belongs to the app, not to the page: leaving the OCR or audio task, rotating the screen or restarting the
-app keeps the work and its text in the Lab's Recent work list, where a draft can be opened, copied, shared or
-deleted after a confirmation. 2.2.4 made a failed restore put the previous data back and refused a restore that
-could not fit; 2.2.3 moved the first-run model download into the durable queue, with a Library row, pause,
-resume after a process death and a result notification, and named a failed install as a failed install. 2.2.2
-closed the legacy-transcript P0 and the two first-viewport gaps; 2.2.1 was the first trust patch (dead
-Lab-audio route, first-run phantom download, offline-only phantom row, dead Downloads rows, honest
-readiness/copy states); the Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK
-is 163,285,642 B (155.72 MiB); the Play AAB is 73,376,323 B (69.98 MiB) but has no
-store listing. F-Droid and Play are prepared but have no listing yet — see [Limits](#limits-honest). Full
-evidence: [docs/77](docs/77-2.2.5-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
+privacy and security policies are published in both languages, and the signed **2.2.6** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.2.6
+(versionCode 35, published 2026-12-11): the sixth trust release after the eight-seat 2.2.0 audit. Offline-only
+now owns every transfer: turning it on cancels a running speech-model or embedding install as well as a model
+download, the durable queue refuses to start a row and says why instead of failing after a request, leaving
+the mode releases the queue it parked, and a queue row's byte count is reconciled with the staging file after
+a restart, so a job whose part file was deleted shows 0 B instead of a percentage it cannot continue. 2.2.5
+made a Lab job app-scoped, so leaving the page, rotating or restarting keeps the run and its text in Recent
+work; 2.2.4 made a failed restore put the previous data back and refused a restore that could not fit; 2.2.3
+moved the first-run model download into the durable queue, with a Library row, pause, resume after a process
+death and a result notification, and named a failed install as a failed install. 2.2.2 closed the
+legacy-transcript P0 and the two first-viewport gaps; 2.2.1 was the first trust patch (dead Lab-audio route,
+first-run phantom download, offline-only phantom row, dead Downloads rows, honest readiness/copy states); the
+Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is 163,285,642 B (155.72 MiB);
+the Play AAB is 73,377,838 B (69.98 MiB) but has no store listing. F-Droid and Play are prepared but have
+no listing yet — see [Limits](#limits-honest). Full evidence: [docs/78](docs/78-2.2.6-release-record.md),
+audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
 
 ## Why Sirrak
 
 - **On-device by default.** Chat runs through a statically linked [llama.cpp](https://github.com/ggml-org/llama.cpp)
   engine on the CPU; conversations live in app-private storage.
 - **Offline when you want.** Import a GGUF model and the app never needs the network again. An **offline-only**
-  switch blocks every request and cancels a running download.
+  switch blocks every request and cancels a running download or install.
 - **Arabic-first.** RTL layout, Arabic typography, Arabic dictation, Arabic document retrieval — tested with a
   42-case deterministic retrieval evaluation on every JVM test run (model-free, not a model-quality score).
 - **Consistent Arabic terminology.** A Qiyas-reviewed glossary fixes the shipped wording: an AI model is **نموذج**
@@ -122,7 +125,7 @@ Play listing yet.
   <img src="store/screenshots/05-privacy-ar.png" width="190" alt="Privacy and network log">
   <img src="store/screenshots/08-settings-en.png" width="190" alt="English settings">
 </p>
-<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the 1.4.0-era set; a 2.2.5 set with the Lab tab is pending.</sub></p>
+<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the 1.4.0-era set; a 2.2.6 set with the Lab tab is pending.</sub></p>
 
 ## Privacy by construction
 
@@ -235,9 +238,9 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.2.5</code> |
+| Gate | Result on <code>2.2.6</code> |
 |---|---|
-| JVM unit tests | **1,325 tests, 0 failures** |
+| JVM unit tests | **1,332 tests, 0 failures** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
 | Screenshot regression | **5/5 screens, distance 0** against committed baselines |
@@ -250,7 +253,7 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.2.5` release is a universal APK (arm64-v8a + x86_64, 155.72 MiB); the Play AAB is 69.98 MiB.
+- The signed `2.2.6` release is a universal APK (arm64-v8a + x86_64, 155.72 MiB); the Play AAB is 69.98 MiB.
   No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
@@ -263,12 +266,12 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
 - CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/77](docs/77-2.2.5-release-record.md).
+  local (they need an emulator or signing keys) — see [docs/78](docs/78-2.2.6-release-record.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/77-2.2.5-release-record.md](docs/77-2.2.5-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/78-2.2.6-release-record.md](docs/78-2.2.6-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

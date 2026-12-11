@@ -5,6 +5,23 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.6] - 2026-12-11
+
+The sixth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 6, the residual of `SI-P0-1`. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **Offline-only now owns every transfer, not only the model download.** Turning the switch on cancelled the queue's active download (2.2.1), but a speech-model install and an embedding install run on their own acquisition scopes and kept issuing the remaining file GETs. The privacy switch now cancels both owners as well, and each cleans its partial file; the speech installer and the embedding acquirer also re-check the policy before every fetch, so a late cancellation cannot leak another request.
+- **The download queue consults the same policy before it starts.** The bridge is given the policy seam and answers a start with a typed "blocked" outcome instead of handing the transfer to the downloader to fail; the queued row keeps its place and its bytes, and the Library says «التطبيق في وضع عدم الاتصال.» rather than leaving the tap silent. Leaving offline-only releases the parked queue.
+- **A queue row's byte count now matches the bytes on disk.** After a restart, a staging cleanup or a cancel through another layer, the serialized row could still name bytes whose `.part` file was gone, so the Library promised a resume point that did not exist. The port now reports the staging file length (or 0), and the bridge reconciles every unfinished row after loading the queue; a row with no file shows 0 B, and a port that cannot tell leaves the saved value alone (SI-P0-1).
+
+### Tests
+
+- `DownloadBridgeTest` (+2): a blocking policy parks the pump and answers a start with the typed outcome, then releases the same row when the policy clears; loading a queue replaces stale bytes with the staging file's real length.
+- `StartReportClassificationTest` (+1): a blocked start is classified as its own sentence, not as a queue event.
+- `DownloadQueueTest` (+2): reconciling may move a waiting row's bytes down to the file, and never touches a running row.
+- `SpeechInstallerPolicyTest` (new, 2): flipping offline-only between two files stops the remaining GET and clears staging; cancelling while the first GET is in flight stops the install with one request. Suite grows from 1,325 to 1,332 tests.
+
 ## [2.2.5] - 2026-12-11
 
 The fifth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 5 (`J-P0-2`). No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.

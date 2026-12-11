@@ -1,2 +1,2 @@
-2.2.5 — trust fixes, fifth batch:
-- Lab results no longer disappear: if you leave the page or restart the app, the work and its result wait under Recent work, where you can open, copy, share or delete the draft after a confirmation.
+2.2.6 — trust fixes, sixth batch:
+- Offline-only now stops every transfer: turning it on cancels a running speech or embedding install as well as a model download, and a queued download says why it is waiting instead of failing after it starts. A download row's byte count is also checked against the file on disk after a restart, so it never promises progress it cannot resume.
