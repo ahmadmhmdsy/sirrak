@@ -5,6 +5,20 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.5] - 2026-12-11
+
+The fifth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 5 (`J-P0-2`). No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **A Lab job no longer dies with its page.** OCR and audio-file transcription used to run inside the page composition: system back cancelled the engine, rotation restarted or discarded the work, process death kept nothing, and an edited result existed only in a composition variable. The runs now belong to the app: a serialized draft (kind, status, source, text, known failure id) is written to one atomic file, the Lab list shows the last jobs with their real status, and a draft opens a dialog with the full text, copy and share. A record left RUNNING by an earlier process is shown as interrupted instead of pretending to still work; the audio source URI is kept for a retry; a cancelled job is recorded as cancelled (J-P0-2).
+- **The audio leave guard tells the truth.** With an app-scoped run, leaving the page no longer cancels the transcription, so the confirmation now says the work continues in the background and appears under Recent work; the cancel button stays, and cancelling records the cancelled draft.
+
+### Tests
+
+- `LabDraftTest` (6): round trip including the audio source, tolerant decode of missing/foreign/corrupt files, one unreadable entry does not discard the rest, duplicate ids and the 20-record cap, interruption of a stale RUNNING record, upsert/remove.
+- `LabRunsTest` (9): a run survives its caller and lands in the store, known and unknown engine failures keep their reason, the audio draft keeps its source URI, an edited text is debounced and flushed, cancelling stops the run and keeps the cancelled record, cancelling a finished job changes nothing, a stale RUNNING record starts interrupted, discard rewrites the file. Suite grows from 1,310 to 1,325 tests.
+
 ## [2.2.4] - 2026-12-11
 
 The fourth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 8 (`SI-P1-4`). No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.

@@ -1,2 +1,2 @@
-2.2.4 — trust fixes, fourth batch:
-- If a restore stops half-way, your previous data is put back and the app says so; a restore that does not fit in the free space is refused before it starts.
+2.2.5 — trust fixes, fifth batch:
+- Lab results no longer disappear: if you leave the page or restart the app, the work and its result wait under Recent work, where you can open, copy, share or delete the draft after a confirmation.
