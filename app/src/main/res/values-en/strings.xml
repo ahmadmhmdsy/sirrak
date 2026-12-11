@@ -262,7 +262,9 @@
     <string name="download_result_channel_description">One notification when a download finishes or fails; tapping opens the app.</string>
     <string name="download_result_completed_title">Download complete</string>
     <string name="download_result_completed_text">%1$s finished downloading and is ready in the Library.</string>
-    <string name="download_result_failed_title">Download did not finish</string>
+    <string name="download_result_not_installed_title">Downloaded but not installed</string>
+<string name="download_result_not_installed_text">%1$s downloaded, but the app could not install it as a model. Open the app to see the reason and download it again.</string>
+<string name="download_result_failed_title">Download did not finish</string>
     <string name="download_result_failed_text">%1$s did not finish downloading. Open the app to see the reason and retry.</string>
     <string name="download_result_speech_completed_title">Speech model ready</string>
     <string name="download_result_speech_completed_text">%1$s is installed and selected for dictation.</string>
@@ -372,7 +374,8 @@
     <string name="download_reason_checksum">The file is corrupt (SHA-256 mismatch).</string>
     <string name="download_reason_offline">The app is in offline-only mode.</string>
     <string name="download_reason_cancelled">Cancelled.</string>
-    <string name="download_reason_generic">Unexpected error.</string>
+    <string name="download_reason_import_failed">The download finished but the file could not be installed. Check free space or download it again.</string>
+<string name="download_reason_generic">Unexpected error.</string>
     <string name="library_fit_runs">Runs</string>
     <string name="library_fit_tight">Tight</string>
     <string name="library_fit_blocked">Won\'t run</string>
@@ -434,6 +437,7 @@
     <string name="library_task_cancelled">Cancelled</string>
     <string name="library_queue_start">Start</string>
     <string name="library_queue_retry">Try again</string>
+<string name="library_queue_redownload">Download again</string>
     <string name="library_queue_remove">Remove</string>
     <string name="library_queue_rejected">Could not add the request (%1$s).</string>
     <string name="engine_passport_title">Model passport</string>

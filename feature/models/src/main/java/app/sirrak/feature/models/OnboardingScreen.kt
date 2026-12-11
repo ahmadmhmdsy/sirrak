@@ -2,7 +2,6 @@ package app.sirrak.feature.models
 
 import android.content.Context
 import android.net.ConnectivityManager
-import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,9 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenTitle
@@ -52,9 +48,9 @@ import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.ConsentRules
 import app.sirrak.core.models.DeviceProfile
 import app.sirrak.core.models.DeviceProfileProvider
-import app.sirrak.core.models.DownloadAutoResume
 import app.sirrak.core.models.DownloadPhase
 import app.sirrak.core.models.DownloadProgress
+import app.sirrak.core.models.DownloadQueueService
 import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.models.LicenceConsentStore
 import app.sirrak.core.models.ModelCatalogueProvider
@@ -76,9 +72,6 @@ import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.findActivity
-import android.os.Handler
-import android.os.Looper
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -107,6 +100,16 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     val consentStore = remember(container) { container.service(LicenceConsentStore::class.java) }
     val onboardingStore = remember(container) { container.service(OnboardingStore::class.java) }
     val modelStore = remember(container) { container.service(ModelStore::class.java) }
+    // J-P0-1: the first-run transfer belongs to the host's persisted download queue, not this screen.
+    // The queue gives it a visible row, the result notification and the host adoption coordinator;
+    // the screen is now only a view of that row. A bare test/preview host may have no queue.
+    val queue = remember(container) {
+        if (container.hasService(DownloadQueueService::class.java)) {
+            container.service(DownloadQueueService::class.java)
+        } else {
+            null
+        }
+    }
     val engine = remember(container) {
         if (container.hasService(InferenceEngine::class.java)) {
             container.service(InferenceEngine::class.java)
@@ -143,24 +146,9 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     // the Library could not see and the notification could not cancel. Ask first, and cancel it.
     var confirmSkipDownload by remember { mutableStateOf(false) }
 
-    // B4: the auto-resume state. [autoResumeUsed] is a plain atomic flag, not Compose state, because
-    // the connectivity callback is not a composable and must read the current decision synchronously.
-    val autoResumeUsed = remember { AtomicBoolean(false) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var foreground by remember {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> foreground = true
-                Lifecycle.Event.ON_PAUSE -> foreground = false
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    // B4: the host queue already resumes a Wi-Fi-parked row from its own connectivity callback
+    // (DownloadBridge.onNetworkAvailable), so this screen no longer owns a second auto-resume path.
+    // The metered consent question below is still asked here because this is the screen the user is on.
 
     val finish: (Boolean) -> Unit = { skipped ->
         onboardingStore.complete(skipped = skipped)
@@ -179,18 +167,24 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     val startDownload: (CatalogueEntry, String?, Boolean) -> Unit = { entry, token, allowMetered ->
         // P3.4: contextual permission ask so the foreground download notification is visible.
         requestDownloadNotificationPermission(activityContext)
-        // A new user-driven attempt re-arms the single automatic retry of B4; the automatic attempt
-        // itself does not, so a flapping link cannot loop a transfer.
-        autoResumeUsed.set(false)
         pendingEntry = entry
         meteredDeclined = false
-        downloader.start(entry = entry, authorization = token, allowMetered = allowMetered)
+        // J-P0-1: enqueue the request in the host queue instead of driving the downloader directly.
+        // The bridge decides the same metered/offline policy and starts the transfer, and the host
+        // adoption coordinator (not this screen) turns the verified file into an installed model.
+        if (queue != null) {
+            queue.requestDownload(entry, allowMetered = allowMetered, authorization = token)
+        } else {
+            downloader.start(entry = entry, authorization = token, allowMetered = allowMetered)
+        }
     }
+    // Same answer the queue will use, asked on the screen the user is watching.
+    val meteredNow: () -> Boolean = { queue?.metered() ?: isMetered(activityContext) }
     val requestDownload: (CatalogueEntry) -> Unit = { entry ->
         meteredDeclined = false
         if (ConsentRules.requiresConsent(entry) && !consentStore.isAccepted(entry.id)) {
             consentEntry = entry
-        } else if (isMetered(activityContext)) {
+        } else if (meteredNow()) {
             meteredEntry = entry
         } else {
             startDownload(entry, null, false)
@@ -213,9 +207,14 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
             text = { Text(stringResource(R.string.onboarding_skip_download_body)) },
             confirmButton = {
                 TextButton(onClick = {
-                    // The transfer belongs to this screen; leaving without stopping it is what made
-                    // the Library and the notification disagree. Cancel it, then leave.
-                    downloader.cancel()
+                    // The transfer is now a normal queue row; cancel that row so the Library and the
+                    // notification cannot keep a transfer the user chose not to run.
+                    val queuedId = pendingEntry?.id
+                    if (queue != null && queuedId != null) {
+                        queue.cancel(queuedId)
+                    } else {
+                        downloader.cancel()
+                    }
                     confirmSkipDownload = false
                     finish(true)
                 }) { Text(stringResource(R.string.onboarding_skip_download_confirm)) }
@@ -226,83 +225,6 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
                 }
             },
         )
-    }
-
-    // B4: one silent retry when the metered park meets a Wi-Fi link while this screen is in front.
-    // The decision itself is pure and unit-tested in :core:models; this lambda only supplies the
-    // foreground fact, the link fact and the "once" bookkeeping.
-    val tryAutoResume: (Boolean) -> Unit = { unmetered ->
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            val current = downloader.progress.value
-            if (DownloadAutoResume.shouldAutoResume(
-                    reason = current?.reason,
-                    foreground = true,
-                    unmetered = unmetered,
-                    alreadyAutoResumed = autoResumeUsed.get(),
-                )
-            ) {
-                val entry = current?.entryId
-                    ?.let { id -> catalogue.models.firstOrNull { it.id == id } }
-                    ?: pendingEntry
-                if (entry != null) {
-                    autoResumeUsed.set(true)
-                    // The same consent answer the park recorded: allowMetered is false, no question is
-                    // shown again, and the manual retry button stays exactly where it was.
-                    pendingEntry = entry
-                    meteredDeclined = false
-                    downloader.start(
-                        entry = entry,
-                        authorization = null,
-                        allowMetered = DownloadAutoResume.allowMeteredForAutoResume(),
-                    )
-                }
-            }
-        }
-    }
-    // The connectivity callback runs on a system binder thread; every piece of state it touches is
-    // Compose state or downloader state, so it hops to the main thread before deciding anything.
-    val mainHandler = remember { Handler(Looper.getMainLooper()) }
-    val connectivity = remember(activityContext) {
-        activityContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-    }
-    DisposableEffect(connectivity, foreground) {
-        if (connectivity == null || !foreground) return@DisposableEffect onDispose { }
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                val capabilities = connectivity.getNetworkCapabilities(network) ?: return
-                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
-                    mainHandler.post { tryAutoResume(true) }
-                }
-            }
-
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                if (capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
-                    mainHandler.post { tryAutoResume(true) }
-                }
-            }
-        }
-        // Registered only while RESUMED, and removed on pause: no background callback can start a
-        // transfer or a foreground service from behind the UI.
-        runCatching { connectivity.registerDefaultNetworkCallback(callback) }
-        onDispose { runCatching { connectivity.unregisterNetworkCallback(callback) } }
-    }
-
-    LaunchedEffect(progress?.phase, progress?.file) {
-        val current = progress ?: return@LaunchedEffect
-        if (current.phase != DownloadPhase.INSTALLED) return@LaunchedEffect
-        val file = current.file ?: return@LaunchedEffect
-        val source = pendingEntry
-        val result = modelStore.importFile(
-            displayName = source?.fileName ?: file.name,
-            source = file,
-            expectedSha256 = source?.sha256,
-        )
-        result.onSuccess { model ->
-            modelStore.select(model)
-            refreshKey++
-        }
-        downloader.clear()
-        pendingEntry = null
     }
 
     ReadingColumn(modifier = modifier) {
@@ -433,7 +355,7 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
                     consentEntry = null
                     // Continue the same flow the licence interrupted: ask about a metered network
                     // next, exactly as if the licence had already been accepted.
-                    if (isMetered(activityContext)) {
+                    if (meteredNow()) {
                         meteredEntry = entry
                     } else {
                         startDownload(entry, null, false)
@@ -822,8 +744,8 @@ private fun downloadReasonText(reason: String?): String = stringResource(
 )
 
 /**
- * P0-4: the question the download queue would ask, asked here because feature/models cannot depend
- * on the app's DownloadBridge. Same semantics: a metered connection means "ask", never "guess".
+ * P0-4: the fallback question for a bare host with no queue service; production asks the queue's own
+ * policy ([DownloadQueueService.metered]), so the screen and the transfer give one answer.
  */
 private fun isMetered(context: Context): Boolean {
     val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager

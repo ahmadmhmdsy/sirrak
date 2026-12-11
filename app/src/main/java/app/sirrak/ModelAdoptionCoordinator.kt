@@ -2,6 +2,7 @@ package app.sirrak
 
 import app.sirrak.core.models.DownloadPhase
 import app.sirrak.core.models.DownloadProgress
+import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelDownloader
 import app.sirrak.core.runtime.InstalledModel
@@ -58,7 +59,7 @@ class ModelAdoptionCoordinator(
         val result = store.importFile(displayName, file, entry?.sha256)
         result
             .onSuccess { model -> _events.value = Event.Installed(model) }
-            .onFailure { _events.value = Event.Failed(code = "import_failed", displayName = displayName) }
+            .onFailure { _events.value = Event.Failed(code = DownloadReasons.IMPORT_FAILED, displayName = displayName) }
         if (result.isFailure) file.delete()
         // The verified file is either owned by the store now or was rejected; either way the staging
         // snapshot must not keep advertising it as an installed download.
@@ -70,7 +71,9 @@ class ModelAdoptionCoordinator(
             // reference the reconciler can later test against the store, instead of trusting forever.
             bridge.markInstalled(progress.entryId, result.getOrThrow().path)
         } else {
-            bridge.markFailed(progress.entryId, "import_failed")
+            // SI-P1-3: the staging file is deleted, so the recorded ~100% bar would be a lie. Zero
+            // the row: a retry visibly restarts the transfer, which is what it really does.
+            bridge.markFailed(progress.entryId, DownloadReasons.IMPORT_FAILED, downloadedBytes = 0L)
         }
     }
 }

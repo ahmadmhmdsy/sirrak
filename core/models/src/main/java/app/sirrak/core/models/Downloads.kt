@@ -81,6 +81,13 @@ object DownloadReasons {
     const val OFFLINE_MODE = "offline_mode"
 
     /**
+     * SI-P1-3: the bytes arrived and verified, but the import into the model store failed. The
+     * transfer phase is over, so a retry really starts a new download: the row says so and re-downloads
+     * from zero instead of pretending to resume a file the coordinator deleted.
+     */
+    const val IMPORT_FAILED = "import_failed"
+
+    /**
      * The narrowest stable code for an HTTP status. "Download failed: network" was a lie when the
      * server actually answered 401/404/429 (P0-7): the row must name what the server said.
      */

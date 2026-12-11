@@ -1,6 +1,7 @@
 package app.sirrak
 
 import android.content.Context
+import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.models.DownloadTask
 import app.sirrak.core.models.DownloadTaskPhase
 import app.sirrak.downloads.DownloadBridge
@@ -43,12 +44,15 @@ class DownloadResultsNotifier(
             return
         }
         tasks.forEach { task ->
-            when (downloadResultFor(lastPhases[task.id], task.phase)) {
+            when (downloadResultFor(lastPhases[task.id], task.phase, task.errorCode)) {
                 DownloadResultKind.COMPLETED ->
                     DownloadNotifications.completed(context, task.displayName)
 
                 DownloadResultKind.FAILED ->
                     DownloadNotifications.failed(context, task.displayName)
+
+                DownloadResultKind.NOT_INSTALLED ->
+                    DownloadNotifications.notInstalled(context, task.displayName)
 
                 null -> Unit
             }
@@ -61,7 +65,7 @@ class DownloadResultsNotifier(
 }
 
 /** What the reader should be told about one queue-row transition; null means "nothing". */
-internal enum class DownloadResultKind { COMPLETED, FAILED }
+internal enum class DownloadResultKind { COMPLETED, FAILED, NOT_INSTALLED }
 
 /**
  * The pure decision behind [DownloadResultsNotifier], kept as a top-level function so the JVM tests
@@ -73,9 +77,14 @@ internal enum class DownloadResultKind { COMPLETED, FAILED }
 internal fun downloadResultFor(
     previous: DownloadTaskPhase?,
     current: DownloadTaskPhase,
+    errorCode: String? = null,
 ): DownloadResultKind? = when {
     previous == null || previous == current -> null
     current == DownloadTaskPhase.INSTALLED -> DownloadResultKind.COMPLETED
+    // SI-P1-3: the transfer succeeded and only the install step failed. "Download did not finish"
+    // was false for this code, so it gets its own result sentence instead of the failure one.
+    current == DownloadTaskPhase.FAILED && errorCode == DownloadReasons.IMPORT_FAILED ->
+        DownloadResultKind.NOT_INSTALLED
     current == DownloadTaskPhase.FAILED && previous in ATTEMPTED_PHASES -> DownloadResultKind.FAILED
     else -> null
 }

@@ -1,5 +1,6 @@
 package app.sirrak
 
+import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.models.DownloadTaskPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -43,6 +44,24 @@ class DownloadResultDecisionTest {
         assertEquals(
             DownloadResultKind.FAILED,
             downloadResultFor(DownloadTaskPhase.QUEUED, DownloadTaskPhase.FAILED),
+        )
+    }
+
+    @Test
+    fun `an import failure is its own result, not a failed download`() {
+        // SI-P1-3: the transfer had finished and verified; only the store rejected it.
+        assertEquals(
+            DownloadResultKind.NOT_INSTALLED,
+            downloadResultFor(
+                DownloadTaskPhase.VERIFYING,
+                DownloadTaskPhase.FAILED,
+                DownloadReasons.IMPORT_FAILED,
+            ),
+        )
+        // Same phases without the code still mean a transfer failure.
+        assertEquals(
+            DownloadResultKind.FAILED,
+            downloadResultFor(DownloadTaskPhase.VERIFYING, DownloadTaskPhase.FAILED, "network"),
         )
     }
 

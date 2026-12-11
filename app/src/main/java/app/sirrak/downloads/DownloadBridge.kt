@@ -4,6 +4,7 @@ import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.DownloadPhase
 import app.sirrak.core.models.DownloadProgress
 import app.sirrak.core.models.DownloadQueue
+import app.sirrak.core.models.DownloadQueueService
 import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.models.DownloadTask
 import app.sirrak.core.models.DownloadTaskPhase
@@ -99,7 +100,7 @@ class DownloadBridge(
     scope: CoroutineScope,
     /** C1-O1/P2: the coalescer's timing seam; production schedules on [scope], tests drive it by hand. */
     scheduler: WriteScheduler = ScopeWriteScheduler(scope),
-) {
+) : DownloadQueueService {
 
     /**
      * C1-O1/P2: the bridge sits between the queue and the disk. [DownloadQueue] still persists every
@@ -153,7 +154,7 @@ class DownloadBridge(
      * paused/verifying, then finished, stable by creation time within a phase. Same order as
      * [DownloadQueue.tasks], so the UI never re-implements it.
      */
-    fun tasks(): StateFlow<List<DownloadTask>> = tasksFlow
+    override fun tasks(): StateFlow<List<DownloadTask>> = tasksFlow
 
     /**
      * M3a 3.4: the port's live snapshot, forwarded unchanged so the Downloads row and the header chip
@@ -163,7 +164,7 @@ class DownloadBridge(
     val progress: StateFlow<DownloadProgress?> get() = port.progress
 
     /** The running row, or null when the queue is idle. */
-    fun active(): DownloadTask? = mutate { queue.active() }
+    override fun active(): DownloadTask? = mutate { queue.active() }
 
     /**
      * Reads the saved queue and repairs what process death can leave behind.
@@ -243,10 +244,10 @@ class DownloadBridge(
      * own, on a metered one it starts only when [allowMetered] is true. A declined answer leaves the
      * row QUEUED (visible, honest) instead of failing or retrying silently.
      */
-    fun requestDownload(
+    override fun requestDownload(
         entry: CatalogueEntry,
         allowMetered: Boolean,
-        authorization: String? = null,
+        authorization: String?,
     ): EnqueueResult {
         val result = enqueue(entry, authorization)
         if (result is EnqueueResult.Added && allowMetered) start(entry.id, allowMetered = true)
@@ -254,7 +255,7 @@ class DownloadBridge(
     }
 
     /** Whether the transfer policy would ask the user before starting: the host's consent gate. */
-    fun metered(): Boolean = !port.unmetered
+    override fun metered(): Boolean = !port.unmetered
 
     /**
      * Starts one QUEUED task after an explicit user action. [allowMetered] is that consent: without
@@ -409,7 +410,7 @@ class DownloadBridge(
      * the active row is a user intervention: the automatic metered consent ends, so the remaining
      * rows auto-start only on an unmetered link.
      */
-    fun cancel(id: String): Boolean {
+    override fun cancel(id: String): Boolean {
         var wasActive = false
         val cancelled = mutate {
             wasActive = queue.active()?.id == id
@@ -486,8 +487,8 @@ class DownloadBridge(
      * slot is handed to the next QUEUED row under the same network rule as every other hand-off; the
      * failed row stays FAILED and visible, and is never retried silently.
      */
-    fun markFailed(id: String, code: String): Boolean {
-        val failed = mutate { queue.fail(id, code) }
+    fun markFailed(id: String, code: String, downloadedBytes: Long? = null): Boolean {
+        val failed = mutate { queue.fail(id, code, downloadedBytes) }
         if (failed) pump()
         return failed
     }

@@ -1733,7 +1733,19 @@ private fun DownloadTaskBody(
             )
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onRetry) { Text(stringResource(R.string.library_queue_retry)) }
+                // SI-P1-3: after a failed import the staging file is gone, so this button starts a
+                // new download; naming it "retry" made the full re-transfer look like a resume.
+                TextButton(onClick = onRetry) {
+                    Text(
+                        stringResource(
+                            if (task.errorCode == DownloadReasons.IMPORT_FAILED) {
+                                R.string.library_queue_redownload
+                            } else {
+                                R.string.library_queue_retry
+                            },
+                        ),
+                    )
+                }
                 TextButton(onClick = onRemove) { Text(stringResource(R.string.library_queue_remove)) }
             }
         }
@@ -1946,6 +1958,7 @@ private fun downloadReasonLabel(reason: String?): String = stringResource(
         DownloadReasons.CHECKSUM -> R.string.download_reason_checksum
         DownloadReasons.OFFLINE_MODE -> R.string.download_reason_offline
         DownloadReasons.CANCELLED -> R.string.download_reason_cancelled
+        DownloadReasons.IMPORT_FAILED -> R.string.download_reason_import_failed
         else -> R.string.download_reason_generic
     },
 )

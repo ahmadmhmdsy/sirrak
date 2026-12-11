@@ -40,6 +40,9 @@ object DownloadNotifications {
     const val COMPLETED_ID = 4103
     const val FAILED_ID = 4104
 
+    /** SI-P1-3: the bytes arrived but the install was rejected; not a download failure. */
+    const val NOT_INSTALLED_ID = 4109
+
     /** Speech models get their own slots: installing a Whisper set must not overwrite a model result. */
     const val SPEECH_COMPLETED_ID = 4105
     const val SPEECH_FAILED_ID = 4106
@@ -125,7 +128,17 @@ object DownloadNotifications {
         )
     }
 
-    /** A transfer failed or its import was rejected; the row keeps the stable reason. */
+    /** SI-P1-3: the download finished; only the import into the model store failed. */
+    fun notInstalled(context: Context, displayName: String) {
+        post(
+            context = context,
+            id = NOT_INSTALLED_ID,
+            title = context.getString(R.string.download_result_not_installed_title),
+            text = context.getString(R.string.download_result_not_installed_text, displayName),
+        )
+    }
+
+    /** A transfer failed before the bytes were complete; the row keeps the stable reason. */
     fun failed(context: Context, displayName: String) {
         post(
             context = context,

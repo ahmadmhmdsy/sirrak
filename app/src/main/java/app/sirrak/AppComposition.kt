@@ -25,6 +25,7 @@ import app.sirrak.core.models.AndroidDeviceProbe
 import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.DeviceProfileProvider
 import app.sirrak.core.models.DownloadProgress
+import app.sirrak.core.models.DownloadQueueService
 import app.sirrak.core.models.LicenceConsentStore
 import app.sirrak.core.models.ModelFitEngine
 import app.sirrak.core.models.ModelCatalogueProvider
@@ -328,6 +329,14 @@ object AppComposition {
         }
         context.provideService(
             DownloadBridge::class.java,
+            downloadBridge,
+            owner = "host:download-queue",
+        )
+        // J-P0-1: features cannot name the app-module bridge, so the same instance is also offered
+        // under the pure-core seam. The first-run screen enqueues here instead of driving the
+        // downloader directly, which gives that transfer a visible row and host adoption.
+        context.provideService(
+            DownloadQueueService::class.java,
             downloadBridge,
             owner = "host:download-queue",
         )

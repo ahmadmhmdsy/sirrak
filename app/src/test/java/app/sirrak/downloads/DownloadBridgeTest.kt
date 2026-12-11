@@ -4,6 +4,7 @@ import app.sirrak.core.models.CatalogueEntry
 import app.sirrak.core.models.DownloadPhase
 import app.sirrak.core.models.DownloadProgress
 import app.sirrak.core.models.DownloadQueue
+import app.sirrak.core.models.DownloadQueueService
 import app.sirrak.core.models.DownloadQueueCodes
 import app.sirrak.core.models.DownloadQueueSnapshot
 import app.sirrak.core.models.DownloadReasons
@@ -119,6 +120,25 @@ class DownloadBridgeTest {
         assertTrue(bridge.enqueue(first) is EnqueueResult.Added)
         assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
         assertEquals(DownloadTaskPhase.ACTIVE, task("model-a").phase)
+    }
+
+    @Test
+    fun `the feature-facing queue service enqueues, starts and cancels the host row`() {
+        // J-P0-1: the onboarding screen reaches the queue through this core interface because it may
+        // not depend on the app module. The seam must expose the same row lifecycle as the bridge.
+        val service: DownloadQueueService = bridge
+        port.unmetered = true
+        val added = service.requestDownload(first, allowMetered = false)
+        assertTrue(added is EnqueueResult.Added)
+        assertEquals(listOf("model-a"), service.tasks().value.map { it.id })
+        assertEquals(DownloadTaskPhase.ACTIVE, service.tasks().value.single().phase)
+        assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
+        assertEquals("model-a", service.active()?.id)
+        assertFalse(service.metered())
+
+        assertTrue(service.cancel("model-a"))
+        assertEquals(DownloadTaskPhase.CANCELLED, service.tasks().value.single().phase)
+        assertNull(service.active())
     }
 
     @Test

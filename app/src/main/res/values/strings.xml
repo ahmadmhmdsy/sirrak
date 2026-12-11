@@ -282,7 +282,9 @@
     <string name="download_result_channel_description">إشعار واحد عند اكتمال التنزيل أو تعذّره، ويفتح التطبيق عند النقر.</string>
     <string name="download_result_completed_title">اكتمل التنزيل</string>
     <string name="download_result_completed_text">اكتمل تنزيل %1$s وهو جاهز في المكتبة.</string>
-    <string name="download_result_failed_title">لم يكتمل التنزيل</string>
+    <string name="download_result_not_installed_title">تم التنزيل لكن لم يُثبَّت</string>
+<string name="download_result_not_installed_text">اكتمل تنزيل %1$s، لكن تعذّر تثبيته كنموذج. افتح التطبيق لمعرفة السبب وإعادة التنزيل.</string>
+<string name="download_result_failed_title">لم يكتمل التنزيل</string>
     <string name="download_result_failed_text">لم يكتمل تنزيل %1$s. افتح التطبيق لمعرفة السبب وإعادة المحاولة.</string>
     <string name="download_result_speech_completed_title">نموذج الإملاء جاهز</string>
     <string name="download_result_speech_completed_text">%1$s مثبّت ومُختار للإملاء.</string>
@@ -395,7 +397,8 @@
     <string name="download_reason_checksum">الملف تالف (بصمة SHA-256 مختلفة).</string>
     <string name="download_reason_offline">التطبيق في وضع عدم الاتصال.</string>
     <string name="download_reason_cancelled">أُلغي.</string>
-    <string name="download_reason_generic">خطأ غير متوقع.</string>
+    <string name="download_reason_import_failed">اكتمل التنزيل لكن تعذّر تثبيت الملف. تحقّق من المساحة الحرّة أو أعد التنزيل.</string>
+<string name="download_reason_generic">خطأ غير متوقع.</string>
     <string name="library_fit_runs">يعمل</string>
     <string name="library_fit_tight">يعمل بصعوبة</string>
     <string name="library_fit_blocked">لن يعمل</string>
@@ -457,6 +460,7 @@
     <string name="library_task_cancelled">أُلغي</string>
     <string name="library_queue_start">بدء</string>
     <string name="library_queue_retry">إعادة المحاولة</string>
+<string name="library_queue_redownload">إعادة التنزيل</string>
     <string name="library_queue_remove">إزالة</string>
     <string name="library_queue_rejected">تعذّر إضافة الطلب (%1$s).</string>
     <string name="engine_passport_title">جواز النموذج</string>
