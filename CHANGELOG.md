@@ -5,6 +5,20 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.3] - 2026-12-11
+
+The third trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program items 3 (`J-P0-1`) and 7 (`SI-P1-3`). No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **The first-run model download is now an ordinary queued transfer.** Onboarding used to call the downloader directly, so its transfer had no durable row: no Library › Downloads entry, no pause, no survival of a process death, no result notification, and the adoption of the finished file lived in a feature module. A new core seam, `DownloadQueueService`, lets `feature/models` enqueue through the host `DownloadBridge` instead; `ModelAdoptionCoordinator` remains the only adoption owner. A confirmed skip cancels that same row, and the byte count, pause and resume are the queue's (J-P0-1).
+- **An install failure is no longer called a download failure.** A verified download whose import is rejected kept its ~100 % bar even though the staging file was deleted, and the app said «لم يكتمل التنزيل» with a generic reason. The row now records `import_failed` with zero bytes, names the real stage, offers «إعادة التنزيل» (the transfer really restarts), and posts a distinct «تم التنزيل لكن لم يُثبَّت» result notification (SI-P1-3).
+
+### Tests
+
+- `DownloadBridgeTest`: the feature-facing `DownloadQueueService` seam enqueues, starts, exposes and cancels the host row; suite 44 tests.
+- `DownloadResultDecisionTest`: an `import_failed` transition is `NOT_INSTALLED`, not a failed download; suite 5 tests.
+
 ## [2.2.2] - 2026-12-11
 
 The second trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes the open P0 and the two first-viewport gaps the council ranked next. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.

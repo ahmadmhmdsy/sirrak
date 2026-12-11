@@ -11,6 +11,8 @@
 
 **Second post-ruling amendment (2026-12-11, after 2.2.2 publication).** Ranked 2.2.2 program items 1, 2 and 4 are shipped in 2.2.2 (state-integrity P0-2, fresh-install C2/screens C-02, fresh-install C3/screens C-03), gated 12/12 and published as `v2.2.2`; the release record is [docs/74](74-2.2.2-release-record.md). Item 3 (J-P0-1, adopting the first-run transfer into `DownloadBridge`) and the residual of J-P0-2 remain open, as do SI-P1-3 and SI-P1-4; the §6 ranks still stand for the next release.
 
+**Third post-ruling amendment (2026-12-11, after 2.2.3 publication).** Ranked program items 3 (`J-P0-1`, the first-run transfer adopted into `DownloadBridge` through the new `DownloadQueueService` seam) and 7 (`SI-P1-3`, an install failure named as an install failure, with zero bytes and a Download-again action) are shipped in 2.2.3, gated 12/12 and published as `v2.2.3`; the release record is [docs/75](75-2.2.3-release-record.md). The J-P0-2 residual and SI-P1-4 remain open, as does the rest of the §6 program; the ranks stand.
+
 **Purpose.** One ruling a founder can act on: what actually broke, why it broke, which analogies from the app's own history transfer, what the council refused to accept, what the eight seats had to give up, and the ordered 2.2.2 program — with a user's-eye view of the whole journey and an honest statement of what this evidence cannot prove.
 
 **What this is not.** Not a ninth audit. Not a usability study. Not a release record. It adds no new device capture, invents no clock timing, and does not relabel another seat's grades. Where seats disagreed on severity, the disagreement is shown rather than averaged.

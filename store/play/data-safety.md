@@ -1,11 +1,11 @@
-# Google Play — Data safety answers (2.2.2, verified 2026-12-11)
+# Google Play — Data safety answers (2.2.3, verified 2026-12-11)
 
 These answers match the shipped code. They are written to copy-paste into Play Console → App content →
 Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 2.2.2 has four user-initiated network features, not
+**Read this before answering in the console.** 2.2.3 has four user-initiated network features, not
 one, and two of them send user input off the device. Answer:
 
 | Question | Answer | Evidence |

@@ -1,5 +1,3 @@
-2.2.2 — trust fixes, second batch:
-- The first-run model download action is always on screen.
-- "Get a model" opens a screen whose first download card is visible.
-- A legacy transcript says its coverage is unverified and offers re-transcription.
-- Re-transcribing reads the whole file and removes the old index entry.
+2.2.3 — trust fixes, third batch:
+- The first-run model download is an ordinary queued download: it appears in Library › Downloads, survives a restart, and reports when it finishes or fails.
+- A download that finished but could not be installed now says so, keeps an honest byte count, and offers a new download instead of a fake resume.
