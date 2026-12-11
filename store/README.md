@@ -73,7 +73,7 @@ Signing certificate (local release key, not F-Droid's): certificate SHA-256
 F-Droid wants. **Every rebuild changes these hashes** — `scripts/release-check.ps1` prints and records
 fresh ones, re-record them here before attaching a release to a store or F-Droid MR.
 
-The GitHub release `v2.2.1` attaches both artifacts plus `SHA256SUMS`; the emulator-verified artifact is
+The GitHub release [`v2.2.1`](https://github.com/ahmadmhmdsy/sirrak/releases/tag/v2.2.1) attaches both artifacts plus `SHA256SUMS`; the emulator-verified artifact is
 the libre APK (FD-16), and the play flavour differs only in its `BuildConfig.STORE` value. The screenshots in
 `screenshots/` are still the 1.3.0/1.4.0-era set — 01–05 and 07 from 1.3.0, 06 and 08 from 1.4.0 — and contain
 no Lab frame; a 2.2.1 capture is pending. The committed five-screen UI baseline is the 2.2.1 one. Provenance
