@@ -37,6 +37,7 @@ object PageIds {
     const val SETTINGS_DIAGNOSTICS = "settings.diagnostics"
     const val SETTINGS_BACKUP = "settings.backup"
     const val LAB_OCR = "lab.ocr"
+    const val LAB_AUDIO = "lab.audio"
 }
 
 /** A full-screen page (with a back affordance) contributed by a plugin. */

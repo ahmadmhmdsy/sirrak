@@ -1,5 +1,6 @@
 package app.sirrak
 
+import android.util.Log
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,6 +25,7 @@ import app.sirrak.engine.ocr.TesseractOcrEngine
 import app.sirrak.feature.lab.LabOcrScreen
 import app.sirrak.feature.lab.LabScreen
 import app.sirrak.feature.lab.R as LabR
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -44,8 +46,8 @@ class LabOcrScreenDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val testAssets = InstrumentationRegistry.getInstrumentation().context.assets
     private val extractLabel = context.getString(LabR.string.lab_ocr_extract)
-    private val copyLabel = context.getString(LabR.string.lab_ocr_copy)
-    private val copiedLabel = context.getString(LabR.string.lab_ocr_copied)
+    private val copyLabel = context.getString(LabR.string.lab_result_copy)
+    private val copiedLabel = context.getString(LabR.string.lab_result_copied)
     private val taskTitle = context.getString(LabR.string.lab_task_ocr_title)
 
     @Test
@@ -95,7 +97,20 @@ class LabOcrScreenDeviceTest {
             "the extracted text must contain Arabic letters, not a placeholder",
             fieldText.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC },
         )
+        // E4 evidence: app-process peak RSS during the real page run (instrumentation process; upper bound).
+        Log.i(TAG, "ocr ui rssPeakKb=" + peakRssKb() + " textChars=" + fieldText.length)
         compose.onNodeWithText(copyLabel).performScrollTo().performClick()
         compose.onNodeWithText(copiedLabel).performScrollTo().assertIsDisplayed()
+    }
+
+    private fun peakRssKb(): Long = runCatching {
+        File("/proc/self/status").readLines()
+            .firstOrNull { it.startsWith("VmHWM:") }
+            ?.filter { it.isDigit() }
+            ?.toLongOrNull()
+    }.getOrNull() ?: 0L
+
+    private companion object {
+        const val TAG = "LabOcrScreenDeviceTest"
     }
 }

@@ -1,12 +1,17 @@
 package app.sirrak
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.net.Uri
 import android.util.Log
 import app.sirrak.core.speech.AudioResampler
+import app.sirrak.core.speech.DecodedAudio
 import app.sirrak.core.speech.DictationLanguage
+import app.sirrak.core.speech.LongAudioTranscriber
+import app.sirrak.core.speech.LongTranscription
 import app.sirrak.core.speech.SpeechModelStore
 import app.sirrak.core.speech.SpeechReasons
 import app.sirrak.core.speech.TranscriptionEngine
@@ -29,7 +34,12 @@ import kotlinx.coroutines.withContext
  * The shape of the pipeline is fixed by the founder decision (docs/31 §6.9, decision 4): an audio file
  * is decoded locally, transcribed by the *existing* Whisper engine, and the transcript is the durable
  * artefact. There is no cloud seam, no network call, and no second recogniser: this class only moves
- * bytes between MediaCodec, [WavCodec] and [TranscriptionEngine].
+ * bytes between MediaCodec, :core:speech and [TranscriptionEngine].
+ *
+ * Since 2.2.0 the transcription runs window by window through [LongAudioTranscriber]: the pinned
+ * sherpa-onnx AAR truncates every recogniser call at 29.5 s, so the old whole-file call silently kept
+ * only the first 29.5 s of a longer item (docs/70 §5). Files shorter than one window still take exactly
+ * one call and keep the same result.
  *
  * Typed failures, never exceptions at the caller: every branch below reports a [MediaReasons] code so
  * the shelf can say what went wrong and offer a retry.
@@ -37,6 +47,8 @@ import kotlinx.coroutines.withContext
 class AndroidAudioTranscriber(
     private val engine: () -> TranscriptionEngine?,
     private val models: () -> SpeechModelStore?,
+    // Test seam: the decoder is MediaCodec, but the windowing rule is pure Kotlin and tested on the JVM.
+    private val decode: (File) -> AudioDecodeResult = { AudioFileDecoder.decodeToPcm(it) },
 ) : MediaTranscriptionPort {
 
     override fun availability(): MediaTranscriptionAvailability {
@@ -58,15 +70,15 @@ class AndroidAudioTranscriber(
             ?: return MediaTranscriptionResult.Failure(MediaReasons.NO_SPEECH_MODEL)
 
         onPhase(MediaPhase.DECODING)
-        val decoded = withContext(Dispatchers.IO) { AudioFileDecoder.decodeToWav(file) }
+        val decoded = withContext(Dispatchers.IO) { decode(file) }
         val audio = when (decoded) {
             is AudioDecodeResult.Failed -> return MediaTranscriptionResult.Failure(decoded.reason)
             is AudioDecodeResult.Decoded -> decoded
         }
         Log.i(
             TAG,
-            "MEDIA_AUDIO_DECODED bytes=" + audio.wav.size + " duration_ms=" + audio.durationMs +
-                " name=" + file.name,
+            "MEDIA_AUDIO_DECODED samples=" + audio.samples.size + " rate=" + audio.sampleRate +
+                " duration_ms=" + audio.durationMs + " name=" + file.name,
         )
 
         onPhase(MediaPhase.TRANSCRIBING)
@@ -78,20 +90,29 @@ class AndroidAudioTranscriber(
                 return MediaTranscriptionResult.Failure(MediaReasons.TRANSCRIPTION_FAILED)
             }
         }
-        val result = runCatching { engine.transcribe(audio.wav, DictationLanguage.AUTO) }
-            .getOrElse { TranscriptionResult.Failure(SpeechReasons.TRANSCRIPTION_FAILED) }
-        return when (result) {
-            is TranscriptionResult.Success -> {
-                val text = result.text.trim()
+        val outcome = LongAudioTranscriber(engine).transcribe(
+            audio = DecodedAudio(audio.samples, audio.sampleRate),
+            language = DictationLanguage.AUTO,
+        ) { done, total ->
+            Log.i(TAG, "MEDIA_AUDIO_CHUNK done=" + done + " total=" + total)
+        }
+        return when (outcome) {
+            is LongTranscription.Done -> {
+                val text = outcome.text.trim()
                 if (text.isEmpty()) {
                     MediaTranscriptionResult.Failure(MediaReasons.TRANSCRIPT_EMPTY)
                 } else {
-                    Log.i(TAG, "MEDIA_AUDIO_TRANSCRIBED chars=" + text.length)
-                    MediaTranscriptionResult.Success(text = text, languageId = result.language?.id)
+                    Log.i(
+                        TAG,
+                        "MEDIA_AUDIO_TRANSCRIBED chars=" + text.length + " chunks=" + outcome.chunks,
+                    )
+                    MediaTranscriptionResult.Success(text = text, languageId = outcome.language?.id)
                 }
             }
-            is TranscriptionResult.Failure ->
-                MediaTranscriptionResult.Failure(mapSpeechReason(result.reason))
+            is LongTranscription.Failed ->
+                MediaTranscriptionResult.Failure(mapSpeechReason(outcome.reason))
+            LongTranscription.Cancelled ->
+                MediaTranscriptionResult.Failure(MediaReasons.TRANSCRIPTION_FAILED)
         }
     }
 
@@ -107,29 +128,48 @@ class AndroidAudioTranscriber(
     }
 }
 
-/** One decoded audio file: a real 16 kHz mono PCM16 WAV, ready for the Whisper engine. */
+/** One decoded audio file: mono PCM at 16 kHz, ready for windowed transcription. */
 sealed interface AudioDecodeResult {
-    data class Decoded(val wav: ByteArray, val durationMs: Long) : AudioDecodeResult
+    data class Decoded(
+        val samples: ShortArray,
+        val sampleRate: Int,
+        val durationMs: Long,
+    ) : AudioDecodeResult {
+        /** Kept for callers and evidence that want one self-contained WAV (tests, logs). */
+        val wav: ByteArray get() = WavCodec.writePcm16(samples, sampleRate)
+    }
+
     data class Failed(val reason: String) : AudioDecodeResult
 }
 
 /**
- * MediaExtractor + MediaCodec decode of any audio file the platform can read, finished with a WAV
- * header so [TranscriptionEngine.transcribe] receives exactly the shape it documents (PCM16 mono,
- * resampled to 16 kHz by [AudioResampler]). A file with no audio track, an unsupported codec, a
- * decoder that dies, or more than [MediaLimits.MAX_AUDIO_MS] of audio is a typed failure; the original
- * file is never modified.
+ * MediaExtractor + MediaCodec decode of any audio file the platform can read, returning mono PCM16
+ * resampled to 16 kHz (no WAV header; [WavCodec] adds one only where a seam expects a file). A file
+ * with no audio track, an unsupported codec, a decoder that dies, or more than
+ * [MediaLimits.MAX_AUDIO_MS] of audio is a typed failure; the original file is never modified.
  */
 object AudioFileDecoder {
 
     private const val TIMEOUT_US = 10_000L
     private const val TAG = "SirrakMedia"
 
-    fun decodeToWav(file: File): AudioDecodeResult {
-        val extractor = MediaExtractor()
+    /** Decodes a local file (the Media Library path). */
+    fun decodeToPcm(file: File): AudioDecodeResult =
+        decode(open = { MediaExtractor().apply { setDataSource(file.absolutePath) } }, name = file.name)
+
+    /** Decodes a picker URI (the Lab audio task path) without copying the file first. */
+    fun decodeToPcm(context: Context, uri: Uri): AudioDecodeResult =
+        decode(open = { MediaExtractor().apply { setDataSource(context, uri, null) } }, name = uri.toString())
+
+    private fun decode(open: () -> MediaExtractor, name: String): AudioDecodeResult {
+        val extractor = try {
+            open()
+        } catch (unreadable: Throwable) {
+            Log.w(TAG, "MEDIA_AUDIO_UNREADABLE name=" + name, unreadable)
+            return AudioDecodeResult.Failed(MediaReasons.DECODE_FAILED)
+        }
         var codec: MediaCodec? = null
         try {
-            extractor.setDataSource(file.absolutePath)
             var trackIndex = -1
             var trackFormat: MediaFormat? = null
             for (index in 0 until extractor.trackCount) {
@@ -143,7 +183,7 @@ object AudioFileDecoder {
             }
             val format = trackFormat
             if (trackIndex < 0 || format == null) {
-                Log.w(TAG, "MEDIA_AUDIO_NO_TRACK name=" + file.name)
+                Log.w(TAG, "MEDIA_AUDIO_NO_TRACK name=" + name)
                 return AudioDecodeResult.Failed(MediaReasons.DECODE_FAILED)
             }
             if (declaredDurationMs(format) > MediaLimits.MAX_AUDIO_MS) {
@@ -243,11 +283,14 @@ object AudioFileDecoder {
                 toRate = MediaLimits.TARGET_SAMPLE_RATE,
             )
             if (resampled.isEmpty()) return AudioDecodeResult.Failed(MediaReasons.DECODE_FAILED)
-            val wav = WavCodec.writePcm16(resampled, MediaLimits.TARGET_SAMPLE_RATE)
             val durationMs = MediaPcm.durationMs(resampled.size.toLong(), MediaLimits.TARGET_SAMPLE_RATE)
-            return AudioDecodeResult.Decoded(wav = wav, durationMs = durationMs)
+            return AudioDecodeResult.Decoded(
+                samples = resampled,
+                sampleRate = MediaLimits.TARGET_SAMPLE_RATE,
+                durationMs = durationMs,
+            )
         } catch (error: Throwable) {
-            Log.e(TAG, "MEDIA_AUDIO_DECODE_FAILED name=" + file.name, error)
+            Log.e(TAG, "MEDIA_AUDIO_DECODE_FAILED name=" + name, error)
             return AudioDecodeResult.Failed(MediaReasons.DECODE_FAILED)
         } finally {
             runCatching { codec?.stop() }

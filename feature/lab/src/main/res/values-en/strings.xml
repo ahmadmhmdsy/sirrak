@@ -22,12 +22,6 @@
     <string name="lab_ocr_extract">Extract text</string>
     <string name="lab_ocr_extracting">Extracting text…</string>
     <string name="lab_ocr_working_note">Reading happens on your device. A large page can take a few seconds.</string>
-    <string name="lab_ocr_result_label">Extracted text</string>
-    <string name="lab_ocr_result_hint">You can edit the text before copying or sharing it.</string>
-    <string name="lab_ocr_copy">Copy</string>
-    <string name="lab_ocr_copied">Text copied</string>
-    <string name="lab_ocr_share">Share</string>
-    <string name="lab_ocr_share_title">Extracted text</string>
     <string name="lab_ocr_another">Another image</string>
     <string name="lab_ocr_retry">Try again</string>
     <string name="lab_ocr_preview">Chosen image</string>
@@ -38,4 +32,37 @@
     <string name="lab_ocr_error_memory">Not enough memory for this image. Try a smaller one.</string>
     <string name="lab_ocr_error_engine">The text could not be extracted. Try another image.</string>
     <string name="lab_ocr_empty_result">No text was found in this image. Try a clearer photo.</string>
+    <string name="lab_result_label">Text</string>
+    <string name="lab_result_hint">You can edit the text before copying or sharing it.</string>
+    <string name="lab_result_copy">Copy</string>
+    <string name="lab_result_share">Share</string>
+    <string name="lab_result_share_title">Share text</string>
+    <string name="lab_result_copied">Text copied</string>
+
+    <string name="lab_audio_title">Turn an audio file into text</string>
+    <string name="lab_audio_pick">Choose audio file</string>
+    <string name="lab_audio_pick_another">Another file</string>
+    <string name="lab_audio_empty">Choose a saved recording to turn into text.</string>
+    <string name="lab_audio_limits">One file, up to %1$d minutes and %2$d MB. Typical formats: wav, m4a, mp3, ogg.</string>
+    <string name="lab_audio_need_model">Speech recognition needs a speech model. Download one from the Library first.</string>
+    <string name="lab_audio_open_library">Open Library</string>
+    <string name="lab_audio_engine_missing">Speech recognition is not available in this build.</string>
+    <string name="lab_audio_transcribe">Turn into text</string>
+    <string name="lab_audio_decoding">Decoding the audio…</string>
+    <string name="lab_audio_chunk_progress">Part %1$d of %2$d</string>
+    <string name="lab_audio_transcribing">Turning speech into text…</string>
+    <string name="lab_audio_cancel">Cancel</string>
+    <string name="lab_audio_cancelled">Transcription cancelled. No file was kept.</string>
+    <string name="lab_audio_another">Another audio file</string>
+    <string name="lab_audio_retry">Try again</string>
+    <string name="lab_audio_selected">Chosen file</string>
+    <string name="lab_audio_result_note">Edit the text before copying or sharing it.</string>
+    <string name="lab_audio_share_title">Transcribed text</string>
+    <string name="lab_audio_error_unsupported">This audio file could not be opened. Try another file.</string>
+    <string name="lab_audio_error_too_long">This recording is longer than ten minutes. Try a shorter one.</string>
+    <string name="lab_audio_error_too_large">This file is larger than 100 MB.</string>
+    <string name="lab_audio_error_decode">The audio could not be decoded.</string>
+    <string name="lab_audio_error_no_speech">No speech was found in this recording.</string>
+    <string name="lab_audio_error_failed">The speech could not be turned into text. Try again.</string>
+
 </resources>

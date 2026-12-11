@@ -1,7 +1,6 @@
 package app.sirrak.feature.lab
 
 import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,11 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -56,7 +52,6 @@ import app.sirrak.core.lab.LabOcrFailure
 import app.sirrak.core.lab.LabOcrService
 import java.io.File
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -76,16 +71,14 @@ fun LabOcrScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboardManager.current
     val runner = remember(engine) { LabOcrRunner(engine) }
     val state by runner.state.collectAsStateWithLifecycle()
-    val shareTitle = stringResource(R.string.lab_ocr_share_title)
+    val shareTitle = stringResource(R.string.lab_result_share_title)
 
     var image by remember { mutableStateOf(initialImage) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
     var editorText by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<Int?>(null) }
-    var copied by remember { mutableStateOf(false) }
     var pendingCapture by remember { mutableStateOf<File?>(null) }
     var accepting by remember { mutableStateOf(false) }
 
@@ -158,12 +151,6 @@ fun LabOcrScreen(
         val done = state as? LabOcrUiState.Done ?: return@LaunchedEffect
         editorText = done.result.text
     }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(1_800)
-            copied = false
-        }
-    }
 
     fun startExtraction() {
         val current = image ?: return
@@ -225,23 +212,8 @@ fun LabOcrScreen(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         } else {
-                            ResultEditor(value = editorText, onValueChange = { editorText = it })
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(onClick = {
-                                    clipboard.setText(AnnotatedString(editorText))
-                                    copied = true
-                                }) { Text(stringResource(R.string.lab_ocr_copy)) }
-                                OutlinedButton(onClick = {
-                                    shareText(context, shareTitle, editorText)
-                                }) { Text(stringResource(R.string.lab_ocr_share)) }
-                            }
-                            if (copied) {
-                                Text(
-                                    text = stringResource(R.string.lab_ocr_copied),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                            LabResultEditor(value = editorText, onValueChange = { editorText = it })
+                            LabResultActions(text = editorText, shareTitle = shareTitle)
                         }
                     }
                     LabOcrUiState.Idle -> {
@@ -294,33 +266,6 @@ private fun Preview(preview: Bitmap?) {
     )
 }
 
-/**
- * The result is Arabic document text, so the field is right-to-left even in the English interface;
- * digits and Latin runs keep their own direction inside the line. The user may edit freely.
- */
-@Composable
-private fun ResultEditor(
-    value: String,
-    onValueChange: (String) -> Unit,
-) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.lab_ocr_result_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 6,
-                textStyle = MaterialTheme.typography.bodyLarge,
-                label = { Text(stringResource(R.string.lab_ocr_result_hint)) },
-            )
-        }
-    }
-}
 
 private fun failureMessage(failure: LabOcrFailure): Int = when (failure) {
     LabOcrFailure.MODEL_MISSING -> R.string.lab_ocr_error_model
@@ -349,15 +294,6 @@ private fun decodePreview(bytes: ByteArray): Bitmap? = try {
     null
 }
 
-private fun shareText(context: android.content.Context, title: String, text: String) {
-    if (text.isBlank()) return
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, title)
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    context.startActivity(Intent.createChooser(send, title))
-}
 
 private const val PREVIEW_MAX_SIDE = 1600
 private const val CAPTURE_DIRECTORY = "captures"

@@ -9,6 +9,7 @@ import app.sirrak.core.lab.LabImage
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.engine.ocr.TesseractOcrEngine
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,7 +42,7 @@ class TessOcrDeviceTest {
     @Test
     fun photoPageMeetsCerGate() {
         val recognized = recognize("msa_photo")
-        Log.i(TAG, "photo page lines=${recognized.lines} CER=${recognized.cer} page=${recognized.width}x${recognized.height} engineMs=${recognized.elapsedMs}")
+        Log.i(TAG, "photo page lines=${recognized.lines} CER=${recognized.cer} page=${recognized.width}x${recognized.height} engineMs=${recognized.elapsedMs} rssPeakKb=${peakRssKb()}")
         assertTrue("photo page printed ${recognized.lines} lines; expected at least 15", recognized.lines >= 15)
         assertTrue("photo page CER ${recognized.cer} must be <= 0.15", recognized.cer <= 0.15)
     }
@@ -60,6 +61,14 @@ class TessOcrDeviceTest {
         Log.i(TAG, "jpeg page lines=${page.lines.size} page=${page.width}x${page.height} engineMs=${page.elapsedMs}")
         assertTrue("jpeg page produced ${page.lines.size} lines; expected at least 15", page.lines.size >= 15)
     }
+
+    /** E4 evidence: the process high-water RSS during the OCR test (an upper bound; native pixels included). */
+    private fun peakRssKb(): Long = runCatching {
+        File("/proc/self/status").readLines()
+            .firstOrNull { it.startsWith("VmHWM:") }
+            ?.filter { it.isDigit() }
+            ?.toLongOrNull()
+    }.getOrNull() ?: 0L
 
     private data class Recognized(
         val lines: Int,

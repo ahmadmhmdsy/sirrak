@@ -31,6 +31,7 @@ import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelDownloader
 import app.sirrak.core.models.NetworkPolicy
 import app.sirrak.core.models.OnboardingStore
+import app.sirrak.core.lab.LabAudioService
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.privacy.AiReportQueue
 import app.sirrak.core.privacy.NetworkAudit
@@ -40,6 +41,8 @@ import app.sirrak.core.rag.RagService
 import app.sirrak.core.rag.defaultExtractors
 import app.sirrak.core.runtime.PresetRepository
 import app.sirrak.core.runtime.LicenceRegistry
+import app.sirrak.core.speech.DictationLanguage
+import app.sirrak.core.speech.DictationSettings
 import app.sirrak.core.speech.SpeechModelStore
 import app.sirrak.core.speech.TranscriptionEngine
 import app.sirrak.media.FileMediaLibrary
@@ -418,6 +421,22 @@ object AppComposition {
             LabOcrService::class.java,
             TesseractOcrEngine(application),
             owner = "host:lab-ocr",
+        )
+
+        // 2.2.0 Lab audio task: one host service over the speech decoder and the selected Whisper model.
+        // The seams resolve lazily because the speech services are provided by the Asr plugin below.
+        context.provideService(
+            LabAudioService::class.java,
+            AndroidLabAudioService(
+                context = application,
+                engine = { runCatching { context.service(TranscriptionEngine::class.java) }.getOrNull() },
+                models = { runCatching { context.service(SpeechModelStore::class.java) }.getOrNull() },
+                language = {
+                    runCatching { context.service(DictationSettings::class.java).language.value }
+                        .getOrDefault(DictationLanguage.AUTO)
+                },
+            ),
+            owner = "host:lab-audio",
         )
 
         // The engine is a host-level choice, not a feature: exactly one InferenceEngine provider is
