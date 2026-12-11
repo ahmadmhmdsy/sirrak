@@ -518,5 +518,8 @@
     <string name="backup_too_large">البيانات أكبر من حدّ النسخة (512 م.ب)؛ لم يتغيّر شيء.</string>
     <string name="backup_hash_mismatch">تغيّرت بيانات النسخة أو تلفت؛ لم يتغيّر شيء.</string>
     <string name="backup_write_failed">تعذّرت الكتابة في المكان المختار؛ لم يتغيّر شيء.</string>
+    <string name="backup_storage_low">المساحة الحرّة لا تكفي لهذه النسخة؛ لم يتغيّر شيء.</string>
+    <string name="backup_restore_write_failed">تعذّرت الكتابة أثناء الاستعادة؛ أُعيدت بياناتك السابقة كما كانت.</string>
+    <string name="backup_restore_rollback_failed">تعذّرت الكتابة وتعذّرت إعادة البيانات السابقة؛ لا تغلق سِرِّك، وتأكّد من المساحة الحرّة ثم أعد المحاولة.</string>
     <string name="backup_failed">تعذّر إكمال العملية؛ لم يتغيّر شيء.</string>
 </resources>

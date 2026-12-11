@@ -139,6 +139,15 @@ enum class BackupFailure {
 
     /** The destination could not be written. */
     WRITE_FAILED,
+
+    /** 2.2.4 (SI-P1-4): the free space cannot hold the verified restore plus its journal. */
+    STORAGE_LOW,
+
+    /** A restore write failed after the move began; every journaled original is back in place. */
+    RESTORE_WRITE_FAILED,
+
+    /** A restore write failed and the journal could not be replayed; the data may be partial. */
+    RESTORE_ROLLBACK_FAILED,
 }
 
 /** A typed backup failure with a stable [reason]; the message is for logs, not the reader. */
@@ -168,6 +177,17 @@ data class BackupRestoreResult(
 object BackupArchive {
 
     private const val COPY_BUFFER = 64 * 1024
+
+    /**
+     * 2.2.4 (SI-P1-4): spare space a restore leaves untouched. The staged files are renamed into the
+     * files root, so the archive itself is the only new copy on disk; the margin absorbs a partially
+     * written temp file and the stores' own atomic writes right after the restart.
+     */
+    internal const val MIN_FREE_BYTES = 32L * 1024L * 1024L
+
+    /** True when [availableBytes] can hold a [neededBytes] restore plus [MIN_FREE_BYTES]. */
+    internal fun hasRoomFor(availableBytes: Long, neededBytes: Long): Boolean =
+        neededBytes <= 0L || (availableBytes > 0L && availableBytes >= neededBytes + MIN_FREE_BYTES)
 
     fun create(
         output: File,
@@ -230,6 +250,7 @@ object BackupArchive {
         currentAppVersionCode: Int,
         targetRoot: File,
         stagingDir: File,
+        rollbackDir: File,
     ): BackupRestoreResult {
         val manifest = readManifest(file, expectedPackage)
         if (manifest.appVersionCode > currentAppVersionCode) {
@@ -241,13 +262,22 @@ object BackupArchive {
         if (manifest.entries.isEmpty()) {
             return BackupRestoreResult(manifest, 0, 0L)
         }
+        // 2.2.4: preflight the one number the user can act on before a single byte is extracted.
+        val spaceDir = if (targetRoot.isDirectory) targetRoot else targetRoot.parentFile ?: targetRoot
+        val usable = spaceDir.usableSpace
+        if (usable > 0L && !hasRoomFor(usable, manifest.totalBytes)) {
+            throw BackupException(
+                BackupFailure.STORAGE_LOW,
+                "the restore needs " + manifest.totalBytes + " B plus " + MIN_FREE_BYTES + " B free",
+            )
+        }
         stagingDir.deleteRecursively()
         if (!stagingDir.mkdirs()) {
             throw BackupException(BackupFailure.WRITE_FAILED, "could not create the restore staging directory")
         }
         try {
             extractVerified(file, manifest, stagingDir)
-            return moveIntoPlace(manifest, stagingDir, targetRoot)
+            return moveIntoPlace(manifest, stagingDir, targetRoot, rollbackDir)
         } finally {
             stagingDir.deleteRecursively()
         }
@@ -357,10 +387,17 @@ object BackupArchive {
         }
     }
 
+    /**
+     * Moves the verified staging files into [targetRoot]. 2.2.4 (SI-P1-4): the move is journaled.
+     * Every existing target is renamed into [rollbackDir] before its replacement is renamed in, so a
+     * failure at any later entry replays the journal and the page can honestly say the previous data
+     * is back. A target that is not a regular file is refused before it is touched.
+     */
     private fun moveIntoPlace(
         manifest: BackupManifest,
         stagingDir: File,
         targetRoot: File,
+        rollbackDir: File,
     ): BackupRestoreResult {
         val root = runCatching { targetRoot.canonicalFile }.getOrElse {
             throw BackupException(BackupFailure.WRITE_FAILED, "the data directory is not accessible", it)
@@ -368,26 +405,100 @@ object BackupArchive {
         if (!root.isDirectory && !root.mkdirs()) {
             throw BackupException(BackupFailure.WRITE_FAILED, "the data directory is not writable")
         }
+        val journal = ArrayList<Pair<File, File?>>(manifest.entries.size)
         var written = 0
         var bytes = 0L
-        manifest.entries.forEach { entry ->
-            val source = stagingFile(stagingDir, entry.path)
-            val target = File(root, entry.path).canonicalFile
-            if (!target.startsWith(root) || !BackupFormat.isAllowedPath(entry.path)) {
-                throw BackupException(BackupFailure.UNSAFE_ENTRY, "entry escapes the data directory: " + entry.path)
-            }
-            target.parentFile?.mkdirs()
-            runCatching {
-                source.inputStream().use { input ->
-                    target.outputStream().use { output -> input.copyTo(output, COPY_BUFFER) }
+        try {
+            manifest.entries.forEach { entry ->
+                val source = stagingFile(stagingDir, entry.path)
+                val target = File(root, entry.path).canonicalFile
+                if (!target.startsWith(root) || !BackupFormat.isAllowedPath(entry.path)) {
+                    throw BackupException(BackupFailure.UNSAFE_ENTRY, "entry escapes the data directory: " + entry.path)
                 }
-            }.onFailure { error ->
-                throw BackupException(BackupFailure.WRITE_FAILED, "could not restore " + entry.path, error)
+                target.parentFile?.mkdirs()
+                val original = if (target.exists()) {
+                    if (!target.isFile) {
+                        throw BackupException(
+                            BackupFailure.RESTORE_WRITE_FAILED,
+                            "target is not a regular file: " + entry.path,
+                        )
+                    }
+                    val saved = stagingFile(rollbackDir, entry.path)
+                    saved.parentFile?.mkdirs()
+                    if (!moveFile(target, saved)) {
+                        throw BackupException(
+                            BackupFailure.RESTORE_WRITE_FAILED,
+                            "could not preserve the current file: " + entry.path,
+                        )
+                    }
+                    saved
+                } else {
+                    null
+                }
+                journal += target to original
+                if (!moveFile(source, target)) {
+                    throw BackupException(
+                        BackupFailure.RESTORE_WRITE_FAILED,
+                        "could not restore " + entry.path,
+                    )
+                }
+                written += 1
+                bytes += entry.sizeBytes
             }
-            written += 1
-            bytes += entry.sizeBytes
+        } catch (error: Throwable) {
+            val rolledBack = rollback(journal)
+            val reason = when {
+                error is BackupException && error.reason == BackupFailure.UNSAFE_ENTRY ->
+                    BackupFailure.UNSAFE_ENTRY
+                rolledBack -> BackupFailure.RESTORE_WRITE_FAILED
+                else -> BackupFailure.RESTORE_ROLLBACK_FAILED
+            }
+            throw BackupException(
+                reason,
+                "the restore did not complete: " + (error.message ?: error.javaClass.simpleName),
+                error,
+            )
         }
         return BackupRestoreResult(manifest, written, bytes)
+    }
+
+    /**
+     * Renames [source] onto [target]. Same-volume renames are atomic and need no extra space, which is
+     * why a restore does not duplicate the archive. A cross-volume move copies to a temp file first and
+     * renames that, so a half-written target is never visible. Returns false instead of throwing; the
+     * caller turns it into the typed refusal.
+     */
+    private fun moveFile(source: File, target: File): Boolean {
+        target.parentFile?.mkdirs()
+        if (source.renameTo(target)) return true
+        val temp = File(target.parentFile, target.name + ".sirrak-move")
+        return try {
+            source.inputStream().use { input ->
+                temp.outputStream().use { output -> input.copyTo(output, COPY_BUFFER) }
+            }
+            val moved = temp.renameTo(target)
+            if (moved) source.delete()
+            moved
+        } catch (error: Throwable) {
+            false
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Replays the move journal backwards; true only when every touched target is back as it was. */
+    private fun rollback(journal: List<Pair<File, File?>>): Boolean {
+        var complete = true
+        journal.asReversed().forEach { (target, original) ->
+            runCatching {
+                if (target.exists() && !target.delete()) throw java.io.IOException("could not remove " + target.name)
+                if (original != null) {
+                    target.parentFile?.mkdirs()
+                    if (!moveFile(original, target)) throw java.io.IOException("could not put back " + target.name)
+                }
+            }.onFailure { complete = false }
+        }
+        return complete
     }
 
     private fun stagingFile(stagingDir: File, relative: String): File =

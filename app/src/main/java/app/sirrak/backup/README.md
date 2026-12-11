@@ -40,9 +40,13 @@ voice files. The Settings copy says which categories are excluded.
    app version, path whitelist, per-entry and total limits, well-formed hashes.
 3. Every entry is extracted into a staging directory while its size and SHA-256 are verified. A
    mismatch, a missing entry or a truncated stream leaves the app untouched.
-4. Only a fully verified archive is moved into the app's files root. An entry with the same path
-   replaces the current file; an entry not in the backup is left alone (the restore adds history, it
-   does not silently delete what is already there).
+4. 2.2.4: the move is journaled. Each existing target is renamed into a rollback directory before its
+   replacement is renamed in; if any later entry cannot be written, every journaled original is put
+   back before the failure is reported, so the page can say the previous data is back. An entry with
+   the same path replaces the current file; an entry not in the backup is left alone (the restore adds
+   history, it does not silently delete what is already there). Free space is preflighted first (the
+   archive plus 32 MiB), because a move that cannot finish is exactly how a half-restore used to
+   happen.
 5. Curated settings are applied through the same `SettingsService`/store setters the Settings page
    uses, so a removed theme pack or an unknown language id resolves to a valid state. A backup with
    no settings applies nothing.
@@ -54,12 +58,15 @@ voice files. The Settings copy says which categories are excluded.
 
 - `MAX_ENTRIES` 20,000; `MAX_TOTAL_BYTES` 512 MiB; `MAX_ENTRY_BYTES` 256 MiB.
 - `BackupFailure`: `NOT_A_BACKUP`, `NEWER_APP`, `UNSAFE_ENTRY`, `TOO_LARGE`,
-  `HASH_MISMATCH`, `WRITE_FAILED`. Every UI sentence for a failure says nothing changed.
+  `HASH_MISMATCH`, `WRITE_FAILED`, plus the 2.2.4 restore codes `STORAGE_LOW`,
+  `RESTORE_WRITE_FAILED` (journal replayed, previous data back) and `RESTORE_ROLLBACK_FAILED`
+  (the journal could not be replayed — the only sentence that does not promise an untouched app).
 
 ## Tests
 
 `app/src/test/java/app/sirrak/backup/BackupArchiveTest.kt` uses real files and the real ZIP reader:
 round-trip across all allowed areas, newer-app refusal, foreign-package refusal, whitelist and
 duplicate-path refusal, oversized-entry refusal, tampered-byte refusal with an untouched
-destination, traversal-path refusal, non-ZIP refusal, empty-history round-trip and the size format.
+destination, traversal-path refusal, non-ZIP refusal, empty-history round-trip, the journaled rollback when a
+later file cannot be written, the free-space margin and the size format.
 Device behaviour (SAF pickers, settings application, the close/reopen) is in docs/60.

@@ -495,5 +495,8 @@
     <string name="backup_too_large">The data is larger than the backup limit (512 MB); nothing changed.</string>
     <string name="backup_hash_mismatch">The backup contents changed or are damaged; nothing changed.</string>
     <string name="backup_write_failed">The chosen location could not be written; nothing changed.</string>
+    <string name="backup_storage_low">There is not enough free space for this backup; nothing changed.</string>
+    <string name="backup_restore_write_failed">The restore could not be written; your previous data was put back.</string>
+    <string name="backup_restore_rollback_failed">The restore could not be written and the previous data could not be put back; do not close Sirrak, check free space and try again.</string>
     <string name="backup_failed">The action could not finish; nothing changed.</string>
 </resources>

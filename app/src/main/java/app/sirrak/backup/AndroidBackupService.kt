@@ -76,6 +76,9 @@ class AndroidBackupService(
     fun restoreBackup(source: Uri): BackupRestored {
         val archive = copyToCache(source)
         val staging = File(context.cacheDir, "sirrak-restore-" + UUID.randomUUID())
+        // 2.2.4 (SI-P1-4): the journaled move keeps the previous files here until the whole restore
+        // succeeded, so a failed write can put them back instead of claiming nothing changed.
+        val rollback = File(context.cacheDir, "sirrak-rollback-" + UUID.randomUUID())
         try {
             val result = BackupArchive.restore(
                 file = archive,
@@ -83,12 +86,14 @@ class AndroidBackupService(
                 currentAppVersionCode = appVersionCode,
                 targetRoot = filesDir,
                 stagingDir = staging,
+                rollbackDir = rollback,
             )
             val applied = applySettings(result.manifest.settings)
             return BackupRestored(result, applied)
         } finally {
             archive.delete()
             staging.deleteRecursively()
+            rollback.deleteRecursively()
         }
     }
 

@@ -83,6 +83,7 @@ class BackupArchiveTest {
             currentAppVersionCode = 26,
             targetRoot = target,
             stagingDir = File(root, "staging"),
+            rollbackDir = File(root, "rollback"),
         )
 
         assertEquals(sources.size, result.writtenFiles)
@@ -108,7 +109,7 @@ class BackupArchiveTest {
         )
         val target = File(root, "restored")
         try {
-            BackupArchive.restore(archive, PACKAGE, 26, target, File(root, "staging"))
+            BackupArchive.restore(archive, PACKAGE, 26, target, File(root, "staging"), File(root, "rollback"))
             fail("expected a newer-app refusal")
         } catch (error: BackupException) {
             assertEquals(BackupFailure.NEWER_APP, error.reason)
@@ -217,7 +218,7 @@ class BackupArchiveTest {
         rewriteDataEntry(archive, "conversations/c-a.json", "edited transcript")
         val target = File(root, "restored")
         try {
-            BackupArchive.restore(archive, PACKAGE, 26, target, File(root, "staging"))
+            BackupArchive.restore(archive, PACKAGE, 26, target, File(root, "staging"), File(root, "rollback"))
             fail("tampered bytes must be refused")
         } catch (error: BackupException) {
             assertEquals(BackupFailure.HASH_MISMATCH, error.reason)
@@ -283,7 +284,7 @@ class BackupArchiveTest {
             packageName = PACKAGE,
         )
         assertTrue(manifest.entries.isEmpty())
-        val result = BackupArchive.restore(archive, PACKAGE, 26, File(root, "restored"), File(root, "staging"))
+        val result = BackupArchive.restore(archive, PACKAGE, 26, File(root, "restored"), File(root, "staging"), File(root, "rollback"))
         assertEquals(0, result.writtenFiles)
         assertNotNull(result.manifest.settings)
     }
@@ -293,6 +294,57 @@ class BackupArchiveTest {
         assertEquals("512 B", BackupFormat.formatBytes(512))
         assertEquals("2 KB", BackupFormat.formatBytes(2 * 1024L))
         assertEquals("1.5 MB", BackupFormat.formatBytes((1.5 * 1024 * 1024).toLong()))
+    }
+
+    @Test
+    fun restoreReplaysItsJournalWhenALaterFileCannotBeWritten() {
+        // 2.2.4 (SI-P1-4): the old copy phase wrote file by file and could leave half a restore while
+        // the page claimed nothing changed. The journal now puts every earlier original back.
+        val archive = File(root, "rollback.zip")
+        BackupArchive.create(
+            output = archive,
+            sources = listOf(
+                source("conversations/a.json", "new-a"),
+                source("conversations/z.json", "new-z"),
+            ),
+            settings = null,
+            createdAt = "2026-12-07T20:00:00Z",
+            appVersionName = "1.9.0",
+            appVersionCode = 26,
+            packageName = PACKAGE,
+        )
+        val target = File(root, "restored")
+        val existing = File(target, "conversations/a.json")
+        existing.parentFile?.mkdirs()
+        existing.writeText("old-a")
+        // A directory where the second entry must become a file: a real failure after the first
+        // journaled move, so the rollback path is exercised with no mocking.
+        assertTrue(File(target, "conversations/z.json").mkdirs())
+        try {
+            BackupArchive.restore(
+                file = archive,
+                expectedPackage = PACKAGE,
+                currentAppVersionCode = 26,
+                targetRoot = target,
+                stagingDir = File(root, "staging"),
+                rollbackDir = File(root, "rollback"),
+            )
+            fail("a blocked target must fail the restore")
+        } catch (error: BackupException) {
+            assertEquals(BackupFailure.RESTORE_WRITE_FAILED, error.reason)
+        }
+        assertEquals("old-a", existing.readText(Charsets.UTF_8))
+        assertTrue(File(target, "conversations/z.json").isDirectory)
+        assertFalse(File(target, "conversations/z.json.sirrak-move").exists())
+    }
+
+    @Test
+    fun freeSpacePreflightKeepsAWorkingMargin() {
+        val needed = 100L * 1024L * 1024L
+        assertTrue(BackupArchive.hasRoomFor(needed + BackupArchive.MIN_FREE_BYTES, needed))
+        assertFalse(BackupArchive.hasRoomFor(needed + BackupArchive.MIN_FREE_BYTES - 1L, needed))
+        assertFalse(BackupArchive.hasRoomFor(0L, needed))
+        assertTrue(BackupArchive.hasRoomFor(0L, 0L))
     }
 
     // ---- helpers -------------------------------------------------------------------------------

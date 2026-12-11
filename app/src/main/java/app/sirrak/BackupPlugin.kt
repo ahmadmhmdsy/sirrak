@@ -256,7 +256,11 @@ internal fun BackupSection(backup: AndroidBackupService) {
 /** The extension is our own so a user can tell a Sirrak backup from any other ZIP. */
 private const val BACKUP_EXTENSION = "sirrakbak"
 
-/** Maps a typed archive failure to the sentence the page shows; every sentence says nothing changed. */
+/**
+ * Maps a typed archive failure to the sentence the page shows. 2.2.4 (SI-P1-4): a restore write
+ * failure either replayed its journal (previous data is back) or could not; those are different
+ * sentences, and only the second asks the reader to check space before retrying.
+ */
 internal fun failureMessage(error: Throwable): Int {
     val reason = (error as? app.sirrak.backup.BackupException)?.reason
     return when (reason) {
@@ -266,6 +270,9 @@ internal fun failureMessage(error: Throwable): Int {
         BackupFailure.TOO_LARGE -> R.string.backup_too_large
         BackupFailure.HASH_MISMATCH -> R.string.backup_hash_mismatch
         BackupFailure.WRITE_FAILED -> R.string.backup_write_failed
+        BackupFailure.STORAGE_LOW -> R.string.backup_storage_low
+        BackupFailure.RESTORE_WRITE_FAILED -> R.string.backup_restore_write_failed
+        BackupFailure.RESTORE_ROLLBACK_FAILED -> R.string.backup_restore_rollback_failed
         null -> R.string.backup_failed
     }
 }
