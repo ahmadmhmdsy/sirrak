@@ -68,11 +68,13 @@
 
     <string name="media_audio_pending">جارٍ التفريغ…</string>
     <string name="media_audio_ready">النص جاهز</string>
+    <string name="media_audio_ready_unverified">النص جاهز · تغطية غير مؤكدة (قد يغطي أول 29.5 ثانية فقط)</string>
     <string name="media_audio_failed">فشل التفريغ: %1$s</string>
     <string name="media_audio_no_transcript">لا يوجد نص بعد</string>
     <string name="media_retry_transcription">إعادة تفريغ «%1$s»</string>
     <string name="media_transcript_title">نص «%1$s»</string>
     <string name="media_transcript_missing">لا يوجد نص محفوظ لهذا العنصر.</string>
+    <string name="media_transcript_coverage_note">هذا النص محفوظ من إصدار أقدم: قد يغطي أول 29.5 ثانية فقط من الصوت. استخدم زر إعادة التفريغ في صف العنصر ليُعاد على الملف كاملًا.</string>
     <string name="media_transcript_close">إغلاق</string>
 
     <string name="media_sheet_title">أضف «%1$s» إلى الوسائط</string>

@@ -67,11 +67,13 @@
 
     <string name="media_audio_pending">Transcribing…</string>
     <string name="media_audio_ready">Transcript ready</string>
+    <string name="media_audio_ready_unverified">Transcript ready · coverage unverified (may cover only the first 29.5 s)</string>
     <string name="media_audio_failed">Transcription failed: %1$s</string>
     <string name="media_audio_no_transcript">No transcript yet</string>
     <string name="media_retry_transcription">Retry transcription of “%1$s”</string>
     <string name="media_transcript_title">Transcript of “%1$s”</string>
     <string name="media_transcript_missing">No stored transcript for this item.</string>
+    <string name="media_transcript_coverage_note">This transcript was stored by an older version: it may cover only the first 29.5 s of the audio. Use the re-transcribe button on the item row to run it over the whole file.</string>
     <string name="media_transcript_close">Close</string>
 
     <string name="media_sheet_title">Add “%1$s” to Media</string>

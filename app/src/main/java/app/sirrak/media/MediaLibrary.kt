@@ -395,22 +395,33 @@ class FileMediaLibrary(
         }
     }
 
-    /** Runs the on-device transcription for an already stored audio item, then indexes its transcript. */
+    /**
+     * Runs the on-device transcription for an already stored audio item, then indexes its transcript.
+     *
+     * A retry of a READY transcript (possible when its coverage is UNKNOWN, i.e. written before the
+     * windowed transcriber) first removes the old retrieval document: a re-run must never leave the
+     * assistant reading the previous, possibly 29.5 s-only text.
+     */
     private suspend fun transcribeStored(record: MediaRecord): MediaImportResult {
         val port = transcriber
             ?: return failItem(record, MediaReasons.NO_TRANSCRIBER)
-        val file = store.fileOf(record)
-            ?: return failItem(record, MediaReasons.STORAGE)
-        _task.value = MediaTaskState.Working(MediaKind.AUDIO, record.displayName, MediaPhase.TRANSCRIBING)
+        var working = record
+        record.indexedDocumentId?.let { staleDocumentId ->
+            runCatching { index?.remove(staleDocumentId) }
+            working = persist(working.copy(indexedDocumentId = null))
+        }
+        val file = store.fileOf(working)
+            ?: return failItem(working, MediaReasons.STORAGE)
+        _task.value = MediaTaskState.Working(MediaKind.AUDIO, working.displayName, MediaPhase.TRANSCRIBING)
         val result = runCatching {
             port.transcribe(file) { phase ->
-                _task.value = MediaTaskState.Working(MediaKind.AUDIO, record.displayName, phase)
+                _task.value = MediaTaskState.Working(MediaKind.AUDIO, working.displayName, phase)
             }
         }.getOrElse { MediaTranscriptionResult.Failure(MediaReasons.TRANSCRIPTION_FAILED) }
         return when (result) {
             is MediaTranscriptionResult.Failure ->
                 failItem(
-                    record.copy(
+                    working.copy(
                         transcriptStatus = MediaTranscriptStatus.FAILED,
                         transcriptFailure = result.reason,
                     ),
@@ -420,19 +431,20 @@ class FileMediaLibrary(
                 val text = result.text.trim()
                 if (text.isEmpty()) {
                     failItem(
-                        record.copy(
+                        working.copy(
                             transcriptStatus = MediaTranscriptStatus.FAILED,
                             transcriptFailure = MediaReasons.TRANSCRIPT_EMPTY,
                         ),
                         MediaReasons.TRANSCRIPT_EMPTY,
                     )
                 } else {
-                    val transcript = store.writeTranscript(record.id, text)
+                    val transcript = store.writeTranscript(working.id, text)
                     var ready = persist(
-                        record.copy(
+                        working.copy(
                             transcriptStatus = MediaTranscriptStatus.READY,
                             transcriptFailure = null,
                             transcriptFileName = transcript.fileName,
+                            transcriptCoverage = MediaTranscriptCoverage.COMPLETE,
                         ),
                     )
                     val (indexed, failure) = indexIfAllowed(ready)

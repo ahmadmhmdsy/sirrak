@@ -198,11 +198,57 @@ class MediaLibraryTest {
         val imported = result as MediaImportResult.Imported
 
         assertEquals(MediaTranscriptStatus.READY, imported.record.transcriptStatus)
+        assertEquals(MediaTranscriptCoverage.COMPLETE, imported.record.transcriptCoverage)
+        assertFalse(imported.record.hasUnverifiedTranscriptCoverage)
         assertNotNull(imported.record.indexedDocumentId)
         assertEquals("نص التفريغ", library.transcriptText(imported.record.id))
         assertEquals(1, index.indexed.size)
         assertTrue(index.indexed.single().displayName.endsWith("transcript.txt"))
         assertEquals("text/plain", index.indexed.single().mimeType)
+    }
+
+    @Test
+    fun retryingAPre220TranscriptReplacesTheStaleDocumentAndMarksCompleteCoverage() = runBlocking {
+        val store = store()
+        val stored = store.writeMedia("legacy", "قديم.m4a") { ByteArrayInputStream("old-audio".toByteArray()) }
+        val transcript = store.writeTranscript("legacy", "أول 29.5 ثانية فقط")
+        store.write(
+            MediaSnapshot(
+                records = listOf(
+                    MediaRecord(
+                        id = "legacy",
+                        kind = MediaKind.AUDIO,
+                        displayName = "قديم.m4a",
+                        sizeBytes = stored.sizeBytes,
+                        retention = MediaRetention.KEEP,
+                        access = MediaAccess.GRANTED,
+                        createdAt = 5L,
+                        fileName = stored.fileName,
+                        mimeType = "audio/mp4",
+                        transcriptStatus = MediaTranscriptStatus.READY,
+                        transcriptFileName = transcript.fileName,
+                        // A 2.1 record has no coverage field, so it loads as UNKNOWN.
+                        indexedDocumentId = "rag-old",
+                    ),
+                ),
+            ),
+        )
+        val index = FakeIndex()
+        val library = library(store = store, index = index, transcriber = FakeTranscriber())
+
+        val before = library.records.value.single()
+        assertEquals(MediaTranscriptCoverage.UNKNOWN, before.transcriptCoverage)
+        assertTrue(before.hasUnverifiedTranscriptCoverage)
+
+        val retried = library.retryTranscription("legacy") as MediaImportResult.Imported
+
+        assertEquals(listOf("rag-old"), index.removed)
+        assertEquals(MediaTranscriptCoverage.COMPLETE, retried.record.transcriptCoverage)
+        assertEquals(MediaTranscriptStatus.READY, retried.record.transcriptStatus)
+        assertEquals("نص التفريغ", library.transcriptText("legacy"))
+        assertEquals(1, index.indexed.size)
+        assertTrue(index.indexed.single().displayName.endsWith("transcript.txt"))
+        assertEquals("rag-1", retried.record.indexedDocumentId)
     }
 
     @Test

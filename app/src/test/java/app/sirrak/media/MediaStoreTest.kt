@@ -100,6 +100,32 @@ class MediaStoreTest {
     }
 
     @Test
+    fun transcriptCoverageRoundTripsAndAnOldIndexLoadsAsUnknown() {
+        val store = store()
+        val record = importOne(store)
+        val transcript = store.writeTranscript(record.id, "هذا نص التفريغ")
+        val ready = record.copy(
+            transcriptStatus = MediaTranscriptStatus.READY,
+            transcriptFileName = transcript.fileName,
+            transcriptCoverage = MediaTranscriptCoverage.COMPLETE,
+        )
+        store.write(MediaSnapshot(records = listOf(ready)))
+        assertEquals(
+            MediaTranscriptCoverage.COMPLETE,
+            store().snapshot().records.single().transcriptCoverage,
+        )
+
+        // A 2.1 index file has no transcriptCoverage key; it must load as UNKNOWN, not disappear.
+        val index = File(root, "media/index.json")
+        val legacy = index.readText(Charsets.UTF_8).replace(",\"transcriptCoverage\":\"COMPLETE\"", "")
+        index.writeText(legacy, Charsets.UTF_8)
+        val reopened = store().snapshot().records.single()
+        assertEquals(MediaTranscriptStatus.READY, reopened.transcriptStatus)
+        assertEquals(MediaTranscriptCoverage.UNKNOWN, reopened.transcriptCoverage)
+        assertTrue(reopened.hasUnverifiedTranscriptCoverage)
+    }
+
+    @Test
     fun oversizedStreamIsRefusedWithoutLeavingAFile() {
         val store = store()
         val error = assertThrows(MediaTooLargeException::class.java) {

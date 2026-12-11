@@ -47,6 +47,17 @@ enum class MediaTranscriptStatus {
 }
 
 /**
+ * How much of the audio a READY transcript actually covers. [UNKNOWN] is the truthful value for a
+ * transcript written before 2.2.0's windowed transcriber: those records stopped at 29.5 s on longer
+ * items and nothing in the index said so. It is optional and defaulted, so an old index file loads
+ * unchanged and no data migration is needed; a new successful transcription records [COMPLETE].
+ */
+enum class MediaTranscriptCoverage {
+    UNKNOWN,
+    COMPLETE,
+}
+
+/**
  * Stable failure codes. They are data, not user-facing English: the library reports a code and the UI
  * maps it to an Arabic/English sentence, so rewording copy never touches the pipeline.
  */
@@ -93,12 +104,18 @@ data class MediaRecord(
     val transcriptStatus: MediaTranscriptStatus = MediaTranscriptStatus.NOT_APPLICABLE,
     val transcriptFileName: String? = null,
     val transcriptFailure: String? = null,
+    val transcriptCoverage: MediaTranscriptCoverage = MediaTranscriptCoverage.UNKNOWN,
     val indexedDocumentId: String? = null,
     val conversationId: String? = null,
     val consumedAt: Long? = null,
 ) {
     /** True when the RAG library has a document for this item, i.e. the assistant may retrieve it. */
     val isIndexed: Boolean get() = indexedDocumentId != null
+
+    /** A READY transcript whose coverage predates the windowed transcriber; the shelf must offer a re-run. */
+    val hasUnverifiedTranscriptCoverage: Boolean
+        get() = transcriptStatus == MediaTranscriptStatus.READY &&
+            transcriptCoverage != MediaTranscriptCoverage.COMPLETE
 
     /** ONCE items are the temporary ones; the UI badges them so "temporary" is never a surprise. */
     val isOnce: Boolean get() = retention == MediaRetention.ONCE

@@ -525,7 +525,9 @@ private fun AudioRow(
         onClick = if (record.transcriptStatus == MediaTranscriptStatus.READY) onOpenTranscript else null,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (record.transcriptStatus == MediaTranscriptStatus.FAILED) {
+                if (record.transcriptStatus == MediaTranscriptStatus.FAILED ||
+                    record.hasUnverifiedTranscriptCoverage
+                ) {
                     IconButton(onClick = onRetry) {
                         Icon(
                             imageVector = Icons.Outlined.Refresh,
@@ -815,6 +817,10 @@ private fun TranscriptDialog(record: MediaRecord, load: suspend () -> String?, o
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
+                if (record.hasUnverifiedTranscriptCoverage) {
+                    Text(stringResource(R.string.media_transcript_coverage_note))
+                    Spacer(Modifier.height(10.dp))
+                }
                 when {
                     loading -> Text(stringResource(R.string.media_audio_pending))
                     text.isNullOrBlank() -> Text(stringResource(R.string.media_transcript_missing))
@@ -866,7 +872,13 @@ private fun imageStatusLine(record: MediaRecord): String {
 @Composable
 private fun audioStatusLine(record: MediaRecord): String {
     val transcript = when (record.transcriptStatus) {
-        MediaTranscriptStatus.READY -> stringResource(R.string.media_audio_ready)
+        MediaTranscriptStatus.READY -> stringResource(
+            if (record.hasUnverifiedTranscriptCoverage) {
+                R.string.media_audio_ready_unverified
+            } else {
+                R.string.media_audio_ready
+            },
+        )
         MediaTranscriptStatus.PENDING -> stringResource(R.string.media_audio_pending)
         MediaTranscriptStatus.FAILED -> stringResource(
             R.string.media_audio_failed,

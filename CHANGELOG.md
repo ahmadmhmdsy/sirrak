@@ -5,6 +5,19 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [Unreleased]
+
+2.2.2 work in progress: closing the highest-ranked open item from the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md), program row 1).
+
+### Fixed
+
+- **A READY transcript no longer hides that it may cover only 29.5 s.** Audio items transcribed before 2.2.0 stored their text without recording how much of the file it covered, so a longer item showed «النص جاهز» and fed that fragment to the assistant. `MediaRecord` gains `transcriptCoverage`: absent in old index files (they load unchanged as `UNKNOWN`, no migration), written as `COMPLETE` by every new successful transcription. An unverified row says so in its status line, opens with an explanation, and offers the re-transcribe action; re-running removes the old retrieval document first, then indexes the new full transcript (state-integrity P0-2).
+
+### Tests
+
+- `MediaStoreTest`: an index file without `transcriptCoverage` loads as `UNKNOWN`; a `COMPLETE` value round-trips.
+- `MediaLibraryTest`: a new audio import records `COMPLETE`; retrying a legacy `UNKNOWN` record removes its stale RAG document, replaces the text and records `COMPLETE`.
+
 ## [2.2.1] - 2026-12-11
 
 The trust patch after the eight-seat 2.2.0 audit (reports in [docs/audit-2.2/](docs/audit-2.2/), ruling in [docs/72](docs/72-audit-2.2-council.md)): every fix below removes a moment where the shipped app disagreed with what it showed the user. The feature work 2.2.0 shipped is unchanged; no endpoint, permission, model, catalogue row or licence changed. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.

@@ -271,6 +271,8 @@ class FileMediaStore(rootDir: File) {
         val transcriptStatus: String = "NOT_APPLICABLE",
         val transcriptFileName: String? = null,
         val transcriptFailure: String? = null,
+        // Optional and absent from pre-2.2.0 index files: an old record loads as UNKNOWN, no migration.
+        val transcriptCoverage: String? = null,
         val indexedDocumentId: String? = null,
         val conversationId: String? = null,
         val consumedAt: Long? = null,
@@ -291,6 +293,7 @@ class FileMediaStore(rootDir: File) {
                 transcriptStatus = transcriptStatus.toTranscriptStatus(),
                 transcriptFileName = transcriptFileName,
                 transcriptFailure = transcriptFailure,
+                transcriptCoverage = transcriptCoverage.toTranscriptCoverage(),
                 indexedDocumentId = indexedDocumentId,
                 conversationId = conversationId,
                 consumedAt = consumedAt,
@@ -311,6 +314,7 @@ class FileMediaStore(rootDir: File) {
         transcriptStatus = transcriptStatus.name,
         transcriptFileName = transcriptFileName,
         transcriptFailure = transcriptFailure,
+        transcriptCoverage = transcriptCoverage.name,
         indexedDocumentId = indexedDocumentId,
         conversationId = conversationId,
         consumedAt = consumedAt,
@@ -347,3 +351,6 @@ private fun String.toAccess(): MediaAccess =
 private fun String.toTranscriptStatus(): MediaTranscriptStatus =
     MediaTranscriptStatus.entries.firstOrNull { it.name == this }
         ?: MediaTranscriptStatus.NOT_APPLICABLE
+
+private fun String?.toTranscriptCoverage(): MediaTranscriptCoverage =
+    MediaTranscriptCoverage.entries.firstOrNull { it.name == this } ?: MediaTranscriptCoverage.UNKNOWN
