@@ -285,6 +285,10 @@ class AppSpeechModelInstaller(
         file: SpeechDownloadFile,
         target: File,
     ): FetchResult {
+        // SI-P0-1: the switch must win at the owner of the fetch, not only in the host hook. If the
+        // host cancelled a little late, the next file still refuses before its socket is opened; the
+        // failure is the same SOURCE_OFFLINE sentence the check-time path uses.
+        if (offline.isOfflineOnly()) return FetchResult.Failed(SpeechReasons.SOURCE_OFFLINE)
         mutable.value = SpeechInstallState.Downloading(
             fileName = target.name,
             receivedBytes = 0L,
@@ -368,6 +372,8 @@ class AppSpeechModelInstaller(
         plan: SpeechDownloadPlan,
         archive: SpeechArchiveSource,
     ): FetchResult {
+        // SI-P0-1: same owner-side policy check before the one archive GET.
+        if (offline.isOfflineOnly()) return FetchResult.Failed(SpeechReasons.SOURCE_OFFLINE)
         val target = cache.newDownloadFile()
         mutable.value = SpeechInstallState.Downloading(archive.fileName, 0L, plan.variant.totalBytes)
         val fetched = fetchToFile(

@@ -81,6 +81,19 @@ class StartReportClassificationTest {
     }
 
     @Test
+    fun `a blocked start names the policy and does not read as a queue event`() {
+        val row = task("qwen", DownloadTaskPhase.QUEUED)
+
+        val report = classifyStartOutcome(
+            StartOutcome.Blocked(row, app.sirrak.core.models.DownloadReasons.OFFLINE_MODE),
+            activeTask = null,
+            metered = false,
+        )
+
+        assertEquals(StartReport.Blocked(app.sirrak.core.models.DownloadReasons.OFFLINE_MODE), report)
+    }
+
+    @Test
     fun `an attempt that produced no transfer has nothing to say`() {
         assertEquals(StartReport.None, classifyStartOutcome(StartOutcome.NotQueued(null), null, metered = true))
         assertEquals(StartReport.None, classifyStartOutcome(StartOutcome.Failed(null), null, metered = true))

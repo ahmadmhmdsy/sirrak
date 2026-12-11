@@ -32,6 +32,7 @@ fun PrivacySection(
     modelLabel: () -> String,
     appLabel: String,
     onOfflineEnabled: () -> Unit = {},
+    onOfflineDisabled: () -> Unit = {},
 ) {
     var offline by remember { mutableStateOf(offlineModeStore.isOfflineOnly()) }
     var auditCount by remember { mutableIntStateOf(audit.events().size) }
@@ -47,8 +48,9 @@ fun PrivacySection(
             onCheckedChange = { enabled ->
                 offline = enabled
                 offlineModeStore.setOfflineOnly(enabled)
-                // A running download must stop, not finish the request the user just forbade.
-                if (enabled) onOfflineEnabled()
+                // A running download must stop, not finish the request the user just forbade;
+                // leaving the mode releases the queue that the policy had parked (SI-P0-1).
+                if (enabled) onOfflineEnabled() else onOfflineDisabled()
             },
             description = stringResource(R.string.privacy_offline_description),
         )

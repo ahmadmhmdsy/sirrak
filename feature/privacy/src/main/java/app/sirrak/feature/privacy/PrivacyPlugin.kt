@@ -32,6 +32,7 @@ class PrivacyPlugin(
     private val modelLabel: () -> String = { "" },
     /** Host hook run when the user turns offline-only on (cancel a running download). */
     private val onOfflineEnabled: () -> Unit = {},
+    private val onOfflineDisabled: () -> Unit = {},
 ) : Plugin {
 
     override val id: String = "privacy"
@@ -84,6 +85,7 @@ class PrivacyPlugin(
                         modelLabel = modelLabel,
                         appLabel = appLabel,
                         onOfflineEnabled = onOfflineEnabled,
+                    onOfflineDisabled = onOfflineDisabled,
                     )
                 }
             },

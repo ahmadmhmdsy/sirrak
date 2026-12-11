@@ -264,6 +264,18 @@ class ModelDownloader(
         publishActivity()
     }
 
+    /**
+     * SI-P0-1: the bytes the next start of [entry] would resume from — its staging `.part` file — or 0
+     * when that file is gone. The queue stores the byte count it displayed, but the file can disappear
+     * between sessions (staging cleanup, another cancel); the host bridge calls this after load so the
+     * row never claims progress it cannot continue from. Read-only: it starts nothing and creates nothing.
+     */
+    @Synchronized
+    fun partialBytes(entry: CatalogueEntry): Long {
+        val part = partFile(Request(entry, entry.downloadUrl, authorization = null, projector = null))
+        return if (part.exists()) part.length() else 0L
+    }
+
     private fun enqueue(request: Request) {
         val current = _progress.value
         if (current?.phase == DownloadPhase.QUEUED ||

@@ -359,6 +359,28 @@ class DownloadQueue(
         return true
     }
 
+    /**
+     * SI-P0-1: makes a non-running row's byte count match the staging file that really exists.
+     *
+     * [updateProgress] deliberately only moves an ACTIVE row and never rewinds, because a late byte
+     * callback must not drag a resumed bar backwards. After a process restart the situation is the
+     * opposite: the row is durable but the file is what the next start will resume from, so the row must
+     * follow the file — downwards when the .part file is gone, upwards when a crash left more bytes on
+     * disk than the last persisted snapshot knew. Only rows whose bytes are a resume point qualify; a
+     * running or verifying row is owned by its transfer. Returns false when the row cannot be reconciled.
+     */
+    fun reconcileBytes(id: String, downloadedBytes: Long): Boolean {
+        val index = items.indexOfFirst { it.id == id }
+        if (index < 0) return false
+        val task = items[index]
+        if (task.phase !in RECONCILABLE) return false
+        val clamped = downloadedBytes.coerceIn(0L, task.sizeBytes.coerceAtLeast(0L))
+        if (clamped == task.downloadedBytes) return true
+        items[index] = task.copy(downloadedBytes = clamped, updatedAt = clock())
+        persist()
+        return true
+    }
+
     /** Pauses a running or waiting task without losing its bytes, so resume continues the .part file. */
     fun pause(id: String): Boolean = transition(id, PAUSABLE) {
         it.copy(phase = DownloadTaskPhase.PAUSED)
@@ -557,6 +579,13 @@ class DownloadQueue(
         val PAUSABLE = setOf(DownloadTaskPhase.QUEUED, DownloadTaskPhase.ACTIVE)
         val INTERRUPTIBLE = setOf(DownloadTaskPhase.ACTIVE)
         val RESUMABLE = setOf(DownloadTaskPhase.PAUSED, DownloadTaskPhase.FAILED)
+
+        /** SI-P0-1: rows whose displayed bytes are a resume point the next start will use. */
+        val RECONCILABLE = setOf(
+            DownloadTaskPhase.QUEUED,
+            DownloadTaskPhase.PAUSED,
+            DownloadTaskPhase.FAILED,
+        )
         val VERIFIABLE = setOf(DownloadTaskPhase.ACTIVE)
         val FAILABLE = setOf(
             DownloadTaskPhase.QUEUED,

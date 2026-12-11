@@ -118,6 +118,12 @@ internal sealed interface StartReport {
     data class Started(val onMeteredNetwork: Boolean) : StartReport
     data class Queued(val task: DownloadTask) : StartReport
     data class NeedsConsent(val task: DownloadTask) : StartReport
+
+    /**
+     * SI-P0-1: a policy (currently offline-only) refused before any byte moved. The row is still QUEUED;
+     * the sentence names the policy instead of leaving the tap silent.
+     */
+    data class Blocked(val reason: String) : StartReport
     data object None : StartReport
 }
 
@@ -143,6 +149,7 @@ internal fun classifyStartOutcome(
         }
     }
 
+    is StartOutcome.Blocked -> StartReport.Blocked(outcome.reason)
     is StartOutcome.NotQueued, is StartOutcome.Failed -> StartReport.None
 }
 
@@ -382,6 +389,13 @@ fun LibraryScreen(
             }
 
             is StartReport.NeedsConsent -> meteredTask = report.task
+            is StartReport.Blocked -> startNote = uiContext.getString(
+                if (report.reason == DownloadReasons.OFFLINE_MODE) {
+                    R.string.download_reason_offline
+                } else {
+                    R.string.library_download_busy
+                },
+            )
             is StartReport.Queued -> {
                 // C4 rows 6+10: the request is in the queue and the hand-off starts it by itself; the
                 // sentence says that and expires with the queue state it describes.

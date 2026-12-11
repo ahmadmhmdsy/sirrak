@@ -784,6 +784,74 @@ class DownloadBridgeTest {
     }
 
     @Test
+    fun `a policy that blocks transfers parks the pump and answers a tap`() {
+        var blocked: String? = DownloadReasons.OFFLINE_MODE
+        val gated = DownloadBridge(
+            store,
+            port,
+            FakeCatalogue(first, second),
+            { now },
+            scope,
+            scheduler,
+        ) { blocked }
+        gated.load { }
+        port.unmetered = true
+
+        gated.enqueue(first)
+
+        // No row was started and none was failed: the queued row keeps its place and its bytes.
+        assertTrue(port.starts.isEmpty())
+        assertEquals(DownloadTaskPhase.QUEUED, gated.tasks().value.single().phase)
+
+        val outcome = gated.startWithOutcome("model-a", allowMetered = true)
+        assertTrue(outcome is StartOutcome.Blocked)
+        assertEquals(DownloadReasons.OFFLINE_MODE, (outcome as StartOutcome.Blocked).reason)
+        assertTrue(port.starts.isEmpty())
+        assertEquals(DownloadTaskPhase.QUEUED, gated.tasks().value.single().phase)
+
+        // Turning the policy off must let the same row start; the parked state was not a failure.
+        blocked = null
+        gated.pump()
+        assertEquals(listOf("model-a"), port.starts.map { it.entry.id })
+        assertEquals(DownloadTaskPhase.ACTIVE, gated.tasks().value.single().phase)
+    }
+
+    @Test
+    fun `load replaces a row's bytes with the part file that really exists`() {
+        store.write(
+            Json.encodeToString(
+                DownloadQueueSnapshot(
+                    tasks = listOf(
+                        persistedTask("model-a").copy(
+                            phase = DownloadTaskPhase.PAUSED,
+                            downloadedBytes = 700L,
+                        ),
+                        persistedTask("model-b").copy(
+                            phase = DownloadTaskPhase.FAILED,
+                            downloadedBytes = 400L,
+                            errorCode = DownloadReasons.NETWORK,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        port.partial = { entry ->
+            when (entry.id) {
+                "model-a" -> 0L
+                "model-b" -> 250L
+                else -> 0L
+            }
+        }
+
+        val reloaded = DownloadBridge(store, port, FakeCatalogue(first, second), { now }, scope, scheduler)
+        reloaded.load { }
+
+        val rows = reloaded.tasks().value.associateBy { it.id }
+        assertEquals(0L, rows.getValue("model-a").downloadedBytes)
+        assertEquals(250L, rows.getValue("model-b").downloadedBytes)
+    }
+
+    @Test
     fun `cancelling the active metered row ends the automatic consent`() {
         bridge.enqueue(first)
         bridge.enqueue(second)
@@ -910,6 +978,11 @@ private class FakeDownloadPort(
     var cancels = 0
         private set
     var failStarts = false
+
+    /** SI-P0-1: what the port says is on disk; -1 means "cannot tell", the interface default. */
+    var partial: (CatalogueEntry) -> Long = { -1L }
+
+    override fun partialBytes(entry: CatalogueEntry): Long = partial(entry)
 
     override fun start(entry: CatalogueEntry, allowMetered: Boolean, authorization: String) {
         if (failStarts) throw IllegalStateException("no transport")

@@ -42,6 +42,14 @@ interface DownloadPort {
     fun resume()
     fun cancel()
     fun clear()
+
+    /**
+     * SI-P0-1: the bytes [entry] would really resume from: its staging `.part` file, or 0 when the file
+     * no longer exists. -1 means "this port cannot tell", and the bridge then leaves a row's byte count
+     * alone rather than inventing a number. A displayed percentage is a promise that the next start
+     * continues from there; a queue row whose part file was deleted must not keep claiming it.
+     */
+    fun partialBytes(entry: CatalogueEntry): Long = -1L
 }
 
 /**
@@ -65,6 +73,13 @@ sealed interface StartOutcome {
 
     /** The port refused or the queue write failed; the row now carries its stable failure code. */
     data class Failed(val task: DownloadTask?) : StartOutcome
+
+    /**
+     * SI-P0-1: a policy seam refused the start before any byte moved (currently the offline-only switch).
+     * The row stays QUEUED, so the user can change the policy and tap again; the screen says which policy
+     * answered instead of leaving the tap silent.
+     */
+    data class Blocked(val task: DownloadTask, val reason: String) : StartOutcome
 }
 
 /**
@@ -100,7 +115,20 @@ class DownloadBridge(
     scope: CoroutineScope,
     /** C1-O1/P2: the coalescer's timing seam; production schedules on [scope], tests drive it by hand. */
     scheduler: WriteScheduler = ScopeWriteScheduler(scope),
+    /**
+     * SI-P0-1: the policy seam that must be consulted before a transfer starts, at this bridge rather
+     * than only inside the downloader. Production passes the same [app.sirrak.core.models.NetworkPolicy]
+     * the port reads; a non-null answer parks the pump and answers a start with [StartOutcome.Blocked].
+     */
+    private val blockedReason: () -> String? = { null },
 ) : DownloadQueueService {
+    /** SI-P0-1: rows whose displayed bytes are a resume point the next start will use. */
+    private val resumablePhases = setOf(
+        DownloadTaskPhase.QUEUED,
+        DownloadTaskPhase.PAUSED,
+        DownloadTaskPhase.FAILED,
+    )
+
 
     /**
      * C1-O1/P2: the bridge sits between the queue and the disk. [DownloadQueue] still persists every
@@ -185,6 +213,19 @@ class DownloadBridge(
             queue.tasks()
                 .filter { it.phase == DownloadTaskPhase.ACTIVE }
                 .forEach { runCatching { queue.markInterrupted(it.id) } }
+            // SI-P0-1: the row's byte count is the resume point it promises. After a restart, a staging
+            // directory cleanup or a cancel through another layer, the .part file may be gone while the
+            // serialized row still names its old bytes. Reconcile every unfinished row with the bytes on
+            // disk: 0 when there is nothing to resume, the real length when it differs. A port that cannot
+            // answer (-1) keeps the saved value, because guessing would be a worse lie than the stale one.
+            queue.tasks()
+                .filter { it.phase in resumablePhases }
+                .forEach { task ->
+                    val actual = runCatching { port.partialBytes(entryFor(task)) }.getOrDefault(-1L)
+                    if (actual >= 0L && actual != task.downloadedBytes) {
+                        runCatching { queue.reconcileBytes(task.id, actual) }
+                    }
+                }
             codes
         }
         mutableRestoreProblems.value = codes
@@ -283,6 +324,9 @@ class DownloadBridge(
                 ?: return@mutate StartOutcome.NotQueued(null)
             if (queue.active() != null) return@mutate StartOutcome.Busy(task)
             if (task.phase != DownloadTaskPhase.QUEUED) return@mutate StartOutcome.NotQueued(task)
+            // SI-P0-1: the same policy the pump reads, asked at the tap as well, so a start never relies
+            // on the downloader's later refusal to keep the row honest.
+            blockedReason()?.let { blocked -> return@mutate StartOutcome.Blocked(task, blocked) }
             if (!port.unmetered && !allowMetered) {
                 return@mutate StartOutcome.MeteredNeedsConsent(task)
             }
@@ -323,6 +367,9 @@ class DownloadBridge(
             when {
                 queue.active() != null || portRunning() -> PumpPlan.WAITING
                 queue.tasks().none { it.phase == DownloadTaskPhase.QUEUED } -> PumpPlan.IDLE
+                // SI-P0-1: a policy seam blocks the whole queue, not one row. The queued row keeps its
+                // place and its bytes; no transfer is attempted until the policy changes.
+                blockedReason() != null -> PumpPlan.WAITING
                 !port.unmetered && !meteredConsent -> PumpPlan.WAITING
                 else -> {
                     val head = queue.tasks().first { it.phase == DownloadTaskPhase.QUEUED }

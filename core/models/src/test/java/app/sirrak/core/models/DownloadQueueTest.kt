@@ -507,6 +507,33 @@ class DownloadQueueTest {
         assertTrue(queue.tasks().isEmpty())
     }
 
+    @Test
+    fun `reconciling bytes moves a waiting row to the file that really exists`() {
+        val store = MemoryStore(
+            snapshotOf(task("model-a", downloadedBytes = 700L, phase = DownloadTaskPhase.PAUSED)),
+        )
+        val queue = DownloadQueue(store, clock = { now })
+        queue.load()
+
+        assertTrue(queue.reconcileBytes("model-a", 0L))
+
+        val row = queue.tasks().single()
+        assertEquals(0L, row.downloadedBytes)
+        assertEquals(1, store.writes)
+    }
+
+    @Test
+    fun `reconciling never touches a running row`() {
+        val store = MemoryStore(
+            snapshotOf(task("model-a", downloadedBytes = 100L, phase = DownloadTaskPhase.ACTIVE)),
+        )
+        val queue = DownloadQueue(store, clock = { now })
+        queue.load()
+
+        assertFalse(queue.reconcileBytes("model-a", 0L))
+        assertEquals(100L, queue.tasks().single().downloadedBytes)
+    }
+
     private fun task(
         id: String,
         entryId: String = id,

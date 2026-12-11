@@ -294,6 +294,9 @@ object AppComposition {
             catalogue = catalogueProvider,
             clock = System::currentTimeMillis,
             scope = downloadScope,
+            // SI-P0-1: the queue asks the same policy the downloader enforces before it starts a row.
+            // Offline-only now parks the pump instead of starting a transfer that can only fail.
+            blockedReason = networkPolicy::blockedReason,
         )
         downloadBridge.load { problems ->
             if (problems.isNotEmpty()) Log.w(TAG, "download queue problems: $problems")
@@ -529,6 +532,20 @@ object AppComposition {
                             context.service(ModelDownloader::class.java).cancel()
                         }
                     }
+                    // SI-P0-1: the model download was never the only in-flight transfer. A speech-model
+                    // install and an embedding install run on their own acquisition scopes; without this
+                    // they kept issuing the remaining file GETs after the user turned offline-only on.
+                    // Both owners cancel their own work and clean their partial files; a failure to
+                    // resolve one (plugin disabled in this build) must not stop the others.
+                    runCatching {
+                        context.service(app.sirrak.core.speech.SpeechModelInstaller::class.java).cancel()
+                    }
+                    runCatching { context.service(EmbeddingAcquirer::class.java).cancel() }
+                },
+                // SI-P0-1: the pump parked the queue while the policy blocked transfers. Leaving the
+                // mode must release it, or a QUEUED row would wait for a restart it no longer needs.
+                onOfflineDisabled = {
+                    runCatching { context.service(DownloadBridge::class.java).pump() }
                 },
             ),
             HfPlugin(),
@@ -625,4 +642,7 @@ private class ModelDownloaderPort(
     override fun resume() = downloader.resume()
     override fun cancel() = downloader.cancel()
     override fun clear() = downloader.clear()
+
+    /** SI-P0-1: the staging file is the only honest answer to "where does resume start?". */
+    override fun partialBytes(entry: CatalogueEntry): Long = downloader.partialBytes(entry)
 }

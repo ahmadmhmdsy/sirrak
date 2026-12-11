@@ -94,6 +94,10 @@ class RagPlugin(
             onCompleted = { name -> DownloadNotifications.embeddingCompleted(context, name) },
             onFailed = { name -> DownloadNotifications.embeddingFailed(context, name) },
         )
+        // SI-P0-1: the privacy switch must be able to stop an install that is already fetching. The
+        // acquirer owns its own job and partial file, so the host exposes it as the one cancel seam
+        // instead of reaching into the page that started it.
+        scope.provide(EmbeddingAcquirer::class.java, acquirer)
         scope.door(
             SettingsDoor(
                 id = "advanced",
