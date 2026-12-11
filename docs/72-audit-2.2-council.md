@@ -9,6 +9,8 @@
 
 **Post-ruling amendment (2026-12-11, after publication).** The 2.2.1 tree caveat above is resolved: that patch was built, gated (1,304 JVM tests, 12/12 release gates) and published as `v2.2.1`; the release record is [docs/73](73-2.2.1-release-record.md). The closures marked `*` in §6 are now release facts unless that record says otherwise, and two residual items remain partial exactly as this ruling predicts (J-P0-1 owner hand-over, J-P0-2 lifetime). The ranked 2.2.2 program is unchanged.
 
+**Second post-ruling amendment (2026-12-11, after 2.2.2 publication).** Ranked 2.2.2 program items 1, 2 and 4 are shipped in 2.2.2 (state-integrity P0-2, fresh-install C2/screens C-02, fresh-install C3/screens C-03), gated 12/12 and published as `v2.2.2`; the release record is [docs/74](74-2.2.2-release-record.md). Item 3 (J-P0-1, adopting the first-run transfer into `DownloadBridge`) and the residual of J-P0-2 remain open, as do SI-P1-3 and SI-P1-4; the §6 ranks still stand for the next release.
+
 **Purpose.** One ruling a founder can act on: what actually broke, why it broke, which analogies from the app's own history transfer, what the council refused to accept, what the eight seats had to give up, and the ordered 2.2.2 program — with a user's-eye view of the whole journey and an honest statement of what this evidence cannot prove.
 
 **What this is not.** Not a ninth audit. Not a usability study. Not a release record. It adds no new device capture, invents no clock timing, and does not relabel another seat's grades. Where seats disagreed on severity, the disagreement is shown rather than averaged.
