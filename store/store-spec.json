@@ -85,15 +85,15 @@
         "id": "apk-libre",
         "format": "apk",
         "path": "app/build/outputs/apk/libre/release/app-libre-release.apk",
-        "bytes": 163287706,
-        "sha256": "32aa07423698c2aba90bd5b76e3156005b102ca30d2a6a16ad3df9abcc779c49"
+        "bytes": 163288606,
+        "sha256": "7C19125C093C5587B72C0E0F2486FF0C93D61A2588537EE81083F25707E3B3D3"
       },
       {
         "id": "aab-play",
         "format": "aab",
         "path": "app/build/outputs/bundle/playRelease/app-play-release.aab",
-        "bytes": 73384316,
-        "sha256": "3ef1b63e86c2cb42ed443a7d6a8933ac6847f1d5074e2a6e37c9f2029a4a0fb9"
+        "bytes": 73390466,
+        "sha256": "53FAFAAF6522FD77D5A703275EB7CF27D464FA1976E2313A79BF9BD2995DEDA5"
       }
     ],
     "signing": {

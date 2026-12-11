@@ -48,7 +48,7 @@
     ]
   },
   "release": {
-    "tag": "v2.2.7",
+    "tag": "v2.2.8",
     "requiredAssets": [
       "app-libre-release.apk",
       "app-play-release.aab",

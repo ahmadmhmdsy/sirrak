@@ -1,2 +1,4 @@
-2.2.7 — accessibility and control fixes, seventh batch:
-- The Lab OCR page now speaks: start, result, failure and an empty extraction are announced to TalkBack, and the copy confirmation is read without moving focus. A running extraction can be cancelled from the page itself, another image stays disabled while it runs, and a preview that cannot be shown says so. Lab audio also refreshes its model availability when you come back from Settings.
+2.2.8 — accessibility and control fixes, eighth batch:
+- Busy voice rows no longer take taps: one busy rule covers import, install, delete and retry, and a busy row is announced as disabled instead of ignoring the tap.
+- A failed dictation-engine load names its reason and retries in place from Settings > Voice, and the chat strip opens voice settings when the load failed.
+- Cancelling the picker no longer shows an error, and tapping a finished download notification opens Library > Downloads.

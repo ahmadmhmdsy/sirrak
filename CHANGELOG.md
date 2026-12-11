@@ -5,6 +5,23 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.8] - 2026-12-11
+
+The eighth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program items 11 and 12. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **Busy voice rows stop accepting taps (IX-F-12, SC-C-16).** Importing model files, installing one from a source and deleting one are writes, and the Settings → Voice card accepted a second tap in the middle of any of them: a duplicate import could start on top of a running job, a selection could change while the engine was opening a file, and a tap on a busy row looked accepted but did nothing. The card now has one busy rule — file import, engine retry and the acquisition controller's `installing` state — and feeds it as `enabled` to the add-model row, every installed model row, their delete buttons, the retry row and the source sheet's file option. `SettingsRow` gained an `enabled` argument that drops the handler, paints the row at the disabled alpha and adds `Modifier.semantics { disabled() }`, so TalkBack reports the row as disabled instead of silently ignoring the tap.
+- **A failed dictation-engine load says why and retries in place (SC-N-03).** A model the engine could not open left Settings → Voice on «تعذّر التحميل» with no reason and no action, and the chat strip's settings door pointed at the app's notification settings even for a load failure. The card now shows the load-failure reason as a polite live region and a «إعادة محاولة التحميل» row that calls the engine's own `load(model, language)` while the page stays open; the retry shares the busy rule. In the chat strip, the settings action is derived from the failure code: permission failures keep the app-settings door, an engine-load failure offers «فتح إعدادات الصوت» and pushes Settings → Voice, and every other code has no door.
+- **Cancelling the model picker is silent (IX-F-08).** Choosing no file used to print «لم يتم اختيار ملفات.». An empty picker result is a cancel, not a failure, so the import callback now returns before setting any failure; a file that was chosen but cannot be read still gets its own note. Device walk: the system picker's back button returns to the Voice page with no failure line.
+- **A finished download opens Library › Downloads (IX-F-10).** The download notices for a completed, not-installed or failed model opened the app at its last destination, so the row they were about was not on screen. Their pending intents now carry a stable landing key (`NotificationLanding.LIBRARY_DOWNLOADS`), the completed/not-installed/failed notices pass it, and the host resolves it on `onCreate` and `onNewIntent` by opening `LibrarySegmentRequest.DOWNLOADS` and selecting the Library. Unknown or absent keys are ignored; speech-model and embedding results keep the plain open. Device walks: a plain cold start and an unknown key land on Home; `library.downloads` lands on Library › «التنزيلات» both cold and warm.
+
+### Tests
+
+- `NotificationLandingTest` (new, 3): landing keys resolve to their destination and segment, unknown/absent keys are ignored, keys stay unique.
+- `DictationActionsTest` (5): each failure reason maps to its route; a null reason maps to none.
+- `VoiceSettingsRecoveryDeviceTest` (new, 2): a failed engine load names its reason and retries in place with one load; a disabled settings row is announced as disabled. Suite grows from 1,333 to 1,338 tests.
+
 ## [2.2.7] - 2026-12-11
 
 The seventh trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program items 9 and 10. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.

@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.2.7`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.2.8`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -78,6 +78,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [77-2.2.5-release-record.md](77-2.2.5-release-record.md) | 2.2.5 release record: app-scoped Lab runs and persisted drafts, gate log and publication |
 | [78-2.2.6-release-record.md](78-2.2.6-release-record.md) | 2.2.6 release record: offline-only owns every transfer and queue bytes match the disk, gate log and publication |
 | [79-2.2.7-release-record.md](79-2.2.7-release-record.md) | 2.2.7 release record: the Lab speaks its phases and stops its own OCR run, preview and availability recovery, gate log and publication |
+| [80-2.2.8-release-record.md](80-2.2.8-release-record.md) | 2.2.8 release record: busy voice rows and a failed engine load recovered in place, picker cancel made silent, download notifications landing on Library › Downloads, gate log and publication |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here
