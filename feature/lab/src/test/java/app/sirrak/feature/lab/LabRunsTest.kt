@@ -32,11 +32,11 @@ class LabRunsTest {
     private val image = LabImage(byteArrayOf(1, 2, 3), "image/png")
 
     private class FakeStore(initial: List<LabDraft> = emptyList()) : LabDraftStore {
-        var loaded = initial
-        val saves = mutableListOf<List<LabDraft>>()
+        // Written from the run scope (Dispatchers.Default) and read from the test thread.
+        @Volatile
+        var loaded: List<LabDraft> = initial
         override fun load(): List<LabDraft> = loaded
         override fun save(drafts: List<LabDraft>) {
-            saves += drafts
             loaded = drafts
         }
     }
@@ -94,17 +94,35 @@ class LabRunsTest {
         found
     }
 
+    private suspend fun awaitStored(
+        store: FakeStore,
+        id: String,
+        predicate: (LabDraft) -> Boolean,
+    ): LabDraft = withTimeout(5_000L) {
+        var found = store.loaded.firstOrNull { it.id == id && predicate(it) }
+        while (found == null) {
+            delay(10L)
+            found = store.loaded.firstOrNull { it.id == id && predicate(it) }
+        }
+        found
+    }
+
     @Test
     fun aRunOutlivesTheCallerAndLandsInTheStore() = runBlocking {
         val store = FakeStore()
-        val runs = runs(store)
+        val ocr = GatedOcr()
+        val runs = runs(store, ocr = ocr)
         val id = runs.startOcr(image)
+        // The engine cannot finish before this assertion, so RUNNING is observed, not raced.
         assertEquals(LabDraftStatus.RUNNING, runs.drafts.value.first { it.id == id }.status)
+        ocr.gate.complete(Unit)
         val done = awaitDraft(runs.drafts, id) { it.status != LabDraftStatus.RUNNING }
         assertEquals(LabDraftStatus.DONE, done.status)
-        assertEquals("نص", done.text)
+        assertEquals("متأخر", done.text)
         assertEquals(LabDraftKind.OCR, done.kind)
-        assertEquals("نص", store.loaded.first { it.id == id }.text)
+        // Persistence happens after the visible state change; wait for the write, do not race it.
+        val stored = awaitStored(store, id) { true }
+        assertEquals("متأخر", stored.text)
     }
 
     @Test
@@ -151,7 +169,7 @@ class LabRunsTest {
         runs.cancel(id)
         val cancelled = awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.CANCELLED }
         assertEquals(LabDraftStatus.CANCELLED, cancelled.status)
-        assertEquals(LabDraftStatus.CANCELLED, store.loaded.single().status)
+        assertEquals(LabDraftStatus.CANCELLED, awaitStored(store, id) { true }.status)
         ocr.gate.complete(Unit)
         delay(200L)
         assertEquals(LabDraftStatus.CANCELLED, runs.drafts.value.single { it.id == id }.status)
