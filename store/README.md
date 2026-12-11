@@ -44,15 +44,17 @@ manifest, and every launch document). Fixing it found and fixed two real launch 
 and English short descriptions were 84/89 characters (limit 80) and the English What's new was 545
 (limit 500).
 
-## Artifacts (2.2.3 release, 11 Dec 2026)
+## Artifacts (2.2.4 release, 11 Dec 2026)
 
 The signing key is present on the release machine (`keystore.properties` + `keystore/sirrak-release.jks`,
 both git-ignored), so each release below is a real signed, minified R8 build.
 
 | Version | Artifact | Path | Size | SHA-256 |
 | --- | --- | --- | --- | --- |
-| **2.2.3** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 163,238,642 B (155.68 MiB) | `6C084B5ABB24509537C772D25B540EB4C9355824A923E009BB9981A4617A8BED` |
-| **2.2.3** (current) | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 73,342,553 B (69.94 MiB) | `773B596ED8C4E8DC26176521E569003C4314B6E29E0B3E97C9D998F6AB5263C4` |
+| **2.2.4** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 163,240,594 B (155.68 MiB) | `85F8516311E6BEBC9C197D5AAE31AC65263AE6019FC09887DDAED82726BAF287` |
+| **2.2.4** (current) | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 73,343,904 B (69.95 MiB) | `E4FFBC02A3B7CAAA032A0ACE1031766F98B93C7CF3DA0B35EB11C9E8B6A3C69D` |
+| 2.2.3 | Signed release APK (libre) | same path at that build | 163,238,642 B (155.68 MiB) | `6C084B5ABB24509537C772D25B540EB4C9355824A923E009BB9981A4617A8BED` |
+| 2.2.3 | Signed Play AAB (play) | same path at that build | 73,342,553 B (69.94 MiB) | `773B596ED8C4E8DC26176521E569003C4314B6E29E0B3E97C9D998F6AB5263C4` |
 | 2.2.2 | Signed release APK (libre) | same path at that build | 163,236,282 B (155.67 MiB) | `83DEE8069537460AE67EDEBB1A4DB13C43E062B7ED2DAFDBCC6D9AE45F0A0870` |
 | 2.2.2 | Signed Play AAB (play) | same path at that build | 73,345,751 B (69.95 MiB) | `30F73A5435EB312194D08AF42DEE3EE41BE977486822DD8C2E7A6AB5E49E7434` |
 | 2.2.1 | Signed release APK (libre) | same path at that build | 163,234,846 B (155.67 MiB) | `0330BA60FE95EF844538AC42FC60E9192AC8C26E1B17D15B87652E64791387B5` |
@@ -77,10 +79,10 @@ Signing certificate (local release key, not F-Droid's): certificate SHA-256
 F-Droid wants. **Every rebuild changes these hashes** — `scripts/release-check.ps1` prints and records
 fresh ones, re-record them here before attaching a release to a store or F-Droid MR.
 
-The GitHub release [`v2.2.3`](https://github.com/ahmadmhmdsy/sirrak/releases/tag/v2.2.3) attaches both artifacts plus `SHA256SUMS`; the emulator-verified artifact is
+The GitHub release [`v2.2.4`](https://github.com/ahmadmhmdsy/sirrak/releases/tag/v2.2.4) attaches both artifacts plus `SHA256SUMS`; the emulator-verified artifact is
 the libre APK (FD-16), and the play flavour differs only in its `BuildConfig.STORE` value. The screenshots in
 `screenshots/` are still the 1.3.0/1.4.0-era set — 01–05 and 07 from 1.3.0, 06 and 08 from 1.4.0 — and contain
-no Lab frame; a 2.2.3 capture is pending. The committed five-screen UI baseline is the 2.2.3 one. Provenance
+no Lab frame; a 2.2.4 capture is pending. The committed five-screen UI baseline is the 2.2.4 one. Provenance
 notes live in `screenshots/README.md`.
 
 ## Still needed before publishing

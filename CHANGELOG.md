@@ -5,6 +5,19 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.4] - 2026-12-11
+
+The fourth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 8 (`SI-P1-4`). No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **A failed restore can no longer leave half the data replaced while claiming nothing changed.** The verified files used to be written onto the live data one by one; a write failure at any entry ended the restore, but every earlier file had already been overwritten, and the page said «لم يتغيّر شيء». The move is now journaled: each existing target is renamed into a rollback directory before its replacement is renamed in, and any later failure replays the journal in reverse before the user is told the restore failed. A target that is not a regular file is refused before it is touched (SI-P1-4).
+- **A restore that cannot fit is refused before it starts.** `BackupArchive.restore` now preflights the free space of the data directory against the archive plus a 32 MiB margin and refuses with `STORAGE_LOW`; the failure copy became direction-specific, so `RESTORE_WRITE_FAILED` says the previous data was put back and the new `RESTORE_ROLLBACK_FAILED` is the only sentence that does not promise an untouched app.
+
+### Tests
+
+- `BackupArchiveTest`: a blocked target (a directory where a file must go) makes the second entry fail after the first was moved; the first original is restored and no partial new file remains; the free-space margin is checked at the boundary. Suite grows from 11 to 13 tests.
+
 ## [2.2.3] - 2026-12-11
 
 The third trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program items 3 (`J-P0-1`) and 7 (`SI-P1-3`). No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.

@@ -1,3 +1,2 @@
-2.2.3 — trust fixes, third batch:
-- The first-run model download is an ordinary queued download: it appears in Library › Downloads, survives a restart, and reports when it finishes or fails.
-- A download that finished but could not be installed now says so, keeps an honest byte count, and offers a new download instead of a fake resume.
+2.2.4 — trust fixes, fourth batch:
+- If a restore stops half-way, your previous data is put back and the app says so; a restore that does not fit in the free space is refused before it starts.
