@@ -9,6 +9,8 @@
     <string name="dictation_status_unloaded">Not loaded</string>
     <string name="dictation_status_installed">Installed · loads on first use</string>
     <string name="dictation_status_working">Working…</string>
+    <string name="dictation_retry_load">Retry loading</string>
+    <string name="dictation_open_voice_settings">Open voice settings</string>
     <string name="dictation_model">Model</string>
     <string name="dictation_no_model">No model</string>
     <string name="dictation_size">Size</string>

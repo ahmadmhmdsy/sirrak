@@ -62,7 +62,21 @@ class MainActivity : ComponentActivity() {
                 container.service(SharedIntake::class.java).requestNewChat()
                 container.service(AppNavigator::class.java).select(CHAT_DESTINATION)
             }
+            // IX-F-10: a download result notification names its landing; the tap selects the Library
+            // and pre-requests the Downloads segment, on a cold start (onCreate) and a warm one
+            // (onNewIntent) alike. An unknown or absent extra is an ordinary open.
+            else -> routeNotificationLanding(intent)
         }
+    }
+
+    private fun routeNotificationLanding(intent: Intent) {
+        val landing = NotificationLanding.fromKey(
+            intent.getStringExtra(DownloadNotifications.EXTRA_LANDING),
+        ) ?: return
+        landing.segment?.let { segment ->
+            container.service(LibrarySegmentRequest::class.java).open(segment)
+        }
+        container.service(AppNavigator::class.java).select(landing.destination)
     }
 
     companion object {

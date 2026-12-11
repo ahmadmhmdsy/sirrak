@@ -43,6 +43,12 @@ object DownloadNotifications {
     /** SI-P1-3: the bytes arrived but the install was rejected; not a download failure. */
     const val NOT_INSTALLED_ID = 4109
 
+    /**
+     * IX-F-10: the extra a result notification carries so its tap lands on the in-app place the
+     * result belongs to. Absent means an ordinary app open.
+     */
+    const val EXTRA_LANDING = "app.sirrak.extra.NOTIFICATION_LANDING"
+
     /** Speech models get their own slots: installing a Whisper set must not overwrite a model result. */
     const val SPEECH_COMPLETED_ID = 4105
     const val SPEECH_FAILED_ID = 4106
@@ -118,13 +124,14 @@ object DownloadNotifications {
         runCatching { context.startActivity(intent) }
     }
 
-    /** A verified download was imported into the model store. Tapping opens the app. */
+    /** A verified download was imported into the model store. Tapping lands on Library > Downloads. */
     fun completed(context: Context, displayName: String) {
         post(
             context = context,
             id = COMPLETED_ID,
             title = context.getString(R.string.download_result_completed_title),
             text = context.getString(R.string.download_result_completed_text, displayName),
+            landing = NotificationLanding.LIBRARY_DOWNLOADS,
         )
     }
 
@@ -135,6 +142,7 @@ object DownloadNotifications {
             id = NOT_INSTALLED_ID,
             title = context.getString(R.string.download_result_not_installed_title),
             text = context.getString(R.string.download_result_not_installed_text, displayName),
+            landing = NotificationLanding.LIBRARY_DOWNLOADS,
         )
     }
 
@@ -145,6 +153,7 @@ object DownloadNotifications {
             id = FAILED_ID,
             title = context.getString(R.string.download_result_failed_title),
             text = context.getString(R.string.download_result_failed_text, displayName),
+            landing = NotificationLanding.LIBRARY_DOWNLOADS,
         )
     }
 
@@ -188,12 +197,25 @@ object DownloadNotifications {
         )
     }
 
-    private fun post(context: Context, id: Int, title: String, text: String) {
+    /**
+     * [landing] names where the tap should arrive; null keeps the plain app open that speech and
+     * embedding results use, because their surfaces live in Settings and RAG rather than the Library.
+     */
+    private fun post(
+        context: Context,
+        id: Int,
+        title: String,
+        text: String,
+        landing: NotificationLanding? = null,
+    ) {
         if (!enabled(context)) return
+        val openIntent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (landing != null) openIntent.putExtra(EXTRA_LANDING, landing.key)
         val open = PendingIntent.getActivity(
             context,
             id,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(context, RESULTS_CHANNEL)

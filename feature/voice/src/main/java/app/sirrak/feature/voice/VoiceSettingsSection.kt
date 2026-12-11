@@ -27,6 +27,7 @@ import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.speech.DictationLanguage
 import app.sirrak.core.speech.DictationMode
 import app.sirrak.core.speech.DictationSettings
@@ -67,18 +68,22 @@ fun VoiceSettingsSection(
     val language by settings.language.collectAsStateWithLifecycle()
     val mode by settings.mode.collectAsStateWithLifecycle()
     var busy by remember { mutableStateOf(false) }
+    // SC-N-03: a failed engine load is retried from this card instead of requiring a delete and
+    // re-import of the model; the retry is a write like an import, so it shares the busy rule.
+    var retrying by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<SpeechModel?>(null) }
-    // One busy rule for the file import and the source sheet: both write through the same store.
-    val busyAny = busy || acquisitionState.installing
+    // One busy rule for the file import, the source sheet and the engine retry: all write state.
+    val busyAny = busy || retrying || acquisitionState.installing
+    val engineFailed = engineStatus == TranscriptionStatus.FAILED
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments(),
     ) { uris ->
-        if (uris.isEmpty()) {
-            failure = SpeechReasons.IMPORT_EMPTY
-            return@rememberLauncherForActivityResult
-        }
+        // F-08: cancelling the picker is an intentional no-op, not an import failure. The empty
+        // result is the same for a cancel and for a provider returning nothing, so silence loses
+        // nothing; a chosen-but-unreadable file still has its own failure note below.
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
         val files = SpeechFilePicker.filesFrom(context, uris)
         if (files.isEmpty()) {
             failure = SpeechReasons.IMPORT_FAILED
@@ -114,7 +119,8 @@ fun VoiceSettingsSection(
             SettingsDivider()
             SettingsRow(
                 label = stringResource(R.string.dictation_add_model),
-                onClick = { if (!busyAny) acquisition.open() },
+                onClick = { acquisition.open() },
+                enabled = !busyAny,
             )
             if (installed.isNotEmpty()) {
                 SettingsDivider()
@@ -126,12 +132,12 @@ fun VoiceSettingsSection(
                         } else {
                             model.sizeLabel
                         },
-                        onClick = {
-                            if (!busyAny && selected?.id != model.id) models.select(model.id)
-                        },
+                        onClick = { models.select(model.id) },
+                        enabled = !busyAny,
                         trailing = {
                             IconButton(
-                                onClick = { if (!busyAny) pendingDelete = model },
+                                onClick = { pendingDelete = model },
+                                enabled = !busyAny,
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Delete,
@@ -163,8 +169,30 @@ fun VoiceSettingsSection(
                 selectedIndex = DictationMode.entries.indexOf(mode),
                 onSelect = { index -> settings.setMode(DictationMode.entries[index]) },
             )
+            if (engineFailed && selected != null) {
+                // SC-N-03: the status word "couldn't load" was the end of the road. Say what failed,
+                // say what to check, and offer the retry that the engine already supports.
+                SettingsDivider()
+                SettingsNote(
+                    text = stringResource(R.string.dictation_reason_engine_load),
+                    modifier = Modifier.statusLiveRegion(),
+                )
+                SettingsRow(
+                    label = stringResource(R.string.dictation_retry_load),
+                    onClick = {
+                        val model = selected ?: return@SettingsRow
+                        retrying = true
+                        failure = null
+                        scope.launch {
+                            runCatching { engine.load(model, language) }
+                            retrying = false
+                        }
+                    },
+                    enabled = !busyAny,
+                )
+            }
             SettingsNote(stringResource(R.string.dictation_note))
-            if (busy) SettingsNote(stringResource(R.string.dictation_working))
+            if (busy || retrying) SettingsNote(stringResource(R.string.dictation_working))
             failure?.let { reason -> SettingsNote(speechReasonLabel(reason)) }
         }
     }

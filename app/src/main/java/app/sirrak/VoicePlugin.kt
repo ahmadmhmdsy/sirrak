@@ -86,7 +86,10 @@ class VoicePlugin : Plugin {
             val state by controller.state.collectAsStateWithLifecycle()
             if (state !is DictationState.Idle) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-                    DictationStatusRow(controller = controller)
+                    DictationStatusRow(
+                controller = controller,
+                onOpenVoiceSettings = { navigator.push(PageIds.SETTINGS_VOICE) },
+            )
                 }
             }
         }

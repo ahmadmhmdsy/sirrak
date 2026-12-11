@@ -209,6 +209,9 @@ fun DictationMicButton(
 fun DictationStatusRow(
     controller: DictationController,
     modifier: Modifier = Modifier,
+    // SC-N-03/DictationActions: an engine-load failure is repaired in Settings > Voice, so the host
+    // passes the in-app route. Without it the strip still keeps Dismiss and no false promise.
+    onOpenVoiceSettings: (() -> Unit)? = null,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
     val level by controller.level.collectAsStateWithLifecycle()
@@ -229,16 +232,24 @@ fun DictationStatusRow(
             content = MaterialTheme.colorScheme.onSurface,
             modifier = modifier,
         )
-        is DictationState.Failed -> FailureStrip(
-            reason = current.reason,
-            onDismiss = controller::clearFailure,
-            onOpenSettings = if (wantsSettingsAction(current.reason)) {
-                { openAppSettings(context) }
-            } else {
-                null
-            },
-            modifier = modifier,
-        )
+        is DictationState.Failed -> {
+            val route = failureRoute(current.reason)
+            FailureStrip(
+                reason = current.reason,
+                onDismiss = controller::clearFailure,
+                onOpenSettings = if (route == FailureRoute.APP_SETTINGS) {
+                    { openAppSettings(context) }
+                } else {
+                    null
+                },
+                onOpenVoiceSettings = if (route == FailureRoute.VOICE_SETTINGS) {
+                    onOpenVoiceSettings
+                } else {
+                    null
+                },
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -379,6 +390,7 @@ private fun FailureStrip(
     reason: String,
     onDismiss: () -> Unit,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenVoiceSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -411,6 +423,13 @@ private fun FailureStrip(
             if (onOpenSettings != null) {
                 TextButton(onClick = onOpenSettings) {
                     Text(stringResource(R.string.dictation_open_settings))
+                }
+            }
+            // SC-N-03: a failed engine load is repaired in Settings > Voice; the strip carries that
+            // in-app route rather than leaving delete-and-re-import as the only discoverable fix.
+            if (onOpenVoiceSettings != null) {
+                TextButton(onClick = onOpenVoiceSettings) {
+                    Text(stringResource(R.string.dictation_open_voice_settings))
                 }
             }
             TextButton(onClick = onDismiss) {

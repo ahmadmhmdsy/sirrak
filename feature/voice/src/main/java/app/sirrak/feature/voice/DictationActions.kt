@@ -6,11 +6,28 @@ import app.sirrak.core.speech.SpeechReasons
  * Pure decisions behind the dictation strips, kept out of the composables so they are plain JVM tests.
  */
 
+/** Where a dictation failure can be repaired, if anywhere. */
+internal enum class FailureRoute {
+    /** Nothing the app can show; the strip keeps Dismiss only. */
+    NONE,
+
+    /** The microphone grant lives in the system app-settings page. */
+    APP_SETTINGS,
+
+    /** A failed engine load is repaired in Settings > Voice (the model list and the retry). */
+    VOICE_SETTINGS,
+}
+
 /**
- * True only for a microphone-permission failure: that is the one failure whose fix lives in the
- * system app-settings page, so it is the only one that offers the "Open settings" action.
+ * Only failures the user can actually repair carry a route. A denied microphone can be re-enabled
+ * in the system app settings; a failed speech-engine load is retried in Settings > Voice. Every
+ * other failure is a strip with Dismiss, not a dead-end button.
  */
-internal fun wantsSettingsAction(reason: String?): Boolean = reason == SpeechReasons.NO_PERMISSION
+internal fun failureRoute(reason: String?): FailureRoute = when (reason) {
+    SpeechReasons.NO_PERMISSION -> FailureRoute.APP_SETTINGS
+    SpeechReasons.ENGINE_LOAD_FAILED -> FailureRoute.VOICE_SETTINGS
+    else -> FailureRoute.NONE
+}
 
 /**
  * Clamps a recorder reading (normally 0f..1f) to the fraction the decorative meter can draw. A

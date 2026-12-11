@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -30,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
+
+/** Material's disabled-content opacity, shared by every disabled settings row. */
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 /** A settings group: a quiet label above one tonal card. */
 @Composable
@@ -64,17 +69,21 @@ fun SettingsRow(
     value: String? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    // F-12: a row whose action is refused while a write is running must look and announce
+    // disabled instead of keeping its enabled look and swallowing the tap.
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(onClick = onClick, role = Role.Button)
+                    Modifier.clickable(enabled = enabled, onClick = onClick, role = Role.Button)
                 } else {
                     Modifier
                 },
             )
+            .then(if (!enabled) Modifier.semantics { disabled() } else Modifier)
             .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -82,7 +91,11 @@ fun SettingsRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
+            },
             // The label and value share the row by weight. Without a weight on the value a long one
             // (a projector file name, a full system prompt) is measured at full row width first and
             // squeezes the label into a one-character column (M9 device evidence).
@@ -96,7 +109,11 @@ fun SettingsRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     textDirection = settingsValueTextDirection(value),
                 ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_CONTENT_ALPHA)
+                },
                 textAlign = TextAlign.End,
                 // A trailing action (reset, delete) must never be squeezed off-screen by a long
                 // value such as a full system prompt; without a trailing action values wrap to two

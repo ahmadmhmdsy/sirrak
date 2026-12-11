@@ -9,6 +9,8 @@
     <string name="dictation_status_unloaded">غير محمّل</string>
     <string name="dictation_status_installed">مثبّت · يُحمّل عند أول إملاء</string>
     <string name="dictation_status_working">جارٍ العمل…</string>
+    <string name="dictation_retry_load">إعادة محاولة التحميل</string>
+    <string name="dictation_open_voice_settings">فتح إعدادات الصوت</string>
     <string name="dictation_model">النموذج</string>
     <string name="dictation_no_model">لا يوجد نموذج</string>
     <string name="dictation_size">الحجم</string>
