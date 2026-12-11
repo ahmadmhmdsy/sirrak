@@ -1,2 +1,2 @@
-2.2.6 — trust fixes, sixth batch:
-- Offline-only now stops every transfer: turning it on cancels a running speech or embedding install as well as a model download, and a queued download says why it is waiting instead of failing after it starts. A download row's byte count is also checked against the file on disk after a restart, so it never promises progress it cannot resume.
+2.2.7 — accessibility and control fixes, seventh batch:
+- The Lab OCR page now speaks: start, result, failure and an empty extraction are announced to TalkBack, and the copy confirmation is read without moving focus. A running extraction can be cancelled from the page itself, another image stays disabled while it runs, and a preview that cannot be shown says so. Lab audio also refreshes its model availability when you come back from Settings.

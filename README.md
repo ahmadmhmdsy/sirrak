@@ -44,23 +44,23 @@ Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and fiv
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.2.6** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.2.6
-(versionCode 35, published 2026-12-11): the sixth trust release after the eight-seat 2.2.0 audit. Offline-only
-now owns every transfer: turning it on cancels a running speech-model or embedding install as well as a model
-download, the durable queue refuses to start a row and says why instead of failing after a request, leaving
-the mode releases the queue it parked, and a queue row's byte count is reconciled with the staging file after
-a restart, so a job whose part file was deleted shows 0 B instead of a percentage it cannot continue. 2.2.5
-made a Lab job app-scoped, so leaving the page, rotating or restarting keeps the run and its text in Recent
-work; 2.2.4 made a failed restore put the previous data back and refused a restore that could not fit; 2.2.3
-moved the first-run model download into the durable queue, with a Library row, pause, resume after a process
-death and a result notification, and named a failed install as a failed install. 2.2.2 closed the
-legacy-transcript P0 and the two first-viewport gaps; 2.2.1 was the first trust patch (dead Lab-audio route,
-first-run phantom download, offline-only phantom row, dead Downloads rows, honest readiness/copy states); the
-Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is 163,285,642 B (155.72 MiB);
-the Play AAB is 73,377,838 B (69.98 MiB) but has no store listing. F-Droid and Play are prepared but have
-no listing yet — see [Limits](#limits-honest). Full evidence: [docs/78](docs/78-2.2.6-release-record.md),
-audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
+privacy and security policies are published in both languages, and the signed **2.2.7** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.2.7
+(versionCode 36, published 2026-12-11): the seventh trust release after the eight-seat 2.2.0 audit. The Lab
+now speaks and can be stopped: the OCR page announces its start, result, failure and empty extraction to
+TalkBack through the same primitive the chat and audio use, marks its working, failure, preview-failure and
+copy-confirmation lines as polite live regions, can cancel a run from the page itself, and keeps «صورة أخرى»
+disabled while a run is in flight; Lab audio re-reads availability on resume, so a model installed from
+Settings reaches the card. 2.2.6 made offline-only own every transfer — cancelling a running speech-model or
+embedding install as well as a model download, parking a queued download with a sentence instead of starting
+a transfer that can only fail, releasing the parked queue when the mode is left, and reconciling a queue row
+with the staging file on disk; 2.2.5 made a Lab job app-scoped; 2.2.4 made a failed restore put the previous
+data back; 2.2.3 moved the first-run model download into the durable queue; 2.2.2 closed the legacy-transcript
+P0 and the two first-viewport gaps; 2.2.1 was the first trust patch; the Lab itself, including the
+29.5-second long-audio fix, is 2.2.0. The release APK is 163,287,706 B (155.72 MiB); the Play AAB is
+73,384,316 B (69.99 MiB) but has no store listing. F-Droid and Play are prepared but have no listing
+yet — see [Limits](#limits-honest). Full evidence: [docs/79](docs/79-2.2.7-release-record.md), audit and
+ruling in [docs/72](docs/72-audit-2.2-council.md).
 
 ## Why Sirrak
 
@@ -125,7 +125,7 @@ Play listing yet.
   <img src="store/screenshots/05-privacy-ar.png" width="190" alt="Privacy and network log">
   <img src="store/screenshots/08-settings-en.png" width="190" alt="English settings">
 </p>
-<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the 1.4.0-era set; a 2.2.6 set with the Lab tab is pending.</sub></p>
+<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the 1.4.0-era set; a 2.2.7 set with the Lab tab is pending.</sub></p>
 
 ## Privacy by construction
 
@@ -238,9 +238,9 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.2.6</code> |
+| Gate | Result on <code>2.2.7</code> |
 |---|---|
-| JVM unit tests | **1,332 tests, 0 failures** |
+| JVM unit tests | **1,333 tests, 0 failures** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
 | Screenshot regression | **5/5 screens, distance 0** against committed baselines |
@@ -253,7 +253,7 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.2.6` release is a universal APK (arm64-v8a + x86_64, 155.72 MiB); the Play AAB is 69.98 MiB.
+- The signed `2.2.7` release is a universal APK (arm64-v8a + x86_64, 155.72 MiB); the Play AAB is 69.99 MiB.
   No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
@@ -266,12 +266,12 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
 - CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/78](docs/78-2.2.6-release-record.md).
+  local (they need an emulator or signing keys) — see [docs/79](docs/79-2.2.7-release-record.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/78-2.2.6-release-record.md](docs/78-2.2.6-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/79-2.2.7-release-record.md](docs/79-2.2.7-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

@@ -5,6 +5,23 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.7] - 2026-12-11
+
+The seventh trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program items 9 and 10. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **The Lab speaks every OCR phase, not only its audio task (A11Y-P1-02).** The OCR page announced nothing to TalkBack: a run that started, finished, failed or found no text changed silently. Each phase now goes through the shared `AnnounceOnce` primitive the chat and audio surfaces use, the visible working line, the failure line, the empty-result line and the preview-failure line are polite live regions, and the copy confirmation in `LabResultActions` is one too, so both Lab tasks read it without moving focus.
+- **An OCR run can be stopped from its own page (IX-F-07, A11Y-P2-07).** The only way out used to be leaving the page, which kept the run alive in the app scope and left the working screen with no stop. The working state now shows «إلغاء»: the app-scoped owner cancels the draft (the page-scoped fallback cancels its own job), the page says the extraction was cancelled, and «صورة أخرى» stays disabled while a run is in flight instead of discarding it.
+- **A preview that cannot be decoded says so (SC-N-04).** The page used to leave an unexplained gap above an enabled action; it now names the failure in one line.
+- **Lab audio re-reads availability when it resumes (SC-N-08).** Availability was one snapshot per composition, so a speech model installed from Settings while the page was open never reached the card. The page now re-reads it on `ON_RESUME`, the same pattern the Library uses for a system setting.
+
+### Tests
+
+- `LabOcrRunnerTest` (+1): a cancelled run returns to idle instead of spinning.
+- `LabOcrScreenDeviceTest` (+2): the working line, failure line and copy confirmation carry polite live-region semantics; «صورة أخرى» is disabled during a run; cancel returns the page to idle with a live-region sentence; a failed extraction is a live region.
+- `LabAudioAvailabilityDeviceTest` (new, 1): an availability snapshot is refreshed when the page resumes. Suite grows from 1,332 to 1,333 tests.
+
 ## [2.2.6] - 2026-12-11
 
 The sixth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 6, the residual of `SI-P0-1`. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
