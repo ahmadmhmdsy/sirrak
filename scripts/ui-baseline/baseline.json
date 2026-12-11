@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T14:48:43Z",
+  "generatedAt": "2026-12-11T07:57:34Z",
   "device": "emulator-5558",
   "screen": "720 x 1280",
   "note": "Captured from a clean launch; status bar and nav bar are cropped before hashing.",
@@ -10,11 +10,15 @@
     },
     {
       "Name": "library-models",
-      "Hash": "0xCB6F6B6373F37BE1"
+      "Hash": "0xDB6F6B6373F37BE1"
     },
     {
       "Name": "library-media",
       "Hash": "0x63636F5F0FC353C7"
+    },
+    {
+      "Name": "lab-tasks",
+      "Hash": "0x270F0F0F3F3FFBE0"
     },
     {
       "Name": "settings-top",

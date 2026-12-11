@@ -1,5 +1,6 @@
-2.1.0 — see your downloads, get your models.
-- Starting, finishing or failing a download now shows a notification and an explicit state on the Downloads page; retry and resume ask for Wi-Fi consent.
-- Add dictation or embedding models from a file, a Hugging Face repository or a direct link, with the file set and size shown first.
-- Hugging Face search filters by kind, task, language, sort and speech engine.
-- A pasted link is a declared fourth network request; still no telemetry or account.
+2.2.0 — the Lab: text from an image, speech into text.
+- A fourth tab with two offline extraction tasks that run on the device.
+- Read a printed page from a photo or a camera shot and edit the Arabic text; a 1.4 MB reading model ships in the APK.
+- Turn one saved recording up to ten minutes long into editable text with "part i of n" progress and cancel; the audio file is never kept.
+- Fixed the Library's 29.5-second truncation of long audio transcripts.
+- Still no telemetry or account.

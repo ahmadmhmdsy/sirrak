@@ -115,10 +115,11 @@ question can use the contact route below.
 
 ## Third-party models and services
 
-No model is bundled with Sirrak. Each catalogue model is downloaded or imported by you under its own
-licence, which the app shows before download; that licence is between you and the model's publisher, and
-some licences restrict commercial use or require attribution. Sirrak is not affiliated with, endorsed by or
-sponsored by any model provider.
+No chat or speech model is bundled with Sirrak. The single bundled model is the Lab's Arabic page-reading
+model: a 1.4 MB Apache-2.0 Tesseract asset inside the APK that needs no download and no licence acceptance.
+Each catalogue model is downloaded or imported by you under its own licence, which the app shows before
+download; that licence is between you and the model's publisher, and some licences restrict commercial use or
+require attribution. Sirrak is not affiliated with, endorsed by or sponsored by any model provider.
 
 Browsing, searching, probing and downloading from Hugging Face are also subject to Hugging Face's terms and
 privacy policy, and a gated model's token belongs to your Hugging Face account and is governed by Hugging

@@ -92,7 +92,7 @@ listing yet — see [Limits](#limits-honest).
    signed with the project certificate (SHA-256 <code>4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806</code>,
    verify with <code>apksigner verify --print-certs</code>).
 3. On first run, choose a model in onboarding, or tap "later" and pick one from **Library → Models**.
-4. No model is bundled: download one from the curated catalogue or import a GGUF file. After that, switch on
+4. No chat or speech model is bundled (the Lab ships a 1.4 MB reading model for the image task): download one from the curated catalogue or import a GGUF file. After that, switch on
    **offline-only** and the app cannot reach the network at all.
 
 **F-Droid:** the metadata is prepared, but the submission is not open — the pinned prebuilt sherpa-onnx

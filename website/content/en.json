@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 2.1.0",
-      "Signed download: 2.1.0 · 140 MiB · Android 9+",
+      "Version 2.2.0",
+      "Signed download: 2.2.0 · 156 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -91,7 +91,7 @@
       {
         "n": "01",
         "title": "Bring a model — or import your own",
-        "body": "Onboarding recommends a model that fits your phone and downloads it with resume and a checksum; the download reports its start, finish or failure. No model is bundled: every catalogue entry shows its licence before you download it.",
+        "body": "Onboarding recommends a model that fits your phone and downloads it with resume and a checksum; the download reports its start, finish or failure. No chat or speech model is bundled (the Lab ships a 1.4 MB Arabic reading model): every catalogue entry shows its licence before you download it.",
         "screenshot": {
           "src": "assets/screenshots/03-model-manager-ar.png",
           "alt": "Model manager with a recommended model and storage details"
@@ -143,6 +143,11 @@
         "icon": "mic",
         "title": "Arabic & English dictation",
         "body": "sherpa-onnx Whisper on the device, a recording strip with a live timer, and a transcript that waits in the composer until you send it."
+      },
+      {
+        "icon": "scan",
+        "title": "The Lab: text from an image, speech into text",
+        "body": "Two extraction tasks that run on the device with no network: read a printed page from a photo and edit the Arabic text, or turn one saved recording up to ten minutes long into editable text. Both results copy and share, and the audio file is never kept."
       },
       {
         "icon": "document",
@@ -270,12 +275,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v2.1.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v2.2.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 2.1.0 libre APK (~140 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 2.2.0 libre APK (~156 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -304,7 +309,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v2.1.0 · versionCode 28",
+        "value": "v2.2.0 · versionCode 29",
         "ltr": true
       },
       {
@@ -321,7 +326,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 2.1.0 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 2.2.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -355,7 +360,7 @@
         "a": "A curated catalogue with recommendations (Qwen2.5, LFM2.5 350M for 2 GB phones and other GGUF models), a local GGUF import, or a Hugging Face repository. Speech and embedding models can come from files on the device, a Hugging Face repository or a direct .zip / .litertlm link. Every model's licence is shown before download; nothing is bundled."
       },
       {
-        "q": "Why is the APK 140 MiB?",
+        "q": "Why is the APK 156 MiB?",
         "a": "The native llama.cpp and sherpa-onnx runtimes are compiled into the app, so it works without extra downloads. Model weights are separate and can be several hundred MiB."
       },
       {
@@ -371,7 +376,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "60 documents, from the M1 shell to the 2.1.0 release record"
+        "note": "63 documents, from the M1 shell to the 2.2.0 release record"
       },
       {
         "label": "Architecture",

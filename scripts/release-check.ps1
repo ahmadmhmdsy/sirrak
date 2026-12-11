@@ -195,7 +195,7 @@ if ($SkipEmulator) {
         $uiScript = Join-Path $PSScriptRoot 'ui-regression.ps1'
         $LASTEXITCODE = 0
         & $uiScript -Serial $Serial | ForEach-Object { Write-Host $_ }
-        Add-Result 'ui-regression' ($LASTEXITCODE -eq 0) "4-screen dHash comparison on $Serial"
+        Add-Result 'ui-regression' ($LASTEXITCODE -eq 0) "5-screen dHash comparison on $Serial"
     }
 }
 

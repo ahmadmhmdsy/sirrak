@@ -55,5 +55,33 @@
       "licence": "Apache-2.0 (repository) with the upstream llama.cpp MIT notice in NOTICE",
       "purpose": "On-device LLM inference engine."
     }
+,    {
+      "path": "lib/{abi}/libtesseract.so",
+      "library": "tesseract",
+      "source": "Gradle: cz.adaptech.tesseract4android:tesseract4android 4.9.0 AAR (engine/ocr/libs)",
+      "licence": "Apache-2.0",
+      "purpose": "Offline OCR engine behind the Lab's image-to-text task."
+    },
+    {
+      "path": "lib/{abi}/libleptonica.so",
+      "library": "leptonica",
+      "source": "Bundled inside the pinned Tesseract4Android AAR",
+      "licence": "BSD-2-Clause",
+      "purpose": "Image processing for Tesseract (binarisation, deskew, connected components)."
+    },
+    {
+      "path": "lib/{abi}/libjpeg.so",
+      "library": "libjpeg-turbo",
+      "source": "Bundled inside the pinned Tesseract4Android AAR",
+      "licence": "BSD-3-Clause and IJG",
+      "purpose": "JPEG decoding for the OCR image path."
+    },
+    {
+      "path": "lib/{abi}/libpngx.so",
+      "library": "libpng",
+      "source": "Bundled inside the pinned Tesseract4Android AAR",
+      "licence": "libpng-2.0",
+      "purpose": "PNG decoding for the OCR image path."
+    }
   ]
 }

@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `1.4.0`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.2.0`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -54,6 +54,21 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [54-ui-ux-review-1.5.0-plan.md](54-ui-ux-review-1.5.0-plan.md) | the 1.5.0 review plan and its completed progress log: M0–M6, the evidence matrix, the reviewer schema, pilot acceptance, stop rules |
 | [55-ui-ux-review-change-brief.md](55-ui-ux-review-change-brief.md) | the 1.5.0 change brief: 9 page scorecards, the 50-cause ledger, the review-room ruling, phases and 19 acceptance criteria, the 2026-12-30 kill-date and the exact Arabic/English copy table — approved by the founder on 4 Dec 2026 |
 | [56-1.5.0-release-record.md](56-1.5.0-release-record.md) | the 1.5.0 release record: scope M2–M10 and the signed copy, candidate artifacts and digests, every local gate, the AC-16 emulator journey, the still-open physical-phone gate (AC-12/AC-17), the claim table and the publication/rollback plan |
+| [57-pocketpal-gap-analysis.md](57-pocketpal-gap-analysis.md) | PocketPal AI 1.25.1: competitive, capability and gap analysis |
+| [58-pocketpal-parity-plan.md](58-pocketpal-parity-plan.md) | PocketPal parity-and-beat plan: gaps, solutions, parts and gates |
+| [59-decision-record-licence-and-refusals.md](59-decision-record-licence-and-refusals.md) | decision record: what we beat, what we refuse to copy, and the licence posture |
+| [60-emulator-only-evidence.md](60-emulator-only-evidence.md) | the emulator-only evidence decision (AC-17) |
+| [61-1.7.0-release-record.md](61-1.7.0-release-record.md) | 1.7.0 release record: system-voice read-aloud and the honest fallback |
+| [62-1.8.0-release-record.md](62-1.8.0-release-record.md) | 1.8.0 release record: moat repair, personas, tools, and the T5 fail that changes 1.9 |
+| [63-1.9.0-release-record.md](63-1.9.0-release-record.md) | 1.9.0 release record: the measured release, backup/restore and the assistant entry |
+| [64-2.0.0-platform-amendment.md](64-2.0.0-platform-amendment.md) | amendment: the 2.0 platform release under the emulator-only decision |
+| [65-2.0.0-release-record.md](65-2.0.0-release-record.md) | 2.0.0 release record: the platform release under the emulator-only decision |
+| [66-2.1.0-download-feedback-and-model-sources.md](66-2.1.0-download-feedback-and-model-sources.md) | 2.1.0 plan: downloads you can see, and speech/embedding models you can actually get |
+| [67-2.1.0-release-record.md](67-2.1.0-release-record.md) | 2.1.0 release record: artifact, gates, emulator journey, publication |
+| [68-lab-page-research-and-council.md](68-lab-page-research-and-council.md) | the Lab page: research, precedents and the Qiyas Council ruling |
+| [69-lab-2.2.0-plan.md](69-lab-2.2.0-plan.md) | Lab 2.2.0 implementation plan: the fourth tab, offline OCR and audio-file transcription |
+| [70-lab-2.2.0-step-zero-report.md](70-lab-2.2.0-step-zero-report.md) | Lab 2.2.0 Step Zero report: OCR engine measurement, fallback decision, audio defect |
+| [71-2.2.0-release-record.md](71-2.2.0-release-record.md) | 2.2.0 release record: the Lab, offline page reading, audio-file transcription and the 29.5 s fix |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here

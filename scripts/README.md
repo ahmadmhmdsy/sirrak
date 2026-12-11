@@ -7,7 +7,7 @@ scripts, so changing a rule is a data edit.
 
 | Script | Needs | What it proves |
 | --- | --- | --- |
-| `ui-regression.ps1` | booted emulator | 4 shell screens match the committed dHash baseline |
+| `ui-regression.ps1` | booted emulator | 5 shell screens match the committed dHash baseline |
 | `validate-store.ps1` | files only | listing copy obeys Play limits; screenshots, graphics and launch docs are complete and current |
 | `release-check.ps1` | JDK/SDK (+ emulator unless `-SkipEmulator`) | the whole pre-release gate: Gradle build/lint/tests, signed artifacts + certificate, store assets, screenshots |
 | `store-graphics.ps1` | Chrome or Edge | regenerates the 512×512 icon and 1024×500 feature graphic from `store/graphics/brand.json` |
@@ -35,19 +35,22 @@ Screens covered (current set): `home` (no-model conversation, the persona chip r
 and the engine chip),
 `library-models` (Library tab, models segment: the no-model chip is the shopping trip itself and opens
 this page rather than a sheet), `library-media` (Library tab, media segment: C10 format note on the empty
-shelf) and `settings-top` (Settings root, first doors). Current captures are written to `ui-current/`
-(git-ignored) so a failing run can be reviewed next to `ui-baseline/`. The capture navigation taps the
-bottom bar at `Tap-Scaled 0.50 0.91` (Library) and `0.16 0.91` (Settings) and the media segment at
-`0.17 0.20`; no chip tap and no Back are used, so a root-tab Back can never leave the app mid-run.
+shelf), `lab-tasks` (Lab tab, the two implemented task cards) and `settings-top` (Settings root, first
+doors). Current captures are written to `ui-current/` (git-ignored) so a failing run can be reviewed next
+to `ui-baseline/`. The capture navigation taps the four-tab bottom bar at `Tap-Scaled 0.625 0.91`
+(Library), `0.375 0.91` (Lab) and `0.125 0.91` (Settings) and the media segment at `0.17 0.20`; no
+chip tap and no Back are used, so a root-tab Back can never leave the app mid-run. The four tab centres are
+0.125 / 0.375 / 0.625 / 0.875 of the width in RTL order (Chat, Library, Lab, Settings), not the old
+three-tab 0.166 / 0.5 / 0.833.
 
-Baseline provenance: refreshed on `emulator-5558` (`sirrak36`, API 36, 720x1280 at 320 dpi) on 9 Dec 2026
-from the signed 1.9.0 release build (versionCode 26) after `pm clear`: a fresh install, the onboarding skipped once,
-no model and no media. The 1.9.0 refresh was required by the `versionName` row on `settings-top`; the other three
-screens kept their 1.8 composition. All four screens then matched at distance 0 on a second run. The previous baseline was
-the 1.5.0 set captured on `emulator-5556` (`review36b`) with a `wm size 720x1280` / `wm density 320`
-override. Refresh the baseline only together with an intended UI change, and commit the new PNGs in the same
-change as the code; the version row on `settings-top` changes when `versionName` changes, so refresh once
-more at the release bump.
+Baseline provenance: refreshed on `emulator-5558` (`sirrak36`, API 36, 720x1280 at 320 dpi) on 11 Dec 2026
+from the signed 2.2.0 release build (versionCode 29) after `pm clear`: a fresh install, the onboarding skipped once,
+no model and no media. The 2.2.0 refresh was required by the fourth tab and the new `lab-tasks` screen; all five
+screens matched at distance 0 on the verification run. The previous baseline was the 1.9.0 set (four screens,
+three-tab positions) captured on the same emulator on 9 Dec 2026, and before that the 1.5.0 set on
+`emulator-5556` (`review36b`) with a `wm size 720x1280` / `wm density 320` override. Refresh the baseline only
+together with an intended UI change, and commit the new PNGs in the same change as the code; the version row on
+`settings-top` changes when `versionName` changes, so refresh once more at the release bump.
 
 ## `validate-store.ps1` — Play/F-Droid listing validator
 

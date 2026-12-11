@@ -129,9 +129,11 @@ $screens = @(
     @{ Name = "home"; Capture = { Save-Screenshot (Join-Path $CurrentDir "home.png") } },
     @{ Name = "library-models"; Capture = {
         # 1.5.0: with no model the engine chip is the shopping trip itself (C3-O1.4) and opens
-        # Library -> Models, so the old "model-picker" sheet screen no longer exists here. The four
-        # screens now cover the two Library segments and the Settings doorway that the review touched.
-        Tap-Scaled 0.50 0.91 | Out-Null
+        # Library -> Models, so the old "model-picker" sheet screen no longer exists here. The screens
+        # cover the two Library segments, the Lab task list and the Settings doorway. 2.2.0 has four
+        # bottom tabs (Chat, Library, Lab, Settings) in RTL order, so the tab centres are at 0.125 /
+        # 0.375 / 0.625 / 0.875 of the width, not the 3-tab 0.166 / 0.5 / 0.833.
+        Tap-Scaled 0.625 0.91 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "library-models.png")
     } },
@@ -141,8 +143,14 @@ $screens = @(
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "library-media.png")
     } },
+    @{ Name = "lab-tasks"; Capture = {
+        # The fourth tab (2.2.0): both implemented tasks with their ready state and the honest footer.
+        Tap-Scaled 0.375 0.91 | Out-Null
+        Start-Sleep -Seconds 2
+        Save-Screenshot (Join-Path $CurrentDir "lab-tasks.png")
+    } },
     @{ Name = "settings-top"; Capture = {
-        Tap-Scaled 0.16 0.91 | Out-Null
+        Tap-Scaled 0.125 0.91 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "settings-top.png")
     } }
