@@ -5,6 +5,42 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.0] - 2026-12-11
+
+The Lab release (plan: [docs/69](docs/69-lab-2.2.0-plan.md); record: [docs/71](docs/71-2.2.0-release-record.md)): a fourth bottom tab for offline extraction tasks, started with two tasks — reading text from an image and turning a saved audio file into text — plus the fix for the Library's 29.5-second audio truncation. Translation is deferred to 2.3 behind its quality gate and image generation is out of scope. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.
+
+### Added
+
+- **The Lab tab.** A fourth destination between Library and Settings, listing only tasks implemented in this build. No disabled card, no "coming soon" row, no placeholder page. `feature/lab` registers the task list and both task pages; a missing task can no longer leave a dead card behind.
+- **Text from an image.** Gallery or camera input, Tesseract 4.9.0 on the device, Rec. 601 grey with a 48 px box-blur illumination flattening, long side capped at 3,500 px, single-block page segmentation. The Arabic model (1,432,056 B) is bundled in the APK and installed into app-private storage on first use; no download and no network request is involved. The result is editable text with copy and share.
+- **Text from an audio file.** One file (wav, m4a, mp3, ogg) up to 10 minutes and 100 MB, decoded on the device to PCM16, transcribed in 20-second windows with a 1-second overlap, joined by suffix/prefix overlap de-duplication (12 words, folded diacritics/tatweel/digits/punctuation). Progress is "part i of n" with a determinate bar, the task is cancellable, and the file is not kept.
+- **A bounded long-audio policy.** `LongAudioPolicy` and `TranscriptMerger` live in `core/speech` with their own tests, so the window arithmetic and the merge are unit-tested rather than buried in the screen.
+
+### Changed
+
+- **Version 2.2.0 (versionCode 29).** The universal APK carries the OCR native libraries and grows to about 156 MiB; a per-device Play install grows by about 9 MB on arm64.
+- **The Library's Media transcription uses the same windowed transcriber.** A long recording now produces a full transcript instead of a 29.5-second fragment.
+- **The UI regression baseline is four-tab and five-screen.** `lab-tasks` was added; the tab tap fractions are 0.125 / 0.375 / 0.625 / 0.875 of the width in RTL order.
+- **Store and site copy** describe the Lab, the two tasks and the bundled 1.4 MB reading model, and the old "no model is bundled" sentence is corrected to "no chat or speech model is bundled".
+
+### Fixed
+
+- **Long audio stopped at 29.5 seconds.** The pinned sherpa-onnx 2.0.1 AAR accepts at most 3,000 frames of 10 ms (minus 50 frames of padding), so the offline recogniser returned only the first 29.5 seconds of any longer input. The windowed path removes the ceiling: a 120 s fixture yields 7 windows and the full 1,102 characters, and a 531.7 s fixture yields 28 windows and 4,961 characters with the recording's tail present.
+
+### Tests
+
+- 1,301 JVM tests, 0 failures, 0 errors (minimum 950); lint 0 errors / 60 warnings. New coverage: `LongAudioTest` (window arithmetic and end alignment), `TranscriptMergerTest` (overlap folding and de-duplication), `LabAudioTest` (failure ids and limits), `LabAudioRunnerTest` (runner states), `MediaAudioChunkingTest` (a 60 s file produces four windows plus `part4`), plus the Lab OCR and copy tests committed with the task shell.
+- Device instrumentation on `emulator-5558`: `LabAudioDeviceTest` 4/4 (URI decode with four windows, an 11.8-minute file refused in under 8 s before the engine is called, missing-model Library callback, page render/copy), `LabOcrScreenDeviceTest` 2/2, `TessOcrDeviceTest` 3/3.
+- Release gates: `release-check.ps1 -Serial emulator-5558` 12/12 gates and 1,301 JVM tests; store 79 checks; site 282 checks; five-screen dHash at distance 0; `claims.ps1 -Check` and `check-copy.ps1` green.
+
+### Not shipped - recorded, not hidden
+
+- **Translation is not in 2.2.** It is deferred to 2.3 behind the E3 quality gate; no translation UI ships in this release.
+- **Image generation is out of scope** and not planned into 2.3.
+- **Arabic OCR quality is measured only on committed fixtures.** A real book page, receipt or low-light photo may be worse; the copy avoids promising a perfect copy, and the app says tables, multi-column pages and handwriting are out of scope.
+- **The E4 memory target (≤250 MB RSS) was not demonstrated.** Instrumented process peaks were 488 MB (engine test) and 572 MB (UI test) for OCR and 745 MB RSS for the audio path; these are upper bounds including the test harness, recorded as not proven in docs/71 §7.
+- **No physical phone was measured.** Speed, thermal behaviour, battery use and real-camera photos remain unmeasured under the emulator-only decision.
+
 ## [2.1.0] - 2026-12-10
 
 The founder-report release (plan: [docs/66](docs/66-2.1.0-download-feedback-and-model-sources.md); record: [docs/67](docs/67-2.1.0-release-record.md)): the three gaps he reported after testing 2.0.0 on 2026-12-10 — downloads that reported nothing when they started or finished, speech and embedding models that could only be imported from files the user was assumed to already own, and a Hugging Face browser without filters. Every device claim below is an emulator claim on sirrak36; no physical-phone behaviour is asserted.
@@ -468,152 +504,3 @@ model can be acquired from Hugging Face without leaving the app. Council record 
   row stays out until the engine can pass `enable_thinking=false`.
 - **[docs/29-small-models-council.md](docs/29-small-models-council.md)**: the Qiyas council record for formats and small
   models — GGUF as the only native text format, the verified candidate table (including Jais-3-0.9B rejected for its
-  unsupported `k2-horizon` architecture), the open device falsification gate, and a safetensors→GGUF conversion guide.
-
-### Changed
-
-- **Arabic terminology normalized: an AI model is نموذج, not طراز.** "لا طراز" (the engine status that meant "no model
-  selected or loaded", not a load failure) now reads **"لا يوجد نموذج"**, and "تعذّر تحميل الطراز" reads "تعذّر تحميل
-  النموذج". Prompt copy is unified as **تعليمات** (تعليمات النظام/المحادثة/العامة/النهائية), the vision projector is
-  **"ملحق الرؤية (mmproj)"** instead of "مشروع الرؤية", and the old calques are replaced by التكميم، الملفات غير المرتبطة،
-  بنية المعالج (ABI), and المُرمِّز/مُفكِّك الترميز for encoder/decoder. 158 occurrences of طراز plus five related terms were
-  removed from app strings, both READMEs, the website content, the store listing and the demo chat asset; one JVM test
-  literal was updated. The dictionary evidence, Qiyas council transcript and the governing glossary are in
-  [docs/30-arabic-terminology.md](docs/30-arabic-terminology.md).
-
-- **Public surfaces refreshed for `1.0.0-rc2`.** The signed APK/AAB, the eight store screenshots, the screenshot
-  regression baseline, the store listing, both READMEs and the generated website were rebuilt from the same tree.
-  `1.0.0-rc1` keeps its tag, artifacts, screenshots and record untouched as history; the rc2 release is a new tag,
-  never a re-tag.
-
-Shipped as `1.0.0-rc2` (versionCode 13) on 2026-11-24: the signed artifacts were rebuilt and re-recorded, the
-screenshots were recaptured from the rc2 build, and the store/site/README facts were refreshed from the same source.
-On `1.0.0-rc1` the same model files could be imported through Settings → Models → Add from Hugging Face, but the
-installed rc1 app still shows the old Arabic wording; that record stands. Publishing steps stay in
-[docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md).
-
-## [1.0.0-rc1] - 2026-11-23
-
-First release candidate: versionCode 12, `minSdk 28` (Android 9+), `compileSdk`/`targetSdk` 36,
-`arm64-v8a` and `x86_64`, Kotlin 2.0.21 and Jetpack Compose. Everything below runs on the phone; the app
-has no account system, no advertising, no telemetry and no analytics.
-
-### Added
-
-- **On-device chat engine.** A vendored llama.cpp behind the `InferenceEngine` seam
-  (`:engine:llamacpp`, `libsirrak_llm.so`), streaming tokens with stop, retry and regenerate, GGUF import
-  from the Android document picker into a persistent model store, load/unload from Settings, automatic
-  reload of the last model, context and sampling values from config, chat-template selection with prompt
-  preview, seven bilingual prompt presets, global and per-model system prompts, and per-model settings
-  keyed by model fingerprint. A deterministic demo engine remains the config-selectable fallback.
-- **Conversation library.** Multiple chats with search, rename, delete-with-confirmation and automatic
-  migration of the single-transcript store; Markdown and JSON export to `Downloads/Sirrak` or the share
-  sheet; a token meter with truncation warnings and measured tokens per second; per-conversation system
-  prompt and stop sequences; a persisted 85/100/115/130 % text size that scales `sp` only.
-- **Dictation.** A pure-JVM speech policy module (`:core:speech`: recorder, transcription, model store and
-  settings seams, WAV codec and resampler, Whisper three-file layout rule, silence filter, controller state
-  machine) and a sherpa-onnx 2.0.1 Whisper engine (`:engine:whisper`, int8). Arabic, English and
-  auto-detect are selectable; the transcript is appended to the composer and never sent on its own; audio
-  never leaves the phone and model files stay in app-private storage.
-- **Document retrieval.** A pure-JVM `:core:rag` module: PDF (page-aware), DOCX, EPUB, Markdown and text
-  extraction, Arabic orthography normalisation, page-preserving chunking, and hybrid retrieval
-  (EmbeddingGemma 2 270M vectors plus Arabic BM25, fused by reciprocal rank). Grounded answers cite a
-  numbered, explicitly untrusted source block; citation chips open an excerpt sheet; a deterministic
-  fallback covers small models that omit inline markers. The Library tab gained a documents list with SAF
-  import, status, reindex and cascade delete.
-- **Model manager.** A curated catalogue with a startup validator, a measured device profile and
-  recommender with a storage warning below 3× the model size, licence consent, a three-step onboarding
-  screen, resumable downloads (Range requests, `.part` staging, SHA-256 and GGUF magic verification,
-  metered and storage gates), Hugging Face import with an optional token for gated repositories, installed
-  and storage cards, and orphan cleanup.
-- **Attachments and images.** One attachment seam (document, image, audio transcript, shared text) with
-  streaming MIME/size validation, app-private per-conversation storage, cascade delete, and an
-  untrusted-data prompt block; a capability-gated composer sheet where an unavailable backend explains
-  itself instead of hiding. When the loaded model reports vision, images are decoded with a power-of-two
-  sample, EXIF-oriented, scaled to 2048 px and answered by the engine through a paired `mmproj` projector.
-- **Privacy surfaces.** A local network audit of declared and actual endpoints, bounded to the 50 newest
-  entries; an offline-only switch enforced before any socket opens, which also cancels a running download;
-  a local-first AI-output report queue with an explicit second-step share; and a licence registry that
-  feeds Settings → About.
-- **Theme packs.** Five data-only packs — Girih & Ink (default), Lapis Night, Turquoise Dawn, Madder Dusk
-  and Paper — each a complete light and dark Material 3 palette with a live preview, applied instantly and
-  remembered. A WCAG contrast gate checks every text and UI pair in every pack, runs in the test suite, and
-  excludes decorative tokens by rule rather than by convention.
-- **Accessibility, Arabic and RTL.** Arabic as the default interface language with English parity, RTL
-  layout, 48 dp minimum touch targets, 200 % text scaling, TalkBack content descriptions, correct
-  direction for mixed Arabic/Latin values, edge-to-edge insets and a WCAG contrast gate.
-- **Distribution.** `libre` and `play` flavours built from one source, with `BuildConfig.STORE` shown in
-  Settings → About; a release signed from a never-committed keystore; a `dataSync` foreground service for
-  model downloads; a generated baseline profile; and a `libre` APK that contains no Play-only code.
-- **Launch record.** A deterministic CycloneDX 1.5 SBOM (`sbom.cdx.json`) rendered from the licence
-  registry; store graphics generated from the shipped palette, fonts and copy (512×512 icon and 1024×500
-  feature graphic, hashes in `store/graphics/manifest.json`); F-Droid metadata, Play listing copy, data
-  safety answers and eight screenshots; and three PowerShell gates — `scripts/validate-store.ps1`,
-  `scripts/release-check.ps1` and `scripts/ui-regression.ps1`.
-- **Arabic eval data.** `core/rag/src/test/resources/arabic/eval_cases.json` with 24 cases (12 orthography
-  normalisations, 4 sentence-splitting contracts, 5 retrieval rankings, 3 negative controls), run by
-  `ArabicEvalTest` in CI and on a monthly plan.
-
-### Changed
-
-- `targetSdk` moved to 36 with edge-to-edge insets and a generated baseline profile; `minSdk` stays at 28.
-- The licence, NOTICE and SBOM surfaces now render from one asset registry
-  (`app/src/main/assets/config/licences.json`) instead of hand-maintained licence lists.
-- Store copy, platform limits, graphics hashes and the screenshot set are data (`store/store-spec.json`,
-  `store/graphics/brand.json`), so a platform-limit change is an edit rather than a script change.
-- Release signing reads `keystore.properties`; a checkout without it builds an unsigned release by design,
-  so a missing key can never be mistaken for a signed artifact.
-- The sherpa-onnx runtime ships as a pinned local AAR under `engine/whisper/libs`, so the build
-  downloads no native dependency.
-- Chat persistence moved from a single transcript file to the conversation library, with a one-time
-  migration that keeps the old file as `conversation.json.migrated`.
-- The JVM suite, the Arabic eval and lint now run in GitHub Actions on every push and pull request.
-
-### Fixed
-
-- A grounded prompt larger than `n_batch` aborted llama.cpp and killed the UI; native prefill is now
-  chunked.
-- R8 renamed the JNI-reflected sherpa-onnx recognizer config fields, so dictation worked in debug and
-  failed only in the signed release with `NoSuchFieldError: decodingMethod`; a keep rule now pins the
-  package.
-- A silent input made Whisper hallucinate `(static)` into the composer; an RMS gate and a silence filter
-  now reject it before the transcript is shown.
-- A long projector filename squeezed a settings label into a one-character column; the row now weights,
-  wraps and ellipsises both sides.
-- Pausing and resuming a download could start two run loops; a run-id guard makes the older loop exit.
-- Cleartext HTTP was released in every build; it is now confined to the debug manifest, where the loopback
-  tests need it.
-
-### Security
-
-- No telemetry, analytics, crash reporting, accounts or ads; the only network feature is a model download
-  the user starts, to the host declared in `app.json`.
-- The offline-only switch refuses new network requests and cancels a running download before a socket is
-  opened.
-- Downloaded models are verified against the catalogue SHA-256 (and the GGUF magic) before installation.
-- Chats, documents, extracted text, embeddings, model files, the network log and reports live in
-  app-private storage; exports and shares leave only through an explicit user action.
-- Keystore material is git-ignored and never committed; the release APK is v2-signed and the AAB is
-  verified with `jarsigner` by the release gate.
-- Vulnerability reports go to a private GitHub advisory, never a public issue; see
-  [SECURITY.md](SECURITY.md).
-
-### Notes
-
-- **Quality evidence for this candidate:** 567 green JVM tests (`:app:testLibreDebugUnitTest` plus
-  `testDebugUnitTest`), 24/24 Arabic eval cases, Android lint with 0 errors, a four-screen screenshot
-  regression against committed baselines, the store validator and the release gate green on the signed
-  artifacts.
-- **Performance numbers are emulator numbers.** A 1.5B Q4_K_M model streams at about 4.5 tok/s with
-  roughly 1.39 GB peak RSS on the API 36 x86_64 emulator; prompt prefill dominates time to first token.
-  arm64 phone timings, thermals, battery and sunlight legibility are unmeasured.
-- **One model, one context.** One model is loaded at a time into a 2048-token context, with no GPU or NPU
-  offload.
-- **The APK is universal** (`arm64-v8a` + `x86_64`, about 139 MiB) with no ABI splits, and signing is
-  **v2 only** — no v3 or v4 signature yet.
-- **F-Droid is planned, not published.** The pinned prebuilt sherpa-onnx AAR still needs a source build in
-  the F-Droid recipe; the submission has not been opened.
-- **Play is not published either.** The bundle is built and verified, but closed testing has not started.
-  No store availability is claimed by this changelog, the README or the app.
-- **Dictation quality is emulator-measured.** The Arabic replay gate scores 28.77 % WER (gate ≤ 35 %) and
-  0.64 RTF on the emulator; the phone WER gate is still open.
