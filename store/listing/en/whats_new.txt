@@ -1,8 +1,5 @@
-2.2.1 — a trust patch after the app audit:
-- Lab audio opens Settings › Voice, where speech models live.
-- Back during transcription asks; Cancel responds at once.
-- Skipping the first download asks and stops it; notification Cancel works.
-- Offline-only mode stops a download without a phantom row.
-- Installed Download rows open the model page; Cancel asks first.
-- Privacy names the four requests; fixed the «سِرِّك» spelling.
-- The Lab announces start and result to the screen reader.
+2.2.2 — trust fixes, second batch:
+- The first-run model download action is always on screen.
+- "Get a model" opens a screen whose first download card is visible.
+- A legacy transcript says its coverage is unverified and offers re-transcription.
+- Re-transcribing reads the whole file and removes the old index entry.

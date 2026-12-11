@@ -941,41 +941,104 @@ private fun LazyListScope.libraryModelsSegment(
     onOpenHuggingFace: () -> Unit,
     onTrySmaller: (CatalogueEntry) -> Unit,
 ) {
-    item(key = "models:engine") {
-        SettingsSection(title = stringResource(R.string.library_engine_title)) {
-            SettingsRow(
-                label = selected?.displayName ?: stringResource(R.string.engine_no_model),
-                value = engineStatusLabel(status),
-            )
-            if (selected != null) {
+    val visible = order.entries.filter { entry ->
+        // One shared predicate with the download reconciler: if these two rules drift apart, the
+        // stale-card bug (visible card, "already installed" tap) comes back.
+        installed.none { model -> InstalledMatch.entryMatchesModel(entry, model) }
+    }
+
+    val engineBlock: LazyListScope.() -> Unit = {
+        item(key = "models:engine") {
+            SettingsSection(title = stringResource(R.string.library_engine_title)) {
+                SettingsRow(
+                    label = selected?.displayName ?: stringResource(R.string.engine_no_model),
+                    value = engineStatusLabel(status),
+                )
+                if (selected != null) {
+                    SettingsDivider()
+                    SettingsRow(label = stringResource(R.string.model_disk), value = selected.sizeLabel)
+                }
                 SettingsDivider()
-                SettingsRow(label = stringResource(R.string.model_disk), value = selected.sizeLabel)
-            }
-            SettingsDivider()
-            // AC-6/M5: import is an action, not a status row; a full-width button says it can be pressed.
-            Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.library_import_gguf))
-            }
-            when {
-                importing -> SettingsNote(stringResource(R.string.engine_importing))
-                importFailed -> SettingsNote(stringResource(R.string.library_import_failed))
-                selected == null -> SettingsNote(stringResource(R.string.library_engine_none))
+                // AC-6/M5: import is an action, not a status row; a full-width button says it can be pressed.
+                Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.library_import_gguf))
+                }
+                when {
+                    importing -> SettingsNote(stringResource(R.string.engine_importing))
+                    importFailed -> SettingsNote(stringResource(R.string.library_import_failed))
+                    selected == null -> SettingsNote(stringResource(R.string.library_engine_none))
+                }
             }
         }
     }
-    item(key = "models:engine-gap") { Spacer(Modifier.height(20.dp)) }
-    item(key = "models:on-device-label") {
-        SectionLabel(stringResource(R.string.library_on_device_title))
+
+    val availableBlock: LazyListScope.() -> Unit = {
+        item(key = "models:available-label") {
+            SectionLabel(stringResource(R.string.library_available_title))
+        }
+        if (visible.isEmpty()) {
+            item(key = "models:available-empty") {
+                EmptyCard(stringResource(R.string.library_available_empty))
+            }
+        } else {
+            itemsIndexed(visible, key = { _, entry -> "catalogue:" + entry.id }) { index, entry ->
+                Column {
+                    if (index > 0) Spacer(Modifier.height(10.dp))
+                    // A request is a row from the moment it is queued, so a second tap on the same model can
+                    // never silently replace a running transfer.
+                    val task = tasks.firstOrNull { it.entryId == entry.id }
+                    CatalogueCard(
+                        entry = entry,
+                        verdict = order.verdicts.getValue(entry.id),
+                        recommended = entry.id == order.recommendedId,
+                        task = task,
+                        progress = progress,
+                        timing = timingSummaries[entry.fileName],
+                        connectionBytesPerSecond = connectionBytesPerSecond,
+                        onStart = { onStart(entry) },
+                        onPause = { task?.let { onPauseTask(it.id) } },
+                        onResume = { task?.let { onResumeTask(it.id) } },
+                        onCancel = { task?.let { onCancelTask(it.id) } },
+                        onRetry = { task?.let { onRetryTask(it.id) } },
+                        onRemove = { task?.let { onRemoveTask(it.id) } },
+                        onTrySmaller = { onTrySmaller(entry) },
+                    )
+                }
+            }
+        }
+        // The rationale belongs to the download flow, not to the first catalogue card; it is shown
+        // after the cards so it can no longer push every model below the fold.
+        if (showNotificationRationale) {
+            item(key = "models:notifications-rationale") {
+                SettingsNote(stringResource(R.string.library_notifications_rationale))
+            }
+        }
     }
+
+    // FI-C3 / SC-C-03: from «احصل على نموذج» the first viewport used to hold the engine card, empty
+    // rows and a notification note — no downloadable model. With nothing installed the catalogue is
+    // the first section; the engine and the on-device empty card follow it.
     if (installed.isEmpty()) {
+        availableBlock()
+        item(key = "models:engine-gap") { Spacer(Modifier.height(20.dp)) }
+        engineBlock()
+        item(key = "models:on-device-gap") { Spacer(Modifier.height(20.dp)) }
+        item(key = "models:on-device-label") {
+            SectionLabel(stringResource(R.string.library_on_device_title))
+        }
         item(key = "models:on-device-empty") {
             EmptyCard(stringResource(R.string.library_on_device_empty))
         }
     } else {
+        engineBlock()
+        item(key = "models:engine-gap") { Spacer(Modifier.height(20.dp)) }
+        item(key = "models:on-device-label") {
+            SectionLabel(stringResource(R.string.library_on_device_title))
+        }
         itemsIndexed(installed, key = { _, model -> "installed:" + model.path }) { index, model ->
             Column {
                 if (index > 0) Spacer(Modifier.height(8.dp))
-                val fileName = model.path.substringAfterLast('/')
+                val fileName = model.path.substringAfterLast("/")
                 InstalledModelCard(
                     model = model,
                     selected = selected?.path == model.path,
@@ -989,50 +1052,8 @@ private fun LazyListScope.libraryModelsSegment(
                 )
             }
         }
-    }
-    item(key = "models:on-device-gap") { Spacer(Modifier.height(20.dp)) }
-    item(key = "models:available-label") {
-        SectionLabel(stringResource(R.string.library_available_title))
-    }
-    if (showNotificationRationale) {
-        item(key = "models:notifications-rationale") {
-            SettingsNote(stringResource(R.string.library_notifications_rationale))
-        }
-    }
-    val visible = order.entries.filter { entry ->
-        // One shared predicate with the download reconciler: if these two rules drift apart, the
-        // stale-card bug (visible card, "already installed" tap) comes back.
-        installed.none { model -> InstalledMatch.entryMatchesModel(entry, model) }
-    }
-    if (visible.isEmpty()) {
-        item(key = "models:available-empty") {
-            EmptyCard(stringResource(R.string.library_available_empty))
-        }
-    } else {
-        itemsIndexed(visible, key = { _, entry -> "catalogue:" + entry.id }) { index, entry ->
-            Column {
-                if (index > 0) Spacer(Modifier.height(10.dp))
-                // A request is a row from the moment it is queued, so a second tap on the same model can
-                // never silently replace a running transfer.
-                val task = tasks.firstOrNull { it.entryId == entry.id }
-                CatalogueCard(
-                    entry = entry,
-                    verdict = order.verdicts.getValue(entry.id),
-                    recommended = entry.id == order.recommendedId,
-                    task = task,
-                    progress = progress,
-                    timing = timingSummaries[entry.fileName],
-                    connectionBytesPerSecond = connectionBytesPerSecond,
-                    onStart = { onStart(entry) },
-                    onPause = { task?.let { onPauseTask(it.id) } },
-                    onResume = { task?.let { onResumeTask(it.id) } },
-                    onCancel = { task?.let { onCancelTask(it.id) } },
-                    onRetry = { task?.let { onRetryTask(it.id) } },
-                    onRemove = { task?.let { onRemoveTask(it.id) } },
-                    onTrySmaller = { onTrySmaller(entry) },
-                )
-            }
-        }
+        item(key = "models:on-device-gap") { Spacer(Modifier.height(20.dp)) }
+        availableBlock()
     }
     if (hasHuggingFaceSearch) {
         item(key = "models:web-gap") { Spacer(Modifier.height(20.dp)) }

@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.2.1`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.2.2`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -72,6 +72,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [72-audit-2.2-council.md](72-audit-2.2-council.md) | 2.2.0 audit ruling: Qiyas Council verdict, the user-lens per phase, and the ranked 2.2.2 program |
 | [audit-2.2/](audit-2.2/) | Eight 2.2.0 audit reports: journey, screens and states, interaction, accessibility, performance and motion, copy and claims, state integrity, fresh install |
 | [73-2.2.1-release-record.md](73-2.2.1-release-record.md) | 2.2.1 release record: the trust patch, gate log and publication |
+| [74-2.2.2-release-record.md](74-2.2.2-release-record.md) | 2.2.2 release record: the open P0 and the two first-viewport fixes, gate log and publication |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here

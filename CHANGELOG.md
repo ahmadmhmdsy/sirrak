@@ -5,13 +5,15 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
-## [Unreleased]
+## [2.2.2] - 2026-12-11
 
-2.2.2 work in progress: closing the highest-ranked open item from the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md), program row 1).
+The second trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes the open P0 and the two first-viewport gaps the council ranked next. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.
 
 ### Fixed
 
 - **A READY transcript no longer hides that it may cover only 29.5 s.** Audio items transcribed before 2.2.0 stored their text without recording how much of the file it covered, so a longer item showed «النص جاهز» and fed that fragment to the assistant. `MediaRecord` gains `transcriptCoverage`: absent in old index files (they load unchanged as `UNKNOWN`, no migration), written as `COMPLETE` by every new successful transcription. An unverified row says so in its status line, opens with an explanation, and offers the re-transcribe action; re-running removes the old retrieval document first, then indexes the new full transcript (state-integrity P0-2).
+- **Onboarding's decisive action is always on screen.** Step 3 used to put «تنزيل النموذج الموصى به» below the first viewport at 640 dp, so the page read as information and the only way forward was an unprompted scroll. The step content now scrolls above a pinned action bar holding download/finish, back and later; the download action is disabled while a transfer is active (fresh-install C2; screens C-02).
+- **«احصل على نموذج» lands on a model.** With nothing installed, Library › Models used to open on the engine card, empty rows and a notification note, with the first catalogue card below the fold. The catalogue section now comes first in that state, so the first card and its download action are visible without scrolling; the engine and on-device empty card follow it (fresh-install C3; screens C-03).
 
 ### Tests
 
@@ -35,7 +37,7 @@ The trust patch after the eight-seat 2.2.0 audit (reports in [docs/audit-2.2/](d
 
 ### Changed
 
-- Version 2.2.1 (versionCode 30); the hosted product version follows the build.
+- Version 2.2.2 (versionCode 31); the hosted product version follows the build.
 - Three dead page ids (MODELS, DOWNLOADS, MEDIA) are removed from the page registry, so the class of "push an id nobody contributes" now fails at compile time instead of silently closing the page stack.
 
 ### Tests

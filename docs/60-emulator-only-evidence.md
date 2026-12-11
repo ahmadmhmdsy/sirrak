@@ -1,6 +1,6 @@
 # Emulator-only evidence (AC-17)
 
-Status: **current** for the 1.6.0 through 2.2.1 releases (1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.2.1); no physical phone has been measured. This note is the written amendment the 1.6 plan calls AC-17: every
+Status: **current** for the 1.6.0 through 2.2.2 releases (1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.2, 2.2.1, 2.2.2); no physical phone has been measured. This note is the written amendment the 1.6 plan calls AC-17: every
 behaviour claim about the app in this release is evidenced on the Android emulator only. A physical phone is
 not provided for this programme (founder decision, 2026-12-05); no phone claim is made anywhere in the docs,
 the store copy or the site.

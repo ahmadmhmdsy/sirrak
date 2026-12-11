@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -305,101 +306,115 @@ fun OnboardingScreen(container: AppContext, modifier: Modifier = Modifier) {
     }
 
     ReadingColumn(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-                .navigationBarsPadding(),
-        ) {
-            Text(
-                text = stringResource(R.string.onboarding_step_counter, stepIndex + 1, steps.size),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LinearProgressIndicator(
-                progress = { (stepIndex + 1).toFloat() / steps.size.toFloat() },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
-            )
-            when (step) {
-                OnboardingStep.PRIVACY -> PrivacyStep()
-                OnboardingStep.LANGUAGE -> LanguageStep(
-                    selectedIndex = if (language == AppLanguage.ARABIC) 0 else 1,
-                    onSelect = { index ->
-                        settings.setLanguage(if (index == 0) AppLanguage.ARABIC else AppLanguage.ENGLISH)
-                    },
+        Column(Modifier.fillMaxSize()) {
+            // FI-C2 / SC-C-02: the decisive action must be visible without a scroll at 640 dp tall.
+            // The step's content scrolls; the action block is pinned below it, so step 3 never reads
+            // as an informational page whose only button is one guess away.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 16.dp, bottom = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.onboarding_step_counter, stepIndex + 1, steps.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OnboardingStep.MODEL -> ModelStep(
-                    profile = profile,
-                    recommendation = recommendation,
-                    installed = installed.isNotEmpty(),
-                    progress = progress,
-                    meteredDeclined = meteredDeclined,
-                    onDownload = { recommendation.entry?.let(requestDownload) },
-                    onRetry = { reason -> recommendation.entry?.let { retryDownload(it, reason) } },
+                LinearProgressIndicator(
+                    progress = { (stepIndex + 1).toFloat() / steps.size.toFloat() },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
                 )
-            }
-            if (step == OnboardingStep.MODEL && installed.isNotEmpty() && engine != null) {
-                Spacer(Modifier.height(20.dp))
-                ArabicSmokeTest(
-                    engine = engine,
-                    selectedModel = selectedModel,
-                    downloadActive = downloadActive,
-                )
-            }
-            Spacer(Modifier.height(28.dp))
-            when (step) {
-                OnboardingStep.PRIVACY, OnboardingStep.LANGUAGE -> {
-                    Button(
-                        onClick = { stepIndex = (stepIndex + 1).coerceAtMost(steps.lastIndex) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.onboarding_next))
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        if (stepIndex > 0) {
-                            TextButton(onClick = { stepIndex-- }) {
-                                Text(stringResource(R.string.onboarding_back))
-                            }
-                        } else {
-                            Spacer(Modifier.height(0.dp))
-                        }
-                        TextButton(onClick = { requestFinish(true) }) {
-                            Text(stringResource(R.string.onboarding_model_skip))
-                        }
-                    }
+                when (step) {
+                    OnboardingStep.PRIVACY -> PrivacyStep()
+                    OnboardingStep.LANGUAGE -> LanguageStep(
+                        selectedIndex = if (language == AppLanguage.ARABIC) 0 else 1,
+                        onSelect = { index ->
+                            settings.setLanguage(if (index == 0) AppLanguage.ARABIC else AppLanguage.ENGLISH)
+                        },
+                    )
+                    OnboardingStep.MODEL -> ModelStep(
+                        profile = profile,
+                        recommendation = recommendation,
+                        installed = installed.isNotEmpty(),
+                        progress = progress,
+                        meteredDeclined = meteredDeclined,
+                        onDownload = { recommendation.entry?.let(requestDownload) },
+                        onRetry = { reason -> recommendation.entry?.let { retryDownload(it, reason) } },
+                    )
                 }
-                OnboardingStep.MODEL -> {
-                    if (installed.isNotEmpty()) {
-                        Button(onClick = { finish(false) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.onboarding_finish))
-                        }
-                    } else {
+                if (step == OnboardingStep.MODEL && installed.isNotEmpty() && engine != null) {
+                    Spacer(Modifier.height(20.dp))
+                    ArabicSmokeTest(
+                        engine = engine,
+                        selectedModel = selectedModel,
+                        downloadActive = downloadActive,
+                    )
+                }
+            }
+            HorizontalDivider()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
+            ) {
+                when (step) {
+                    OnboardingStep.PRIVACY, OnboardingStep.LANGUAGE -> {
                         Button(
-                            onClick = { recommendation.entry?.let(requestDownload) },
-                            enabled = recommendation.entry != null && progress?.phase != DownloadPhase.DOWNLOADING,
+                            onClick = { stepIndex = (stepIndex + 1).coerceAtMost(steps.lastIndex) },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(R.string.onboarding_model_download))
+                            Text(stringResource(R.string.onboarding_next))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            if (stepIndex > 0) {
+                                TextButton(onClick = { stepIndex-- }) {
+                                    Text(stringResource(R.string.onboarding_back))
+                                }
+                            } else {
+                                Spacer(Modifier.height(0.dp))
+                            }
+                            TextButton(onClick = { requestFinish(true) }) {
+                                Text(stringResource(R.string.onboarding_model_skip))
+                            }
                         }
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        // Wave-2 onboarding polish pulled in here: step 3 can go back too.
-                        if (stepIndex > 0) {
-                            TextButton(onClick = { stepIndex-- }) {
-                                Text(stringResource(R.string.onboarding_back))
+                    OnboardingStep.MODEL -> {
+                        if (installed.isNotEmpty()) {
+                            Button(onClick = { finish(false) }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.onboarding_finish))
                             }
                         } else {
-                            Spacer(Modifier.height(0.dp))
+                            Button(
+                                onClick = { recommendation.entry?.let(requestDownload) },
+                                // A running transfer already owns the destination; a second tap must
+                                // not start a parallel download from the pinned action.
+                                enabled = recommendation.entry != null && !downloadActive,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.onboarding_model_download))
+                            }
                         }
-                        TextButton(onClick = { requestFinish(true) }) {
-                            Text(stringResource(R.string.onboarding_model_later))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            // Wave-2 onboarding polish pulled in here: step 3 can go back too.
+                            if (stepIndex > 0) {
+                                TextButton(onClick = { stepIndex-- }) {
+                                    Text(stringResource(R.string.onboarding_back))
+                                }
+                            } else {
+                                Spacer(Modifier.height(0.dp))
+                            }
+                            TextButton(onClick = { requestFinish(true) }) {
+                                Text(stringResource(R.string.onboarding_model_later))
+                            }
                         }
                     }
                 }

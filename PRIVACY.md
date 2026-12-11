@@ -1,6 +1,6 @@
 # Sirrak privacy policy
 
-Last updated: 2026-12-11 · Policy version 4 · Applies to 2.2.1 (versionCode 30).
+Last updated: 2026-12-11 · Policy version 4 · Applies to 2.2.2 (versionCode 31).
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/privacy/>. The app opens this page from
@@ -73,7 +73,7 @@ downloading a speech or embedding model file from a direct link you paste.
   check, font fetch or asset download that could phone home on its own.
 
 The optional Hugging Face token is held in memory for the current session only; the app never writes it to
-storage, the network log or a report. There is no "remember this token" option in 2.2.1.
+storage, the network log or a report. There is no "remember this token" option in 2.2.2.
 
 **Offline-only mode** is a switch in **Settings → Privacy & data**. When it is on, the app refuses every new
 network request and cancels a running download; the check runs before a socket is opened, so neither a
@@ -139,7 +139,7 @@ no form and no cookie, and it does not collect, store or process anything about 
 ## Changes to this policy
 
 This policy is versioned with the app: version 4 was introduced with 2.2.0 (10 December 2026) and still
-applies to 2.2.1, which changes no data practice. That version bump declares the direct-link download you
+applies to 2.2.2, which changes no data practice. That version bump declares the direct-link download you
 paste as the fourth user-initiated network request. Material changes
 will be shown in the app before they take effect, and this page keeps the same URL. If a future version adds
 a network feature or stores something new, this document will say so before that version ships.
