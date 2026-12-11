@@ -214,6 +214,7 @@ class ModelDownloaderTest {
         val downloader = downloader(FakeTransport(payload), onActiveChanged = { phases += it })
         downloader.start(entry(size = payload.size.toLong(), sha = shaOf(payload)))
         await(downloader, DownloadPhase.INSTALLED)
+        awaitIdleReport(phases)
         assertTrue("expected an active=true report, got $phases", phases.contains(true))
         assertEquals("expected the first report to be active, got $phases", true, phases.first())
         assertEquals("the last report must be idle, got $phases", false, phases.last())
@@ -230,10 +231,12 @@ class ModelDownloaderTest {
         }
         downloader.pause()
         await(downloader, DownloadPhase.PAUSED)
+        awaitIdleReport(phases)
         val afterPause = phases.toList()
         assertTrue("pause must report idle, got $afterPause", afterPause.last() == false)
         downloader.resume()
         await(downloader, DownloadPhase.INSTALLED)
+        awaitIdleReport(phases)
         assertTrue("resume must report active again, got $phases", phases.count { it } >= 2)
         assertEquals("the last report must be idle, got $phases", false, phases.last())
     }
@@ -265,6 +268,7 @@ class ModelDownloaderTest {
         downloader.start(entry(size = payload.size.toLong(), sha = shaOf(payload)))
         val failed = await(downloader, DownloadPhase.FAILED)
         assertEquals(DownloadReasons.OFFLINE_MODE, failed.reason)
+        awaitIdleReport(phases)
         assertTrue("expected an active=true report, got $phases", phases.contains(true))
         assertEquals("the last report must be idle, got $phases", false, phases.last())
     }
@@ -343,7 +347,12 @@ class ModelDownloaderTest {
         )
     }
 
-    private suspend fun await(
+    /** The keep-alive seam is reported from the downloader thread: wait for the idle report, not for a snapshot. */
+private suspend fun awaitIdleReport(phases: List<Boolean>) = withTimeout(5_000) {
+    while (phases.isEmpty() || phases.last()) kotlinx.coroutines.delay(5)
+}
+
+private suspend fun await(
         downloader: ModelDownloader,
         phase: DownloadPhase,
         timeoutMs: Long = 15_000,
