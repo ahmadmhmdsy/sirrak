@@ -66,5 +66,8 @@ dependencies {
     // like the sherpa-onnx AAR, so the build needs no network. The engine decision is docs/70.
     implementation(mapOf("name" to "tesseract4android-4.9.0", "ext" to "aar"))
     implementation(libs.kotlinx.coroutines.android)
+    // The Nano vocabulary ships as JSON (vocab.json) so a retrained package needs no code change;
+    // only the Json reader is used, so the engine does not need the serialization compiler plugin.
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }
