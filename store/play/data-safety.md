@@ -1,17 +1,17 @@
-# Google Play — Data safety answers (2.2.8, verified 2026-12-11)
+# Google Play — Data safety answers (2.2.9, verified 2026-12-12)
 
 These answers match the shipped code. They are written to copy-paste into Play Console → App content →
 Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 2.2.8 has four user-initiated network features, not
-one, and two of them send user input off the device. Answer:
+**Read this before answering in the console.** 2.2.9 has four user-initiated network features, not
+one, and two of them send user-authored input off the device. Answer:
 
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All four are optional and user-started — nothing is sent in the background, on launch or without a tap. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:47-80` (four endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
-| Does your app share data with third parties? | **Yes — the same search text goes to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. | as above; must match the in-app network log and `PRIVACY.md`. |
+| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All four are optional and user-started: no request happens without a tap that asked for it. A download you already requested may start by itself when the app opens on an unmetered network or when Wi-Fi returns, and it may continue while the app is backgrounded in a data-sync foreground service; it carries only the repository and file name you asked for. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:47-80` (four endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
+| Does your app share data with third parties? | **Yes — the words you tap Search with, or the repository/file name of the model you chose, go to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. | as above; must match the in-app network log and `PRIVACY.md`. |
 
 Every other declared data type — messages, files and docs, audio, app activity, device or other IDs,
 location, personal info, financial info, health, contacts, calendar, photos/videos, advertising ID —
@@ -19,7 +19,9 @@ is **not collected** and **not shared**: it stays in app-private storage and nev
 
 If a reviewer asks why a file download is not "sharing": it is a transfer of a public file the user
 asked for. The search text and any direct-link URL you paste are the only user-authored inputs that
-leave the device; neither is stored by Sirrak, and both are covered by the row above.
+leave the device; neither is stored by Sirrak, and both are covered by the row above. A direct-link
+download goes to the host in the URL you pasted and is recorded in the on-device network log under the
+model-download row, with that host shown.
 
 The app does bundle one data asset: `assets/tessdata/ara.traineddata`, a 1.4 MB Arabic OCR data file
 (1,432,056 B) for the Lab's image task. It is app content, not user data, and is never transmitted.

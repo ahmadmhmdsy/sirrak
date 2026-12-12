@@ -5,6 +5,32 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.2.9] - 2026-12-12
+
+The ninth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 13 and the deliverable part of item 14. No new feature, endpoint, permission, model, dependency or licence; every device claim is an emulator claim on sirrak36.
+
+### Fixed
+
+- **The OCR editor stays above the soft keyboard (A11Y-P1-04).** The shared `PageScaffold` puts its body column under `Modifier.imePadding()`, so a Lab OCR page whose result field takes focus is inset above the on-screen keyboard instead of being covered by it. Every pushed page that uses the scaffold inherits the inset; pages with their own scroll container keep their behaviour. The API 36 AOSP emulator has no soft keyboard, so the inset is proven at the modifier level and the keyboard walk stays an evidence debt.
+- **The Lab result field keeps its own direction on an English UI (A11Y-P1-06).** The field now carries `textStyle = typography.bodyLarge.copy(textDirection = TextDirection.Content)` inside RTL chrome, so extracted Arabic aligns by its first strong character while the surrounding labels stay in the interface direction. Device-proven on the release-signed build by an ink centroid of 0.467 in the English context versus 0.528 in the Arabic one.
+- **Attached images are decoded off the main thread (PM-P1-2).** `ChatStore.prepareImageInputs` wraps the staging-file read and the image preparation in `withContext(Dispatchers.Default)`, so the chat does not wait behind a photo decode; the vision tests assert the `DefaultDispatcher-worker` thread.
+- **The language segmented values no longer ellipsize.** «تلقائي — لغة رسالتك» / "Automatic — your message language" are now «تلقائي» / "Automatic"; the explanatory sentence under the control is unchanged.
+- **The Lab audio card prints its real limits (A11Y-P2-01).** The card rendered the raw `%1$d` / `%2$d` placeholders because the limits string was formatted without its arguments; it now formats the one limits owner (`LabAudioLimits`: 10 minutes / 100 MiB) in both languages, and a device test asserts the formatted line and the disappearance of the placeholder.
+
+### Changed
+
+- **Cold start is measured on the release build (PM-P1-1).** Five cold launches of the final signed build gave `TotalTime` 2330, 1796, 1712, 1665 and 1664 ms (the first after install is the outlier; the steady value is ≈1.7 s). No startup work moved, so these are the baseline the next performance work must beat.
+- **Text-scale screenshot baselines, and the artifact they expose (A11Y-P1-03).** `scripts/ui-regression.ps1` gained `-FontScale`: 1.3× and 2.0× runs write their own checked-in baselines and restore the device font scale, and navigation taps by accessibility text so the bar and segmented control are hit at any scale. All three baselines (1.0, 1.3, 2.0) are committed. The 200 % artifact itself is not fixed — the bottom-navigation label «الإعدادات» ellipsizes to «الإعداد…» — so the item is narrowed and carried to 2.3.0.
+- **Store screenshots have real 2.2.9 provenance (CC-P1-2).** All eight Play frames were re-captured from the final signed APK on emulator-5554 (1080×2400), `store/screenshots/README.md` now records the artifact digest, the capture device and date, per-frame acquisition notes and the digest of every file, and the 720×1280 site copies were regenerated from them.
+- **Data-safety text and claims corrected (CC-P1-5, CC-P1-3).** A pasted direct-link model download shares the `model_download` endpoint id with catalogue downloads, so the data-safety table now places it in that row instead of claiming a separate `direct_link` log entry; the four user-initiated features and the two that send user input are stated exactly. Version-bearing claims read 2.2.9 / versionCode 38 and are re-validated by the claim, store and site gates.
+
+### Tests
+
+- `LabResultDirectionDeviceTest` (new, 2): the OCR result field re-aligns by content in an English direction context and in an Arabic one.
+- `LabOcrScreenDeviceTest` (3): the Lab task list prints the audio limits from `LabAudioLimits` and the page keeps its announced states.
+- Connected suite on the release-signed, R8-disabled build of the same source: 9/9 PASS. TessOcr device runs: printed page listening 20 lines / CER 1.26 %, photo page 20 lines / CER 1.13 %. The JVM suite grows from 1,338 to 1,339 tests, 0 failures: `ChatStoreVisionTest` gains one case asserting image preparation runs on the default dispatcher.
+- Checked-in baselines: `scripts/ui-baseline/font-130/` and `font-200/` (5 screens each) and a corrected design-scale `library-media` capture.
+
 ## [2.2.8] - 2026-12-11
 
 The eighth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program items 11 and 12. No new feature, endpoint, permission, model or licence; every device claim is an emulator claim on sirrak36.

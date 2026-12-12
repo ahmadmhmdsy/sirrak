@@ -1,4 +1,4 @@
-2.2.8 — accessibility and control fixes, eighth batch:
-- Busy voice rows no longer take taps: one busy rule covers import, install, delete and retry, and a busy row is announced as disabled instead of ignoring the tap.
-- A failed dictation-engine load names its reason and retries in place from Settings > Voice, and the chat strip opens voice settings when the load failed.
-- Cancelling the picker no longer shows an error, and tapping a finished download notification opens Library > Downloads.
+2.2.9 — reliability and accessibility fixes, ninth batch:
+- The OCR editor stays visible above the keyboard, and the Lab result field keeps its own text direction on an English interface.
+- Attached images are decoded off the main thread, so the chat stays responsive while a photo is prepared.
+- Cold start is measured on the release build, and screenshot baselines now cover 1.3x and 2.0x text sizes.

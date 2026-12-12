@@ -1,6 +1,6 @@
 # Sirrak privacy policy
 
-Last updated: 2026-12-11 · Policy version 4 · Applies to 2.2.8 (versionCode 37).
+Last updated: 2026-12-12 · Policy version 4 · Applies to 2.2.9 (versionCode 38).
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/privacy/>. The app opens this page from
@@ -139,7 +139,7 @@ no form and no cookie, and it does not collect, store or process anything about 
 ## Changes to this policy
 
 This policy is versioned with the app: version 4 was introduced with 2.2.0 (10 December 2026) and still
-applies to 2.2.8, which changes no data practice. The 2.2.8 bump adds no data path (voice-card busy states,
+applies to 2.2.9, which changes no data practice. The 2.2.9 bump adds no data path (keyboard padding, the Lab result field text direction, an image decode moved off the main thread, cold-start timing and the release screenshot capture all stay on the device); the 2.2.8 bump added no data path (voice-card busy states,
 a retried model load and notification routing all stay on the device); the 2.2.7 bump added no data path
 either (Lab announcements and an OCR cancel stay on the device); the 2.2.5 bump made a Lab job app-scoped, so leaving the page or a process restart keeps the run and its text; the 2.2.4 bump made a failed restore put the previous
 data back; the 2.2.3 bump added the durable download queue; the
