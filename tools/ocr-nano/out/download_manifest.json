@@ -1,0 +1,194 @@
+{
+ "note": "Downloaded from https://huggingface.co/ahmadsy/arabic-ocr-nano/resolve/main/<path> on 2026-12-12. official_* values come from https://huggingface.co/api/models/ahmadsy/arabic-ocr-nano/tree/main?recursive=true. Non-LFS files expose a git blob sha1 in the tree API, so only size is compared there; their sha256 is computed locally.",
+ "files": [
+  {
+   "path": "arabic_ocr_nano/weights/det.onnx",
+   "bytes": 3719869,
+   "sha256": "3e94fd4676dfd9849d24218c6192a51cb5ddc0055899afea92c7bfcd7575a332",
+   "official_bytes": 3719869,
+   "official_sha256": "3e94fd4676dfd9849d24218c6192a51cb5ddc0055899afea92c7bfcd7575a332",
+   "size_matches_tree": true,
+   "sha256_matches_lfs": true
+  },
+  {
+   "path": "arabic_ocr_nano/weights/det.int8.onnx",
+   "bytes": 961773,
+   "sha256": "d00b7007c2aad66b540df1993aca155d86d8205c996d1f66e9a833a7a80af458",
+   "official_bytes": 961773,
+   "official_sha256": "d00b7007c2aad66b540df1993aca155d86d8205c996d1f66e9a833a7a80af458",
+   "size_matches_tree": true,
+   "sha256_matches_lfs": true
+  },
+  {
+   "path": "arabic_ocr_nano/weights/rec.onnx",
+   "bytes": 3736662,
+   "sha256": "71117eb17bbd5a29ddf716b4aec1e9be3aa67d164a569b3c4e94aeeace5ed73f",
+   "official_bytes": 3736662,
+   "official_sha256": "71117eb17bbd5a29ddf716b4aec1e9be3aa67d164a569b3c4e94aeeace5ed73f",
+   "size_matches_tree": true,
+   "sha256_matches_lfs": true
+  },
+  {
+   "path": "arabic_ocr_nano/weights/rec.int8.onnx",
+   "bytes": 959746,
+   "sha256": "8012e1a364d293f4f7b300ed0c1ced34fa7cea6d5e8bb6237a091406deff2e03",
+   "official_bytes": 959746,
+   "official_sha256": "8012e1a364d293f4f7b300ed0c1ced34fa7cea6d5e8bb6237a091406deff2e03",
+   "size_matches_tree": true,
+   "sha256_matches_lfs": true
+  },
+  {
+   "path": "arabic_ocr_nano/weights/vocab.json",
+   "bytes": 7620,
+   "sha256": "669a3c3a1126d72f4c51345946fd25f986ef1aa4781755c9aab0f17c6d5745fb",
+   "official_bytes": 7620,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/pipeline.py",
+   "bytes": 17495,
+   "sha256": "e69dd7950c73d4e5b3e3684bda480eecc8ed43164197f74ad930af589c75efa5",
+   "official_bytes": 17495,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/detector.py",
+   "bytes": 10726,
+   "sha256": "c5e0dbf5eea0742eb6f993dfad346d17d172d5f07e03312b9114d2f8e3aaf10a",
+   "official_bytes": 10726,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/recognizer.py",
+   "bytes": 5087,
+   "sha256": "0c8197fdc6739732f66d5694cce9fadf9876e2270775f940ba0f743b13125a31",
+   "official_bytes": 5087,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/charset.py",
+   "bytes": 8537,
+   "sha256": "8d6a1ba9af69fd8a173249ca11b7b1c95778f9abfd12265dfa1f963202d46297",
+   "official_bytes": 8537,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/lineseg.py",
+   "bytes": 2646,
+   "sha256": "00dbc477e7a9bc433f467e6b6d635bebcc791e987a6d673df552040890204a87",
+   "official_bytes": 2646,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/__init__.py",
+   "bytes": 235,
+   "sha256": "f3c7e8de7d622b1a48198dd8754ee9e8c9c5ac74660a3199fd89a92df8cb0c1d",
+   "official_bytes": 235,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "arabic_ocr_nano/tashkeel_labels.py",
+   "bytes": 4077,
+   "sha256": "356b96482af783b18b9954a16b6a7b6baf0b30750542586d4c8545a726102747",
+   "official_bytes": 4077,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "example.py",
+   "bytes": 516,
+   "sha256": "296a64ecf5c954840444265eb08ffc7ea11a4bfa8e02e6a9521d82f58f446f8e",
+   "official_bytes": 516,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "README.md",
+   "bytes": 13367,
+   "sha256": "2af358b2448fbb7cfe0192ecd51b82f705a56a548bf672fc90d6645b92d09a2a",
+   "official_bytes": 13367,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "README.ar.md",
+   "bytes": 3818,
+   "sha256": "37aabed52731911dbc7cd514d67136bc697a2b0cc857b281e4056d93f782326b",
+   "official_bytes": 3818,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "LICENSE",
+   "bytes": 1495,
+   "sha256": "6513e47ed8fe44ccd15eaee94056763a1af589308fd79767211d04b1a78ad214",
+   "official_bytes": 1495,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "LICENSE-WEIGHTS.md",
+   "bytes": 832,
+   "sha256": "59da13fad4a8885eeeb9c2b552c45b0d7cb710849dc09b2f547c0e2f10d1b701",
+   "official_bytes": 832,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "NOTICE.md",
+   "bytes": 1002,
+   "sha256": "b1c58c4397e8fa7eb42fb6c1f19a8783f51eff5162b165893dea230ff28c2639",
+   "official_bytes": 1002,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "CITATION.cff",
+   "bytes": 454,
+   "sha256": "8309758629e2ea816ef16cc018a4d64f4852ae73e393dec1b4ae2199c47a722d",
+   "official_bytes": 454,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "pyproject.toml",
+   "bytes": 1094,
+   "sha256": "ca915d1ddb67e6679dd719a348dd9e0344972ff9ab10575a1d2ccc4b75f53fdc",
+   "official_bytes": 1094,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  },
+  {
+   "path": "fonts.txt",
+   "bytes": 2654,
+   "sha256": "774d157941b63cc7630220ae170d67aab7d9544a6de041ed9a61a2810def5b38",
+   "official_bytes": 2654,
+   "official_sha256": null,
+   "size_matches_tree": true,
+   "sha256_matches_lfs": null
+  }
+ ]
+}
