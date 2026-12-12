@@ -14,7 +14,7 @@
     <string name="language_english">English</string>
     <string name="settings_language_note">تغيير اللغة يعيد تحميل الواجهة ويحفظ اختيارك.</string>
     <string name="settings_response_language">لغة الرد</string>
-    <string name="response_language_auto">تلقائي — لغة رسالتك</string>
+    <string name="response_language_auto">تلقائي</string>
     <string name="settings_response_language_note">لغة إجابات المساعد. «تلقائي» يتبع لغة آخر رسالة كتبتها، ويمكنك تثبيت اللغة من هنا.</string>
     <string name="settings_font_scale">حجم النص</string>
     <string name="settings_font_scale_note">يكبّر النص فقط، دون تغيير التخطيط. يُطبَّق فورًا ويُحفظ.</string>

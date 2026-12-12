@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
@@ -1740,8 +1741,9 @@ class ChatStore(
         beginTurn()
         beginStage(Stage.PREPARING)
         job = scope.launch {
-            // Image bytes are read and prepared off the main thread; a failure fails the turn with a
-            // stable reason instead of asking the model about an image it never received.
+            // PM-P1-2: image bytes are read and prepared on Dispatchers.Default, not on the scope
+            // the turn was launched on (the app scope is Main.immediate); a failure fails the turn
+            // with a stable reason instead of asking the model about an image it never received.
             val images = prepareImageInputs(imageAttachments)
             if (images == null) {
                 update(assistantId) {
@@ -1760,22 +1762,29 @@ class ChatStore(
     /**
      * M9: reads every queued image's stored bytes and hands them to [ImagePreparer]. Empty means the
      * turn has no images; null means at least one image could not be prepared.
+     *
+     * PM-P1-2: this is a disk read and a full JPEG decode, so it runs on [Dispatchers.Default] (the
+     * caller's scope is the app's Main.immediate scope). The previous comment claimed this already
+     * happened; it did not, and a large photo blocked the frame that started the turn.
      */
-    private fun prepareImageInputs(attachments: List<Attachment>): List<ImageInput>? {
+    private suspend fun prepareImageInputs(attachments: List<Attachment>): List<ImageInput>? {
         val images = attachments.filter { it.kind == AttachmentKind.IMAGE }
         if (images.isEmpty()) return emptyList()
         val store = this.attachments ?: return null
         val preparer = imagePreparer ?: return null
         val conversation = conversationId ?: return null
-        val prepared = ArrayList<ImageInput>(images.size)
-        for (attachment in images) {
-            val bytes = runCatching {
-                store.open(conversation, attachment)?.use { it.readBytes() }
-            }.getOrNull() ?: return null
-            val input = runCatching { preparer.prepare(bytes, attachment.mimeType) }.getOrNull() ?: return null
-            prepared += input
+        return withContext(Dispatchers.Default) {
+            val prepared = ArrayList<ImageInput>(images.size)
+            for (attachment in images) {
+                val bytes = runCatching {
+                    store.open(conversation, attachment)?.use { it.readBytes() }
+                }.getOrNull() ?: return@withContext null
+                val input = runCatching { preparer.prepare(bytes, attachment.mimeType) }.getOrNull()
+                    ?: return@withContext null
+                prepared += input
+            }
+            prepared
         }
-        return prepared
     }
 
     /**

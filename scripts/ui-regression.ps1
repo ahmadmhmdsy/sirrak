@@ -22,7 +22,10 @@ param(
     [string]$Serial = "emulator-5554",
     [int]$MaxDistance = 8,
     [switch]$UpdateBaseline,
-    [int]$BootTimeoutSeconds = 120
+    [int]$BootTimeoutSeconds = 120,
+    # A11Y-P1-03: compare or capture at a system font scale. The design bar is 1.3x and 2.0x;
+    # 0 (the default) leaves the device as it is and keeps the original gate path unchanged.
+    [double]$FontScale = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -32,6 +35,13 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Adb = if ($env:ANDROID_HOME) { Join-Path $env:ANDROID_HOME "platform-tools/adb.exe" } else { "adb" }
 $BaselineDir = Join-Path $PSScriptRoot "ui-baseline"
 $CurrentDir = Join-Path $PSScriptRoot "ui-current"
+if ($FontScale -gt 0) {
+    # A scale run gets its own checked-in baseline and its own throwaway capture directory, so the
+    # default-scale gate baseline is never overwritten by a large-text capture.
+    $ScaleTag = "font-" + [int]([Math]::Round($FontScale * 100))
+    $BaselineDir = Join-Path $BaselineDir $ScaleTag
+    $CurrentDir = Join-Path $PSScriptRoot ("ui-current-" + $ScaleTag)
+}
 $BaselineFile = Join-Path $BaselineDir "baseline.json"
 $StatusBarHeight = 110
 $NavBarHeight = 150
@@ -41,6 +51,15 @@ function Invoke-Adb {
     $out = & $Adb -s $Serial @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw ("adb {0} failed: {1}" -f ($Arguments -join " "), ($out -join " ")) }
     return ($out -join "`n")
+}
+
+$OriginalFontScale = $null
+function Restore-FontScale {
+    if ($null -ne $script:OriginalFontScale) {
+        Invoke-Adb @("shell", "settings", "put", "system", "font_scale", $script:OriginalFontScale) | Out-Null
+        Write-Host "Font scale restored to $script:OriginalFontScale"
+        $script:OriginalFontScale = $null
+    }
 }
 
 function Save-Screenshot {
@@ -106,6 +125,30 @@ function Tap-Scaled {
     Invoke-Adb @("shell", "input", "tap", "$x", "$y") | Out-Null
 }
 
+# A11Y-P1-03: a fraction of the screen is a stable target only at the design scale. At 1.3x and
+# 2.0x the bottom bar and the Library segmented control grow and move, so the capture taps the
+# element by its accessibility text and falls back to the old fraction only when it is absent.
+function Tap-Text {
+    param([string]$Text, [double]$FallbackX, [double]$FallbackY)
+    try {
+        Invoke-Adb @("shell", "uiautomator", "dump", "/sdcard/ui-regression.xml") | Out-Null
+        $raw = Invoke-Adb @("shell", "cat", "/sdcard/ui-regression.xml")
+        $doc = [xml]($raw -join "`n")
+        foreach ($node in $doc.SelectNodes("//node")) {
+            if ($node.GetAttribute("text") -eq $Text) {
+                $bounds = $node.GetAttribute("bounds")
+                if ($bounds -match "\[(\d+),(\d+)\]\[(\d+),(\d+)\]") {
+                    $x = [int](([int]$Matches[1] + [int]$Matches[3]) / 2)
+                    $y = [int](([int]$Matches[2] + [int]$Matches[4]) / 2)
+                    Invoke-Adb @("shell", "input", "tap", "$x", "$y") | Out-Null
+                    return
+                }
+            }
+        }
+    } catch { }
+    Tap-Scaled $FallbackX $FallbackY
+}
+
 Write-Host "Serial: $Serial"
 $size = Invoke-Adb @("shell", "wm", "size")
 # An "wm size" override (used to reproduce the Nawa_Phone 720x1280 baseline on a larger AVD)
@@ -116,6 +159,15 @@ if (-not $match.Success) { throw "could not read screen size: $size" }
 $script:ScreenWidth = [int]$match.Groups[1].Value
 $script:ScreenHeight = [int]$match.Groups[2].Value
 Write-Host "Screen: $script:ScreenWidth x $script:ScreenHeight"
+
+if ($FontScale -gt 0) {
+    $OriginalFontScale = (Invoke-Adb @("shell", "settings", "get", "system", "font_scale")).Trim()
+    if (-not $OriginalFontScale) { $OriginalFontScale = "1.0" }
+    $scaleText = $FontScale.ToString("0.0#", [System.Globalization.CultureInfo]::InvariantCulture)
+    Invoke-Adb @("shell", "settings", "put", "system", "font_scale", $scaleText) | Out-Null
+    Start-Sleep -Milliseconds 800
+    Write-Host "Font scale: $scaleText (was $OriginalFontScale)"
+}
 
 if ($UpdateBaseline) {
     New-Item -ItemType Directory -Force -Path $BaselineDir | Out-Null
@@ -133,24 +185,24 @@ $screens = @(
         # cover the two Library segments, the Lab task list and the Settings doorway. 2.2.0 has four
         # bottom tabs (Chat, Library, Lab, Settings) in RTL order, so the tab centres are at 0.125 /
         # 0.375 / 0.625 / 0.875 of the width, not the 3-tab 0.166 / 0.5 / 0.833.
-        Tap-Scaled 0.625 0.91 | Out-Null
+        Tap-Text "المكتبة" 0.625 0.91 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "library-models.png")
     } },
     @{ Name = "library-media"; Capture = {
         # Left segment of the Library segmented control; the empty shelf names the accepted formats (C10).
-        Tap-Scaled 0.17 0.20 | Out-Null
+        Tap-Text "الوسائط" 0.17 0.20 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "library-media.png")
     } },
     @{ Name = "lab-tasks"; Capture = {
         # The fourth tab (2.2.0): both implemented tasks with their ready state and the honest footer.
-        Tap-Scaled 0.375 0.91 | Out-Null
+        Tap-Text "المختبر" 0.375 0.91 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "lab-tasks.png")
     } },
     @{ Name = "settings-top"; Capture = {
-        Tap-Scaled 0.125 0.91 | Out-Null
+        Tap-Text "الإعدادات" 0.125 0.91 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "settings-top.png")
     } }
@@ -177,10 +229,12 @@ if ($UpdateBaseline) {
         generatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
         device = $Serial
         screen = "$script:ScreenWidth x $script:ScreenHeight"
+        fontScale = $(if ($FontScale -gt 0) { $FontScale } else { $null })
         note = "Captured from a clean launch; status bar and nav bar are cropped before hashing."
         screens = $results
     }
     $payload | ConvertTo-Json -Depth 5 | Set-Content -Path $BaselineFile -Encoding utf8
+    Restore-FontScale
     Write-Host "Baseline updated: $BaselineFile"
     exit 0
 }
@@ -201,10 +255,12 @@ foreach ($result in $results) {
 }
 
 if ($failed -gt 0) {
+    Restore-FontScale
     Write-Host ""
-    Write-Host "Screenshot regression: $failed screen(s) changed. Review scripts/ui-current/, then"
+    Write-Host "Screenshot regression: $failed screen(s) changed. Review $CurrentDir, then"
     Write-Host "rerun with -UpdateBaseline if the change is intended."
     exit 1
 }
+Restore-FontScale
 Write-Host "Screenshot regression: all $($results.Count) screens match the baseline."
 exit 0

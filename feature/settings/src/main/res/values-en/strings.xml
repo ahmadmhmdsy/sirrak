@@ -14,7 +14,7 @@
     <string name="language_english">English</string>
     <string name="settings_language_note">Changing the language reloads the interface and remembers your choice.</string>
     <string name="settings_response_language">Answer language</string>
-    <string name="response_language_auto">Automatic — your message language</string>
+    <string name="response_language_auto">Automatic</string>
     <string name="settings_response_language_note">The language the assistant answers in. Automatic follows the language of your last message; you can pin Arabic or English here.</string>
     <string name="settings_font_scale">Text size</string>
     <string name="settings_font_scale_note">Scales text only, not layout. Applies instantly and is remembered.</string>

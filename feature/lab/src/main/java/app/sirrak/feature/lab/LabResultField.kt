@@ -22,17 +22,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.sirrak.core.design.statusLiveRegion
 import kotlinx.coroutines.delay
 
 /**
- * The editable result both Lab tasks end with. The recognised text is Arabic document or speech text even
- * in the English interface, so the field is right-to-left; digits and Latin runs keep their own direction
- * inside the line, and the user may edit freely before copy or share.
+ * The editable result both Lab tasks end with. The page chrome stays right-to-left (the label and the
+ * buttons around the field are Arabic UI), but the paragraph follows its own content: an English page
+ * laid out as RTL put its punctuation on the wrong edge (A11Y-P1-06). [TextDirection.Content] gives
+ * each paragraph the direction of its first strong character, the policy the chat prose already uses
+ * (DESIGN.md:227,246), so Arabic, English and mixed results each read correctly.
  */
 @Composable
 internal fun LabResultEditor(
@@ -50,9 +54,11 @@ internal fun LabResultEditor(
             OutlinedTextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(LAB_RESULT_FIELD_TAG),
                 minLines = 6,
-                textStyle = MaterialTheme.typography.bodyLarge,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    textDirection = TextDirection.Content,
+                ),
                 label = { Text(stringResource(R.string.lab_result_hint)) },
             )
         }
@@ -111,3 +117,6 @@ private fun shareText(context: Context, title: String, text: String) {
     }
     context.startActivity(Intent.createChooser(send, title))
 }
+
+/** Test seam (A11Y-P1-06): the one editable result both Lab tasks show, so a device test can capture it. */
+const val LAB_RESULT_FIELD_TAG: String = "lab-result-field"

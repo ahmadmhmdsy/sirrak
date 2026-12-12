@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.sirrak.core.design.LocalAppContext
 import app.sirrak.core.design.SirrakTheme
+import app.sirrak.core.lab.LabAudioLimits
 import app.sirrak.core.lab.LabImage
 import app.sirrak.core.lab.LabOcrException
 import app.sirrak.core.lab.LabOcrFailure
@@ -71,11 +72,26 @@ class LabOcrScreenDeviceTest {
         compose.setContent {
             CompositionLocalProvider(LocalAppContext provides AppContext(AppConfig())) {
                 SirrakTheme(mode = ThemeMode.SYSTEM) {
-                    LabScreen(tasks = listOf(LabTasks.OCR_ID), onOpenTask = { opened = it })
+                    LabScreen(
+                        tasks = listOf(LabTasks.OCR_ID, LabTasks.AUDIO_TRANSCRIBE_ID),
+                        onOpenTask = { opened = it },
+                    )
                 }
             }
         }
         compose.onNodeWithText(taskTitle).assertIsDisplayed()
+        // A11Y-P2-01: the audio card's limits line carries real numbers from LabAudioLimits; the
+        // shipped 2.2.8 card printed the raw "%1$d / %2$d" placeholders instead of 10 and 100. The
+        // expected text is built from the same resource and limits the card uses, so the assertion
+        // does not depend on the app language or digit localisation.
+        val audioLimits = context.getString(
+            LabR.string.lab_task_audio_limits,
+            (LabAudioLimits.MAX_DURATION_MS / 60_000L).toInt(),
+            (LabAudioLimits.MAX_BYTES / (1024L * 1024L)).toInt(),
+        )
+        compose.onAllNodes(hasText(audioLimits, substring = true)).fetchSemanticsNodes()
+            .let { assertTrue("the audio card must print its formatted limits: " + audioLimits, it.isNotEmpty()) }
+        compose.onAllNodes(hasText("%1$", substring = true)).assertCountEquals(0)
         compose.onNodeWithText(taskTitle).performClick()
         compose.waitForIdle()
         assertTrue("the card must open the registered task id", opened == LabTasks.OCR_ID)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -72,7 +73,10 @@ fun PageScaffold(
             }
         }
         Hairline()
-        Column(modifier = Modifier.fillMaxSize(), content = content)
+        // A11Y-P1-04: a pushed page owns a text field (the Lab result editor is one), so its body
+        // consumes the IME inset the way the chat screen already does. Without this the keyboard
+        // covered the editable result and the copy/share row underneath it.
+        Column(modifier = Modifier.fillMaxSize().imePadding(), content = content)
     }
 }
 

@@ -77,9 +77,11 @@ class ChatStoreVisionTest {
 
     private class FakePreparer(private val fail: Boolean = false) : ImagePreparer {
         val calls = mutableListOf<Pair<Int, String>>()
+        val threadNames = mutableListOf<String>()
 
         override fun prepare(bytes: ByteArray, mimeType: String): ImageInput? {
             calls += bytes.size to mimeType
+            threadNames += Thread.currentThread().name
             if (fail) return null
             return ImageInput("prepared-image".toByteArray(), "image/jpeg")
         }
@@ -291,6 +293,28 @@ class ChatStoreVisionTest {
         assertTrue(engine.prompts.single().contains("ماذا في الصورة؟"))
         assertFalse(engine.prompts.single().contains("raw-camera-bytes"))
         assertEquals("قطة", (store.items.last() as ChatStore.Item.Assistant).text)
+    }
+
+    @Test
+    fun `image preparation runs on a background dispatcher, never on the caller's main thread`() = runBlocking {
+        val engine = VisionEngine()
+        val library = FakeLibrary().apply { seed("one") }
+        val preparer = FakePreparer()
+        val store = store(engine, library, ImageStore(), preparer)
+
+        assertTrue(store.attachImage(imageSource()))
+        store.send("ماذا في الصورة؟", this)
+        store.awaitIdle()
+
+        // PM-P1-2: the app scope is Main.immediate, so an inline prepare would run here on the test
+        // thread. Dispatchers.Default names its workers; the assertion proves the move, not a comment.
+        val worker = preparer.threadNames.single()
+        assertTrue(
+            "image preparation must run on Dispatchers.Default, was on " + worker,
+            worker.startsWith("DefaultDispatcher-worker"),
+        )
+        assertTrue(worker != Thread.currentThread().name)
+        assertEquals(1, engine.imageBatches.size)
     }
 
     @Test

@@ -20,6 +20,7 @@ keystore/
 
 # P3.6 screenshot regression: transient captures; the baseline in scripts/ui-baseline is committed
 scripts/ui-current/
+scripts/ui-current-font-*/
 
 # P3.7 store graphics renderer: intermediate HTML + throwaway browser profile
 store/graphics/.render/

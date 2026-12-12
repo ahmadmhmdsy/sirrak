@@ -37,6 +37,7 @@ import app.sirrak.core.design.PillTone
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenHeader
 import app.sirrak.core.design.StatusPill
+import app.sirrak.core.lab.LabAudioLimits
 import app.sirrak.core.lab.LabDraft
 import app.sirrak.core.lab.LabDraftKind
 import app.sirrak.core.lab.LabDraftStatus
@@ -328,8 +329,20 @@ private fun LabTaskCard(task: LabTask, audioReady: Boolean, onClick: () -> Unit)
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                // A11Y-P2-01: the audio limit string carries the real numbers as format
+                // arguments from the one limits owner; before this the card printed the raw
+                // "%1$d / %2$d" placeholders at the user.
+                val limits = if (task.id == LabTasks.AUDIO_TRANSCRIBE_ID) {
+                    stringResource(
+                        LabCopy.limits(task.id),
+                        LabAudioLimits.MAX_DURATION_MS / 60_000,
+                        LabAudioLimits.MAX_BYTES / (1024 * 1024),
+                    )
+                } else {
+                    stringResource(LabCopy.limits(task.id))
+                }
                 Text(
-                    text = stringResource(LabCopy.limits(task.id)),
+                    text = limits,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 4,
