@@ -41,7 +41,7 @@ record: [docs/85](docs/85-2.4.0-release-record.md).
 
 ### Tests
 
-- 14 new JVM tests (5 `UpdateVersionsTest`, 6 `GitHubReleaseParserTest`, 3
+- 15 new JVM tests (5 `UpdateVersionsTest`, 6 `GitHubReleaseParserTest`, 4
   `UpdateServiceTest`) and 1 emulator test (`UpdateNotificationDeviceTest`: the posted
   announcement carries the release-page intent and its title), plus updated `AppConfigTest`
   (five endpoints, `update_check` is not user-initiated) and `ClaimDivergenceTest`.
