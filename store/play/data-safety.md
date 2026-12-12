@@ -1,11 +1,11 @@
-# Google Play — Data safety answers (2.2.9, verified 2026-12-12)
+# Google Play — Data safety answers (2.3.0, verified 2026-12-12)
 
 These answers match the shipped code. They are written to copy-paste into Play Console → App content →
 Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 2.2.9 has four user-initiated network features, not
+**Read this before answering in the console.** 2.3.0 has four user-initiated network features, not
 one, and two of them send user-authored input off the device. Answer:
 
 | Question | Answer | Evidence |
@@ -24,7 +24,7 @@ download goes to the host in the URL you pasted and is recorded in the on-device
 model-download row, with that host shown.
 
 The app does bundle one data asset: `assets/tessdata/ara.traineddata`, a 1.4 MB Arabic OCR data file
-(1,432,056 B) for the Lab's image task. It is app content, not user data, and is never transmitted.
+(1,432,056 B) for the Lab's image task. It is app content, not user data, and is never transmitted. The optional 7,464,151-byte Arabic OCR Nano engine is separate: when the user taps Download it is fetched from the project's Hugging Face repository through the same user-initiated model-download path and endpoint as a model file, with the same size/SHA-256 verification and no new data category.
 
 ## Data stored on device (never transmitted)
 
@@ -33,7 +33,7 @@ The app does bundle one data asset: `assets/tessdata/ara.traineddata`, a 1.4 MB 
 | Chat messages, titles, settings | app-private storage | no |
 | Imported documents, chunks, local embeddings | app-private storage | no |
 | Dictation audio | memory / temp file during transcription | no |
-| Installed model files | app-private storage | no |
+| Installed model files and the optional OCR engine package | app-private storage | no |
 | Network audit log (host, time, outcome, bytes) | SharedPreferences | no |
 | AI-output reports (excerpt, reason, note) | SharedPreferences | no, until the user taps Share (system chooser) |
 
