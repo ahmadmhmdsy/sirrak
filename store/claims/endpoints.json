@@ -3,7 +3,7 @@
   "source": "app/src/main/assets/config/app.json",
   "generatedBy": "scripts/claims.ps1",
   "comment": "Generated claim set. Do not edit by hand; run scripts/claims.ps1 after changing app.json.",
-  "endpointCount": 4,
+  "endpointCount": 5,
   "endpoints": [
     {
       "id": "model_download",
@@ -32,6 +32,13 @@
       "purpose": "Read a capped byte range (at most 12 MB) of the GGUF header of the model you inspect",
       "whenUsed": "Only when you tap probe on a model file before downloading it",
       "userInitiated": true
+    },
+    {
+      "id": "update_check",
+      "host": "api.github.com",
+      "purpose": "Check the public GitHub Releases API for the newest Sirrak release while the optional update check is on",
+      "whenUsed": "Only while the update check is on: when the app opens (at most once every 12 hours) and when you tap Check now",
+      "userInitiated": false
     }
   ]
 }

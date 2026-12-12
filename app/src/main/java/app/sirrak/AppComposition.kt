@@ -55,6 +55,7 @@ import app.sirrak.media.MediaLibrary
 import app.sirrak.media.RagMediaIndex
 import app.sirrak.core.runtime.PrivacyConfig
 import app.sirrak.core.runtime.SettingsService
+import app.sirrak.core.runtime.UpdateSettings
 import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.diagnostics.AndroidDiagnosticsFacts
 import app.sirrak.diagnostics.DiagnosticsLog
@@ -259,6 +260,31 @@ object AppComposition {
         context.provideService(NetworkAudit::class.java, networkAudit, owner = "host:network-audit")
         val reportQueue = AiReportQueue(SharedPrefsAiReportStore(application))
         context.provideService(AiReportQueue::class.java, reportQueue, owner = "host:ai-reports")
+
+        // 2.4.0: the optional, off-by-default update check. It reuses the on-device network log and
+        // the offline-only switch; no request is made until the user turns it on in Settings, and the
+        // scope lives with the graph so a check cannot outlive the app. The notification opens the
+        // public GitHub release page because this APK is installed outside Play.
+        val updateSettings = SharedPrefsUpdateSettings(application)
+        context.provideService(
+            UpdateSettings::class.java,
+            updateSettings,
+            owner = "host:update-settings",
+        )
+        val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val updateService = UpdateService(
+            settings = updateSettings,
+            checker = GitHubUpdateChecker(
+                audit = networkAudit,
+                offlineMode = offlineModeStore,
+                userAgent = "Sirrak/" + BuildConfig.VERSION_NAME + " (Android; update check)",
+            ),
+            currentVersion = BuildConfig.VERSION_NAME,
+            scope = updateScope,
+            onAvailable = { release -> UpdateNotifications.available(application, release) },
+        )
+        context.provideService(UpdateService::class.java, updateService, owner = "host:update-check")
+        context.registerEffect("host:update-check") { updateScope.cancel() }
 
         // P3.2: the licence/SBOM registry is an asset (app.json -> licences.assetPath). The About
         // screen renders it and the checked-in NOTICE is generated from the same entries, so a new
@@ -510,6 +536,8 @@ object AppComposition {
                 continuation = generationContinuation,
             ),
             SettingsPlugin(),
+            // 2.4.0: the opt-in update check door and page; off by default.
+            UpdatePlugin(),
             // M10: dictation. Asr installs the engine/store/recorder/controller; Voice contributes the
             // mic, the status strip and the Settings card, and bridges transcripts to the composer.
             AsrPlugin(application),

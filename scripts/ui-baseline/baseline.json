@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T19:07:19Z",
+  "generatedAt": "2026-12-12T20:24:36Z",
   "device": "emulator-5554",
   "screen": "1080 x 2400",
   "fontScale": null,
@@ -23,7 +23,7 @@
     },
     {
       "Name": "settings-top",
-      "Hash": "0xA563C3C3E1E1E3E0"
+      "Hash": "0x3163C3C3E1E1E3E0"
     }
   ]
 }

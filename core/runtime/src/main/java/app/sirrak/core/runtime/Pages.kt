@@ -32,6 +32,7 @@ object PageIds {
     const val SETTINGS_VOICE = "settings.voice"
     const val SETTINGS_TOOLS = "settings.tools"
     const val SETTINGS_ADVANCED = "settings.advanced"
+    const val SETTINGS_UPDATES = "settings.updates"
     const val SETTINGS_ABOUT = "settings.about"
     const val SETTINGS_DIAGNOSTICS = "settings.diagnostics"
     const val SETTINGS_BACKUP = "settings.backup"

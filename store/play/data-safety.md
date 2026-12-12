@@ -1,17 +1,18 @@
-# Google Play — Data safety answers (2.3.0, verified 2026-12-12)
+# Google Play — Data safety answers (2.4.0, prepared 2026-12-12)
 
 These answers match the shipped code. They are written to copy-paste into Play Console → App content →
 Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 2.3.0 has four user-initiated network features, not
-one, and two of them send user-authored input off the device. Answer:
+**Read this before answering in the console.** 2.4.0 has five network features: four start with a user
+tap and one is an optional update check that stays off until the user turns it on. Two of them send
+user-authored input off the device. Answer:
 
 | Question | Answer | Evidence |
 | --- | --- | --- |
-| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). All four are optional and user-started: no request happens without a tap that asked for it. A download you already requested may start by itself when the app opens on an unmetered network or when Wi-Fi returns, and it may continue while the app is backgrounded in a data-sync foreground service; it carries only the repository and file name you asked for. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:47-80` (four endpoints, all `userInitiated: true`); `PRIVACY.md` §What leaves your device; the in-app network log. |
-| Does your app share data with third parties? | **Yes — the words you tap Search with, or the repository/file name of the model you chose, go to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. | as above; must match the in-app network log and `PRIVACY.md`. |
+| Does your app collect or share any of the required user data types? | **Yes — one narrow type: In-app search history.** The words typed into the Hugging Face search go to `huggingface.co` when the user taps Search; a repository name is sent when the user opens a result; a file name is sent for a download or header probe. Purpose: app functionality (finding and fetching a model). Those four are optional and user-started; each needs a tap to enable it. The fifth feature, the optional update check, is off by default and sends no user data: it is one GET to `api.github.com` with the app's standard user agent. A download you already requested may start by itself when the app opens on an unmetered network or when Wi-Fi returns, and it may continue while the app is backgrounded in a data-sync foreground service; it carries only the repository and file name you asked for. Sirrak never stores this server-side, never uses it for tracking and never links it to an account. A direct-link download goes to the https host you paste; the app never chooses it. Every other type is **No**. | `app/src/main/assets/config/app.json:47-87` (five endpoints: four `userInitiated: true`; `update_check` is `false`); `PRIVACY.md` §What leaves your device; the in-app network log. |
+| Does your app share data with third parties? | **Yes — the words you tap Search with, or the repository/file name of the model you chose, go to Hugging Face**, the public model-index operator, only when the user searches, opens a repository, downloads a file or runs a header probe. A download is a GET for a public file; the only user data it can carry is the user's own Hugging Face token for a gated repo (`Authorization` header, memory only, never persisted). No device identifier, contacts, location, ad ID, financial or health data is ever sent. The optional update check sends no user data; it is a GET to `api.github.com`. | as above; must match the in-app network log and `PRIVACY.md`. |
 
 Every other declared data type — messages, files and docs, audio, app activity, device or other IDs,
 location, personal info, financial info, health, contacts, calendar, photos/videos, advertising ID —
@@ -50,10 +51,10 @@ The app does bundle one data asset: `assets/tessdata/ara.traineddata`, a 1.4 MB 
 
 | Permission | Why | When asked |
 | --- | --- | --- |
-| INTERNET, ACCESS_NETWORK_STATE | download a model the user selects (including a direct link the user pastes), search the public model index, probe a file header | only while one of those user-initiated actions runs |
+| INTERNET, ACCESS_NETWORK_STATE | download a model the user selects (including a direct link the user pastes), search the public model index, probe a file header, and — only while the optional update check is on — ask `api.github.com` for the newest release | only while one of those actions runs; the update check only while it is switched on |
 | RECORD_AUDIO | dictation, transcribed on device | first dictation |
 | FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC | keep a model download alive while backgrounded | automatic with a download |
-| POST_NOTIFICATIONS | show the download progress/cancel notification | when a download starts (Android 13+) |
+| POST_NOTIFICATIONS | show the download progress/cancel notification, and a release notice when the optional update check finds one | when a download starts (Android 13+); optional |
 
 No location, contacts, camera (the system camera app is used for photos), storage, SMS or phone
 permissions.

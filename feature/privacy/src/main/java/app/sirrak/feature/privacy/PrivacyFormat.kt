@@ -18,6 +18,7 @@ internal fun endpointPurpose(endpoint: NetworkEndpoint): String = when (endpoint
     "hf_search" -> stringResource(R.string.privacy_endpoint_hf_search_purpose)
     "hf_probe" -> stringResource(R.string.privacy_endpoint_hf_probe_purpose)
     "direct_link" -> stringResource(R.string.privacy_endpoint_direct_link_purpose)
+    "update_check" -> stringResource(R.string.privacy_endpoint_update_check_purpose)
     else -> endpoint.purpose.ifBlank { stringResource(R.string.privacy_endpoint_unknown_purpose) }
 }
 
@@ -27,6 +28,7 @@ internal fun endpointWhenUsed(endpoint: NetworkEndpoint): String = when (endpoin
     "hf_search" -> stringResource(R.string.privacy_endpoint_hf_search_when)
     "hf_probe" -> stringResource(R.string.privacy_endpoint_hf_probe_when)
     "direct_link" -> stringResource(R.string.privacy_endpoint_direct_link_when)
+    "update_check" -> stringResource(R.string.privacy_endpoint_update_check_when)
     else -> endpoint.whenUsed.ifBlank { stringResource(R.string.privacy_endpoint_unknown_when) }
 }
 

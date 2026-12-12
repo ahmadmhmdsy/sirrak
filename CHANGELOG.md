@@ -5,6 +5,56 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.4.0] - 2026-12-12
+
+The out-of-Play update watcher: an optional, off-by-default check of the project's public GitHub
+releases, built for an APK installed outside Google Play. The app now declares five network
+features: the four that start with a tap, and one optional update check that runs only while the
+reader has switched it on. No new dependency, no telemetry, no account and no self-install. Full
+record: [docs/85](docs/85-2.4.0-release-record.md).
+
+### Added
+
+- `core:runtime` update contracts: `UpdateRelease`, `UpdateCheckResult` (`UpToDate`,
+  `Available`, `Failed`), the `offline_only | network | http | unreadable` failure ids,
+  `UpdateChecker`, `UpdateSettings` and `UpdateVersions`/`isNewer` for strict semantic
+  comparison.
+- `GitHubUpdateChecker` in `:app`: one GET to GitHub's public `releases/latest` on
+  `api.github.com` with the app's user agent, a 128 KiB response cap, 10 s/15 s timeouts, and a
+  `STARTED`/`COMPLETED`/`FAILED` record in the on-device network log; offline-only refuses before
+  a socket opens. Drafts and pre-releases are ignored; a release is announced only when its version
+  is strictly newer than the installed one.
+- Settings → Updates (door order 38): an off-by-default switch, a live door summary, Check now,
+  the last-checked time, the result state and a link to the release page. On first enable the app
+  asks the Android 13+ notification permission once and runs one check immediately.
+- A separate `app_updates` notification channel. "A newer release is available" opens the public
+  release page in the browser; the app never downloads or installs an update itself.
+- `update_check` as the fifth declared endpoint in `app.json` (`api.github.com`,
+  `userInitiated: false`, localised purpose in Settings → Privacy & data → Network log).
+
+### Changed
+
+- The About row shows 2.4.0; the Settings door list gains `settings.updates` between Advanced and
+  About.
+- `ClaimDivergenceTest` accepts a mixed endpoint set and still fails when the generated claim set
+  or the public copy drifts.
+
+### Tests
+
+- 14 new JVM tests (5 `UpdateVersionsTest`, 6 `GitHubReleaseParserTest`, 3
+  `UpdateServiceTest`) and 1 emulator test (`UpdateNotificationDeviceTest`: the posted
+  announcement carries the release-page intent and its title), plus updated `AppConfigTest`
+  (five endpoints, `update_check` is not user-initiated) and `ClaimDivergenceTest`.
+
+### Limits
+
+- The check reads the latest published GitHub release only; drafts and pre-releases are ignored, so
+  a release must be published with the expected tag and assets. It does not use Play In-App Updates,
+  downloads nothing and installs nothing.
+- The on-open check runs at most once every 12 hours while enabled; a manual Check now always runs.
+  With the switch off, no request is made, and offline-only blocks the check like every other
+  request.
+
 ## [2.3.0] - 2026-12-12
 
 The first feature release after the 2.2.9 trust series: it ships ONNX Runtime support behind the OCR

@@ -76,6 +76,14 @@
         "whenUsed": "Only when you tap probe on a model file before downloading it",
         "userInitiated": true,
         "purposeKey": "hf_probe"
+      },
+      {
+        "id": "update_check",
+        "host": "api.github.com",
+        "purpose": "Check the public GitHub Releases API for the newest Sirrak release while the optional update check is on",
+        "whenUsed": "Only while the update check is on: when the app opens (at most once every 12 hours) and when you tap Check now",
+        "userInitiated": false,
+        "purposeKey": "update_check"
       }
     ]
   },

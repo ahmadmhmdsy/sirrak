@@ -12,7 +12,7 @@
         <item quantity="one">%1$d component</item>
         <item quantity="other">%1$d components</item>
     </plurals>
-    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. Only four requests go online, and you start each one: a model download, a Hugging Face search, a capped GGUF header probe, and a direct-link download you paste. All four are recorded in the on-device network log.</string>
+    <string name="privacy_statement">Sirrak never sends your chats or documents to a server. Only five requests go online: the four you start — a model download, a Hugging Face search, a capped GGUF header probe, and a direct-link download you paste — plus an optional update check that stays off until you turn it on. All of them are recorded in the on-device network log.</string>
     <string name="about_licences_sheet_note">Every component lists its licence and copyright. Full texts for bundled components are inside the app and open offline; models are downloaded separately and their licence is shown before download.</string>
     <string name="licenses_note">Full licence texts for bundled components are inside the app and open from this list without a connection.</string>
     <string name="licences_bundled">Bundled</string>
@@ -499,4 +499,29 @@
     <string name="backup_restore_write_failed">The restore could not be written; your previous data was put back.</string>
     <string name="backup_restore_rollback_failed">The restore could not be written and the previous data could not be put back; do not close Sirrak, check free space and try again.</string>
     <string name="backup_failed">The action could not finish; nothing changed.</string>
+    <string name="settings_updates">Updates</string>
+    <string name="update_door_off">Off</string>
+    <string name="update_door_checking">Checking…</string>
+    <string name="update_door_available">Version %1$s available</string>
+    <string name="update_door_current">On the newest release</string>
+    <string name="update_door_failed">Check failed</string>
+    <string name="update_door_not_checked">Not checked yet</string>
+    <string name="update_check_label">Check for updates</string>
+    <string name="update_check_description">Optional and off by default. When on, Sirrak asks GitHub for the newest release when the app opens (at most once every 12 hours) and when you tap Check now. It sends no data about you.</string>
+    <string name="update_check_now">Check now</string>
+    <string name="update_last_checked">Last checked: %1$s</string>
+    <string name="update_available_row">Newer release available</string>
+    <string name="update_open_release">Open the release page</string>
+    <string name="update_available_note">Download the APK from the release page and install it over this version yourself. The app never installs an update on its own.</string>
+    <string name="update_up_to_date">You are on the newest release (%1$s).</string>
+    <string name="update_failed_offline">Offline-only is on, so no request was made.</string>
+    <string name="update_failed_network">GitHub could not be reached. Check your connection and try again.</string>
+    <string name="update_failed_http">GitHub refused the request. Try again later.</string>
+    <string name="update_failed_unreadable">The reply could not be read. Try again later.</string>
+    <string name="update_note">The check only requests GitHub\'s public releases page and is recorded in the network log as a start and a completion. No account, no device identifier and no personal data.</string>
+    <string name="update_notifications_blocked">Notifications are off, so a newer release will only appear on this page.</string>
+    <string name="update_notification_channel">App updates</string>
+    <string name="update_notification_channel_description">A notification when a newer Sirrak release is available; tapping opens the release page.</string>
+    <string name="update_notification_title">Sirrak %1$s is available</string>
+    <string name="update_notification_text">Tap to open the release page and download the APK. The app never installs an update on its own.</string>
 </resources>

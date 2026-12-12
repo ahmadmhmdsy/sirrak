@@ -27,6 +27,10 @@ class MainActivity : ComponentActivity() {
         // 1.9 T6: a share-sheet launch carries the text in the creating intent, before any screen
         // composes. The intake keeps it as state, so the chat screen can consume it in order.
         ingest(intent)
+        // 2.4.0: when the user turned the optional update check on, opening the app asks GitHub for
+        // the newest release at most once every 12 hours. Off by default, so a fresh install makes
+        // no request here at all.
+        runCatching { container.service(UpdateService::class.java).onAppOpened() }
         setContent { SirrakApp(container) }
     }
 

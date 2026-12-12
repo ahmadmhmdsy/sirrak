@@ -1,6 +1,6 @@
 # Sirrak privacy policy
 
-Last updated: 2026-12-12 · Policy version 4 · Applies to 2.3.0 (versionCode 39).
+Last updated: 2026-12-12 · Policy version 5 · Applies to 2.4.0.
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/privacy/>. The app opens this page from
@@ -8,16 +8,20 @@ Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 
 Sirrak (سِرِّك) is a private AI assistant for Android that runs its language model on your phone. There is
 no account, no sign-in and no cloud behind it, so there is no server holding your conversations. The app
-works fully offline once a model is imported or downloaded. It touches the network only for four things
-you start yourself: a model download, a Hugging Face index search, a capped header probe that estimates
-whether a model fits this phone, and a direct-link download of a speech or embedding file you paste.
+works fully offline once a model is imported or downloaded. It touches the network for five features:
+four you start yourself — a model download, a Hugging Face index search, a capped header probe that
+estimates whether a model fits this phone, and a direct-link download of a speech or embedding file you
+paste — and one optional update check, off by default, which you turn on in **Settings → Updates** and can
+switch off at any time. While it is on, it asks only GitHub's public Releases API for the newest release.
 
 ## In short
 
 - Chats, documents, media, models and settings stay in app-private storage on your device.
 - There is no telemetry, no analytics, no crash reporting, no advertising and no account.
-- The four network features each start with a tap: model download, Hugging Face search, capped header
-  probe, direct-link download. Offline-only mode blocks all of them before a socket opens.
+- The five network features are the four that start with a tap — model download, Hugging Face search,
+  capped header probe, direct-link download — and the optional update check, which is off by default, runs
+  only while you have it switched on, and can be switched off at any time. Offline-only mode blocks all of
+  them before a socket opens.
 
 ## What stays on your device
 
@@ -44,13 +48,16 @@ device, and it is removed when you uninstall Sirrak or clear its app data.
 
 ## What leaves your device
 
-Sirrak has four network features, and each starts with your tap: downloading a model, searching the
-public Hugging Face model index, reading a capped byte range of a GGUF header to estimate device fit, and
-downloading a speech or embedding model file from a direct link you paste.
+Sirrak has five network features. Four start with your tap: downloading a model, searching the public
+Hugging Face model index, reading a capped byte range of a GGUF header to estimate device fit, and
+downloading a speech or embedding model file from a direct link you paste. The fifth, the optional update
+check, runs only while you have it switched on: one `GET` of GitHub's public Releases API at most once
+every 12 hours when the app opens, and whenever you tap **Check now**. It can be switched off at any time.
 
-- Every request is addressed to `huggingface.co`, the public model resolver — or, only for a direct-link
-  download of a speech or embedding file, the https host you paste. The same hosts are shown in
-  **Settings → Privacy & data → Network log**.
+- Every request is addressed to `huggingface.co`, the public model resolver — or to `api.github.com` for
+  the optional update check, or, only for a direct-link download of a speech or embedding file, the https
+  host you paste. The same hosts are shown in **Settings → Privacy & data → Network log**; the update
+  check appears there as `update_check`.
 - A **download** is a `GET` for the model repository and file you chose. It carries a standard user agent
   (`Sirrak/0.1 (Android; on-device model downloader)`) and — only if you typed a token for a gated model —
   an `Authorization: Bearer` header with that token. As with any HTTPS download, the server's redirects for
@@ -62,21 +69,28 @@ downloading a speech or embedding model file from a direct link you paste.
   host.
 - A **direct-link download** fetches the one speech or embedding file at the https URL you pasted. Your
   Hugging Face token is never sent to that host; only the plain file request leaves the device.
+- The **optional update check** sends no chat, prompt, document, media, report, contact, location, device
+  identifier, advertising identifier or account credential. It is a single `GET` with a standard user agent
+  that names the app and its version. If a newer release is found, a notification can tell you; tapping it
+  opens the public GitHub release page in your browser. Sirrak never downloads or installs an update itself.
 - Apart from the optional Hugging Face token you type (sent only in an `Authorization` header for a gated
   download or probe), none of them carries chat text, prompt, document, media, report, contact, location,
-  device identifier, advertising identifier or account credential. The network layer still reveals your IP address to Hugging
-  Face, or to the host you pasted, as any HTTPS request does, and the server may log it with the time and
-  the file or query requested.
-- Hugging Face — and any host you paste a direct link to — serves the file under its own terms and privacy
-  policy. That logging and those terms are theirs, not Sirrak's.
-- There are no analytics, no crash reporting, no ads, no tracking and no remote accounts, and no update
-  check, font fetch or asset download that could phone home on its own.
+  device identifier, advertising identifier or account credential. The network layer still reveals your IP
+  address to Hugging Face, to GitHub for the optional update check, or to the host you pasted, as any HTTPS
+  request does, and the server may log it with the time and the file, query or API path requested.
+- Hugging Face, GitHub for the optional update check, and any host you paste a direct link to each serve
+  under their own terms and privacy policy. That logging and those terms are theirs, not Sirrak's.
+- There are no analytics, no crash reporting, no ads, no tracking and no remote accounts. The optional
+  update check is the only network feature that can run on its own schedule while you have it switched on;
+  a download you already requested may resume by itself. The check sends no user data and can be switched
+  off at any time.
 
 The optional Hugging Face token is held in memory for the current session only; the app never writes it to
 storage, the network log or a report. There is no "remember this token" option in 2.2.7.
 
 **Offline-only mode** is a switch in **Settings → Privacy & data**. When it is on, the app refuses every new
-network request and cancels a running download and an in-flight speech or embedding install; the check runs before a socket is opened, so neither a
+network request — including the optional update check — and cancels a running download and an in-flight
+speech or embedding install; the check runs before a socket is opened, so neither a
 metered nor an unmetered connection can bypass it. Chat, dictation, media transcription, document search
 and reports keep working. The switch is off by default, and model downloads, searches and probes otherwise
 wait for an unmetered connection (Wi-Fi or Ethernet) or ask you before using mobile data.
@@ -85,10 +99,10 @@ wait for an unmetered connection (Wi-Fi or Ethernet) or ask you before using mob
 
 | Permission | Why it is declared | When it is used |
 | --- | --- | --- |
-| `INTERNET` | fetch a model file you chose, search the public model index, probe a file header | only while one of those actions you started runs |
+| `INTERNET` | fetch a model file you chose, search the public model index, probe a file header, or ask GitHub for the newest release while the optional update check is on | only while one of those actions runs; the update check only while it is switched on |
 | `ACCESS_NETWORK_STATE` | check the connection before a download, search or probe | same |
 | `RECORD_AUDIO` | dictation, transcribed on the device | only while dictation is active |
-| `POST_NOTIFICATIONS` | show download progress and a Cancel action | from the first download on Android 13+; optional |
+| `POST_NOTIFICATIONS` | show download progress and a Cancel action, and a release notice while the optional update check is on | from the first download on Android 13+; optional |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | keep a download alive when you leave the app | only during a download |
 
 The app declares no location, contacts, camera, phone, SMS, storage or accessibility permission. Photos and
@@ -123,7 +137,7 @@ require attribution. Sirrak is not affiliated with, endorsed by or sponsored by 
 
 Browsing, searching, probing and downloading from Hugging Face are also subject to Hugging Face's terms and
 privacy policy, and a gated model's token belongs to your Hugging Face account and is governed by Hugging
-Face's policies.
+Face's policies. The optional update check is subject to GitHub's terms and privacy policy.
 
 ## The website
 
@@ -138,12 +152,15 @@ no form and no cookie, and it does not collect, store or process anything about 
 
 ## Changes to this policy
 
-This policy is versioned with the app: version 4 was introduced with 2.2.0 (10 December 2026) and still
-applies to 2.3.0, which changes no data practice. The 2.3.0 bump adds one optional user-initiated transfer: the Arabic OCR engine package is fetched from the project's Hugging Face repository through the same model-download request and endpoint as a model file, only when you tap Download, and it carries no new data category; the 2.2.9 bump added no data path (keyboard padding, the Lab result field text direction, an image decode moved off the main thread, cold-start timing and the release screenshot capture all stay on the device); the 2.2.8 bump added no data path (voice-card busy states,
+This policy is versioned with the app: version 5 was introduced with 2.4.0 (12 December 2026) and is
+the version shipped with 2.4.0; version 4 was introduced with 2.2.0 (10 December 2026). The 2.4.0 bump
+adds one optional network feature — the GitHub Releases update check — which is off by default, sends no
+user data, and can be switched off at any time; it adds no data category.
+The 2.3.0 bump adds one optional user-initiated transfer: the Arabic OCR engine package is fetched from the project's Hugging Face repository through the same model-download request and endpoint as a model file, only when you tap Download, and it carries no new data category; the 2.2.9 bump added no data path (keyboard padding, the Lab result field text direction, an image decode moved off the main thread, cold-start timing and the release screenshot capture all stay on the device); the 2.2.8 bump added no data path (voice-card busy states,
 a retried model load and notification routing all stay on the device); the 2.2.7 bump added no data path
 either (Lab announcements and an OCR cancel stay on the device); the 2.2.5 bump made a Lab job app-scoped, so leaving the page or a process restart keeps the run and its text; the 2.2.4 bump made a failed restore put the previous
 data back; the 2.2.3 bump added the durable download queue; the
-2.2.2 bump added the direct-link download you paste as the fourth user-initiated network request. Material changes
+2.2.2 bump added the direct-link download you paste as a separate user-initiated network request. Material changes
 will be shown in the app before they take effect, and this page keeps the same URL. If a future version adds
 a network feature or stores something new, this document will say so before that version ships.
 

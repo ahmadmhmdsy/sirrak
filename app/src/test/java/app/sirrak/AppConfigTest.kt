@@ -29,14 +29,24 @@ class AppConfigTest {
         assertEquals("girih_ink", config.theme.defaultPack)
         // P3: the shipped build declares every network endpoint it can reach, by data.
         assertFalse(config.privacy.offlineByDefault)
-        assertEquals(4, config.privacy.endpoints.size)
+        assertEquals(5, config.privacy.endpoints.size)
         val byId = config.privacy.endpoints.associateBy { it.id }
-        assertEquals(setOf("model_download", "hf_search", "hf_probe", "direct_link"), byId.keys)
+        assertEquals(
+            setOf("model_download", "hf_search", "hf_probe", "direct_link", "update_check"),
+            byId.keys,
+        )
         byId.values.forEach { endpoint ->
-            val expectedHost = if (endpoint.id == "direct_link") "the https host you paste" else "huggingface.co"
+            val expectedHost = when (endpoint.id) {
+                "direct_link" -> "the https host you paste"
+                "update_check" -> "api.github.com"
+                else -> "huggingface.co"
+            }
             assertEquals(expectedHost, endpoint.host)
             assertEquals(endpoint.id, endpoint.purposeKey)
         }
+        // The update check is the fifth endpoint and the only one that is not tap-initiated: it runs
+        // only after the user turns the optional switch on. The claim set must keep saying so.
+        assertFalse(byId.getValue("update_check").userInitiated)
         assertTrue(AppConfigLoader.validate(config).isEmpty())
     }
 

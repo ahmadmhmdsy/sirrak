@@ -7,14 +7,14 @@
     <string name="privacy_offline_label">وضع عدم الاتصال فقط</string>
     <string name="privacy_offline_description">يمنع كل طلب شبكة جديد، ويوقف أي تنزيل جارٍ. التطبيق يعمل كاملاً دون إنترنت.</string>
     <string name="privacy_network_audit">سجل الشبكة</string>
-    <string name="privacy_network_audit_value">%1$d طلب</string>
+    <string name="privacy_network_audit_value">%1$d سجل</string>
     <string name="privacy_reports">بلاغات مخرجات الذكاء</string>
     <string name="privacy_reports_value">%1$d بلاغ</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="privacy_security">الإفصاح الأمني</string>
     <string name="privacy_not_published">غير منشورة بعد</string>
     <string name="privacy_open">فتح</string>
-    <string name="privacy_note">لا قياسات ولا تحليلات ولا إعلانات. لا يتصل التطبيق بالشبكة إلا عندما تبدأ أنت واحدة من أربعة: تنزيل نموذج، أو البحث في Hugging Face وفتح مستودع، أو فحص ترويسة GGUF محدود، أو تنزيل من رابط مباشر تلصقه. وكل ما تراه هنا مسجّل على جهازك ويمكنك مسحه.</string>
+    <string name="privacy_note">لا قياسات ولا تحليلات ولا إعلانات. لا يتصل التطبيق بالشبكة إلا لخمس ميزات: أربع تبدأها أنت — تنزيل نموذج، أو البحث في Hugging Face وفتح مستودع، أو فحص ترويسة GGUF محدود، أو تنزيل من رابط مباشر تلصقه — والتحقق الاختياري من التحديثات الذي يبقى متوقفًا حتى تشغّله. وكل ما تراه هنا مسجّل على جهازك ويمكنك مسحه.</string>
 
     <string name="privacy_audit_title">الشبكة</string>
     <string name="privacy_audit_declared">نقاط النهاية المعلنة</string>
@@ -35,6 +35,8 @@
     <string name="privacy_endpoint_hf_search_when">فقط عند فتح البحث في Hugging Face، أو طلب المزيد من النتائج، أو فتح مستودع اخترته</string>
     <string name="privacy_endpoint_hf_probe_purpose">قراءة مقطع محدود (12 م.ب كحد أقصى) من ترويسة GGUF للنموذج الذي تفحصه</string>
     <string name="privacy_endpoint_hf_probe_when">فقط عند الضغط على «فحص الترويسة» لملف قبل تنزيله</string>
+    <string name="privacy_endpoint_update_check_purpose">سؤال واجهة إصدارات GitHub العامة عن أحدث إصدار مستقر من سِرِّك</string>
+    <string name="privacy_endpoint_update_check_when">فقط أثناء تشغيل التحقق الاختياري من التحديثات: عند فتح التطبيق (مرة كل 12 ساعة كحد أقصى) وعند الضغط على «التحقق الآن»</string>
     <string name="privacy_endpoint_unknown_purpose">غرض غير موصوف</string>
     <string name="privacy_endpoint_unknown_when">وقت استخدام غير محدد</string>
 

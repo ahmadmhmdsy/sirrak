@@ -83,6 +83,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [82-ocr-nano-host-experiment.md](82-ocr-nano-host-experiment.md) | Arabic OCR Nano host experiment: weight digests, the full detector/recogniser contract, converter fixtures, measured CER on clean and degraded pages, and the int8-vs-fp32 verdict |
 | [83-safetensors-host-experiment.md](83-safetensors-host-experiment.md) | Safetensors host experiment: a pure-JVM reader, inventories of the five founder checkpoints, the name and value mapping to the shipped char GGUF, and the research-only verdict |
 | [84-2.3.0-release-record.md](84-2.3.0-release-record.md) | 2.3.0 release record: ONNX Runtime support, the optional Arabic OCR Nano package with its installer and fallback, the curated 28M experimental model, the release build, the gates and the limits |
+| [85-2.4.0-release-record.md](85-2.4.0-release-record.md) | 2.4.0 release record: the optional out-of-Play update check, the fifth declared endpoint, the notification that opens the release page, the device walk, the gates and the limits |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here

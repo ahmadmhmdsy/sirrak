@@ -20,6 +20,9 @@ class SirrakApplication : Application() {
         // 2.1.0: both download channels exist before the first transfer, so Android settings lists
         // them and a denied/blocked switch can be explained by the Library instead of looking broken.
         DownloadNotifications.createChannels(this)
+        // 2.4.0: the optional update check owns a separate channel so release news can be muted
+        // without touching download progress.
+        UpdateNotifications.createChannel(this)
         container = AppComposition.build(this)
         installCrashRecorder()
     }

@@ -51,7 +51,12 @@ class ClaimDivergenceTest {
     fun generatedMarkdownNamesEveryEndpoint() {
         val markdown = File(repositoryRoot, "store/claims/endpoints.md").readText()
         val n = config.privacy.endpoints.size
-        assertTrue(markdown.contains("exactly $n kind(s)"))
+        val mixed = config.privacy.endpoints.any { !it.userInitiated }
+        if (mixed) {
+            assertTrue(markdown.contains("declares $n kinds of network request"))
+        } else {
+            assertTrue(markdown.contains("exactly $n kind(s)"))
+        }
         config.privacy.endpoints.forEach { endpoint ->
             assertTrue("missing ${endpoint.id} in claims markdown", markdown.contains("| ${endpoint.id} |"))
             assertTrue("missing ${endpoint.host} in claims markdown", markdown.contains(endpoint.host))
@@ -79,8 +84,8 @@ class ClaimDivergenceTest {
         val word = countWords[n] ?: error("add the word for $n endpoints to this test")
         val dataSafety = File(repositoryRoot, "store/play/data-safety.md").readText()
         assertTrue(
-            "store data-safety no longer says '$word user-initiated network features'",
-            dataSafety.contains("$word user-initiated network features"),
+            "store data-safety no longer says '$word network features'",
+            dataSafety.contains("$word network features"),
         )
         config.privacy.endpoints.map { it.host }.distinct().forEach { host ->
             assertTrue("host $host missing from store data-safety answers", dataSafety.contains(host))

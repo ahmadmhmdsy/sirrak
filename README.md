@@ -32,32 +32,34 @@
 
 Sirrak (سِرِّك, Arabic for *your secret*) is a private assistant for Arabic and English that runs a real language
 model on your phone. Chat, dictation, document grounding, model management and the Lab's page reading all
-work offline; audio-file transcription works after a one-time speech-model download. The only network requests
-the app can make are the four you start: a model download, a Hugging Face catalogue search or repository browse
-(the words you type go to the public model index), a bounded GGUF header probe, or a direct-link download of a
-speech or embedding file you paste — each is listed in the in-app network log. Documents you import are parsed
-and indexed on the phone, and only the retrieved text reaches the on-device model; no document is uploaded. No
-account, no cloud, no ads, no telemetry, no analytics. Apache-2.0 source.
+work offline; audio-file transcription works after a one-time speech-model download. The app can make five
+kinds of network request: four you start — a model download, a Hugging Face catalogue search or repository
+browse (the words you type go to the public model index), a bounded GGUF header probe, or a direct-link
+download of a speech or embedding file you paste — plus an optional update check that stays off until you
+turn it on in Settings → Updates, then asks GitHub's public Releases API for the newest release at most once
+every 12 hours and when you tap Check now; it sends no data about you. All of them are listed in the in-app
+network log. Documents you import are parsed and indexed on the phone, and only the retrieved text reaches
+the on-device model; no document is uploaded. No account, no cloud, no ads, no telemetry, no analytics.
+Apache-2.0 source.
 
 It is built Arabic-first, not translated as an afterthought: a right-to-left layout designed from the start,
 Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and five hand-written theme packs
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.3.0** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.3.0
-(versionCode 39, published 2026-12-12): the first feature release after the 2.2.9 trust series. The Lab can now
-install an optional **Arabic OCR Nano** engine — 7.5 MB fetched from the project's Hugging Face repository,
-size- and SHA-256-verified, resumable, removable, tried before the built-in Tesseract engine and falling back to
-it — on an ONNX Runtime foundation compiled into the app, with no new endpoint, permission or store target. The
-Library lists the founder's 28M Arabic Char Chat model as an explicitly experimental entry with its source link,
-never chosen as a recommendation. 2.2.1–2.2.9 are the trust releases after the eight-seat 2.2.0 audit (most
-recently: an IME-safe OCR editor, the Lab result field keeping its own text direction on an English interface,
-off-main-thread image decoding, cold-start measurement and text-scale screenshot baselines); the Lab itself,
-including the 29.5-second long-audio fix, is 2.2.0. The release APK is 165,183,133 B (157.53 MiB); the Play AAB
-is 73,959,039 B (70.53 MiB) but has no store listing. F-Droid and Play are prepared but have no listing yet — see
-[Limits](#limits-honest). Full evidence: [docs/84](docs/84-2.3.0-release-record.md), audit and ruling in
-[docs/72](docs/72-audit-2.2-council.md).
+privacy and security policies are published in both languages, and the signed **2.4.0** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.4.0
+(versionCode 40, published 2026-12-12): the out-of-Play update watcher. **Settings → Updates** adds an optional
+check of this repository's public GitHub releases — off by default, at most once every 12 hours when the app
+opens while the switch is on, a manual **Check now** always runs, it carries no account or device data and it
+adds one line to the on-device network log; a newer release posts a notification that opens its release page in
+the browser, and the app never downloads or installs anything itself. 2.3.0 added ONNX Runtime support behind
+the OCR seam, the optional 7.5 MB Arabic OCR Nano package and the founder's 28M Arabic Char Chat as an
+explicitly experimental Library entry. 2.2.1–2.2.9 are the trust releases after the eight-seat 2.2.0 audit;
+the Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is 165,214,913 B
+(157.56 MiB); the Play AAB is 73,983,580 B (70.56 MiB) but has no store listing. F-Droid and Play are prepared
+but have no listing yet — see [Limits](#limits-honest). Full evidence:
+[docs/85](docs/85-2.4.0-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
 
 ## Why Sirrak
 
@@ -127,7 +129,9 @@ Play listing yet.
 ## Privacy by construction
 
 - **No telemetry, no analytics, no ads, no crash reporting service.** Nothing is sent anywhere unless you start
-  a model download, a Hugging Face catalogue search/repository browse, a GGUF header probe, or a direct-link speech/embedding download.
+  a model download, a Hugging Face catalogue search/repository browse, a GGUF header probe, or a direct-link
+  speech/embedding download — or you switch on the optional update check, which then asks GitHub's public
+  Releases API for the newest release.
 - **Network audit that cannot be hidden.** The app declares every endpoint in configuration and logs the calls
   that actually happened on the device; the log never leaves the phone.
 - **Offline-only mode is enforced before a socket opens**, not as a UI hint.
@@ -143,8 +147,11 @@ Play listing yet.
 <div dir="rtl" lang="ar">
 
 سِرِّك مساعد خاص بالعربية والإنجليزية يعمل على جهازك: المحادثة والإملاء والإجابة من مستنداتك وإدارة النماذج كلها
-تعمل دون اتصال. لا يصدر التطبيق إلا الطلبات التي تبدأها أنت: تنزيل نموذج، أو البحث في فهرس Hugging Face
-وفتح مستودع، أو فحص محدود (12 م.ب كحد أقصى) لترويسة GGUF — وكلها مسجّلة في سجل الشبكة داخل التطبيق. لا حسابات،
+تعمل دون اتصال. لا يصدر التطبيق طلبات شبكية إلا لخمس ميزات: أربع تبدأها أنت — تنزيل نموذج، أو البحث في فهرس
+Hugging Face وفتح مستودع، أو فحص محدود (12 م.ب كحد أقصى) لترويسة GGUF، أو تنزيل مباشر لملف إملاء أو تضمين
+من رابط تلصقه — وواحدة اختيارية للتحقق من التحديثات تبقى متوقفة حتى تشغّلها من الإعدادات ← التحديثات، وعندها
+تسأل واجهة إصدارات GitHub العامة عن أحدث إصدار عند فتح التطبيق (مرة كل 12 ساعة كحد أقصى) وعند الضغط على
+«التحقق الآن»، ولا ترسل أي بيانات عنك. وكلها مسجّلة في سجل الشبكة داخل التطبيق. لا حسابات،
 ولا سحابة، ولا إعلانات، ولا تتبّع، ولا قياسات. المصدر مفتوح بترخيص Apache-2.0.
 
 **لماذا سِرِّك؟** المحرّك على الجهاز أولًا (llama.cpp على المعالج)، ووضع "دون اتصال فقط" يمنع كل طلب ويوقف أي
@@ -235,9 +242,9 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.3.0</code> |
+| Gate | Result on <code>2.4.0</code> |
 |---|---|
-| JVM unit tests | **1,399 tests, 0 failures** |
+| JVM unit tests | **1,414 tests, 0 failures** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
 | Screenshot regression | **5/5 screens, distance 0** against committed baselines |
@@ -250,7 +257,7 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.3.0` release is a universal APK (arm64-v8a + x86_64, 157.53 MiB); the Play AAB is 70.53 MiB.
+- The signed `2.4.0` release is a universal APK (arm64-v8a + x86_64, 157.56 MiB); the Play AAB is 70.56 MiB.
   No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
@@ -263,12 +270,12 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
 - CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/84](docs/84-2.3.0-release-record.md).
+  local (they need an emulator or signing keys) — see [docs/85](docs/85-2.4.0-release-record.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/84-2.3.0-release-record.md](docs/84-2.3.0-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/85-2.4.0-release-record.md](docs/85-2.4.0-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

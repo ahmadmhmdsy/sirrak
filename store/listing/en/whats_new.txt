@@ -1,4 +1,5 @@
-2.3.0 — the Lab reads Arabic pages with your project's OCR model:
-- Optional Arabic OCR Nano engine on an ONNX Runtime base: page detection and line recognition, tried before the built-in engine and falling back to it.
-- Lab -> OCR downloads the 7.5 MB model from Hugging Face, checks its size and SHA-256, resumes, and removes it on request.
-- Library lists Arabic Char Chat 28M (experimental, 35.8 MB) with its source link; never auto-recommended.
+2.4.0 — Sirrak can check for its own updates:
+- Settings → Updates: an optional check, off by default. When on it asks GitHub's releases page when the app opens (at most once per 12 h) and when you tap Check now.
+- It sends no account or device data and appears in the network log.
+- A newer release shows a notification that opens its download page in your browser; Sirrak never installs anything itself.
+- Built for installs outside Google Play; the signed APK stays on GitHub Releases.
