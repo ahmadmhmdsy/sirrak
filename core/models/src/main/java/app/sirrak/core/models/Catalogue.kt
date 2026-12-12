@@ -49,6 +49,12 @@ data class CatalogueEntry(
     val licence: String = "",
     val licenceUrl: String? = null,
     val gated: Boolean = false,
+
+    /**
+     * A founder-curated research entry: listed and installable, but never chosen as the catalogue
+     * recommendation over a standard model, and labelled as experimental in the Library.
+     */
+    val experimental: Boolean = false,
     val languages: List<String> = emptyList(),
     val descriptionKey: String = "",
     val tokensPerSecondHint: Double? = null,

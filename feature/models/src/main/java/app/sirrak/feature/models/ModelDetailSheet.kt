@@ -103,6 +103,9 @@ fun ModelDetailSheet(
                 }
             }
             SettingsNote(stringResource(R.string.models_detail_estimate_note))
+            if (entry.experimental) {
+                SettingsNote(stringResource(R.string.models_detail_experimental))
+            }
             val licenceUrl = entry.licenceUrl
             if (licenceUrl != null) {
                 SettingsNote(licenceUrl)

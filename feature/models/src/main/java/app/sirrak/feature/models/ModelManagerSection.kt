@@ -428,6 +428,7 @@ private fun CatalogueRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isRecommended) Badge(text = stringResource(R.string.models_badge_recommended))
+            if (entry.experimental) Badge(text = stringResource(R.string.models_badge_experimental))
             if (entry.gated) Badge(text = stringResource(R.string.models_badge_gated))
             if (entry.languages.isNotEmpty()) {
                 Text(

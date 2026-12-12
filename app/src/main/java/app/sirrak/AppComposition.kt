@@ -34,6 +34,8 @@ import app.sirrak.core.models.NetworkPolicy
 import app.sirrak.core.models.OnboardingStore
 import app.sirrak.core.lab.LabAudioService
 import app.sirrak.core.lab.LabDraftStore
+import app.sirrak.core.lab.LabOcrPackageInstaller
+import app.sirrak.core.lab.LabOcrPackages
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.privacy.AiReportQueue
 import app.sirrak.core.privacy.NetworkAudit
@@ -59,7 +61,6 @@ import app.sirrak.diagnostics.DiagnosticsLog
 import app.sirrak.diagnostics.DiagnosticsService
 import app.sirrak.engine.embeddings.LiteRtEmbeddingProviderFactory
 import app.sirrak.engine.llamacpp.LlamaCppEngine
-import app.sirrak.engine.ocr.TesseractOcrEngine
 import app.sirrak.downloads.DownloadBridge
 import app.sirrak.downloads.DownloadPort
 import app.sirrak.downloads.QueueFileStore
@@ -438,11 +439,24 @@ object AppComposition {
 
         // 2.2.0 Lab: the OCR engine is a host binding. The Lab feature asks the container for the
         // core:lab seam and names no Tesseract type, so the engine stays swappable.
-        context.provideService(
-            LabOcrService::class.java,
-            TesseractOcrEngine(application),
-            owner = "host:lab-ocr",
+        // 2.3.0: the optional Arabic OCR Nano package is downloaded on request and preferred once it
+        // is verified; [LabOcrEngines] owns that choice and falls back to the built-in engine when the
+        // package cannot be opened. The transfer uses the same audited transport and policy as models
+        // and keeps the process alive through the existing foreground service.
+        val ocrPackages = LabOcrPackageInstaller(
+            rootDir = application.filesDir,
+            transport = HttpDownloadTransport(audit = networkAudit, endpointId = "model_download"),
+            networkPolicy = networkPolicy,
+            storage = AndroidStorageProbe(application.filesDir),
+            scope = downloadScope,
+            onActiveChanged = { active ->
+                if (active) DownloadService.start(application)
+            },
         )
+        context.provideService(LabOcrPackages::class.java, ocrPackages, owner = "host:lab-ocr-packages")
+        val labOcrEngines = LabOcrEngines(application, ocrPackages)
+        context.provideService(LabOcrService::class.java, labOcrEngines, owner = "host:lab-ocr")
+        context.registerEffect("host:lab-ocr") { labOcrEngines.close() }
 
         // 2.2.5 (J-P0-2): the Lab drafts live in one small JSON file so a run and its edited text
         // outlive the page and the process; the feature owns the codec, the host owns the path.

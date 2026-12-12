@@ -134,6 +134,33 @@
       ],
       "descriptionKey": "catalogue_llama1b",
       "tokensPerSecondHint": 9
+    },
+    {
+      "id": "arabic-char-chat-28m-q8_0",
+      "displayName": "Arabic Char Chat 28M",
+      "repo": "ahmadsy/arabic-char-chat-28m",
+      "fileName": "arabic-char-chat-28m-q8_0-guard.gguf",
+      "sizeBytes": 35755328,
+      "sha256": "555ae299714383da157d6f7ccc02e1b5e47989283eeb0ae59273ddb0b5b43c36",
+      "parameterLabel": "28M",
+      "quantization": "Q8_0",
+      "contextTokens": 512,
+      "architecture": "hourglass-char",
+      "layerCount": 12,
+      "headCount": 8,
+      "kvHeadCount": 8,
+      "embeddingLength": 416,
+      "ramMb": 360,
+      "minRamMb": 2048,
+      "licence": "Apache-2.0",
+      "licenceUrl": "https://huggingface.co/ahmadsy/arabic-char-chat-28m",
+      "gated": false,
+      "experimental": true,
+      "languages": [
+        "ar"
+      ],
+      "descriptionKey": "catalogue_arabic_char_chat",
+      "tokensPerSecondHint": 11.0
     }
   ]
 }

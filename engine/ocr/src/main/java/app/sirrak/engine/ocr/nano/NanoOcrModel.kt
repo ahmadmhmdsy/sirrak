@@ -26,8 +26,10 @@ data class NanoOcrModel(
     fun readVocabulary(): String = vocabulary.readText(Charsets.UTF_8)
 
     companion object {
-        const val DETECTOR_FILE = "det.int8.onnx"
-        const val RECOGNIZER_FILE = "rec.int8.onnx"
+        // The fp32 pair is the installed package (2.3.0): the int8 pair reads the same on the
+        // reference page but measured 2.4x slower on the emulator, so size alone did not earn it.
+        const val DETECTOR_FILE = "det.onnx"
+        const val RECOGNIZER_FILE = "rec.onnx"
         const val VOCABULARY_FILE = "vocab.json"
 
         /** The package layout the installer writes: three named files in one directory. */

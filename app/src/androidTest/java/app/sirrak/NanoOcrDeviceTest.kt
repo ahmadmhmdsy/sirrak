@@ -20,9 +20,9 @@ import org.junit.runner.RunWith
  *
  * Runs the ported detector + recogniser on the page the app's Tesseract Step Zero already uses
  * (tess/msa_clean.png), so the measurement is comparable to docs/70 and to the founder's host
- * reference (docs/84). The model package is 1.9 MB of int8 weights and is deliberately not
- * committed: the test skips unless the package is pushed to the app's external files directory
- * (the procedure is in docs/84), so the usual device suite stays self-contained.
+ * reference (docs/84). The model package is 7.5 MB of fp32 weights and is deliberately not
+ * committed: the test skips unless the package is pushed into the app's files directory (the
+ * procedure is in docs/84), so the usual device suite stays self-contained.
  *
  * This is a measurement, not a promise: it proves the port reaches the reference's reading
  * quality on one clean page. Photographs, handwriting and complex layouts are out of scope.
@@ -46,7 +46,7 @@ class NanoOcrDeviceTest {
     fun readsTheCleanPageAtTheReferenceQuality() {
         val model = NanoOcrModel.inDirectory(modelDirectory)
         Assume.assumeTrue(
-            "OCR Nano package absent at " + modelDirectory + " (push det.int8.onnx, rec.int8.onnx, vocab.json; docs/84)",
+            "OCR Nano package absent at " + modelDirectory + " (push det.onnx, rec.onnx, vocab.json; docs/84)",
             model.missing().isEmpty(),
         )
         val image = LabImage(testAssets.open("tess/msa_clean.png").use { it.readBytes() }, "image/png")

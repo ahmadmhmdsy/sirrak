@@ -69,7 +69,10 @@ object ModelRecommender {
     const val STORAGE_MARGIN_BYTES = 64L * 1024 * 1024
 
     fun recommend(catalogue: ModelCatalogue, profile: DeviceProfile): Recommendation {
-        val entries = catalogue.models
+        // An experimental entry is a deliberate opt-in, never the default answer: only when the
+        // catalogue holds nothing else may the recommender fall back to it.
+        val entries = catalogue.models.filterNot { it.experimental }
+            .ifEmpty { catalogue.models }
         if (entries.isEmpty()) {
             return Recommendation(null, RecommendationReason.EMPTY_CATALOGUE, "empty_catalogue", false, false)
         }

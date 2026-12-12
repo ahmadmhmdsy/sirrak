@@ -51,18 +51,21 @@ class CatalogueOrderTest {
             FitStatus.WONT_RUN,
             order.verdicts.getValue("qwen2.5-1.5b-instruct-q4_k_m").status,
         )
-        assertEquals(3, order.entries.indexOfFirst {
+        assertEquals(4, order.entries.indexOfFirst {
             order.verdicts.getValue(it.id).status == FitStatus.WONT_RUN
         })
         assertTrue(
             "every non-blocked entry must come before the first blocked one",
-            order.entries.take(3).none { order.verdicts.getValue(it.id).status == FitStatus.WONT_RUN },
+            order.entries.take(4).none { order.verdicts.getValue(it.id).status == FitStatus.WONT_RUN },
         )
         // The other entries keep catalogue order among themselves.
         assertEquals(
             listOf(
                 "qwen2.5-0.5b-instruct-q4_k_m",
                 "smolvlm-500m-instruct-q8_0",
+                // The curated 28M entry is runnable on this budget and appended last, so it lands
+                // after the other runnable cards and before the two blocked ones.
+                "arabic-char-chat-28m-q8_0",
                 "qwen2.5-1.5b-instruct-q4_k_m",
                 "llama-3.2-1b-instruct-q4_k_m",
             ),

@@ -3,6 +3,7 @@ package app.sirrak.feature.lab
 import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioService
 import app.sirrak.core.lab.LabDraftStore
+import app.sirrak.core.lab.LabOcrPackages
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabTasks
 import app.sirrak.core.runtime.AppNavigator
@@ -31,6 +32,8 @@ class LabPlugin : Plugin {
         // The engines are host bindings (:app installs :engine:ocr and the speech stack); this feature
         // sees only the two :core:lab seams.
         LabOcrService::class.java,
+        // 2.3.0: the optional Arabic OCR Nano package (download, state, removal) is a host service too.
+        LabOcrPackages::class.java,
         LabAudioService::class.java,
         // 2.2.5 (J-P0-2): the draft file is the host's; the feature owns the record and the codec.
         LabDraftStore::class.java,
@@ -39,6 +42,7 @@ class LabPlugin : Plugin {
     override fun install(scope: PluginScope) {
         val navigator = scope.service(AppNavigator::class.java)
         val ocr = scope.service(LabOcrService::class.java)
+        val ocrPackages = scope.service(LabOcrPackages::class.java)
         val audio = scope.service(LabAudioService::class.java)
         val drafts = scope.service(LabDraftStore::class.java)
         // The one run owner: app-scoped, so leaving a task page no longer cancels its job.
@@ -76,7 +80,12 @@ class LabPlugin : Plugin {
 
         scope.page(
             PageContribution(PageIds.LAB_OCR, labelRes = R.string.lab_task_ocr_title) {
-                LabOcrScreen(engine = ocr, runs = runs, onBack = { navigator.back() })
+                LabOcrScreen(
+                    engine = ocr,
+                    packages = ocrPackages,
+                    runs = runs,
+                    onBack = { navigator.back() },
+                )
             },
         )
 

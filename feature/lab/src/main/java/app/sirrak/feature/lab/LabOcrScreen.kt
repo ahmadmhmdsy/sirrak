@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -54,11 +56,17 @@ import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.lab.LabDraft
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabImage
+import app.sirrak.core.lab.ArabicOcrNanoPackage
 import app.sirrak.core.lab.LabOcrFailure
+import app.sirrak.core.lab.LabOcrPackageFailure
+import app.sirrak.core.lab.LabOcrPackageState
+import app.sirrak.core.lab.LabOcrPackages
 import app.sirrak.core.lab.LabOcrResult
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabRunService
 import java.io.File
+import java.util.Locale
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,9 +92,16 @@ fun LabOcrScreen(
     // Device-test seam: the picker is a system activity, so a UI test hands the page a bundled page
     // directly and still runs the real engine through the same extraction button.
     initialImage: LabImage? = null,
+    // 2.3.0: the optional Arabic OCR Nano package. Null in the bare-engine device tests.
+    packages: LabOcrPackages? = null,
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
+    val packageStates: StateFlow<LabOcrPackageState?> = remember(packages) {
+        packages?.state ?: MutableStateFlow<LabOcrPackageState?>(null)
+    }
+    val packageState by packageStates.collectAsStateWithLifecycle()
     val runner = remember(engine) { LabOcrRunner(engine) }
     val runnerState by runner.state.collectAsStateWithLifecycle()
     val shareTitle = stringResource(R.string.lab_result_share_title)
@@ -364,6 +379,20 @@ fun LabOcrScreen(
                     enabled = state !is LabOcrUiState.Working,
                 ) { Text(stringResource(R.string.lab_ocr_another)) }
             }
+            if (packages != null && packageState != null) {
+                OcrEngineSection(
+                    state = packageState!!,
+                    downloadBytes = packages.downloadBytes,
+                    enabled = state !is LabOcrUiState.Working,
+                    onInstall = packages::install,
+                    onCancel = packages::cancel,
+                    onRemove = packages::remove,
+                    onOpenSource = {
+                        runCatching { uriHandler.openUri(ArabicOcrNanoPackage.SOURCE_URL) }
+                            .onFailure { notice = R.string.lab_ocr_engine_link_failed }
+                    },
+                )
+            }
             notice?.let { message ->
                 Text(
                     text = stringResource(message),
@@ -398,6 +427,121 @@ private fun Preview(preview: Bitmap?) {
     )
 }
 
+
+
+/**
+ * The optional engine block (2.3.0): what is active, the one download, and the original sources.
+ *
+ * The copy never promises that Nano is more accurate: the package was measured on one clean reference
+ * page (docs/84), so the page says it is tried first and that the user should still review the text.
+ */
+@Composable
+private fun OcrEngineSection(
+    state: LabOcrPackageState,
+    downloadBytes: Long,
+    enabled: Boolean,
+    onInstall: () -> Unit,
+    onCancel: () -> Unit,
+    onRemove: () -> Unit,
+    onOpenSource: () -> Unit,
+) {
+    Text(
+        text = stringResource(R.string.lab_ocr_engine_title),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    when (state) {
+        LabOcrPackageState.Absent -> {
+            Text(
+                text = stringResource(
+                    R.string.lab_ocr_engine_absent,
+                    megabytes(downloadBytes),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onInstall, enabled = enabled) {
+                    Text(stringResource(R.string.lab_ocr_engine_download))
+                }
+                TextButton(onClick = onOpenSource) {
+                    Text(stringResource(R.string.lab_ocr_engine_source))
+                }
+            }
+        }
+        is LabOcrPackageState.Downloading -> {
+            val fraction = if (state.totalBytes > 0L) {
+                state.bytesDownloaded.toFloat() / state.totalBytes.toFloat()
+            } else 0f
+            LinearProgressIndicator(
+                progress = { fraction.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = stringResource(
+                    R.string.lab_ocr_engine_downloading,
+                    (fraction.coerceIn(0f, 1f) * 100f).toInt(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.statusLiveRegion(),
+            )
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.lab_ocr_engine_cancel))
+            }
+        }
+        is LabOcrPackageState.Verifying -> {
+            Text(
+                text = stringResource(R.string.lab_ocr_engine_verifying),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.statusLiveRegion(),
+            )
+        }
+        LabOcrPackageState.Installed -> {
+            Text(
+                text = stringResource(R.string.lab_ocr_engine_installed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onOpenSource) {
+                    Text(stringResource(R.string.lab_ocr_engine_source))
+                }
+                TextButton(onClick = onRemove, enabled = enabled) {
+                    Text(stringResource(R.string.lab_ocr_engine_remove))
+                }
+            }
+        }
+        is LabOcrPackageState.Failed -> {
+            Text(
+                text = stringResource(engineFailureMessage(state.failure)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.statusLiveRegion(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onInstall, enabled = enabled) {
+                    Text(stringResource(R.string.lab_ocr_engine_retry))
+                }
+                TextButton(onClick = onOpenSource) {
+                    Text(stringResource(R.string.lab_ocr_engine_source))
+                }
+            }
+        }
+    }
+    Text(
+        text = stringResource(R.string.lab_ocr_engine_licence),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+private fun engineFailureMessage(failure: LabOcrPackageFailure): Int = when (failure) {
+    LabOcrPackageFailure.OFFLINE -> R.string.lab_ocr_engine_failed_offline
+    LabOcrPackageFailure.NETWORK -> R.string.lab_ocr_engine_failed_network
+    LabOcrPackageFailure.STORAGE -> R.string.lab_ocr_engine_failed_storage
+    LabOcrPackageFailure.CHECKSUM -> R.string.lab_ocr_engine_failed_checksum
+}
+
+private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f", bytes / 1_000_000.0)
 
 private fun failureMessage(failure: LabOcrFailure): Int = when (failure) {
     LabOcrFailure.MODEL_MISSING -> R.string.lab_ocr_error_model

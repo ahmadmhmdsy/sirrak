@@ -101,4 +101,23 @@
     <string name="lab_audio_error_no_speech">لم نجد كلامًا في هذا المقطع.</string>
     <string name="lab_audio_error_failed">تعذّر تحويل الكلام إلى نص. حاول مرة أخرى.</string>
 
+    <!-- 2.3.0: the optional Arabic OCR Nano engine. The copy says it is tried first and keeps the
+         user reviewing the text; it never promises better accuracy than the built-in engine. -->
+    <string name="lab_ocr_engine_title">محرك القراءة</string>
+    <string name="lab_ocr_engine_absent">المحرك المدمج Tesseract يقرأ الصفحات دون تنزيل. يمكنك إضافة Arabic OCR Nano للصفحات العربية المطبوعة: حجمه %1$s ميغابايت، ويعمل بعد تنزيله دون اتصال.</string>
+    <string name="lab_ocr_engine_download">تنزيل المحرك</string>
+    <string name="lab_ocr_engine_downloading">جارٍ تنزيل المحرك: %1$d%%</string>
+    <string name="lab_ocr_engine_verifying">جارٍ التحقّق من الملفات…</string>
+    <string name="lab_ocr_engine_installed">Arabic OCR Nano مثبّت، ويُجرَّب أولًا عند استخراج النص. إن تعذّر تشغيله عاد المختبر إلى المحرك المدمج.</string>
+    <string name="lab_ocr_engine_remove">إزالة المحرك</string>
+    <string name="lab_ocr_engine_cancel">إلغاء التنزيل</string>
+    <string name="lab_ocr_engine_retry">إعادة المحاولة</string>
+    <string name="lab_ocr_engine_failed_offline">التنزيل متوقّف لأن التطبيق في وضع عدم الاتصال. أوقف الوضع من الخصوصية ثم أعد المحاولة.</string>
+    <string name="lab_ocr_engine_failed_network">تعذّر تنزيل المحرك. تحقّق من الاتصال ثم أعد المحاولة.</string>
+    <string name="lab_ocr_engine_failed_storage">المساحة غير كافية لتنزيل المحرك. أفرغ مساحة ثم أعد المحاولة.</string>
+    <string name="lab_ocr_engine_failed_checksum">وصلت ملفات لا تطابق النسخة المنشورة، فحُذفت. أعد المحاولة.</string>
+    <string name="lab_ocr_engine_source">الصفحة الأصلية والنموذج</string>
+    <string name="lab_ocr_engine_licence">الكود MIT والأوزان برخصة CC BY-SA 4.0، من مستودع arabic-ocr-nano.</string>
+    <string name="lab_ocr_engine_link_failed">تعذّر فتح الرابط.</string>
+
 </resources>

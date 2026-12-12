@@ -18,6 +18,7 @@
     <string name="models_catalogue_empty">لا توجد نماذج متاحة.</string>
     <string name="models_badge_recommended">موصى به</string>
     <string name="models_badge_gated">ترخيص مقيّد</string>
+    <string name="models_badge_experimental">تجريبي</string>
     <string name="models_action_download">تنزيل</string>
     <string name="models_action_installed">مثبّت</string>
     <string name="models_action_selected">محدد</string>
@@ -77,6 +78,7 @@
     <string name="models_detail_projector">ملحق الرؤية</string>
     <string name="models_detail_estimate_note">السرعة تقدير من فئة الجهاز، لا قياس على هذا الهاتف.</string>
     <string name="models_detail_installed_note">هذا النموذج مثبّت على الجهاز.</string>
+    <string name="models_detail_experimental">نموذج تجريبي من نماذجنا: للأسئلة القصيرة والتجربة، وليس للأسئلة المعرفية أو الإجابات الدقيقة.</string>
     <string name="models_reason_not_unmetered">التنزيل يتطلب اتصال Wi-Fi. اتصل بشبكة Wi-Fi أو اسمح بالبيانات.</string>
     <string name="models_reason_storage_low">المساحة الحرة غير كافية. افرغ مساحة ثم أعد المحاولة.</string>
     <string name="models_reason_network">تعذّر إكمال التنزيل. تحقق من الاتصال وأعد المحاولة.</string>
@@ -140,4 +142,5 @@
     <string name="catalogue_qwen15b">أجود إجابات عربية في الكتالوج، ويحتاج ذاكرة 6 جيجابايت فأكثر.</string>
     <string name="catalogue_smolvlm">نموذج رؤية صغير يقرأ الصور داخل المحادثة.</string>
     <string name="catalogue_llama1b">نموذج مقيّد الترخيص، مناسب للأجهزة الحديثة.</string>
+    <string name="catalogue_arabic_char_chat">نموذجنا التجريبي للمحادثة القصيرة: 28 مليون معامل، يجيب بجُمل قصيرة بالعربية. لا يُستخدم للأسئلة المعرفية، وليس النموذج الافتراضي.</string>
 </resources>

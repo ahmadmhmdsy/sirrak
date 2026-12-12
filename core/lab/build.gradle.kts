@@ -29,6 +29,9 @@ android {
 }
 
 dependencies {
+    // The optional OCR Nano package is downloaded through the same pure-JVM transport, network policy
+    // and storage probe the model downloader uses, so the installer is unit-tested without Android.
+    implementation(project(":core:models"))
     // The Lab draft record is a serialized file (tolerant codec in :core:lab) and a StateFlow on the
     // run seam; both are plain Kotlin so the unit tests stay on the JVM.
     implementation(libs.kotlinx.serialization.json)

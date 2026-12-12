@@ -18,6 +18,7 @@
     <string name="models_catalogue_empty">No models are available.</string>
     <string name="models_badge_recommended">Recommended</string>
     <string name="models_badge_gated">Gated licence</string>
+    <string name="models_badge_experimental">Experimental</string>
     <string name="models_action_download">Download</string>
     <string name="models_action_installed">Installed</string>
     <string name="models_action_selected">Selected</string>
@@ -73,6 +74,7 @@
     <string name="models_detail_projector">Vision projector</string>
     <string name="models_detail_estimate_note">Speed is an estimate from the device class, not a measurement on this phone.</string>
     <string name="models_detail_installed_note">This model is installed on the device.</string>
+    <string name="models_detail_experimental">An experimental model of ours: short small talk and trial use, not knowledge questions or precise answers.</string>
     <string name="models_reason_not_unmetered">Downloads need Wi-Fi. Connect to Wi-Fi or allow mobile data.</string>
     <string name="models_reason_storage_low">Not enough free space. Free some space and retry.</string>
     <string name="models_reason_network">The download did not finish. Check your connection and retry.</string>
@@ -136,4 +138,5 @@
     <string name="catalogue_qwen15b">The best Arabic answers in the catalogue; needs 6 GB of RAM or more.</string>
     <string name="catalogue_smolvlm">A small vision model that reads images in chat.</string>
     <string name="catalogue_llama1b">Gated-licence model for newer devices.</string>
+    <string name="catalogue_arabic_char_chat">Our experimental short-chat model: 28 million parameters answering in short Arabic sentences. Not for knowledge questions, and not the default model.</string>
 </resources>

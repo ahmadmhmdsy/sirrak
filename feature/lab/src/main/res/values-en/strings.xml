@@ -101,4 +101,22 @@
     <string name="lab_audio_error_no_speech">No speech was found in this recording.</string>
     <string name="lab_audio_error_failed">The speech could not be turned into text. Try again.</string>
 
+    <!-- 2.3.0: the optional Arabic OCR Nano engine. -->
+    <string name="lab_ocr_engine_title">Reading engine</string>
+    <string name="lab_ocr_engine_absent">The built-in Tesseract engine reads pages without a download. You can add Arabic OCR Nano for Arabic printed pages: it is %1$s MB and works offline once downloaded.</string>
+    <string name="lab_ocr_engine_download">Download engine</string>
+    <string name="lab_ocr_engine_downloading">Downloading engine: %1$d%%</string>
+    <string name="lab_ocr_engine_verifying">Checking the downloaded files…</string>
+    <string name="lab_ocr_engine_installed">Arabic OCR Nano is installed and is tried first when extracting text. If it cannot run, the Lab falls back to the built-in engine.</string>
+    <string name="lab_ocr_engine_remove">Remove engine</string>
+    <string name="lab_ocr_engine_cancel">Cancel download</string>
+    <string name="lab_ocr_engine_retry">Try again</string>
+    <string name="lab_ocr_engine_failed_offline">The download is paused because the app is in offline-only mode. Turn that off in Privacy, then try again.</string>
+    <string name="lab_ocr_engine_failed_network">The engine could not be downloaded. Check the connection and try again.</string>
+    <string name="lab_ocr_engine_failed_storage">There is not enough space for the engine. Free some space and try again.</string>
+    <string name="lab_ocr_engine_failed_checksum">The downloaded files did not match the published release and were removed. Try again.</string>
+    <string name="lab_ocr_engine_source">Original page and model</string>
+    <string name="lab_ocr_engine_licence">Code MIT, weights CC BY-SA 4.0, from the arabic-ocr-nano repository.</string>
+    <string name="lab_ocr_engine_link_failed">The link could not be opened.</string>
+
 </resources>
