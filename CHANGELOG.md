@@ -5,6 +5,81 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.3.0] - 2026-12-12
+
+The first feature release after the 2.2.9 trust series: it ships ONNX Runtime support behind the OCR
+seam, the optional downloadable Arabic OCR Nano package in Lab → OCR, and the founder's 28M Arabic
+Char Chat model as an explicitly experimental Library entry. No new permission, endpoint, telemetry,
+ABI or store target: the app still makes four user-initiated network requests. Full record:
+[docs/84](docs/84-2.3.0-release-record.md).
+
+### Added
+
+- **ONNX Runtime support behind the OCR engine.** `engine:ocr` gained the Arabic OCR Nano port —
+  bidi/NFC reordering, the character table, the grayscale page, detector post-processing, reading
+  order, CTC line decoding and the `LabOcrService` implementation. ONNX Runtime is the **1.28.2** the
+  already-shipped sherpa-onnx 2.0.1 AAR packages (still exactly one `libonnxruntime.so` in the APK);
+  the port reaches it through the project's own JNI bridge `libsirrak_onnx.so`, which resolves the
+  ORT C API with `dlopen`/`dlsym` from the vendored 1.28.2 C headers (MIT). No Gradle module,
+  dependency, endpoint or licence was added.
+- **The Arabic OCR Nano package is optional, verified, resumable and removable.** Lab → OCR offers
+  one download: the three published files (detector, recogniser, vocabulary) from the project's
+  Hugging Face repository, 7,464,151 B total. The installer streams each file through the audited
+  `model_download` transport, keeps a cancelled `.part` and resumes it with a range request,
+  verifies byte count **and** SHA-256, requires 16 MiB of free space beyond the package, refuses
+  every fetch under offline-only, stages the package and moves it into app-private storage only after
+  all digests match; removing the engine deletes it whole. The page names the source repository and
+  the CC BY-SA-4.0 weight licence, and never claims better accuracy.
+- **A host router keeps the built-in engine as the fallback.** The Lab still names only
+  `LabOcrService`; the app prefers the installed Nano package, opens it lazily, serialises
+  extraction behind one mutex, and falls back to Tesseract4Android when the Nano path reports a typed
+  failure. With no package installed the page reads exactly as in 2.2.x.
+- **The founder's 28M Arabic Char Chat model is a curated, experimental Library entry.** The sixth
+  catalogue entry (`ahmadsy/arabic-char-chat-28m`, Q8_0 GGUF, 35,755,328 B, Apache-2.0, 512-token
+  context) carries an experimental badge in the row and a note in the detail sheet, shows its source
+  link, and is filtered out before `ModelRecommender` chooses a recommendation. It is neither
+  bundled nor the app-wide default.
+- **Research records and host tooling.** [docs/82](docs/82-ocr-nano-host-experiment.md) gained the
+  Android follow-up, [docs/83](docs/83-safetensors-host-experiment.md) and `tools/safetensors`
+  record the founder checkpoints, and `tools/ocr-nano` keeps the reproducible host pipeline and
+  golden fixtures. The pure-JVM `SafetensorsFile` reader (21 tests) is research support only: the
+  phone runtime stays GGUF.
+
+### Changed
+
+- **fp32 is the shipped OCR pair, because it measured 2.4× faster here.** On the same committed page
+  (2480×3508, 20 lines) through the same engine, int8 took 8.21 s and fp32 3.36 s (2.86 s best), with
+  identical raw CER (0.49 %) and marks-removed CER 0.25 % versus 0.37 % — one mark, not robustness.
+  The installer therefore advertises the 7,464,151-byte fp32 package; [docs/82](docs/82-ocr-nano-host-experiment.md)
+  §15 records the table and the file-size alternative.
+- **The release notes and all version-bearing copy read 2.3.0 / versionCode 39**; the signed APK is
+  165,183,133 B (157.53 MiB) and the Play AAB is 73,959,039 B (70.53 MiB).
+
+### Tests
+
+- JVM suite grows from 1,339 to **1,399 tests, 0 failures, 0 errors** (lint 0 errors / 61 warnings):
+  33 new `engine:ocr` port tests (43 in that module), 6 `core:lab` installer tests, 21
+  `core:models` safetensors reader tests — 60 new tests in all — and the updated catalogue-order and
+  model-card suites.
+- `NanoOcrDeviceTest` (2, updated): the installed package reads the shared page 20/20 lines at raw
+  CER 0.49 % and marks-removed CER 0.37 %, 2.86 s on the emulator; a missing package maps to
+  `model_missing`.
+- `OcrNanoInstallDeviceTest` (new, 2): the real Hugging Face download (7,464,151 B), size and digest
+  verification, install, page read at raw CER 0.49 % and the offline-only refusal with
+  `offline_mode`.
+- Screenshot baselines regenerated at 1.0, 1.3 and 2.0 from the signed 2.3.0 build (5/5 screens,
+  distance 0).
+
+### Limits
+
+- The update watcher is **not** in this release; it is planned for 2.4.0. 2.3.0 has no update check,
+  no notification and no fifth endpoint.
+- Instrumentation runs on debug builds; the release binary's OCR path was walked by hand (download
+  through the UI, extraction, no fallback warning) and its native payload is gated, but the shipped
+  minified binary is not driven by connected tests.
+- Every device claim is an emulator claim; the package was not tested on a physical phone.
+- One clean page is measured, not photographs or multi-column layouts.
+
 ## [2.2.9] - 2026-12-12
 
 The ninth trust release after the 2.2.0 audit ruling ([docs/72](docs/72-audit-2.2-council.md)): it closes ranked program item 13 and the deliverable part of item 14. No new feature, endpoint, permission, model, dependency or licence; every device claim is an emulator claim on sirrak36.

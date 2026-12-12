@@ -1,7 +1,7 @@
 Sirrak is a private assistant for Arabic and English that runs the language model on your phone. Chat, dictation, questions about your documents and model management all work without a network; the app uses the network only for four things you start yourself — a model download, a Hugging Face search, a capped GGUF header probe, or a direct-link download of a speech or embedding file you pasted.
 
 WHERE TO GET IT
-Sirrak is distributed today as a signed APK from GitHub Releases, and it is not on Google Play or F-Droid yet. The APK is about 156 MiB, universal for arm64-v8a and x86_64, and signed with the project certificate (SHA-256 4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806), so you can check it with apksigner before you install. The source and the build records are public under Apache-2.0.
+Sirrak is distributed today as a signed APK from GitHub Releases, and it is not on Google Play or F-Droid yet. The APK is about 158 MiB, universal for arm64-v8a and x86_64, and signed with the project certificate (SHA-256 4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806), so you can check it with apksigner before you install. The source and the build records are public under Apache-2.0.
 
 HOW IT WORKS
 - On-device engine. Chat runs through llama.cpp on the CPU with a GGUF model you choose; conversations stay in app-private storage.
@@ -19,7 +19,7 @@ WHAT YOU CAN DO
 
 REQUIREMENTS
 - Android 9 (API 28) or newer on an arm64 phone; the x86_64 build is for emulators.
-- The signed APK is about 156 MiB, because the llama.cpp and sherpa-onnx runtimes ship inside it.
+- The signed APK is about 158 MiB, because the llama.cpp and sherpa-onnx runtimes ship inside it.
 - No chat, speech or vision model is bundled; the Lab includes a 1.4 MB Arabic OCR data file, so page reading works from first launch. Audio transcription needs a one-time speech-model download in Settings › Voice. Pick a chat model in onboarding or import a GGUF file; the Library manages the download and shows an honest fit estimate for this phone.
 
 LICENCE AND PRIVACY

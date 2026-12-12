@@ -1,4 +1,4 @@
-2.2.9 — reliability and accessibility fixes, ninth batch:
-- The OCR editor stays visible above the keyboard, and the Lab result field keeps its own text direction on an English interface.
-- Attached images are decoded off the main thread, so the chat stays responsive while a photo is prepared.
-- Cold start is measured on the release build, and screenshot baselines now cover 1.3x and 2.0x text sizes.
+2.3.0 — the Lab reads Arabic pages with your project's OCR model:
+- Optional Arabic OCR Nano engine on an ONNX Runtime base: page detection and line recognition, tried before the built-in engine and falling back to it.
+- Lab -> OCR downloads the 7.5 MB model from Hugging Face, checks its size and SHA-256, resumes, and removes it on request.
+- Library lists Arabic Char Chat 28M (experimental, 35.8 MB) with its source link; never auto-recommended.

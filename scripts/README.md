@@ -54,13 +54,13 @@ baseline is never overwritten by a scale run. These baselines are regression evi
 image.
 
 Baseline provenance: refreshed on `emulator-5554` (`sirrak36`, API 36, 1080x2400 at 420 dpi) on 12 Dec 2026
-from the signed 2.2.9 release build (versionCode 38), with the two catalogue models installed (Qwen2.5 0.5B
-Instruct and LFM2.5 350M Instruct) and the app in Arabic. All three baselines (1.0, 1.3, 2.0) were captured
-from that state and the 1.0-scale verification run matched at distance 0. The 2.2.9 refresh replaced the
-2.2.0 set (which had captured the Models segment for `library-media` because its fraction tap missed the
-moved control) and added the two scale baselines. Refresh a baseline only together with an intended UI
-change, and commit the new PNGs in the same change as the code; the version row on `settings-top` changes
-when `versionName` changes, so refresh once more at the release bump.
+from the signed 2.3.0 release build (versionCode 39), from a clean install with onboarding skipped, no chat
+model installed and the app in Arabic (the Lab's recent-work list was cleared before the capture, so the
+baseline holds no test run). All three baselines (1.0, 1.3, 2.0) were captured from that state and the
+1.0-scale verification run matched at distance 0. The 2.3.0 refresh replaced the 2.2.9 set because the
+version row on `settings-top` changed and the Library catalogue gained its sixth entry. Refresh a baseline
+only together with an intended UI change, and commit the new PNGs in the same change as the code; the
+version row on `settings-top` changes when `versionName` changes, so refresh once more at the release bump.
 
 ## `validate-store.ps1` — Play/F-Droid listing validator
 

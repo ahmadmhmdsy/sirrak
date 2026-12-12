@@ -44,15 +44,17 @@ manifest, and every launch document). Fixing it found and fixed two real launch 
 and English short descriptions were 84/89 characters (limit 80) and the English What's new was 545
 (limit 500).
 
-## Artifacts (2.2.9 release, 12 Dec 2026)
+## Artifacts (2.3.0 release, 12 Dec 2026)
 
 The signing key is present on the release machine (`keystore.properties` + `keystore/sirrak-release.jks`,
 both git-ignored), so each release below is a real signed, minified R8 build.
 
 | Version | Artifact | Path | Size | SHA-256 |
 | --- | --- | --- | --- | --- |
-| **2.2.9** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 163,288,538 B (155.72 MiB) | `4A86ACB6AFD3EC3AF2651B37AC014A807130A8D3973B632C2C9BD5AE11CD6190` |
-| **2.2.9** (current) | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 73,392,281 B (69.99 MiB) | `B3E601D502953BCB39228231912CD1E2EE43E7F1172DE8B7622AB3914AE1116C` |
+| **2.3.0** (current) | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 165,183,133 B (157.53 MiB) | `515A4473E250631F95B48B35429177F988A52CD2C86DADE673BA59277FEB7598` |
+| **2.3.0** (current) | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 73,959,039 B (70.53 MiB) | `A95590A9C83C4B146A26FB98ABF63DEF1BF8EC7AA95AC775F6E4C525DCDCC9F2` |
+| 2.2.9 | Signed release APK (libre) | same path at that build | 163,288,538 B (155.72 MiB) | `4A86ACB6AFD3EC3AF2651B37AC014A807130A8D3973B632C2C9BD5AE11CD6190` |
+| 2.2.9 | Signed Play AAB (play) | same path at that build | 73,392,281 B (69.99 MiB) | `B3E601D502953BCB39228231912CD1E2EE43E7F1172DE8B7622AB3914AE1116C` |
 | 2.2.8 | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 163,288,606 B (155.72 MiB) | `7C19125C093C5587B72C0E0F2486FF0C93D61A2588537EE81083F25707E3B3D3` |
 | 2.2.8 | Signed Play AAB (play) | `app/build/outputs/bundle/playRelease/app-play-release.aab` | 73,390,466 B (69.99 MiB) | `53FAFAAF6522FD77D5A703275EB7CF27D464FA1976E2313A79BF9BD2995DEDA5` |
 | 2.2.7 | Signed release APK (libre) | `app/build/outputs/apk/libre/release/app-libre-release.apk` | 163,287,706 B (155.72 MiB) | `32AA07423698C2ABA90BD5B76E3156005B102CA30D2A6A16AD3DF9ABCC779C49` |

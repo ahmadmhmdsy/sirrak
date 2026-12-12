@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.2.9`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.3.0`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -78,9 +78,11 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [77-2.2.5-release-record.md](77-2.2.5-release-record.md) | 2.2.5 release record: app-scoped Lab runs and persisted drafts, gate log and publication |
 | [78-2.2.6-release-record.md](78-2.2.6-release-record.md) | 2.2.6 release record: offline-only owns every transfer and queue bytes match the disk, gate log and publication |
 | [79-2.2.7-release-record.md](79-2.2.7-release-record.md) | 2.2.7 release record: the Lab speaks its phases and stops its own OCR run, preview and availability recovery, gate log and publication |
-| [80-2.2.8-release-record.md](80-2.2.8-release-record.md) | 2.2.8 release record: busy voice rows and a failed engine load recovered in place, picker cancel made silent, download notifications landing on Library › Downloads, gate log and publication |`n| [81-2.2.9-release-record.md](81-2.2.9-release-record.md) | 2.2.9 release record: IME-safe OCR editor, Lab result direction on English, off-main-thread image decode, cold-start measurement, 1.3x/2.0x text-scale baselines, release-built store screenshots, gate log and publication |
+| [80-2.2.8-release-record.md](80-2.2.8-release-record.md) | 2.2.8 release record: busy voice rows and a failed engine load recovered in place, picker cancel made silent, download notifications landing on Library › Downloads, gate log and publication |
+| [81-2.2.9-release-record.md](81-2.2.9-release-record.md) | 2.2.9 release record: IME-safe OCR editor, Lab result direction on English, off-main-thread image decode, cold-start measurement, 1.3x/2.0x text-scale baselines, release-built store screenshots, gate log and publication |
 | [82-ocr-nano-host-experiment.md](82-ocr-nano-host-experiment.md) | Arabic OCR Nano host experiment: weight digests, the full detector/recogniser contract, converter fixtures, measured CER on clean and degraded pages, and the int8-vs-fp32 verdict |
 | [83-safetensors-host-experiment.md](83-safetensors-host-experiment.md) | Safetensors host experiment: a pure-JVM reader, inventories of the five founder checkpoints, the name and value mapping to the shipped char GGUF, and the research-only verdict |
+| [84-2.3.0-release-record.md](84-2.3.0-release-record.md) | 2.3.0 release record: ONNX Runtime support, the optional Arabic OCR Nano package with its installer and fallback, the curated 28M experimental model, the release build, the gates and the limits |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here

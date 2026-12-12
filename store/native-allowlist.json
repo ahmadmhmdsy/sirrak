@@ -54,8 +54,15 @@
       "source": "engine/llamacpp (in-repository CMake build of llama.cpp)",
       "licence": "Apache-2.0 (repository) with the upstream llama.cpp MIT notice in NOTICE",
       "purpose": "On-device LLM inference engine."
-    }
-,    {
+    },
+    {
+      "path": "lib/{abi}/libsirrak_onnx.so",
+      "library": "sirrak_onnx",
+      "source": "engine/ocr (in-repository CMake build against the vendored ONNX Runtime 1.28.2 C headers)",
+      "licence": "Apache-2.0 (repository); the ONNX Runtime C headers are vendored under MIT and credited in NOTICE",
+      "purpose": "JNI bridge that resolves the ONNX Runtime C API for the optional Arabic OCR Nano engine."
+    },
+    {
       "path": "lib/{abi}/libtesseract.so",
       "library": "tesseract",
       "source": "Gradle: cz.adaptech.tesseract4android:tesseract4android 4.9.0 AAR (engine/ocr/libs)",

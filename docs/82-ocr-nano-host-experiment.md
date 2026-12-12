@@ -609,6 +609,29 @@ to parallel tasks. Downloads remain under `build/tmp/ocr-nano/` (git-ignored, no
 lives there only so `--compare-reference` and `--fixtures` can run; the main experiment needs only the
 weights and `vocab.json`.
 
+## 15. Android follow-up (2.3.0): fp32 is the shipped pair
+
+The Kotlin port in `:engine:ocr` was measured on the API 36 emulator (sirrak36, x86_64, debug APK,
+ONNX Runtime 1.28.2 through the sherpa-onnx AAR plus the project's JNI bridge) on the same shared
+fixture, `app/src/androidTest/assets/tess/msa_clean.png` (2480×3508, 20 reference lines). Both
+weight pairs went through the same `NanoOcrEngine`; the run used the app-private files directory and
+`NanoOcrDeviceTest`.
+
+| Variant | Package bytes | Lines | Raw CER | Marks-removed CER | Page time |
+|---|---:|---:|---:|---:|---:|
+| int8 (`det.int8.onnx` + `rec.int8.onnx` + `vocab.json`) | 1,929,139 | 20/20 | 0.49 % | 0.25 % | 8.21 s |
+| fp32 (`det.onnx` + `rec.onnx` + `vocab.json`) | 7,464,151 | 20/20 | 0.49 % | 0.37 % | 3.36 s (2.86 s best) |
+
+The raw CER is identical; the one-mark difference in the marks-removed figure is a single mark in a
+line, not a robustness gap, and both are far inside the port's assertion ceilings (raw < 3 %,
+marks-removed < 2 %). The meaningful difference is time: int8 was **2.4× slower** on this emulator
+(8.21 s against 3.36 s), the same direction the host measured. So 2.3.0 ships the fp32 pair and the
+installer advertises a 7,464,151-byte download. The int8 files remain the smaller choice if download
+size ever matters more than page time; they use the same file names in the same loader and can be
+swapped by publishing them under the same contract. The package is deliberately not committed (the
+weights are CC BY-SA-4.0 and belong on Hugging Face); docs/84 records the push procedure and the
+device evidence.
+
 ## Appendix — extended result data
 
 - Full per-page recognised text, per-line texts and confidences, all 7 timings per run and the

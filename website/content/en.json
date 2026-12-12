@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 2.2.9",
-      "Signed download: 2.2.9 · 156 MiB · Android 9+",
+      "Version 2.3.0",
+      "Signed download: 2.3.0 · 158 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -86,7 +86,7 @@
   },
   "steps": {
     "title": "The first ten minutes",
-    "lead": "Four numbered moves take you from a fresh install to an assistant that answers without a network. The screenshots below are from the 2.2.9 release build on a real emulator, not a mockup.",
+    "lead": "Four numbered moves take you from a fresh install to an assistant that answers without a network. The screenshots below are from the 2.3.0 release build on a real emulator, not a mockup.",
     "items": [
       {
         "n": "01",
@@ -275,12 +275,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v2.2.9 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v2.3.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 2.2.9 libre APK (~156 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 2.3.0 libre APK (~158 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -309,7 +309,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v2.2.9 · versionCode 38",
+        "value": "v2.3.0 · versionCode 39",
         "ltr": true
       },
       {
@@ -326,7 +326,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 2.2.9 libre APK and Play AAB for sideloading; older release tags stay as history"
+        "note": "signed 2.3.0 libre APK and Play AAB for sideloading; older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -360,7 +360,7 @@
         "a": "A curated catalogue with recommendations (Qwen2.5, LFM2.5 350M for 2 GB phones and other GGUF models), a local GGUF import, or a Hugging Face repository. Speech and embedding models can come from files on the device, a Hugging Face repository or a direct .zip / .litertlm link. Every model's licence is shown before download. No chat, speech or vision model is bundled; the Lab includes a 1.4 MB Arabic OCR data file for offline page reading."
       },
       {
-        "q": "Why is the APK 156 MiB?",
+        "q": "Why is the APK 158 MiB?",
         "a": "The native llama.cpp and sherpa-onnx runtimes are compiled into the app, so it works without extra downloads. Model weights are separate and can be several hundred MiB."
       },
       {
@@ -376,7 +376,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "73 documents, from the M1 shell to the 2.2.9 release record"
+        "note": "74 documents, from the M1 shell to the 2.3.0 release record"
       },
       {
         "label": "Architecture",
