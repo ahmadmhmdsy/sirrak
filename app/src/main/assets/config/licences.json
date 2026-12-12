@@ -133,6 +133,18 @@
       "note": "On-device speech recognition runtime (Whisper)."
     },
     {
+      "id": "onnxruntime",
+      "name": "ONNX Runtime",
+      "version": "1.28.2",
+      "licence": "MIT",
+      "kind": "engine",
+      "copyright": "Copyright 2018-2026 Microsoft Corporation",
+      "url": "https://github.com/microsoft/onnxruntime",
+      "licenceUrl": "https://opensource.org/license/mit",
+      "textAsset": "licenses/MIT.txt",
+      "note": "The C API (vendored header under engine/ocr/src/main/cpp/onnx) runs ONNX models through the libonnxruntime.so that the pinned sherpa-onnx AAR already packages; no second native copy."
+    },
+    {
       "id": "litertlm",
       "name": "LiteRT-LM",
       "version": "0.19.1",

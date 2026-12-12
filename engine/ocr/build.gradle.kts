@@ -6,9 +6,40 @@ plugins {
 android {
     namespace = "app.sirrak.engine.ocr"
     compileSdk = 36
+    ndkVersion = "27.2.12479018"
 
     defaultConfig {
         minSdk = 28
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17")
+            }
+        }
+    }
+
+    // The app ships x86_64 (emulator) and arm64-v8a (phone) only; the ONNX bridge follows the app's
+    // ABI set so no unused native library is built. Debug stays x86_64-only for the fast emulator
+    // loop, the same split engine/llamacpp uses.
+    buildTypes {
+        debug {
+            ndk {
+                abiFilters.clear()
+                abiFilters.add("x86_64")
+            }
+        }
+        release {
+            ndk {
+                abiFilters.clear()
+                abiFilters.addAll(listOf("x86_64", "arm64-v8a"))
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     compileOptions {
@@ -22,7 +53,8 @@ android {
 
     testOptions {
         // The illumination-flattening maths is plain Kotlin over an IntArray; only the thin Bitmap
-        // adapter and TessBaseAPI need Android, and the device test in :app covers those.
+        // adapter and TessBaseAPI need Android, and the device test in :app covers those. The ONNX
+        // bridge is JNI, so it is exercised by the app's device test, never by a JVM test.
         unitTests.isReturnDefaultValues = true
     }
 }

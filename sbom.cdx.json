@@ -343,6 +343,35 @@
     },
     {
       "type": "library",
+      "name": "ONNX Runtime",
+      "version": "1.28.2",
+      "scope": "required",
+      "purl": "pkg:generic/onnxruntime@1.28.2",
+      "licenses": [
+        {
+          "id": "MIT",
+          "url": "https://opensource.org/license/mit"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/microsoft/onnxruntime"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "engine"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "LiteRT-LM",
       "version": "0.19.1",
       "scope": "required",

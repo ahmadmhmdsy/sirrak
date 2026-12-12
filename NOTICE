@@ -65,6 +65,12 @@ sherpa-onnx 2.0.1 - Apache-2.0
   Licence: https://www.apache.org/licenses/LICENSE-2.0
   On-device speech recognition runtime (Whisper).
 
+ONNX Runtime 1.28.2 - MIT
+  Copyright 2018-2026 Microsoft Corporation
+  https://github.com/microsoft/onnxruntime
+  Licence: https://opensource.org/license/mit
+  The C API (vendored header under engine/ocr/src/main/cpp/onnx) runs ONNX models through the libonnxruntime.so that the pinned sherpa-onnx AAR already packages; no second native copy.
+
 LiteRT-LM 0.19.1 - Apache-2.0
   Copyright Google LLC
   https://github.com/google-ai-edge/LiteRT-LM
