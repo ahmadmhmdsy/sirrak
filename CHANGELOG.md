@@ -5,6 +5,62 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.5.0] - 2026-12-13
+
+The Lab gains its two text-to-text tasks: Arabic **tashkeel** (diacritisation) and
+**English-to-Arabic translation**. Both run on the chat model the reader already imported, so they
+work entirely offline like the rest of the Lab: no new dependency, no new endpoint, no extra model
+download and no permission. The five-feature network promise is unchanged. The copy states what
+they are: the model's judgement, not a deterministic rule - the result is editable, copyable and
+shareable, and a small model can be wrong. Full record: [docs/86](docs/86-2.5.0-release-record.md).
+
+### Added
+
+- The Lab registry grows from two tasks to four, in reading order: OCR, audio transcription,
+  tashkeel and English-to-Arabic translation. Each card declares its own title, summary and limits;
+  the two text cards say they need a loaded chat model and that the result is the model's
+  judgement.
+- `LabTextTask`, `LabTextRequest`, `LabTextFailure` (`empty_input`, `input_too_long`,
+  `model_not_ready`, `no_output`, `engine_failed`) and `LabTextRules` in `:core:lab`: one 400
+  character input cap, a 768-token output ceiling, a low-temperature parameter set, and one
+  transport-noise cleanup that strips a wrapping code fence, one leading label, an echoed input
+  before the instruction's arrow and one quote pair, while keeping every letter and diacritic the
+  model produced.
+- `LabTextRunner` in `:feature:lab`: one generation through the existing
+  `InferenceEngine` seam (the same `stream(prompt, history, options)` the chat sends), no engine
+  type check and no second model. No loaded model is `model_not_ready`, never an empty answer.
+- Two Lab pages (`lab.tashkeel`, `lab.translation`) on one shared screen: input field with a live
+  character counter and the visible cap, Run, Stop, a working note that the run continues in the
+  background, named failures, and an editable result with the existing copy/share actions. The
+  engine gate offers **Open Library** instead of failing after a tap.
+- The draft store learns two kinds (`TASHKEEL`, `TRANSLATION`). The reader's input is kept as the
+  draft source, so reopening the task from Recent work shows both the text and its result.
+- `DestinationIds` in `:core:runtime`: a cross-feature jump (Lab -> Library) names a stable id
+  instead of a literal string.
+
+### Changed
+
+- The Lab list now shows four cards; the two new pages are pushed over the tab and back returns to
+  the list like the 2.2.0 pages.
+- The Lab plugin now requires `InferenceEngine`, so it installs after the engine provider and reads
+  the engine's live status for the two text cards and pages.
+- The About row shows 2.5.0.
+
+### Tests
+
+- 17 new JVM tests: 7 `LabTextTasksTest` (ids, caps, request tidying, cleanup idempotence and
+  letter preservation, echo-arrow and quote stripping), 7 `LabTextRunnerTest` (model gate, belt
+  validation, request parameters, engine failure, engine `no_output` vs a real failure, empty
+  output, cancellation reaching `stop()`), and 3 `LabRunsTest` cases (kinds and sources, refusal
+  codes, stop). `LabTasksTest` pins the four-task order and the six new copy
+  keys.
+
+### Limits
+
+- Tashkeel and translation are the model's output. A 28M-350M model can be wrong, omit diacritics or
+  mistranslate; the page says so and the result is editable before it is copied. The tasks need a
+  chat model already imported, and they run at the speed of that model on the phone.
+
 ## [2.4.0] - 2026-12-12
 
 The out-of-Play update watcher: an optional, off-by-default check of the project's public GitHub

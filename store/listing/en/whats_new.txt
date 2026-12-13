@@ -1,5 +1,5 @@
-2.4.0 — Sirrak can check for its own updates:
-- Settings → Updates: an optional check, off by default. When on it asks GitHub's releases page when the app opens (at most once per 12 h) and when you tap Check now.
-- It sends no account or device data and appears in the network log.
-- A newer release shows a notification that opens its download page in your browser; Sirrak never installs anything itself.
-- Built for installs outside Google Play; the signed APK stays on GitHub Releases.
+2.5.0 — Sirrak's Lab gains two text tasks:
+- Arabic tashkeel: add diacritics to Arabic text.
+- English → Arabic translation.
+- Both run on the chat model you already imported, fully offline. Diacritics and translations are the model's judgement, not a fixed rule, and can be wrong; every result is editable before you copy it.
+- The Lab now holds four tasks. No new permission, no new download, no new network feature.

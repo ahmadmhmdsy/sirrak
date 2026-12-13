@@ -1,11 +1,12 @@
-# Google Play — Data safety answers (2.4.0, prepared 2026-12-12)
+# Google Play — Data safety answers (2.5.0, prepared 2026-12-13)
 
 These answers match the shipped code. They are written to copy-paste into Play Console → App content →
 Data safety, and to survive a reviewer reading `PRIVACY.md`.
 
 ## Section: Data collection and sharing
 
-**Read this before answering in the console.** 2.4.0 has five network features: four start with a user
+**Read this before answering in the console.** 2.5.0 has five network features — unchanged from 2.4.0;
+the two Lab text tasks it adds are offline and make no request: four start with a user
 tap and one is an optional update check that stays off until the user turns it on. Two of them send
 user-authored input off the device. Answer:
 

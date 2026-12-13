@@ -13,6 +13,9 @@ import app.sirrak.core.lab.LabOcrException
 import app.sirrak.core.lab.LabOcrFailure
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabRunService
+import app.sirrak.core.lab.LabText
+import app.sirrak.core.lab.LabTextFailure
+import app.sirrak.core.lab.LabTextTask
 import java.util.UUID
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +38,8 @@ import kotlinx.coroutines.launch
 class LabRuns(
     private val ocr: LabOcrService,
     private val audio: LabAudioService,
+    /** 2.5.0: the text tasks run on the chat engine; the host binds [LabTextRunner], tests bind a lambda. */
+    private val textRunner: TextTaskRunner,
     private val store: LabDraftStore,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -74,6 +79,25 @@ class LabRuns(
             is LabAudioResult.Done -> RunOutcome.Done(result.text)
             is LabAudioResult.Failed -> RunOutcome.Failed(result.failure.id)
             LabAudioResult.Cancelled -> RunOutcome.Stopped
+        }
+    }
+
+    override fun startTashkeel(text: String): String = startText(LabDraftKind.TASHKEEL, LabTextTask.TASHKEEL, text)
+
+    override fun startTranslation(text: String): String =
+        startText(LabDraftKind.TRANSLATION, LabTextTask.TRANSLATE_EN_AR, text)
+
+    private fun startText(kind: LabDraftKind, task: LabTextTask, input: String): String = start(
+        kind = kind,
+        fallbackFailureId = LabTextFailure.ENGINE_FAILED.id,
+        // The draft keeps what the reader submitted, so "open" on the Lab list can show the source
+        // text next to the result (the audio draft keeps its URI the same way).
+        source = LabText.tidy(input),
+    ) {
+        when (val outcome = textRunner.run(task, input)) {
+            is LabTextOutcome.Done -> RunOutcome.Done(outcome.text)
+            is LabTextOutcome.Failed -> RunOutcome.Failed(outcome.failure.id)
+            LabTextOutcome.Stopped -> RunOutcome.Stopped
         }
     }
 

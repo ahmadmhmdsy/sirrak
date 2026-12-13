@@ -47,19 +47,20 @@ Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and fiv
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.4.0** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.4.0
-(versionCode 40, published 2026-12-12): the out-of-Play update watcher. **Settings → Updates** adds an optional
-check of this repository's public GitHub releases — off by default, at most once every 12 hours when the app
-opens while the switch is on, a manual **Check now** always runs, it carries no account or device data and it
-adds one line to the on-device network log; a newer release posts a notification that opens its release page in
-the browser, and the app never downloads or installs anything itself. 2.3.0 added ONNX Runtime support behind
-the OCR seam, the optional 7.5 MB Arabic OCR Nano package and the founder's 28M Arabic Char Chat as an
-explicitly experimental Library entry. 2.2.1–2.2.9 are the trust releases after the eight-seat 2.2.0 audit;
-the Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is 165,214,913 B
-(157.56 MiB); the Play AAB is 73,983,580 B (70.56 MiB) but has no store listing. F-Droid and Play are prepared
-but have no listing yet — see [Limits](#limits-honest). Full evidence:
-[docs/85](docs/85-2.4.0-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
+privacy and security policies are published in both languages, and the signed **2.5.0** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.5.0
+(versionCode 41, published 2026-12-13): the Lab gains its two text tasks. **Arabic tashkeel** adds diacritics to
+a text and **English→Arabic translation** renders an English sentence in Arabic; both run on the chat model the
+reader already imported, work offline, add no endpoint and save their result like any other Lab run. The copy
+says what they are — the model's judgement, not a deterministic rule, editable before copying, and a small
+model can be wrong. 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by default,
+no account or device data, one on-device network-log line, a notification that opens the release page). 2.3.0
+added ONNX Runtime support behind the OCR seam, the optional 7.5 MB Arabic OCR Nano package and the founder's
+28M Arabic Char Chat as an explicitly experimental Library entry. 2.2.1–2.2.9 are the trust releases after the
+eight-seat 2.2.0 audit; the Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is
+165,244,601 B (157.59 MiB); the Play AAB is 74,018,757 B (70.59 MiB) but has no store listing. F-Droid and Play
+are prepared but have no listing yet — see [Limits](#limits-honest). Full evidence:
+[docs/86](docs/86-2.5.0-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
 
 ## Why Sirrak
 
@@ -88,7 +89,7 @@ but have no listing yet — see [Limits](#limits-honest). Full evidence:
 | Documents | Import PDF, DOCX, EPUB, Markdown or text, index locally (embeddings + Arabic BM25 fused by RRF) and ask questions answered from numbered, explicitly untrusted sources with citation chips and excerpt sheets |
 | Library | One device shelf with three segments: **models** (curated catalogue with device-aware fit verdicts — including a compact 2 GB tier —, GGUF import, per-model page), **downloads** (a persisted queue, one transfer at a time, resume/pause/cancel/retry after an app restart, background notification) and **media** |
 | Media | Documents stay indexed for cited answers; images and audio live as shelf items; audio is transcribed on the device by Whisper into a text item (the audio never leaves the phone), with a keep-or-once retention choice and per-item agent-access control |
-| Lab | A fourth tab with two offline extraction tasks: read Arabic printed text from a photo and edit/copy/share it; turn one saved audio file (up to 10 minutes, 100 MB; wav/m4a/mp3/ogg) into editable text. Page reading works from first launch; audio needs a speech model downloaded in **Settings → Voice** |
+| Lab | A fourth tab with four offline tasks: read Arabic printed text from a photo and edit/copy/share it; turn one saved audio file (up to 10 minutes, 100 MB; wav/m4a/mp3/ogg) into editable text; add diacritics to an Arabic text (up to 400 characters); translate English into Arabic. Page reading works from first launch; audio needs a speech model from **Settings → Voice**, and the two text tasks need a chat model — all four results are editable before copying, and the text tasks say they are the model's judgement |
 | Hugging Face | In-app search over the public GGUF repositories, a repo file list, and a 12 MB-capped GGUF header probe that produces an honest device-fit verdict before any download starts; gated repos explain their gate instead of failing |
 | Settings | Six doors with live summaries — appearance & reading, language (inline), privacy & network, voice, advanced, about — instead of one long scroll |
 | Tuning | Temperature, top-p, top-k, repeat penalty, context size, streaming, chat-template choice, global and per-model prompts — all provable in one engine log line |
@@ -242,9 +243,9 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.4.0</code> |
+| Gate | Result on <code>2.5.0</code> |
 |---|---|
-| JVM unit tests | **1,414 tests, 0 failures** |
+| JVM unit tests | **1,431 tests, 0 failures** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
 | Screenshot regression | **5/5 screens, distance 0** against committed baselines |
@@ -257,7 +258,7 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.4.0` release is a universal APK (arm64-v8a + x86_64, 157.56 MiB); the Play AAB is 70.56 MiB.
+- The signed `2.5.0` release is a universal APK (arm64-v8a + x86_64, 157.59 MiB); the Play AAB is 70.59 MiB.
   No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
@@ -270,12 +271,12 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
 - CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/85](docs/85-2.4.0-release-record.md).
+  local (they need an emulator or signing keys) — see [docs/86](docs/86-2.5.0-release-record.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/85-2.4.0-release-record.md](docs/85-2.4.0-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/86-2.5.0-release-record.md](docs/86-2.5.0-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

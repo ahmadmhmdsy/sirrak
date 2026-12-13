@@ -13,6 +13,8 @@ internal object LabCopy {
     fun title(taskId: String): Int = when (taskId) {
         LabTasks.OCR_ID -> R.string.lab_task_ocr_title
         LabTasks.AUDIO_TRANSCRIBE_ID -> R.string.lab_task_audio_title
+        LabTasks.TASHKEEL_ID -> R.string.lab_task_tashkeel_title
+        LabTasks.TRANSLATE_EN_AR_ID -> R.string.lab_task_translate_title
         else -> error("no title mapping for Lab task " + taskId)
     }
 
@@ -20,6 +22,8 @@ internal object LabCopy {
     fun summary(taskId: String): Int = when (taskId) {
         LabTasks.OCR_ID -> R.string.lab_task_ocr_summary
         LabTasks.AUDIO_TRANSCRIBE_ID -> R.string.lab_task_audio_summary
+        LabTasks.TASHKEEL_ID -> R.string.lab_task_tashkeel_summary
+        LabTasks.TRANSLATE_EN_AR_ID -> R.string.lab_task_translate_summary
         else -> error("no summary mapping for Lab task " + taskId)
     }
 
@@ -27,6 +31,8 @@ internal object LabCopy {
     fun limits(taskId: String): Int = when (taskId) {
         LabTasks.OCR_ID -> R.string.lab_task_ocr_limits
         LabTasks.AUDIO_TRANSCRIBE_ID -> R.string.lab_task_audio_limits
+        LabTasks.TASHKEEL_ID -> R.string.lab_task_tashkeel_limits
+        LabTasks.TRANSLATE_EN_AR_ID -> R.string.lab_task_translate_limits
         else -> error("no limits mapping for Lab task " + taskId)
     }
 }

@@ -7,6 +7,18 @@ import androidx.compose.runtime.setValue
 
 enum class NavIcon { CHAT, LIBRARY, LAB, SETTINGS }
 
+/**
+ * Stable ids of the destinations the host and its plugins contribute. A cross-feature jump names one
+ * of these instead of a bare string: the Lab's "needs a model" gate sends the reader to the Library,
+ * whose id the Lab feature must not hard-code (2.5.0).
+ */
+object DestinationIds {
+    const val CHAT = "chat"
+    const val LIBRARY = "library"
+    const val LAB = "lab"
+    const val SETTINGS = "settings"
+}
+
 /** A top-level destination contributed by a feature plugin. The host never names a route itself. */
 data class Destination(
     val id: String,

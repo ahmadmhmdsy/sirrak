@@ -119,4 +119,29 @@
     <string name="lab_ocr_engine_licence">Code MIT, weights CC BY-SA 4.0, from the arabic-ocr-nano repository.</string>
     <string name="lab_ocr_engine_link_failed">The link could not be opened.</string>
 
+    <string name="lab_task_tashkeel_title">Add diacritics to Arabic</string>
+    <string name="lab_task_tashkeel_summary">Add diacritics to Arabic text. Needs a chat model once, then works without a connection.</string>
+    <string name="lab_task_tashkeel_limits">Up to %1$d characters. Diacritics are the model\'s judgement, not a deterministic rule, and can be wrong; edit before copying.</string>
+    <string name="lab_task_translate_title">Translate English into Arabic</string>
+    <string name="lab_task_translate_summary">Translate English text into Modern Standard Arabic. Needs a chat model once, then works without a connection.</string>
+    <string name="lab_task_translate_limits">Up to %1$d characters. The translation is the model\'s judgement, not an approved text; review it before copying.</string>
+    <string name="lab_text_needs_model">This task needs a loaded chat model. Add a model from the Library, then come back.</string>
+    <string name="lab_text_open_library">Open Library</string>
+    <string name="lab_text_counter">%1$d / %2$d characters</string>
+    <string name="lab_text_working">Running…</string>
+    <string name="lab_text_working_note">You can leave the page; the run continues in the background and is kept under Recent work.</string>
+    <string name="lab_text_stop">Stop</string>
+    <string name="lab_text_run_tashkeel">Add diacritics</string>
+    <string name="lab_text_run_translate">Translate into Arabic</string>
+    <string name="lab_text_announce_done">Text ready</string>
+    <string name="lab_text_stopped">The run was stopped. You can try again.</string>
+    <string name="lab_text_failure_empty_input">Type some text first.</string>
+    <string name="lab_text_failure_too_long">The text is over the limit; shorten it and try again.</string>
+    <string name="lab_text_failure_model_not_ready">No chat model is ready. Add one from the Library.</string>
+    <string name="lab_text_failure_no_output">The model returned no text. Try a shorter input.</string>
+    <string name="lab_text_failure_engine">The run failed. Try again.</string>
+    <string name="lab_text_input_label_tashkeel">Arabic text</string>
+    <string name="lab_text_input_hint_tashkeel">Paste Arabic text without diacritics.</string>
+    <string name="lab_text_input_label_translate">English text</string>
+    <string name="lab_text_input_hint_translate">Paste English text to translate into Arabic.</string>
 </resources>

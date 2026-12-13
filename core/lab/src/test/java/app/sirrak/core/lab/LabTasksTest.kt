@@ -9,9 +9,11 @@ import org.junit.Test
 class LabTasksTest {
 
     @Test
-    fun shipsExactlyTheTwoTextExtractionTasksInOrder() {
-        assertEquals(listOf("ocr", "audio-transcribe"), LabTasks.ids)
-        assertEquals(listOf("ocr", "audio-transcribe"), LabTasks.ordered.map { it.id })
+    fun shipsExactlyTheFourLabTasksInOrder() {
+        // 2.5.0 added the two text tasks after the 2.2.0 text-extraction pair; the order is the
+        // order the cards are read in, so a new task takes its deliberate place instead of sorting.
+        assertEquals(listOf("ocr", "audio-transcribe", "tashkeel", "translate-en-ar"), LabTasks.ids)
+        assertEquals(listOf("ocr", "audio-transcribe", "tashkeel", "translate-en-ar"), LabTasks.ordered.map { it.id })
     }
 
     @Test
@@ -41,12 +43,20 @@ class LabTasksTest {
         assertEquals("lab_task_audio_title", LabTasks.AUDIO_TITLE_KEY)
         assertEquals("lab_task_audio_summary", LabTasks.AUDIO_SUMMARY_KEY)
         assertEquals("lab_task_audio_limits", LabTasks.AUDIO_LIMITS_KEY)
+        assertEquals("lab_task_tashkeel_title", LabTasks.TASHKEEL_TITLE_KEY)
+        assertEquals("lab_task_tashkeel_summary", LabTasks.TASHKEEL_SUMMARY_KEY)
+        assertEquals("lab_task_tashkeel_limits", LabTasks.TASHKEEL_LIMITS_KEY)
+        assertEquals("lab_task_translate_title", LabTasks.TRANSLATE_EN_AR_TITLE_KEY)
+        assertEquals("lab_task_translate_summary", LabTasks.TRANSLATE_EN_AR_SUMMARY_KEY)
+        assertEquals("lab_task_translate_limits", LabTasks.TRANSLATE_EN_AR_LIMITS_KEY)
     }
 
     @Test
     fun byIdResolvesRegisteredTasksAndRejectsUnknownIds() {
         assertEquals(LabTasks.OCR_ID, LabTasks.byId("ocr")?.id)
         assertEquals(LabTasks.AUDIO_TRANSCRIBE_ID, LabTasks.byId("audio-transcribe")?.id)
+        assertEquals(LabTasks.TASHKEEL_ID, LabTasks.byId("tashkeel")?.id)
+        assertEquals(LabTasks.TRANSLATE_EN_AR_ID, LabTasks.byId("translate-en-ar")?.id)
         assertNull(LabTasks.byId("translation"))
         assertNull(LabTasks.byId(null))
     }

@@ -120,4 +120,29 @@
     <string name="lab_ocr_engine_licence">الكود MIT والأوزان برخصة CC BY-SA 4.0، من مستودع arabic-ocr-nano.</string>
     <string name="lab_ocr_engine_link_failed">تعذّر فتح الرابط.</string>
 
+    <string name="lab_task_tashkeel_title">تشكيل نص عربي</string>
+    <string name="lab_task_tashkeel_summary">أضف الحركات إلى نص عربي. يحتاج نموذج محادثة مرة واحدة، ثم يعمل دون اتصال.</string>
+    <string name="lab_task_tashkeel_limits">حتى %1$d حرف. التشكيل اجتهاد النموذج لا قاعدة قطعية، وقد يخطئ؛ عدّل النص قبل نسخه.</string>
+    <string name="lab_task_translate_title">ترجمة من الإنجليزية إلى العربية</string>
+    <string name="lab_task_translate_summary">ترجم نصًا إنجليزيًا إلى العربية الفصحى. يحتاج نموذج محادثة مرة واحدة، ثم يعمل دون اتصال.</string>
+    <string name="lab_task_translate_limits">حتى %1$d حرف. الترجمة اجتهاد النموذج لا نص معتمد؛ راجعها قبل النسخ.</string>
+    <string name="lab_text_needs_model">هذه المهمة تحتاج نموذج محادثة محمّلًا. أضف نموذجًا من المكتبة ثم عد إلى هنا.</string>
+    <string name="lab_text_open_library">فتح المكتبة</string>
+    <string name="lab_text_counter">%1$d / %2$d حرف</string>
+    <string name="lab_text_working">جارٍ التشغيل…</string>
+    <string name="lab_text_working_note">يمكنك مغادرة الصفحة؛ يكمل العمل في الخلفية ويُحفظ في آخر الأعمال.</string>
+    <string name="lab_text_stop">إيقاف</string>
+    <string name="lab_text_run_tashkeel">شكّل النص</string>
+    <string name="lab_text_run_translate">ترجم إلى العربية</string>
+    <string name="lab_text_announce_done">اكتمل النص</string>
+    <string name="lab_text_stopped">أُوقف التشغيل. يمكنك إعادة المحاولة.</string>
+    <string name="lab_text_failure_empty_input">اكتب نصًا أولًا.</string>
+    <string name="lab_text_failure_too_long">النص أطول من الحد؛ اختصره ثم أعد المحاولة.</string>
+    <string name="lab_text_failure_model_not_ready">لا يوجد نموذج محادثة جاهز. أضف نموذجًا من المكتبة.</string>
+    <string name="lab_text_failure_no_output">لم يُعِد النموذج نصًا. جرّب نصًا أقصر.</string>
+    <string name="lab_text_failure_engine">تعذّر التشغيل. أعد المحاولة.</string>
+    <string name="lab_text_input_label_tashkeel">النص العربي</string>
+    <string name="lab_text_input_hint_tashkeel">الصق نصًا عربيًا بدون تشكيل.</string>
+    <string name="lab_text_input_label_translate">النص الإنجليزي</string>
+    <string name="lab_text_input_hint_translate">الصق نصًا إنجليزيًا لترجمته إلى العربية.</string>
 </resources>

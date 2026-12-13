@@ -22,7 +22,10 @@ data class LabDraft(
     val status: LabDraftStatus,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long = createdAtEpochMs,
-    /** The source the run started from (an audio URI); null for an image, which is not kept. */
+    /**
+     * The source the run started from: an audio URI, or the input text of a 2.5.0 text task. Null for
+     * an image, which is never kept.
+     */
     val source: String? = null,
     /** The editable result; empty while [LabDraftStatus.RUNNING] and for a failure. */
     val text: String = "",
@@ -31,7 +34,7 @@ data class LabDraft(
 )
 
 @Serializable
-enum class LabDraftKind { OCR, AUDIO }
+enum class LabDraftKind { OCR, AUDIO, TASHKEEL, TRANSLATION }
 
 @Serializable
 enum class LabDraftStatus {
@@ -132,6 +135,12 @@ interface LabRunService {
 
     /** Starts an audio job in the app scope and returns its draft id; the source URI is kept. */
     fun startAudio(uri: String): String
+
+    /** 2.5.0: starts an Arabic tashkeel job; the input text is kept as the draft's source. */
+    fun startTashkeel(text: String): String
+
+    /** 2.5.0: starts an English-to-Arabic translation job; the input text is kept as the source. */
+    fun startTranslation(text: String): String
 
     /** Cancels a running job and records the cancellation; ignored for a job that is not running. */
     fun cancel(id: String)

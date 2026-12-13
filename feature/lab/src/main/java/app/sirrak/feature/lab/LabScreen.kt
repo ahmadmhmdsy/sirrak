@@ -14,8 +14,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AudioFile
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,7 @@ import app.sirrak.core.lab.LabDraftKind
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabTask
 import app.sirrak.core.lab.LabTasks
+import app.sirrak.core.lab.LabTextRules
 
 /**
  * The Lab root: a vertical list of complete tasks, not a grid, because Arabic task names are long and
@@ -62,6 +65,8 @@ fun LabScreen(
     // 2.2.1 (a11y P1-01): the audio card said «جاهز» even when no speech model was installed.
     // The caller passes the service's own availability so the pill cannot promise a dead task.
     audioReady: Boolean = true,
+    // 2.5.0: the two text tasks need a loaded chat model, and the card says so when there is none.
+    textReady: Boolean = true,
     drafts: List<LabDraft> = emptyList(),
     onDiscardDraft: (String) -> Unit = {},
 ) {
@@ -88,6 +93,7 @@ fun LabScreen(
                 LabTaskCard(
                     task = task,
                     audioReady = audioReady,
+                    textReady = textReady,
                     onClick = { onOpenTask(task.id) },
                 )
             }
@@ -125,6 +131,8 @@ fun LabScreen(
                         when (draft.kind) {
                             LabDraftKind.OCR -> R.string.lab_task_ocr_title
                             LabDraftKind.AUDIO -> R.string.lab_task_audio_title
+                            LabDraftKind.TASHKEEL -> R.string.lab_task_tashkeel_title
+                            LabDraftKind.TRANSLATION -> R.string.lab_task_translate_title
                         },
                     ),
                 )
@@ -208,6 +216,8 @@ private fun LabDraftRow(draft: LabDraft, onOpen: () -> Unit, onDiscard: () -> Un
                 imageVector = when (draft.kind) {
                     LabDraftKind.OCR -> Icons.Outlined.DocumentScanner
                     LabDraftKind.AUDIO -> Icons.Outlined.AudioFile
+                    LabDraftKind.TASHKEEL -> Icons.Outlined.AutoFixHigh
+                    LabDraftKind.TRANSLATION -> Icons.Outlined.Translate
                 },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -223,6 +233,8 @@ private fun LabDraftRow(draft: LabDraft, onOpen: () -> Unit, onDiscard: () -> Un
                             when (draft.kind) {
                                 LabDraftKind.OCR -> R.string.lab_task_ocr_title
                                 LabDraftKind.AUDIO -> R.string.lab_task_audio_title
+                                LabDraftKind.TASHKEEL -> R.string.lab_task_tashkeel_title
+                                LabDraftKind.TRANSLATION -> R.string.lab_task_translate_title
                             },
                         ),
                         style = MaterialTheme.typography.titleSmall,
@@ -287,7 +299,7 @@ private fun draftStatusText(status: LabDraftStatus): Int = when (status) {
 }
 
 @Composable
-private fun LabTaskCard(task: LabTask, audioReady: Boolean, onClick: () -> Unit) {
+private fun LabTaskCard(task: LabTask, audioReady: Boolean, textReady: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -301,7 +313,9 @@ private fun LabTaskCard(task: LabTask, audioReady: Boolean, onClick: () -> Unit)
             Icon(
                 imageVector = when (task.id) {
                     LabTasks.OCR_ID -> Icons.Outlined.DocumentScanner
-                    else -> Icons.Outlined.AudioFile
+                    LabTasks.AUDIO_TRANSCRIBE_ID -> Icons.Outlined.AudioFile
+                    LabTasks.TASHKEEL_ID -> Icons.Outlined.AutoFixHigh
+                    else -> Icons.Outlined.Translate
                 },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
@@ -318,7 +332,11 @@ private fun LabTaskCard(task: LabTask, audioReady: Boolean, onClick: () -> Unit)
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    val ready = task.id != LabTasks.AUDIO_TRANSCRIBE_ID || audioReady
+                    val ready = when (task.id) {
+                        LabTasks.AUDIO_TRANSCRIBE_ID -> audioReady
+                        LabTasks.TASHKEEL_ID, LabTasks.TRANSLATE_EN_AR_ID -> textReady
+                        else -> true
+                    }
                     StatusPill(
                         text = stringResource(if (ready) R.string.lab_ready else R.string.lab_needs_model),
                         tone = if (ready) PillTone.OK else PillTone.WARN,
@@ -332,14 +350,16 @@ private fun LabTaskCard(task: LabTask, audioReady: Boolean, onClick: () -> Unit)
                 // A11Y-P2-01: the audio limit string carries the real numbers as format
                 // arguments from the one limits owner; before this the card printed the raw
                 // "%1$d / %2$d" placeholders at the user.
-                val limits = if (task.id == LabTasks.AUDIO_TRANSCRIBE_ID) {
-                    stringResource(
+                val limits = when (task.id) {
+                    LabTasks.AUDIO_TRANSCRIBE_ID -> stringResource(
                         LabCopy.limits(task.id),
                         LabAudioLimits.MAX_DURATION_MS / 60_000,
                         LabAudioLimits.MAX_BYTES / (1024 * 1024),
                     )
-                } else {
-                    stringResource(LabCopy.limits(task.id))
+                    // 2.5.0: the two text tasks print the same character cap the field enforces.
+                    LabTasks.TASHKEEL_ID, LabTasks.TRANSLATE_EN_AR_ID ->
+                        stringResource(LabCopy.limits(task.id), LabTextRules.MAX_INPUT_CHARS)
+                    else -> stringResource(LabCopy.limits(task.id))
                 }
                 Text(
                     text = limits,

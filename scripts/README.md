@@ -53,13 +53,14 @@ baseline is never overwritten by a scale run. These baselines are regression evi
 200 % the bottom-navigation label «الإعدادات» ellipsizes, and that artifact is expected in the committed
 image.
 
-Baseline provenance: refreshed on `emulator-5554` (`sirrak36`, API 36, 1080x2400 at 420 dpi) on 12 Dec 2026
-from the signed 2.4.0 release build (versionCode 40), from a clean install with onboarding skipped, no chat
-model installed and the app in Arabic (the Lab's recent-work list was cleared before the capture, so the
+Baseline provenance: refreshed on `emulator-5554` (`sirrak36`, API 36, 1080x2400 at 420 dpi) on 13 Dec 2026
+from the signed 2.5.0 release build (versionCode 41), from a clean install with onboarding skipped, no chat
+model installed and the app in Arabic (a fresh install, so the Lab's recent-work list is empty and the
 baseline holds no test run). All three baselines (1.0, 1.3, 2.0) were captured from that state and the
-1.0-scale verification run matched at distance 0. The 2.4.0 refresh replaced the 2.3.0 set because the
-version row on `settings-top` changed and the Settings door list gained the Updates row. The 2.3.0 refresh
-had replaced the 2.2.9 set for the version row and the Library's sixth catalogue card. Refresh a baseline
+1.0-scale verification run matched at distance 0. The 2.5.0 refresh replaced the 2.4.0 set because the
+version row on `settings-top` changed and the Lab list gained the two text-task cards. The 2.4.0 refresh
+had replaced the 2.3.0 set for the version row and the Settings Updates row. The 2.3.0 refresh had replaced
+the 2.2.9 set for the version row and the Library's sixth catalogue card. Refresh a baseline
 only together with an intended UI change, and commit the new PNGs in the same change as the code; the
 version row on `settings-top` changes when `versionName` changes, so refresh once more at the release bump.
 

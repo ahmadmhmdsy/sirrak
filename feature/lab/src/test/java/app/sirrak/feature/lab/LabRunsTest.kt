@@ -14,6 +14,8 @@ import app.sirrak.core.lab.LabOcrException
 import app.sirrak.core.lab.LabOcrFailure
 import app.sirrak.core.lab.LabOcrResult
 import app.sirrak.core.lab.LabOcrService
+import app.sirrak.core.lab.LabTextFailure
+import app.sirrak.core.lab.LabTextTask
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,14 +68,22 @@ class LabRunsTest {
         ): LabAudioResult = answer()
     }
 
+    private class FakeText(
+        private val answer: suspend (LabTextTask, String) -> LabTextOutcome,
+    ) : TextTaskRunner {
+        override suspend fun run(task: LabTextTask, input: String): LabTextOutcome = answer(task, input)
+    }
+
     private fun runs(
         store: LabDraftStore,
         ocr: LabOcrService = FakeOcr { LabOcrResult("نص", listOf("نص"), 10, 10, 1L) },
         audio: LabAudioService = FakeAudio { LabAudioResult.Done("كلام", 2, 1_000L) },
+        text: TextTaskRunner = FakeText { _, _ -> LabTextOutcome.Done("نص") },
         scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     ) = LabRuns(
         ocr = ocr,
         audio = audio,
+        textRunner = text,
         store = store,
         scope = scope,
         clock = { 1_000L },
@@ -228,5 +238,57 @@ class LabRunsTest {
         assertTrue(runs.drafts.value.isEmpty())
         assertTrue(store.loaded.isEmpty())
         assertNull(runs.drafts.value.firstOrNull())
+    }
+
+    @Test
+    fun textTasksKeepTheirInputAndTheirOwnKind() = runBlocking {
+        val store = FakeStore()
+        val seen = mutableListOf<LabTextTask>()
+        val runs = runs(
+            store,
+            text = FakeText { task, input ->
+                seen += task
+                LabTextOutcome.Done("خرج:$input")
+            },
+        )
+        val tashkeelId = runs.startTashkeel("  النص العربي  ")
+        val tashkeel = awaitDraft(runs.drafts, tashkeelId) { it.status == LabDraftStatus.DONE }
+        assertEquals(LabDraftKind.TASHKEEL, tashkeel.kind)
+        assertEquals("النص العربي", tashkeel.source)
+        assertEquals("خرج:  النص العربي  ", tashkeel.text)
+        val translationId = runs.startTranslation("Hello world")
+        val translation = awaitDraft(runs.drafts, translationId) { it.status == LabDraftStatus.DONE }
+        assertEquals(LabDraftKind.TRANSLATION, translation.kind)
+        assertEquals("Hello world", translation.source)
+        assertEquals(listOf(LabTextTask.TASHKEEL, LabTextTask.TRANSLATE_EN_AR), seen)
+    }
+
+    @Test
+    fun aTextRefusalKeepsItsCodeAndAShortSource() = runBlocking {
+        val runs = runs(
+            FakeStore(),
+            text = FakeText { _, _ -> LabTextOutcome.Failed(LabTextFailure.INPUT_TOO_LONG) },
+        )
+        val id = runs.startTranslation("too long")
+        val failed = awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.FAILED }
+        assertEquals(LabTextFailure.INPUT_TOO_LONG.id, failed.failureId)
+        assertEquals("too long", failed.source)
+        assertEquals(LabDraftKind.TRANSLATION, failed.kind)
+    }
+
+    @Test
+    fun stoppingATextRunKeepsTheCancelledRecord() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val runs = runs(
+            FakeStore(),
+            text = FakeText { _, _ ->
+                gate.await()
+                LabTextOutcome.Done("never")
+            },
+        )
+        val id = runs.startTashkeel("نص")
+        runs.cancel(id)
+        val cancelled = awaitDraft(runs.drafts, id) { it.status == LabDraftStatus.CANCELLED }
+        assertEquals(LabDraftStatus.CANCELLED, cancelled.status)
     }
 }

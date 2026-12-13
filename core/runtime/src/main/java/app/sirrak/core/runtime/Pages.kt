@@ -38,6 +38,8 @@ object PageIds {
     const val SETTINGS_BACKUP = "settings.backup"
     const val LAB_OCR = "lab.ocr"
     const val LAB_AUDIO = "lab.audio"
+    const val LAB_TASHKEEL = "lab.tashkeel"
+    const val LAB_TRANSLATION = "lab.translation"
 }
 
 /** A full-screen page (with a back affordance) contributed by a plugin. */

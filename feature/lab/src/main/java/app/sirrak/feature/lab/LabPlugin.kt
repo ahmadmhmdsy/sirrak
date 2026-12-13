@@ -6,8 +6,12 @@ import app.sirrak.core.lab.LabDraftStore
 import app.sirrak.core.lab.LabOcrPackages
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabTasks
+import app.sirrak.core.lab.LabTextTask
 import app.sirrak.core.runtime.AppNavigator
+import app.sirrak.core.runtime.DestinationIds
 import app.sirrak.core.runtime.Destination
+import app.sirrak.core.runtime.EngineStatus
+import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.NavIcon
 import app.sirrak.core.runtime.PageContribution
 import app.sirrak.core.runtime.PageIds
@@ -35,6 +39,9 @@ class LabPlugin : Plugin {
         // 2.3.0: the optional Arabic OCR Nano package (download, state, removal) is a host service too.
         LabOcrPackages::class.java,
         LabAudioService::class.java,
+        // 2.5.0: the two text tasks run on the chat model the reader already imported, not on a
+        // backend of their own; the host binds :engine:llamacpp behind this one seam.
+        InferenceEngine::class.java,
         // 2.2.5 (J-P0-2): the draft file is the host's; the feature owns the record and the codec.
         LabDraftStore::class.java,
     )
@@ -44,11 +51,13 @@ class LabPlugin : Plugin {
         val ocr = scope.service(LabOcrService::class.java)
         val ocrPackages = scope.service(LabOcrPackages::class.java)
         val audio = scope.service(LabAudioService::class.java)
+        val engine = scope.service(InferenceEngine::class.java)
         val drafts = scope.service(LabDraftStore::class.java)
         // The one run owner: app-scoped, so leaving a task page no longer cancels its job.
         val runs = LabRuns(
             ocr = ocr,
             audio = audio,
+            textRunner = LabTextRunner(engine),
             store = drafts,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
@@ -62,15 +71,19 @@ class LabPlugin : Plugin {
                 order = 15,
                 content = {
                     val liveDrafts by runs.drafts.collectAsStateWithLifecycle()
+                    val engineStatus by engine.status.collectAsStateWithLifecycle()
                     LabScreen(
                         tasks = LabImplementedTasks,
                         audioReady = audio.availability() == LabAudioAvailability.Ready,
+                        textReady = engineStatus is EngineStatus.Ready,
                         drafts = liveDrafts,
                         onDiscardDraft = runs::discard,
                         onOpenTask = { taskId ->
                             when (taskId) {
                                 LabTasks.OCR_ID -> navigator.push(PageIds.LAB_OCR)
                                 LabTasks.AUDIO_TRANSCRIBE_ID -> navigator.push(PageIds.LAB_AUDIO)
+                                LabTasks.TASHKEEL_ID -> navigator.push(PageIds.LAB_TASHKEEL)
+                                LabTasks.TRANSLATE_EN_AR_ID -> navigator.push(PageIds.LAB_TRANSLATION)
                             }
                         },
                     )
@@ -102,6 +115,32 @@ class LabPlugin : Plugin {
                 )
             },
         )
+
+        scope.page(
+            PageContribution(PageIds.LAB_TASHKEEL, labelRes = R.string.lab_task_tashkeel_title) {
+                val engineStatus by engine.status.collectAsStateWithLifecycle()
+                LabTextScreen(
+                    task = LabTextTask.TASHKEEL,
+                    runs = runs,
+                    engineStatus = engineStatus,
+                    onBack = { navigator.back() },
+                    onOpenLibrary = { navigator.select(DestinationIds.LIBRARY) },
+                )
+            },
+        )
+
+        scope.page(
+            PageContribution(PageIds.LAB_TRANSLATION, labelRes = R.string.lab_task_translate_title) {
+                val engineStatus by engine.status.collectAsStateWithLifecycle()
+                LabTextScreen(
+                    task = LabTextTask.TRANSLATE_EN_AR,
+                    runs = runs,
+                    engineStatus = engineStatus,
+                    onBack = { navigator.back() },
+                    onOpenLibrary = { navigator.select(DestinationIds.LIBRARY) },
+                )
+            },
+        )
     }
 }
 
@@ -112,4 +151,6 @@ class LabPlugin : Plugin {
 internal val LabImplementedTasks: List<String> = listOf(
     LabTasks.OCR_ID,
     LabTasks.AUDIO_TRANSCRIBE_ID,
+    LabTasks.TASHKEEL_ID,
+    LabTasks.TRANSLATE_EN_AR_ID,
 )
