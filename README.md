@@ -125,7 +125,7 @@ Play listing yet.
   <img src="store/screenshots/05-privacy-ar.png" width="190" alt="Privacy and network log">
   <img src="store/screenshots/08-settings-en.png" width="190" alt="English settings">
 </p>
-<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the 2.2.9 release build on a real emulator, Lab tab included; 2.3.0 adds the optional Arabic OCR engine section to the Lab OCR page and a sixth catalogue card in the Library.</sub></p>
+<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the signed 2.5.0 release build on a real emulator (1080×2400), Lab tab included.</sub></p>
 
 ## Privacy by construction
 
