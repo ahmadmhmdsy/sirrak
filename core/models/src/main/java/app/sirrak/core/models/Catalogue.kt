@@ -47,6 +47,12 @@ data class CatalogueEntry(
     val ramMb: Int = 0,
     val minRamMb: Int = 0,
     val licence: String = "",
+    /**
+     * Id of the row in `config/licences.json` that declares this model's licence (T-002). The
+     * registry is the single source; this field is the catalogue's reference, validated by the app's
+     * cross-asset test so a selected model can never carry an unregistered licence.
+     */
+    val licenceId: String = "",
     val licenceUrl: String? = null,
     val gated: Boolean = false,
 
@@ -124,6 +130,7 @@ object CatalogueJson {
                 errors += "duplicate-id:${entry.id}"
             }
             if (entry.displayName.isBlank()) errors += "blank-display-name:${entry.id}"
+            if (entry.licenceId.isBlank()) errors += "blank-licence-id:${entry.id}"
             if (entry.repo.isBlank()) errors += "blank-repo:${entry.id}"
             if (entry.fileName.isBlank()) errors += "blank-file-name:${entry.id}"
             if (entry.sizeBytes <= 0) errors += "non-positive-size:${entry.id}"

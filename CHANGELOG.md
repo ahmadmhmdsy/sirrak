@@ -5,6 +5,59 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.6.0] - 2026-12-14
+
+A maintenance and trust release. The licence registry, the model catalogue and the files actually
+bundled in the APK are now checked against one another, and every component carries a licence class
+that the release gate can judge. There is no user-facing feature change: the Lab, the chat, the
+network promise and every screen are the 2.5.0 ones. Full record: [docs/87](docs/87-2.6.0-release-record.md).
+
+### Added
+
+- `LicenceClass` in `:core:runtime`: nine ids (`permissive`, `attribution`, `share-alike`,
+  `code-copyleft`, `noncommercial`, `no-derivatives`, `openrail`, `research-only`, `custom`), each
+  declaring whether it may be bundled and whether it is banned from a release. `LicenceEntry` gains a
+  required `licenceClass` and an optional `bundledPaths` list; `LicenceRules.validate` rejects a blank or
+  unknown class and a path that is absolute, escapes the repository or names a missing file.
+- `LicenceRules.releaseProblems` rejects a banned class on a bundled row or on a licence id the model
+  catalogue selects; `LicenceRules.catalogueProblems` requires every catalogue `licenceId` to resolve to
+  a registry row. The SBOM component publishes the class as `sirrak:licenceClass`.
+- Three registry rows: `lfm2.5-350m` (LFM Open License v1.0, `custom`, external only, with the USD 10M
+  free-commercial threshold in its note), `arabic-char-chat-28m` (Apache-2.0, `permissive`) and
+  `arabic-ocr-nano` (MIT code and CC BY-SA 4.0 weights, `share-alike`, external only, with the three
+  downloaded files named).
+- `BundledAssetCoverageTest`: scans the four bundled binary roots (8 files) and fails when a file has
+  no bundled registry row with licence evidence, when a declared `bundledPaths` entry is missing, or
+  when a shipped licence text is unreferenced.
+- `LicenceCatalogueAssetTest`: the six catalogue selections carry five distinct `licenceId`s, every one
+  resolves to a registry row, the release scan is empty, and each model's licence text matches its row.
+- `scripts/licence-report.ps1`: prints the class counts, catalogue ids, bundled coverage and shipped
+  texts, and exits 1 on any problem. It is gate 13 in `scripts/release-check.ps1`.
+
+### Changed
+
+- The registry grows from 30 to 33 rows; every row now has a class. The duplicate
+  `OFL-IBM-Plex-Sans-Arabic.txt` was removed because it was byte-identical to `OFL-IBM-Plex.txt`.
+- `catalog/models_catalogue.json`: every model selection names a `licenceId`; the Llama registry licence
+  text is aligned with the catalogue's `Llama 3.2 Community Licence`.
+- `NOTICE` and `sbom.cdx.json` were regenerated from the registry; both are drift-tested.
+- Public copy: Play is described as not pursued this cycle (no account, owner decision 2026-12-13), the
+  licence count is 33, the test counts are current, the site's Lab section names all four offline tasks,
+  and `docs/27` is labelled historical with this record as the current one.
+
+### Tests
+
+- 16 new JVM tests: 7 `LicenceClassTest`, 4 `LicenceCatalogueAssetTest`, 4 `BundledAssetCoverageTest`
+  and 1 `CatalogueJsonTest` case for a catalogue row without a `licenceId`. Total 1,447, 0 failures.
+
+### Limits
+
+- The gate covers declared registry rows, catalogue ids and the four bundled binary roots; it does not
+  enumerate the transitive Maven/Gradle dependency graph.
+- No physical phone, external tester or Google Play submission was involved. Every device statement is
+  emulator-only, and the 2.7.0 UI/UX work (the screen, interaction and accessibility P1s in
+  [docs/audit-2.6/](docs/audit-2.6/)) is not in this release.
+
 ## [2.5.0] - 2026-12-13
 
 The Lab gains its two text-to-text tasks: Arabic **tashkeel** (diacritisation) and

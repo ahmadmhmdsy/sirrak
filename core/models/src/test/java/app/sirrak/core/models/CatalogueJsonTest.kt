@@ -24,6 +24,7 @@ class CatalogueJsonTest {
               "ramMb": 700,
               "minRamMb": 3072,
               "licence": "Apache-2.0",
+              "licenceId": "tiny-licence",
               "licenceUrl": "https://example.test/licence",
               "gated": false,
               "languages": ["en", "ar"],
@@ -47,6 +48,7 @@ class CatalogueJsonTest {
         assertEquals(1, catalogue.models.size)
         val entry = catalogue.models.single()
         assertEquals("tiny", entry.id)
+        assertEquals("tiny-licence", entry.licenceId)
         assertEquals("Q4_K_M", entry.quantization)
         assertEquals(listOf("en", "ar"), entry.languages)
         assertEquals("mmproj-tiny.gguf", entry.visionProjector?.fileName)
@@ -90,6 +92,14 @@ class CatalogueJsonTest {
     }
 
     @Test
+    fun validationFlagsAMissingCatalogueLicenceId() {
+        val catalogue = ModelCatalogue(
+            models = listOf(validEntry(id = "unregistered", licenceId = "")),
+        )
+        assertTrue(CatalogueJson.validationErrors(catalogue).contains("blank-licence-id:unregistered"))
+    }
+
+    @Test
     fun validationFlagsBadDigestsAndNegativeNumbers() {
         val catalogue = ModelCatalogue(
             models = listOf(
@@ -123,6 +133,7 @@ class CatalogueJsonTest {
         sizeBytes: Long = 1024L,
         ramMb: Int = 512,
         minRamMb: Int = 2048,
+        licenceId: String = "tiny-licence",
     ) = CatalogueEntry(
         id = id,
         displayName = displayName,
@@ -132,5 +143,6 @@ class CatalogueJsonTest {
         sha256 = sha256,
         ramMb = ramMb,
         minRamMb = minRamMb,
+        licenceId = licenceId,
     )
 }

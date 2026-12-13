@@ -22,6 +22,50 @@ enum class LicenceKind(val id: String) {
     }
 }
 
+/**
+ * The four-question licence outcome (docs/59 §8.2). The class is declared in the registry, not
+ * inferred from the licence string, so a new component cannot pass by naming a permissive licence
+ * while carrying a banned one. [bannedInRelease] is the release gate's ban list; [allowedBundled]
+ * is the narrower rule for files that ship inside the APK.
+ */
+enum class LicenceClass(
+    val id: String,
+    val allowedBundled: Boolean,
+    val bannedInRelease: Boolean,
+) {
+    /** Yes/yes/yes/attribution-only: MIT, Apache-2.0, BSD, ISC, IJG, libpng. */
+    PERMISSIVE("permissive", allowedBundled = true, bannedInRelease = false),
+
+    /** Yes/yes/yes/attribution-only with a notice obligation: OFL fonts, CC-BY. */
+    ATTRIBUTION("attribution", allowedBundled = true, bannedInRelease = false),
+
+    /** Yes/yes/yes, but modified copies must stay under the same licence: CC BY-SA. */
+    SHARE_ALIKE("share-alike", allowedBundled = true, bannedInRelease = false),
+
+    /** GPL/AGPL/LGPL/SSPL/EPL: not allowed in a release configuration. */
+    CODE_COPYLEFT("code-copyleft", allowedBundled = false, bannedInRelease = true),
+
+    /** CC-BY-NC and equivalents: commercial use is not granted. */
+    NONCOMMERCIAL("noncommercial", allowedBundled = false, bannedInRelease = true),
+
+    /** CC-BY-ND and equivalents: modification is not granted. */
+    NO_DERIVATIVES("no-derivatives", allowedBundled = false, bannedInRelease = true),
+
+    /** OpenRAIL and equivalents: use-based restrictions. */
+    OPENRAIL("openrail", allowedBundled = false, bannedInRelease = true),
+
+    /** Research-only weights: no commercial grant. */
+    RESEARCH_ONLY("research-only", allowedBundled = false, bannedInRelease = true),
+
+    /** A custom licence that needs the case-by-case review recorded in its note; external only. */
+    CUSTOM("custom", allowedBundled = false, bannedInRelease = false),
+    ;
+
+    companion object {
+        fun fromId(id: String): LicenceClass? = entries.firstOrNull { it.id == id }
+    }
+}
+
 @Serializable
 data class LicenceEntry(
     val id: String,
@@ -31,6 +75,8 @@ data class LicenceEntry(
     val licence: String = "",
     /** One of [LicenceKind] ids; unknown values fall back to "library" with a validation error. */
     val kind: String = "library",
+    /** One of [LicenceClass] ids; required for every entry. */
+    val licenceClass: String = "",
     val copyright: String = "",
     /** Project home page (https). */
     val url: String = "",
@@ -45,8 +91,15 @@ data class LicenceEntry(
      * Blank means the UI offers [licenceUrl] instead.
      */
     val textAsset: String = "",
+    /**
+     * Repository-relative paths of the files this row covers inside the APK. A directory ending in
+     * "/" covers everything under it. The coverage test scans the bundled binary roots and requires
+     * every file to be claimed by a bundled row, so a new AAR or .traineddata cannot arrive uncovered.
+     */
+    val bundledPaths: List<String> = emptyList(),
 ) {
     val kindOrLibrary: LicenceKind get() = LicenceKind.fromId(kind) ?: LicenceKind.LIBRARY
+    val licenceClassOrNull: LicenceClass? get() = LicenceClass.fromId(licenceClass)
 }
 
 @Serializable
@@ -78,6 +131,11 @@ object LicenceRules {
             if (entry.name.isBlank() || entry.name.length > MAX_NAME) add("$where.name is blank or too long")
             if (entry.licence.isBlank() || entry.licence.length > MAX_LICENCE) add("$where.licence is blank or too long")
             if (LicenceKind.fromId(entry.kind) == null) add("$where.kind '${entry.kind}' is not a known kind")
+            if (entry.licenceClass.isBlank()) {
+                add("$where.licenceClass is blank")
+            } else if (LicenceClass.fromId(entry.licenceClass) == null) {
+                add("$where.licenceClass '${entry.licenceClass}' is not a known licence class")
+            }
             if (entry.version.length > MAX_VERSION) add("$where.version is too long")
             if (entry.copyright.length > MAX_COPYRIGHT) add("$where.copyright is too long")
             if (entry.note.length > MAX_NOTE) add("$where.note is too long")
@@ -95,7 +153,42 @@ object LicenceRules {
                     add("$where.textAsset must be a relative asset path")
                 }
             }
+            entry.bundledPaths.forEachIndexed { pathIndex, path ->
+                if (path.isBlank() || path.startsWith("/") || path.contains("..") || path.length > MAX_URL) {
+                    add("$where.bundledPaths[$pathIndex] for '${entry.id}' must be a relative path without '..'")
+                }
+            }
         }
+    }
+
+    /**
+     * The release licence gate (T-002). It is separate from [validate] because the registry is also
+     * parsed at runtime: a policy failure must fail the release, not blank the About screen.
+     *
+     * [catalogueLicenceIds] are the licence ids the shipped model catalogue selects; those rows are
+     * part of the licence surface even when the weights are downloaded by the user.
+     */
+    fun releaseProblems(
+        registry: LicenceRegistry,
+        catalogueLicenceIds: Set<String> = emptySet(),
+    ): List<String> = buildList {
+        registry.entries.forEach { entry ->
+            val licenceClass = entry.licenceClassOrNull
+            if (licenceClass == null) return@forEach
+            if ((entry.bundled || entry.id in catalogueLicenceIds) && licenceClass.bannedInRelease) {
+                add("${entry.id}: ${entry.licenceClass} is not allowed in a release")
+            }
+            if (entry.bundled && !licenceClass.allowedBundled) {
+                add("${entry.id}: ${entry.licenceClass} may not be bundled in the APK")
+            }
+        }
+    }
+
+    /** Every licence id the catalogue selects must have a registry row (T-002). */
+    fun catalogueProblems(registry: LicenceRegistry, catalogueLicenceIds: List<String>): List<String> {
+        val known = registry.entries.map { it.id }.toSet()
+        return catalogueLicenceIds.filterNot { it in known }.distinct()
+            .map { "catalogue licence id '$it' has no registry row" }
     }
 
     /** Entries that ship inside the APK, grouped by kind, in registry order. */

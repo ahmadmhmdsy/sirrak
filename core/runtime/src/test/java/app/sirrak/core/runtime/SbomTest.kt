@@ -24,6 +24,7 @@ class SbomTest {
         id: String,
         name: String = id.replaceFirstChar { it.uppercase() },
         licence: String = "Apache-2.0",
+        licenceClass: String = "permissive",
         kind: String = "library",
         version: String = "",
         bundled: Boolean = true,
@@ -34,6 +35,7 @@ class SbomTest {
         name = name,
         version = version,
         licence = licence,
+        licenceClass = licenceClass,
         kind = kind,
         url = url,
         licenceUrl = licenceUrl,
@@ -83,6 +85,7 @@ class SbomTest {
         val kind = components.getValue("llama.cpp").properties!!.associate { it.name to it.value }
         assertEquals("engine", kind["sirrak:kind"])
         assertEquals("true", kind["sirrak:bundled"])
+        assertEquals("permissive", kind["sirrak:licenceClass"])
     }
 
     @Test

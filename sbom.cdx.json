@@ -6,8 +6,8 @@
     "component": {
       "type": "application",
       "name": "Sirrak",
-      "version": "2.5.0",
-      "purl": "pkg:generic/sirrak@2.5.0",
+      "version": "2.6.0",
+      "purl": "pkg:generic/sirrak@2.6.0",
       "licenses": [
         {
           "id": "Apache-2.0",
@@ -49,6 +49,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -78,6 +82,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -107,6 +115,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -136,6 +148,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -165,6 +181,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -194,6 +214,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -223,6 +247,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -252,6 +280,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -281,6 +313,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -309,6 +345,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -338,6 +378,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -367,6 +411,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -396,6 +444,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -425,6 +477,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -453,6 +509,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "attribution"
         }
       ]
     },
@@ -481,6 +541,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "attribution"
         }
       ]
     },
@@ -509,6 +573,74 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "LFM2.5 350M Instruct",
+      "scope": "excluded",
+      "purl": "pkg:generic/lfm2.5-350m",
+      "licenses": [
+        {
+          "name": "LFM Open License v1.0",
+          "url": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/blob/main/LICENSE"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "model"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "custom"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "Arabic Char Chat 28M",
+      "scope": "excluded",
+      "purl": "pkg:generic/arabic-char-chat-28m",
+      "licenses": [
+        {
+          "id": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://huggingface.co/ahmadsy/arabic-char-chat-28m"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "model"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -537,6 +669,10 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -547,7 +683,7 @@
       "purl": "pkg:generic/llama-3.2",
       "licenses": [
         {
-          "name": "Llama-3.2-Community",
+          "name": "Llama 3.2 Community Licence",
           "url": "https://www.llama.com/llama3_2/license/"
         }
       ],
@@ -565,6 +701,10 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "custom"
         }
       ]
     },
@@ -593,6 +733,10 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "custom"
         }
       ]
     },
@@ -621,6 +765,42 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "Arabic OCR Nano",
+      "scope": "excluded",
+      "purl": "pkg:generic/arabic-ocr-nano",
+      "licenses": [
+        {
+          "name": "CC BY-SA 4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://huggingface.co/ahmadsy/arabic-ocr-nano"
+        }
+      ],
+      "properties": [
+        {
+          "name": "sirrak:kind",
+          "value": "model"
+        },
+        {
+          "name": "sirrak:bundled",
+          "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "share-alike"
         }
       ]
     },
@@ -650,6 +830,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -679,6 +863,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -708,6 +896,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -737,6 +929,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -766,6 +962,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -795,6 +995,10 @@
         {
           "name": "sirrak:bundled",
           "value": "true"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     },
@@ -824,6 +1028,10 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "code-copyleft"
         }
       ]
     },
@@ -853,6 +1061,10 @@
         {
           "name": "sirrak:bundled",
           "value": "false"
+        },
+        {
+          "name": "sirrak:licenceClass",
+          "value": "permissive"
         }
       ]
     }

@@ -1,6 +1,6 @@
 # Sirrak security policy
 
-Last updated: 2026-11-25 · Applies to 1.1.0 (versionCode 14, released 2026-11-25).
+Last updated: 2026-12-14 · Applies to 2.6.0 (versionCode 42, released 2026-12-14).
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/security/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/security/>. The app opens this page from
@@ -118,9 +118,9 @@ The fingerprint must match the value above. `scripts/release-check.ps1` runs thi
 a Sirrak release. Play App Signing is a Play Console step that has not been taken, because the app is not
 distributed through Google Play.
 
-**SBOM.** `sbom.cdx.json` is a CycloneDX 1.5 inventory of the 23 licence-registry entries — the app plus 22
-top-level components. It is a reviewed component list, not the full transitive Maven graph, and it is
-drift-tested against the registry.
+**SBOM.** `sbom.cdx.json` is a CycloneDX 1.5 inventory of the 33 licence-registry entries — the app plus 32
+top-level components, each carrying its `sirrak:licenceClass`. It is a reviewed component list, not the full
+transitive Maven graph, and it is drift-tested against the registry.
 
 **Native engines.** llama.cpp is built from the vendored source in `third_party/llama.cpp`. The sherpa-onnx
 runtime is a pinned prebuilt AAR, `engine/whisper/libs/sherpa-onnx-2.0.1.aar` (Apache-2.0), vendored so the

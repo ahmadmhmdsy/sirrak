@@ -14,7 +14,7 @@
   <a href="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml"><img src="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml/badge.svg" alt="Site deploy status"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0">
   <img src="https://img.shields.io/badge/Android-9%2B%20(API%2028)-3ddc84.svg" alt="Android 9 or newer">
-  <img src="https://img.shields.io/badge/JVM%20tests-1%2C332%20green-brightgreen.svg" alt="1,332 green JVM tests">
+  <img src="https://img.shields.io/badge/JVM%20tests-1%2C447%20green-brightgreen.svg" alt="1,447 green JVM tests">
   <img src="https://img.shields.io/badge/telemetry-none-success.svg" alt="No telemetry">
 </p>
 
@@ -47,20 +47,21 @@ Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and fiv
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.5.0** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.5.0
-(versionCode 41, published 2026-12-13): the Lab gains its two text tasks. **Arabic tashkeel** adds diacritics to
-a text and **English→Arabic translation** renders an English sentence in Arabic; both run on the chat model the
-reader already imported, work offline, add no endpoint and save their result like any other Lab run. The copy
-says what they are — the model's judgement, not a deterministic rule, editable before copying, and a small
-model can be wrong. 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by default,
-no account or device data, one on-device network-log line, a notification that opens the release page). 2.3.0
-added ONNX Runtime support behind the OCR seam, the optional 7.5 MB Arabic OCR Nano package and the founder's
-28M Arabic Char Chat as an explicitly experimental Library entry. 2.2.1–2.2.9 are the trust releases after the
-eight-seat 2.2.0 audit; the Lab itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is
-165,244,601 B (157.59 MiB); the Play AAB is 74,018,757 B (70.59 MiB) but has no store listing. F-Droid and Play
-are prepared but have no listing yet — see [Limits](#limits-honest). Full evidence:
-[docs/86](docs/86-2.5.0-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
+privacy and security policies are published in both languages, and the signed **2.6.0** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.6.0
+(versionCode 42, published 2026-12-14): a maintenance and trust release. Every bundled component and every
+model the catalogue offers now carries a validated licence class and record (33 registry entries: 32 components
+plus the app), the duplicate OFL text is gone, catalogue licence ids are checked against the registry, and every
+bundled engine file must be claimed by a row — with no feature, permission, endpoint or UI change. The app is
+otherwise the 2.5.0 one: the Lab's two text tasks (**Arabic tashkeel** and **English→Arabic translation**) run
+on the chat model the reader imported, offline; 2.4.0 added the optional out-of-Play update watcher
+(**Settings → Updates**, off by default, no account or device data); 2.3.0 added ONNX Runtime behind the OCR
+seam and the optional 7.5 MB Arabic OCR Nano. 2.2.1–2.2.9 are the trust releases after the 2.2.0 audit; the Lab
+itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is
+165,259,503 B (157.60 MiB); the Play AAB is 74,017,783 B (70.59 MiB) but has no store listing. F-Droid is
+prepared but not published; Google Play is not pursued this cycle because there is no account (owner decision,
+2026-12-13) — see [Limits](#limits-honest). Full evidence:
+[docs/87](docs/87-2.6.0-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
 
 ## Why Sirrak
 
@@ -72,7 +73,7 @@ are prepared but have no listing yet — see [Limits](#limits-honest). Full evid
   42-case deterministic retrieval evaluation on every JVM test run (model-free, not a model-quality score).
 - **Consistent Arabic terminology.** A Qiyas-reviewed glossary fixes the shipped wording: an AI model is **نموذج**
   (not طراز), prompts are **تعليمات**, and the vision projector is **ملحق الرؤية** — [docs/30](docs/30-arabic-terminology.md).
-- **Honest licences.** A bundled licence and credits registry (29 entries, full texts offline) feeds
+- **Honest licences.** A bundled licence and credits registry (33 entries, full texts offline) feeds
   Settings → About, [NOTICE](NOTICE) and a drift-tested [CycloneDX SBOM](sbom.cdx.json); every catalogue model
   shows its licence before download.
 - **Small and inspectable.** 19 Gradle modules, typed UI slots, a dependency-ordered plugin runtime — a feature
@@ -99,8 +100,8 @@ are prepared but have no listing yet — see [Limits](#limits-honest). Full evid
 ## Install
 
 1. Open [Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest) and download the signed **libre** APK
-   (155.67 MiB / 163,234,846 B, universal arm64-v8a + x86_64). GitHub Releases is the only download path; the Play build is a
-   separate signed bundle whose closed testing has not started.
+   (157.60 MiB / 165,259,503 B, universal arm64-v8a + x86_64). GitHub Releases is the only download path; the Play build is a
+   separate signed bundle with no listing.
 2. Install it on **Android 9+ (API 28)**. Android may ask you to allow installing from this source; the APK is
    signed with the project certificate (SHA-256 <code>4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806</code>,
    verify with <code>apksigner verify --print-certs</code>).
@@ -112,8 +113,8 @@ are prepared but have no listing yet — see [Limits](#limits-honest). Full evid
 **F-Droid:** the metadata is prepared, but the submission is not open — the pinned prebuilt sherpa-onnx
 runtime still needs a source build in the F-Droid recipe (tracked in
 [docs/27](docs/27-sirrak-launch-checklist.md)).
-**Google Play:** the signed bundle is built and verified; closed testing has not started, so there is no
-Play listing yet.
+**Google Play:** not pursued this cycle — no Google Play account exists (owner decision, 2026-12-13). The
+signed `play` AAB remains a prepared artifact; there is no listing and no closed test.
 
 [Build from source](#build-from-source) if you prefer to compile it yourself.
 
@@ -125,7 +126,7 @@ Play listing yet.
   <img src="store/screenshots/05-privacy-ar.png" width="190" alt="Privacy and network log">
   <img src="store/screenshots/08-settings-en.png" width="190" alt="English settings">
 </p>
-<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the signed 2.5.0 release build on a real emulator (1080×2400), Lab tab included.</sub></p>
+<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the signed 2.5.0 release build on a real emulator (1080×2400), Lab tab included; 2.6.0 changes no UI.</sub></p>
 
 ## Privacy by construction
 
@@ -192,7 +193,7 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 # libre debug APK (libre = F-Droid/self-hosted default; play is the Play flavour)
 .\gradlew :app:assembleLibreDebug
 
-# 1,306 JVM tests (the same selection CI runs)
+# 1,447 JVM tests (the same selection CI runs)
 .\gradlew :app:testLibreDebugUnitTest testDebugUnitTest
 
 # signed release APK + Play bundle (reads the git-ignored keystore.properties; unsigned without it)
@@ -243,22 +244,22 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.5.0</code> |
+| Gate | Result on <code>2.6.0</code> |
 |---|---|
-| JVM unit tests | **1,431 tests, 0 failures** |
+| JVM unit tests | **1,447 tests, 0 failures** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
 | Screenshot regression | **5/5 screens, distance 0** against committed baselines |
 | Store validator | **79/79 checks** (copy limits, graphics hashes, launch docs) |
 | Release gate | [<code>scripts/release-check.ps1</code>](scripts/release-check.ps1) builds, verifies v2 signature + certificate, checks the AAB, validates store assets and runs the screenshot gate |
-| SBOM | CycloneDX 1.5, 28 components + the app subject (29 licence-registry entries), drift-tested |
+| SBOM | CycloneDX 1.5, 32 components + the app subject (33 licence-registry entries), drift-tested |
 | Accessibility | 48 dp targets, 200% text, RTL mirroring, TalkBack labels, WCAG contrast gate |
 
 ## Limits (honest)
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.5.0` release is a universal APK (arm64-v8a + x86_64, 157.59 MiB); the Play AAB is 70.59 MiB.
+- The signed `2.6.0` release is a universal APK (arm64-v8a + x86_64, 157.60 MiB); the Play AAB is 70.59 MiB.
   No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
@@ -267,16 +268,17 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
   reference shelf media. Hugging Face rows show a repository's GGUF files, not per-file parameter counts or
   quantisation; an unprobed file stays `UNKNOWN` until you run the 12 MB header probe.
 - **F-Droid is not published** — the prebuilt sherpa-onnx AAR needs a source build first. **Play is not
-  published** — closed testing has not started.
+  pursued this cycle** — there is no Google Play account (owner decision, 2026-12-13), so no listing or
+  closed test exists.
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
 - CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/86](docs/86-2.5.0-release-record.md).
+  local (they need an emulator or signing keys) — see [docs/87](docs/87-2.6.0-release-record.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/86-2.5.0-release-record.md](docs/86-2.5.0-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/87-2.6.0-release-record.md](docs/87-2.6.0-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

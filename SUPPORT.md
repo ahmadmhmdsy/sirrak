@@ -18,11 +18,11 @@ where something belongs, open an Issue: it will be answered there or pointed at 
 
 ## What build are you running?
 
-Store availability is not claimed: F-Droid submission is planned and not done, and Play closed testing
-has not happened. Builds are published on [Releases](https://github.com/ahmadmhmdsy/sirrak/releases) or built
+Store availability is not claimed: F-Droid submission is planned and not done, and Google Play is not
+pursued this cycle because there is no account (owner decision, 2026-12-13). Builds are published on [Releases](https://github.com/ahmadmhmdsy/sirrak/releases) or built
 from source. When you report anything, include:
 
-- **Version, versionCode and flavour** from **Settings → About** (for example `1.0.0-rc2`, versionCode 13,
+- **Version, versionCode and flavour** from **Settings → About** (for example `2.6.0`, versionCode 42,
   `libre`). The flavour matters: `libre` and `play` are built from one source but are not the same artifact.
 - **Device and Android version**, and the ABI — `arm64-v8a` on a phone, `x86_64` on an emulator.
 - **Steps** from a known state: fresh launch, empty library, which model is loaded, which document is in scope.

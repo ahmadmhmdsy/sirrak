@@ -172,6 +172,12 @@ $LASTEXITCODE = 0
 & $copyScript -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
 Add-Result 'dead-code' ($LASTEXITCODE -eq 0) 'copy-lint: no unused UI resources, AR/EN parity, claim bans'
 
+# ---- 5d. Licence report (T-002) ---------------------------------------------------------------
+$licenceScript = Join-Path $PSScriptRoot 'licence-report.ps1'
+$LASTEXITCODE = 0
+& $licenceScript -RepoRoot $RepoRoot | ForEach-Object { Write-Host $_ }
+Add-Result 'licence-report' ($LASTEXITCODE -eq 0) 'licence classes, catalogue ids and bundled-asset coverage'
+
 # ---- 6. Public site ----------------------------------------------------------------------------
 $siteConfig = $release.publicSite
 $siteBuilder = if ($siteConfig -and $siteConfig.buildScript) { Join-Path $RepoRoot $siteConfig.buildScript } else { Join-Path $PSScriptRoot 'build-site.ps1' }

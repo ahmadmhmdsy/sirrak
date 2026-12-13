@@ -102,10 +102,11 @@ object Sbom {
             } else {
                 listOf(SbomExternalReference(type = "website", url = entry.url))
             },
-            properties = listOf(
-                SbomProperty("sirrak:kind", kind.id),
-                SbomProperty("sirrak:bundled", entry.bundled.toString()),
-            ),
+            properties = buildList {
+                add(SbomProperty("sirrak:kind", kind.id))
+                add(SbomProperty("sirrak:bundled", entry.bundled.toString()))
+                entry.licenceClassOrNull?.let { add(SbomProperty("sirrak:licenceClass", it.id)) }
+            },
         )
     }
 

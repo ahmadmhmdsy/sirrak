@@ -19,6 +19,7 @@
       "ramMb": 1900,
       "minRamMb": 6144,
       "licence": "Apache-2.0",
+      "licenceId": "qwen2.5-instruct",
       "licenceUrl": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF",
       "gated": false,
       "languages": [
@@ -46,6 +47,7 @@
       "ramMb": 700,
       "minRamMb": 3072,
       "licence": "Apache-2.0",
+      "licenceId": "qwen2.5-instruct",
       "licenceUrl": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF",
       "gated": false,
       "languages": [
@@ -73,6 +75,7 @@
       "ramMb": 550,
       "minRamMb": 2048,
       "licence": "LFM Open License v1.0",
+      "licenceId": "lfm2.5-350m",
       "licenceUrl": "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF/blob/main/LICENSE",
       "gated": false,
       "languages": [
@@ -95,6 +98,7 @@
       "ramMb": 900,
       "minRamMb": 4096,
       "licence": "Apache-2.0",
+      "licenceId": "smolvlm",
       "licenceUrl": "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF",
       "gated": false,
       "languages": [
@@ -126,6 +130,7 @@
       "ramMb": 1500,
       "minRamMb": 4096,
       "licence": "Llama 3.2 Community Licence",
+      "licenceId": "llama-3.2",
       "licenceUrl": "https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct-GGUF",
       "gated": true,
       "languages": [
@@ -153,6 +158,7 @@
       "ramMb": 360,
       "minRamMb": 2048,
       "licence": "Apache-2.0",
+      "licenceId": "arabic-char-chat-28m",
       "licenceUrl": "https://huggingface.co/ahmadsy/arabic-char-chat-28m",
       "gated": false,
       "experimental": true,
@@ -160,7 +166,7 @@
         "ar"
       ],
       "descriptionKey": "catalogue_arabic_char_chat",
-      "tokensPerSecondHint": 11.0
+      "tokensPerSecondHint": 11
     }
   ]
 }

@@ -1,6 +1,8 @@
-# 27 — Sirrak launch checklist (P3.7)
+# 27 — Sirrak launch checklist (P3.7, historical)
 
-> **Historical gate records through 1.1.0.** Current release record: [docs/71-2.2.0-release-record.md](71-2.2.0-release-record.md) (§7 unproven items, §8 gate log).
+> **Historical P3.7 gate record (through 1.1.0).** Current release record:
+> [docs/87-2.6.0-release-record.md](87-2.6.0-release-record.md) (§5 gates, §7 limits). This file is not the
+> current gate; do not use §1–§7 as current.
 
 The concrete, ordered list that turns the repository into a published launch candidate. Each item
 names the command or file that proves it. Nothing here needs a test phone (F8): the API 36

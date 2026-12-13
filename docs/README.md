@@ -71,6 +71,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [71-2.2.0-release-record.md](71-2.2.0-release-record.md) | 2.2.0 release record: the Lab, offline page reading, audio-file transcription and the 29.5 s fix |
 | [72-audit-2.2-council.md](72-audit-2.2-council.md) | 2.2.0 audit ruling: Qiyas Council verdict, the user-lens per phase, and the ranked 2.2.2 program |
 | [audit-2.2/](audit-2.2/) | Eight 2.2.0 audit reports: journey, screens and states, interaction, accessibility, performance and motion, copy and claims, state integrity, fresh install |
+| [audit-2.6/](audit-2.6/) | Four 2.6.0 audit reports: screens, interaction and state, accessibility/Arabic/RTL, copy and public claims |
 | [73-2.2.1-release-record.md](73-2.2.1-release-record.md) | 2.2.1 release record: the trust patch, gate log and publication |
 | [74-2.2.2-release-record.md](74-2.2.2-release-record.md) | 2.2.2 release record: the open P0 and the two first-viewport fixes, gate log and publication |
 | [75-2.2.3-release-record.md](75-2.2.3-release-record.md) | 2.2.3 release record: the first-run transfer in the queue and honest install failures, gate log and publication |
@@ -85,6 +86,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [84-2.3.0-release-record.md](84-2.3.0-release-record.md) | 2.3.0 release record: ONNX Runtime support, the optional Arabic OCR Nano package with its installer and fallback, the curated 28M experimental model, the release build, the gates and the limits |
 | [85-2.4.0-release-record.md](85-2.4.0-release-record.md) | 2.4.0 release record: the optional out-of-Play update check, the fifth declared endpoint, the notification that opens the release page, the device walk, the gates and the limits |
 | [86-2.5.0-release-record.md](86-2.5.0-release-record.md) | 2.5.0 release record: the two Lab text tasks (Arabic tashkeel and English→Arabic translation) on the existing chat model, the model-judgement framing, the prompt and cleanup findings from the device walk, the gates and the limits |
+| [87-2.6.0-release-record.md](87-2.6.0-release-record.md) | 2.6.0 release record: the licence-class and bundled-asset evidence mechanism, the 33-row registry and catalogue-id check, the four 2.6.0 audits, the internal-only gates and the deferred 2.7.0 UI work |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here

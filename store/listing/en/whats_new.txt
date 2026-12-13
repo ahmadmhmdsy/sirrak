@@ -1,5 +1,4 @@
-2.5.0 — Sirrak's Lab gains two text tasks:
-- Arabic tashkeel: add diacritics to Arabic text.
-- English → Arabic translation.
-- Both run on the chat model you already imported, fully offline. Diacritics and translations are the model's judgement, not a fixed rule, and can be wrong; every result is editable before you copy it.
-- The Lab now holds four tasks. No new permission, no new download, no new network feature.
+2.6.0 — maintenance and trust records.
+- Every bundled component and every model Sirrak offers now carries a validated licence class and record.
+- Public documentation corrected; no feature, permission or network change.
+- The app you use is unchanged: the same Lab and the same offline promise.
