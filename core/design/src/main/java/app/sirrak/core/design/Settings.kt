@@ -36,22 +36,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 /** Material's disabled-content opacity, shared by every disabled settings row. */
 private const val DISABLED_CONTENT_ALPHA = 0.38f
 
-/** A settings group: a quiet label above one tonal card. */
+/**
+ * A settings group: a quiet label above one tonal card. [title] is optional for a page whose own
+ * app-bar title already names the group: printing the same words twice, in two typographic roles,
+ * reads as structural padding rather than hierarchy (2.6.0 screens V-05).
+ */
 @Composable
 fun SettingsSection(
-    title: String,
+    title: String?,
     modifier: Modifier = Modifier,
     emphasis: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = if (emphasis) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
-            color = if (emphasis) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            // a11y P2 A11Y-11: a group title is a heading, so TalkBack can jump between groups.
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).headingSemantics(),
-        )
+        if (title != null) {
+            Text(
+                text = title,
+                style = if (emphasis) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+                color = if (emphasis) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                // a11y P2 A11Y-11: a group title is a heading, so TalkBack can jump between groups.
+                modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).headingSemantics(),
+            )
+        }
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),

@@ -3,7 +3,6 @@
     <string name="nav_lab">Lab</string>
     <string name="lab_title">Lab</string>
     <string name="lab_subtitle">Tasks that run on your device</string>
-    <string name="lab_footer">A new task is added only after it passes the app tests.</string>
     <string name="lab_drafts_title">Recent work</string>
     <string name="lab_draft_status_running">Working</string>
     <string name="lab_draft_status_done">Done</string>
@@ -15,8 +14,10 @@
     <string name="lab_draft_failed">The work did not finish.</string>
     <string name="lab_draft_empty">The work finished with no text.</string>
     <string name="lab_draft_discard_action">Delete draft</string>
+    <string name="lab_draft_stop_action">Stop work</string>
     <string name="lab_draft_discard_title">Delete this draft?</string>
     <string name="lab_draft_discard_body">The saved text will be removed for good. The task itself stays available.</string>
+    <string name="lab_draft_discard_body_running">The work in progress will be cancelled and its draft removed. The task itself stays available.</string>
     <string name="lab_draft_discard_confirm">Delete</string>
     <string name="lab_draft_discard_cancel">Keep</string>
     <string name="lab_ocr_working_note_background">You can leave the page; the work continues and its result appears under Recent work.</string>
@@ -39,8 +40,8 @@
 
     <string name="lab_back">Back</string>
     <string name="lab_task_audio_title">Turn an audio file into text</string>
-    <string name="lab_task_audio_summary">Turn a saved recording into editable text. Needs a model once, then works without a connection.</string>
-    <string name="lab_task_audio_limits">One file, up to %1$d minutes and %2$d MB. Speech transcription needs a model from Settings › Voice first.</string>
+    <string name="lab_task_audio_summary">Turn a saved recording into editable text.</string>
+    <string name="lab_task_audio_limits">One file, up to %1$d minutes and %2$d MB. Typical formats: wav, m4a, mp3, ogg.</string>
     <string name="lab_ocr_title">Extract text</string>
     <string name="lab_ocr_pick_gallery">Choose image</string>
     <string name="lab_ocr_pick_camera">Take photo</string>
@@ -105,8 +106,11 @@
     <string name="lab_ocr_engine_title">Reading engine</string>
     <string name="lab_ocr_engine_absent">The built-in Tesseract engine reads pages without a download. You can add Arabic OCR Nano for Arabic printed pages: it is %1$s MB and works offline once downloaded.</string>
     <string name="lab_ocr_engine_download">Download engine</string>
+    <string name="lab_ocr_engine_downloading_phase">Downloading the engine…</string>
     <string name="lab_ocr_engine_downloading">Downloading engine: %1$d%%</string>
     <string name="lab_ocr_engine_verifying">Checking the downloaded files…</string>
+    <string name="lab_ocr_engine_download_cancelled">The download was cancelled. The bytes already received are kept for the next attempt.</string>
+    <string name="lab_ocr_engine_removed">The engine was removed; the Lab uses the built-in Tesseract engine again.</string>
     <string name="lab_ocr_engine_installed">Arabic OCR Nano is installed and is tried first when extracting text. If it cannot run, the Lab falls back to the built-in engine.</string>
     <string name="lab_ocr_engine_remove">Remove engine</string>
     <string name="lab_ocr_engine_cancel">Cancel download</string>
@@ -120,16 +124,17 @@
     <string name="lab_ocr_engine_link_failed">The link could not be opened.</string>
 
     <string name="lab_task_tashkeel_title">Add diacritics to Arabic</string>
-    <string name="lab_task_tashkeel_summary">Add diacritics to Arabic text. Needs a chat model once, then works without a connection.</string>
+    <string name="lab_task_tashkeel_summary">Add diacritics to Arabic text before copying it.</string>
     <string name="lab_task_tashkeel_limits">Up to %1$d characters. Diacritics are the model\'s judgement, not a deterministic rule, and can be wrong; edit before copying.</string>
     <string name="lab_task_translate_title">Translate English into Arabic</string>
-    <string name="lab_task_translate_summary">Translate English text into Modern Standard Arabic. Needs a chat model once, then works without a connection.</string>
+    <string name="lab_task_translate_summary">Translate English text into Modern Standard Arabic before copying it.</string>
     <string name="lab_task_translate_limits">Up to %1$d characters. The translation is the model\'s judgement, not an approved text; review it before copying.</string>
     <string name="lab_text_needs_model">This task needs a loaded chat model. Add a model from the Library, then come back.</string>
     <string name="lab_text_open_library">Open Library</string>
     <string name="lab_text_counter">%1$d / %2$d characters</string>
     <string name="lab_text_working">Running…</string>
     <string name="lab_text_working_note">You can leave the page; the run continues in the background and is kept under Recent work.</string>
+    <string name="lab_text_other_running">Another text task is using the same engine. Stop it first, then start this task.</string>
     <string name="lab_text_stop">Stop</string>
     <string name="lab_text_run_tashkeel">Add diacritics</string>
     <string name="lab_text_run_translate">Translate into Arabic</string>

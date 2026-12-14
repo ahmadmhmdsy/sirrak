@@ -484,31 +484,34 @@ fun ModelChip(
         border = BorderStroke(1.dp, hairline),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GirihTick(modifier = Modifier.size(6.dp))
             Spacer(Modifier.width(7.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                // P1-22: the status Text after this one is unweighted, so it is measured first and
-                // keeps its natural width; a weighted label can no longer squeeze it into a lone dot.
-                modifier = Modifier.weight(1f, fill = false),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (status != null) {
+            // 2.6.0 screens V-03: the model name is the chip's identity, so it gets the width it
+            // needs and the status moves to its own line. On one line the long status phrase
+            // («جاهز على الجهاز») kept its natural width and pushed the name into an ellipsis on
+            // every conversation. Two short lines keep both readable at the same 48 dp target.
+            Column {
                 Text(
-                    // I18N-04: a model status is a Latin insert ("ready", "2.1 tok/s") in an RTL
-                    // label; first-strong isolation keeps it and the separator in reading order.
-                    text = " · " + bidiIsolated(status),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (status != null) {
+                    Text(
+                        // I18N-04: a model status is a Latin insert ("ready", "2.1 tok/s") in an
+                        // RTL label; first-strong isolation keeps it in reading order.
+                        text = bidiIsolated(status),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

@@ -14,7 +14,7 @@
   <a href="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml"><img src="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml/badge.svg" alt="Site deploy status"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0">
   <img src="https://img.shields.io/badge/Android-9%2B%20(API%2028)-3ddc84.svg" alt="Android 9 or newer">
-  <img src="https://img.shields.io/badge/JVM%20tests-1%2C447%20green-brightgreen.svg" alt="1,447 green JVM tests">
+  <img src="https://img.shields.io/badge/JVM%20tests-1%2C451%20green-brightgreen.svg" alt="1,451 green JVM tests">
   <img src="https://img.shields.io/badge/telemetry-none-success.svg" alt="No telemetry">
 </p>
 
@@ -47,21 +47,26 @@ Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and fiv
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.6.0** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.6.0
-(versionCode 42, published 2026-12-14): a maintenance and trust release. Every bundled component and every
-model the catalogue offers now carries a validated licence class and record (33 registry entries: 32 components
-plus the app), the duplicate OFL text is gone, catalogue licence ids are checked against the registry, and every
-bundled engine file must be claimed by a row — with no feature, permission, endpoint or UI change. The app is
-otherwise the 2.5.0 one: the Lab's two text tasks (**Arabic tashkeel** and **English→Arabic translation**) run
-on the chat model the reader imported, offline; 2.4.0 added the optional out-of-Play update watcher
-(**Settings → Updates**, off by default, no account or device data); 2.3.0 added ONNX Runtime behind the OCR
-seam and the optional 7.5 MB Arabic OCR Nano. 2.2.1–2.2.9 are the trust releases after the 2.2.0 audit; the Lab
-itself, including the 29.5-second long-audio fix, is 2.2.0. The release APK is
-165,259,503 B (157.60 MiB); the Play AAB is 74,017,783 B (70.59 MiB) but has no store listing. F-Droid is
-prepared but not published; Google Play is not pursued this cycle because there is no account (owner decision,
-2026-12-13) — see [Limits](#limits-honest). Full evidence:
-[docs/87](docs/87-2.6.0-release-record.md), audit and ruling in [docs/72](docs/72-audit-2.2-council.md).
+privacy and security policies are published in both languages, and the signed **2.7.0** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.7.0
+(versionCode 43, published 2026-12-14): a UI/UX refinement release built from the four 2.6.0 audits. The chat
+composer's slot actions sit on one row again, the model chip gives the model name and its status a line each,
+the persona row wraps instead of clipping (four seats on the first screen, «المزيد» opens the rest), Settings →
+Updates always shows the current version and the last answer, its switch reads «التحقق التلقائي», the last
+verdict survives a restart, and turning the switch off cancels an in-flight check. Lab OCR gets one filled
+primary action, its engine download reports state through a live region instead of a per-percent one, a
+reopened OCR or text page attaches to the run already going, and large text keeps all four navigation labels
+complete at 200%. No feature, permission, endpoint, module or dependency was added — the offline promise and
+the five declared network features are unchanged. The app is otherwise the 2.6.0 one: every bundled component
+and every catalogue model carries a validated licence record (33 registry entries: 32 components plus the app).
+2.5.0 gave the Lab its two text tasks (**Arabic tashkeel** and **English→Arabic translation**) on the imported
+chat model, offline; 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by
+default, no account or device data); 2.3.0 added ONNX Runtime behind the OCR seam and the optional 7.5 MB Arabic
+OCR Nano. The release APK is 165,263,683 B (157.61 MiB); the Play AAB is 74,034,258 B (70.60 MiB) but has no
+store listing. F-Droid is prepared but not published; Google Play is not pursued this cycle because there is no
+account (owner decision, 2026-12-13) — see [Limits](#limits-honest). Full evidence:
+[docs/88](docs/88-2.7.0-release-record.md), audits in [docs/audit-2.6](docs/audit-2.6/), earlier ruling in
+[docs/72](docs/72-audit-2.2-council.md).
 
 ## Why Sirrak
 
@@ -100,7 +105,7 @@ prepared but not published; Google Play is not pursued this cycle because there 
 ## Install
 
 1. Open [Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest) and download the signed **libre** APK
-   (157.60 MiB / 165,259,503 B, universal arm64-v8a + x86_64). GitHub Releases is the only download path; the Play build is a
+   (157.61 MiB / 165,263,683 B, universal arm64-v8a + x86_64). GitHub Releases is the only download path; the Play build is a
    separate signed bundle with no listing.
 2. Install it on **Android 9+ (API 28)**. Android may ask you to allow installing from this source; the APK is
    signed with the project certificate (SHA-256 <code>4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806</code>,
@@ -126,7 +131,7 @@ signed `play` AAB remains a prepared artifact; there is no listing and no closed
   <img src="store/screenshots/05-privacy-ar.png" width="190" alt="Privacy and network log">
   <img src="store/screenshots/08-settings-en.png" width="190" alt="English settings">
 </p>
-<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the signed 2.5.0 release build on a real emulator (1080×2400), Lab tab included; 2.6.0 changes no UI.</sub></p>
+<p align="center"><sub>Arabic-first interface, light and dark, five packs, 48 dp touch targets and 200% text support. These frames are from the signed 2.7.0 release build on a real emulator (1080×2400), Lab tab included; 2.7.0 changes the chat composer, model chip, persona row, Updates page and Lab states.</sub></p>
 
 ## Privacy by construction
 
@@ -193,7 +198,7 @@ $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 # libre debug APK (libre = F-Droid/self-hosted default; play is the Play flavour)
 .\gradlew :app:assembleLibreDebug
 
-# 1,447 JVM tests (the same selection CI runs)
+# 1,451 JVM tests (the same selection CI runs)
 .\gradlew :app:testLibreDebugUnitTest testDebugUnitTest
 
 # signed release APK + Play bundle (reads the git-ignored keystore.properties; unsigned without it)
@@ -219,7 +224,7 @@ More detail: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/05-architecture.md](docs/
 | <code>core/rag/</code> <code>core/speech/</code> <code>core/models/</code> <code>core/privacy/</code> | pure-JVM policy cores: retrieval, speech, model management, privacy |
 | <code>feature/*</code> | chat, settings, voice, models, privacy plugins contributing through typed slots |
 | <code>engine/llamacpp/</code> <code>engine/whisper/</code> | native llama.cpp engine; sherpa-onnx Whisper adapter |
-| <code>docs/</code> | public product and build records (63 documents + index) |
+| <code>docs/</code> | public product and build records (80 documents + index) |
 | <code>store/</code> | Play/F-Droid listing copy, screenshots, generated graphics, store spec |
 | <code>scripts/</code> | build/release/test/store/site quality scripts |
 | <code>website/</code> | bilingual static site generated from data, deployed to GitHub Pages |
@@ -244,9 +249,9 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.6.0</code> |
+| Gate | Result on <code>2.7.0</code> |
 |---|---|
-| JVM unit tests | **1,447 tests, 0 failures** |
+| JVM unit tests | **1,451 tests, 0 failures** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
 | Screenshot regression | **5/5 screens, distance 0** against committed baselines |
@@ -259,7 +264,7 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.6.0` release is a universal APK (arm64-v8a + x86_64, 157.60 MiB); the Play AAB is 70.59 MiB.
+- The signed `2.7.0` release is a universal APK (arm64-v8a + x86_64, 157.61 MiB); the Play AAB is 70.60 MiB.
   No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
@@ -273,12 +278,12 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
 - CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/87](docs/87-2.6.0-release-record.md).
+  local (they need an emulator or signing keys) — see [docs/88](docs/88-2.7.0-release-record.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/87-2.6.0-release-record.md](docs/87-2.6.0-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/88-2.7.0-release-record.md](docs/88-2.7.0-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

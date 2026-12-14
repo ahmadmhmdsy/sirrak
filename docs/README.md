@@ -87,6 +87,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [85-2.4.0-release-record.md](85-2.4.0-release-record.md) | 2.4.0 release record: the optional out-of-Play update check, the fifth declared endpoint, the notification that opens the release page, the device walk, the gates and the limits |
 | [86-2.5.0-release-record.md](86-2.5.0-release-record.md) | 2.5.0 release record: the two Lab text tasks (Arabic tashkeel and English→Arabic translation) on the existing chat model, the model-judgement framing, the prompt and cleanup findings from the device walk, the gates and the limits |
 | [87-2.6.0-release-record.md](87-2.6.0-release-record.md) | 2.6.0 release record: the licence-class and bundled-asset evidence mechanism, the 33-row registry and catalogue-id check, the four 2.6.0 audits, the internal-only gates and the deferred 2.7.0 UI work |
+| [88-2.7.0-release-record.md](88-2.7.0-release-record.md) | 2.7.0 release record: the first UI/UX audit slice — composer row, two-line model chip, wrapping persona row, Updates page and persistence, Lab run ownership and single-run guard, OCR live-region phases and 200% navigation, the recaptured store/site screenshots, the gates and the remaining P2/P3 list |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here

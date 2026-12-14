@@ -16,21 +16,31 @@ import org.junit.Test
 
 class UpdateServiceTest {
 
-    private class FakeSettings(enabled: Boolean = true) : UpdateSettings {
+    private class FakeSettings(
+        enabled: Boolean = true,
+        stored: UpdateCheckResult? = null,
+    ) : UpdateSettings {
         private val _enabled = MutableStateFlow(enabled)
         override val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
         private val _lastChecked = MutableStateFlow<Long?>(null)
         override val lastCheckedAtMs: StateFlow<Long?> = _lastChecked.asStateFlow()
         private val _notified = MutableStateFlow<String?>(null)
         override val notifiedVersion: StateFlow<String?> = _notified.asStateFlow()
+        private val _lastResult = MutableStateFlow(stored)
+        override val lastResult: StateFlow<UpdateCheckResult?> = _lastResult.asStateFlow()
 
         override fun setEnabled(enabled: Boolean) {
             _enabled.value = enabled
         }
 
-        override fun recordChecked(atMs: Long, notifiedVersion: String?) {
+        override fun recordChecked(
+            atMs: Long,
+            notifiedVersion: String?,
+            result: UpdateCheckResult?,
+        ) {
             _lastChecked.value = atMs
             if (notifiedVersion != null) _notified.value = notifiedVersion
+            if (result != null) _lastResult.value = result
         }
     }
 
@@ -110,6 +120,46 @@ class UpdateServiceTest {
         // Nothing was sent, so the page must not claim a check happened; the next app open retries.
         assertNull(settings.lastCheckedAtMs.value)
         assertTrue(UpdateService.openCheckDue(enabled = true, lastCheckedAtMs = null, nowMs = 10L))
+    }
+
+    @Test
+    fun aStoredAnswerIsRestoredWhenTheServiceIsRecreated() {
+        // P1-I-3: a restart used to wipe the answer while "last checked" survived, so the page could
+        // print both "last checked" and "not checked yet". The new service starts from the stored one.
+        val settings = FakeSettings(stored = UpdateCheckResult.Available(release))
+        val service = UpdateService(
+            settings = settings,
+            checker = FakeChecker(UpdateCheckResult.UpToDate("2.4.0")),
+            currentVersion = "2.4.0",
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+        )
+        assertEquals(UpdateCheckResult.Available(release), service.state.value)
+    }
+
+    @Test
+    fun turningTheSwitchOffStopsAnInFlightCheckAndItsAnswer() = runBlocking {
+        // P2-I-4: the request may land after opt-out; it must not record a check or notify.
+        val settings = FakeSettings(enabled = true)
+        val checker = object : UpdateChecker {
+            override suspend fun latest(currentVersion: String): UpdateCheckResult {
+                // The opt-out lands while the request is in flight.
+                settings.setEnabled(false)
+                return UpdateCheckResult.Available(release)
+            }
+        }
+        val announced = mutableListOf<UpdateRelease>()
+        val service = UpdateService(
+            settings = settings,
+            checker = checker,
+            currentVersion = "2.3.0",
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            clock = { 9L },
+            onAvailable = { announced += it },
+        )
+        val result = service.runCheck()
+        assertEquals(UpdateCheckResult.Available(release), result)
+        assertNull(settings.lastCheckedAtMs.value)
+        assertTrue(announced.isEmpty())
     }
 
     @Test

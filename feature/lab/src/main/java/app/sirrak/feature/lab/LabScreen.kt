@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.AudioFile
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Delete
@@ -69,6 +70,9 @@ fun LabScreen(
     textReady: Boolean = true,
     drafts: List<LabDraft> = emptyList(),
     onDiscardDraft: (String) -> Unit = {},
+    // P1-I-1: a run that survives navigation must be stoppable from the one surface that always
+    // shows it, not only from a task page the reader may no longer have open.
+    onStopDraft: (String) -> Unit = {},
 ) {
     val visible = LabTasks.ordered.filter { it.id in tasks }
     var pendingDiscard by remember { mutableStateOf<LabDraft?>(null) }
@@ -109,15 +113,13 @@ fun LabScreen(
                         draft = draft,
                         onOpen = { openDraft = draft },
                         onDiscard = { pendingDiscard = draft },
+                        onStop = { onStopDraft(draft.id) },
                     )
                 }
             }
-            Spacer(Modifier.size(10.dp))
-            Text(
-                text = stringResource(R.string.lab_footer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // V-07: this used to end the list with the team's QA gate («A new task is added only
+            // after it passes the app tests»). That is process, not product; the list now ends with
+            // the tasks and their drafts, which is what the reader came for.
             Spacer(Modifier.size(28.dp))
         }
     }
@@ -168,13 +170,24 @@ fun LabScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { openDraft = null }) {
-                    Text(stringResource(R.string.lab_draft_close))
+                if (draft.status == LabDraftStatus.RUNNING) {
+                    TextButton(onClick = {
+                        onStopDraft(draft.id)
+                        openDraft = null
+                    }) { Text(stringResource(R.string.lab_draft_stop_action)) }
+                } else {
+                    TextButton(onClick = { openDraft = null }) {
+                        Text(stringResource(R.string.lab_draft_close))
+                    }
                 }
             },
             dismissButton = {
                 if (draft.text.isNotBlank()) {
                     LabResultActions(text = draft.text, shareTitle = shareTitle)
+                } else if (draft.status == LabDraftStatus.RUNNING) {
+                    TextButton(onClick = { openDraft = null }) {
+                        Text(stringResource(R.string.lab_draft_close))
+                    }
                 }
             },
         )
@@ -184,7 +197,19 @@ fun LabScreen(
         AlertDialog(
             onDismissRequest = { pendingDiscard = null },
             title = { Text(stringResource(R.string.lab_draft_discard_title)) },
-            text = { Text(stringResource(R.string.lab_draft_discard_body)) },
+            // P2-I-7: discard() also cancels a running job; saying only "the saved text is removed"
+            // described a finished draft while the action could stop work in progress.
+            text = {
+                Text(
+                    stringResource(
+                        if (draft.status == LabDraftStatus.RUNNING) {
+                            R.string.lab_draft_discard_body_running
+                        } else {
+                            R.string.lab_draft_discard_body
+                        },
+                    ),
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDiscard = null
@@ -201,7 +226,12 @@ fun LabScreen(
 }
 
 @Composable
-private fun LabDraftRow(draft: LabDraft, onOpen: () -> Unit, onDiscard: () -> Unit) {
+private fun LabDraftRow(
+    draft: LabDraft,
+    onOpen: () -> Unit,
+    onDiscard: () -> Unit,
+    onStop: () -> Unit,
+) {
     Surface(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
@@ -253,6 +283,15 @@ private fun LabDraftRow(draft: LabDraft, onOpen: () -> Unit, onDiscard: () -> Un
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (draft.status == LabDraftStatus.RUNNING) {
+                IconButton(onClick = onStop) {
+                    Icon(
+                        imageVector = Icons.Filled.Stop,
+                        contentDescription = stringResource(R.string.lab_draft_stop_action),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             IconButton(onClick = onDiscard) {
                 Icon(

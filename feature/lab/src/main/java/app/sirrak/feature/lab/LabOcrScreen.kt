@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,8 +53,10 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
+import app.sirrak.core.design.headingSemantics
 import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftKind
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabImage
 import app.sirrak.core.lab.ArabicOcrNanoPackage
@@ -120,6 +123,15 @@ fun LabOcrScreen(
     val liveDrafts by (runs?.drafts ?: emptyDrafts).collectAsStateWithLifecycle()
     val activeDraft = activeId?.let { id -> liveDrafts.firstOrNull { it.id == id } }
     val interrupted = runs != null && activeDraft?.status == LabDraftStatus.INTERRUPTED
+
+    // P1-I-1: leaving the page is invited, so reopening it must attach to the OCR run that is still
+    // alive instead of showing the picker again (and allowing a second extraction on the same engine).
+    LaunchedEffect(runs, liveDrafts, activeId) {
+        if (runs != null && activeId == null) {
+            liveDrafts.firstOrNull { it.kind == LabDraftKind.OCR && it.status == LabDraftStatus.RUNNING }
+                ?.let { activeId = it.id }
+        }
+    }
 
     val state: LabOcrUiState = when {
         runs == null -> runnerState
@@ -398,6 +410,8 @@ fun LabOcrScreen(
                     text = stringResource(message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
+                    // P1-02: a failed pick or link is a new state, not decoration; speak it.
+                    modifier = Modifier.statusLiveRegion(),
                 )
             }
             info?.let { message ->
@@ -445,9 +459,38 @@ private fun OcrEngineSection(
     onRemove: () -> Unit,
     onOpenSource: () -> Unit,
 ) {
+    // P1-02: install, removal and cancellation are terminal transitions of a long background
+    // operation. A silent status word left a screen-reader user with no confirmation that the
+    // engine had finished, been removed, or stopped downloading. Track the previous state so an
+    // already-installed package is not announced again when the page opens.
+    val installedText = stringResource(R.string.lab_ocr_engine_installed)
+    val removedText = stringResource(R.string.lab_ocr_engine_removed)
+    val cancelledText = stringResource(R.string.lab_ocr_engine_download_cancelled)
+    val failureText = if (state is LabOcrPackageState.Failed) {
+        stringResource(engineFailureMessage(state.failure))
+    } else {
+        ""
+    }
+    var previous by remember { mutableStateOf<LabOcrPackageState?>(null) }
+    var spoken by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state) {
+        val prior = previous
+        previous = state
+        spoken = when {
+            prior == null -> null
+            state is LabOcrPackageState.Installed && prior !is LabOcrPackageState.Installed -> installedText
+            state is LabOcrPackageState.Absent && prior is LabOcrPackageState.Installed -> removedText
+            state is LabOcrPackageState.Absent &&
+                (prior is LabOcrPackageState.Downloading || prior is LabOcrPackageState.Verifying) -> cancelledText
+            state is LabOcrPackageState.Failed -> failureText
+            else -> null
+        }
+    }
+    spoken?.let { AnnounceOnce(it) }
     Text(
         text = stringResource(R.string.lab_ocr_engine_title),
         style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.headingSemantics(),
     )
     when (state) {
         LabOcrPackageState.Absent -> {
@@ -459,8 +502,10 @@ private fun OcrEngineSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // V-04: the optional 7.5 MB engine is setup, not the task's first step. A tonal action
+            // leaves «اختيار صورة» as the page's only filled primary.
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onInstall, enabled = enabled) {
+                FilledTonalButton(onClick = onInstall, enabled = enabled) {
                     Text(stringResource(R.string.lab_ocr_engine_download))
                 }
                 TextButton(onClick = onOpenSource) {
@@ -476,13 +521,21 @@ private fun OcrEngineSection(
                 progress = { fraction.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
             )
+            // P1-01: the percentage changes many times a second. Making it a live region queued a
+            // TalkBack announcement per percent; the phase is the live node now, and the visual
+            // percentage (plus the progress bar's own range) carries the detail without speech.
+            Text(
+                text = stringResource(R.string.lab_ocr_engine_downloading_phase),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.statusLiveRegion(),
+            )
             Text(
                 text = stringResource(
                     R.string.lab_ocr_engine_downloading,
                     (fraction.coerceIn(0f, 1f) * 100f).toInt(),
                 ),
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.statusLiveRegion(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = onCancel) {
                 Text(stringResource(R.string.lab_ocr_engine_cancel))
@@ -518,7 +571,7 @@ private fun OcrEngineSection(
                 modifier = Modifier.statusLiveRegion(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onInstall, enabled = enabled) {
+                FilledTonalButton(onClick = onInstall, enabled = enabled) {
                     Text(stringResource(R.string.lab_ocr_engine_retry))
                 }
                 TextButton(onClick = onOpenSource) {

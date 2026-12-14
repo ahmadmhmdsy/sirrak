@@ -58,8 +58,8 @@
       "href": "#privacy"
     },
     "meta": [
-      "Version 2.6.0",
-      "Signed download: 2.6.0 · 158 MiB · Android 9+",
+      "Version 2.7.0",
+      "Signed download: 2.7.0 · 158 MiB · Android 9+",
       "libre flavour · SHA-256 in release notes"
     ],
     "screenshot": {
@@ -275,12 +275,12 @@
   },
   "download": {
     "title": "Download and verify",
-    "lead": "The published libre APK is signed with the project certificate and built from the v2.6.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
+    "lead": "The published libre APK is signed with the project certificate and built from the v2.7.0 tag. The features described on this page are in that build. You can verify the published build before installing.",
     "steps": [
       {
         "n": "01",
         "title": "Get the signed APK",
-        "body": "Open the latest release on GitHub and download the signed 2.6.0 libre APK (~158 MiB, universal arm64-v8a + x86_64)."
+        "body": "Open the latest release on GitHub and download the signed 2.7.0 libre APK (~158 MiB, universal arm64-v8a + x86_64)."
       },
       {
         "n": "02",
@@ -309,7 +309,7 @@
       },
       {
         "label": "Published signed build",
-        "value": "v2.6.0 · versionCode 42",
+        "value": "v2.7.0 · versionCode 43",
         "ltr": true
       },
       {
@@ -326,7 +326,7 @@
       {
         "label": "GitHub Releases",
         "state": "available",
-        "note": "signed 2.6.0 libre APK for sideloading and the prepared Play AAB (no store listing); older release tags stay as history"
+        "note": "signed 2.7.0 libre APK for sideloading and the prepared Play AAB (no store listing); older release tags stay as history"
       },
       {
         "label": "F-Droid",
@@ -376,7 +376,7 @@
       {
         "label": "Build records",
         "href": "https://github.com/ahmadmhmdsy/sirrak/tree/main/docs",
-        "note": "The public build records, from the M1 shell to the 2.6.0 release record"
+        "note": "The public build records, from the M1 shell to the 2.7.0 release record"
       },
       {
         "label": "Architecture",

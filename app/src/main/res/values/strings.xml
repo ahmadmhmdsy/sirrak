@@ -529,9 +529,12 @@
     <string name="update_door_current">لديك أحدث إصدار</string>
     <string name="update_door_failed">تعذّر التحقق</string>
     <string name="update_door_not_checked">لم يُجرَ تحقق بعد</string>
-    <string name="update_check_label">التحقق من التحديثات</string>
-    <string name="update_check_description">اختياري ومتوقف افتراضيًا. عند تشغيله يسأل GitHub عن أحدث إصدار عند فتح التطبيق (مرة كل 12 ساعة) وعند الضغط على «التحقق الآن». لا يرسل أي بيانات عنك.</string>
+    <string name="update_check_label">التحقق التلقائي</string>
+    <string name="update_check_description">اختياري ومتوقف افتراضيًا. عند تشغيله يسأل GitHub عن أحدث إصدار عند فتح التطبيق، مرة كل 12 ساعة على الأكثر، أو عند الضغط على «التحقق الآن». لا يرسل أي بيانات عنك.</string>
     <string name="update_check_now">التحقق الآن</string>
+    <string name="update_check_off_hint">شغّل «التحقق التلقائي» أعلاه ليصبح «التحقق الآن» متاحًا.</string>
+    <string name="update_previous_result_missing">جرى تحقق سابق، لكن نتيجته لم تُحفظ. أعد التحقق لمعرفة الحالة.</string>
+    <string name="update_link_failed">تعذّر فتح صفحة الإصدار على هذا الجهاز.</string>
     <string name="update_last_checked">آخر تحقق: %1$s</string>
     <string name="update_available_row">إصدار أحدث متاح</string>
     <string name="update_open_release">فتح صفحة الإصدار</string>

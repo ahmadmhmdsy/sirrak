@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,8 +42,13 @@ fun PageScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        // At 200% text the Amiri title's descender overhangs its line box and the divider painted
+        // over the row's bottom edge cuts the glyph. Extra bottom padding keeps the hairline below
+        // the drawn title rather than through it.
+        val largeText = LocalDensity.current.fontScale >= 1.5f
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth()
+                .padding(start = 4.dp, end = 20.dp, top = 4.dp, bottom = if (largeText) 10.dp else 4.dp),
             // P1-01: the back glyph is pinned to the row's top edge, on the same visual line as the
             // first title line, so it can never float detached in the middle of a wrapped header.
             // Only the title and the trailing action are centred against the row's height.

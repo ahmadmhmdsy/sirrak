@@ -65,9 +65,24 @@ interface UpdateSettings {
     /** The version already announced by a notification, so one release is never posted twice. */
     val notifiedVersion: StateFlow<String?>
 
+    /**
+     * The last answer, persisted across process restarts (2.6.0 interaction P1-I-3). Only the
+     * verdict and the version/URL it needs are stored, never the release body. Null means no answer
+     * is on record, which is not the same as "a check never ran" — [lastCheckedAtMs] owns that.
+     */
+    val lastResult: StateFlow<UpdateCheckResult?>
+
     fun setEnabled(enabled: Boolean)
 
-    fun recordChecked(atMs: Long, notifiedVersion: String? = null)
+    /**
+     * Records a completed check. [result] is persisted as the last answer; a null result keeps the
+     * previous answer (the notification-only update never invents a second answer).
+     */
+    fun recordChecked(
+        atMs: Long,
+        notifiedVersion: String? = null,
+        result: UpdateCheckResult? = null,
+    )
 }
 
 /**

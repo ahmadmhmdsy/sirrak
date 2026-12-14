@@ -6,11 +6,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -416,7 +419,11 @@ fun ChatScreen(
                 // the promise, the privacy line and the first suggestion card are fully visible
                 // without a scroll, while the deck below still scrolls.
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val compact = maxHeight < 300.dp
+                    // At 200% text the header chip and the wrapped persona row take enough height
+                    // that the reading area behaves like the short-viewport case; dropping the mark
+                    // keeps the deck hint and the first card above the fold instead of clipping a
+                    // line at the scroll edge.
+                    val compact = maxHeight < 300.dp || LocalDensity.current.fontScale >= 1.75f
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -963,7 +970,10 @@ fun ChatScreen(
             },
             onStop = { store.stop() },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            trailing = { SlotList(Slots.ChatComposerTrailing) },
+            // 2.6.0 screens V-01: SlotList is a Column; using it here stacked the calculator above
+            // the mic and inflated the bar to ≈105 dp. SlotRow is the composer-toolbar host, so both
+            // contributors sit on one action row at the same 48 dp baseline.
+            trailing = { SlotRow(Slots.ChatComposerTrailing) },
             leading = {
                 // Attaching is a request to add to this turn; while an answer streams the turn is
                 // already on its way, so the affordance is present but disabled (tonally, not hidden).
@@ -1553,9 +1563,15 @@ private fun retryFailureText(reason: String): Int = when (reason) {
 
 /**
  * 1.8 personas: the first-screen chips. One tap applies a seat immediately, and "more" opens the
- * sheet with each seat's description, greeting preview and recommended model. The row scrolls
- * horizontally because a long localised name must never squeeze the transcript.
+ * sheet with each seat's description, greeting preview and recommended model.
+ *
+ * 2.6.0 screens V-08: the old horizontal strip hard-clipped the last chip against the pinned
+ * «المزيد» button and fixed every chip at 40 dp. A wrapped FlowRow gives each chip its own full
+ * bounds at the 48 dp target and lets a long localised name take a second line instead of being cut
+ * mid-glyph. The first four seats stay on the first screen; «المزيد» opens the sheet with all five,
+ * which keeps one tidy chip row at the default scale instead of a lone button on a second row.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonaChipRow(
     personas: List<PromptPreset>,
@@ -1565,32 +1581,30 @@ private fun PersonaChipRow(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            personas.forEach { persona ->
-                FilterChip(
-                    selected = persona.id == activeId,
-                    onClick = { onSelect(persona.id) },
-                    label = {
-                        Text(
-                            text = store.personaName(persona),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    // Mixed-script names must not clip at a raised font scale: the label keeps one
-                    // line and the chip row scrolls instead of shrinking the layout.
-                    modifier = Modifier.height(40.dp),
-                )
-            }
+        personas.take(4).forEach { persona ->
+            FilterChip(
+                selected = persona.id == activeId,
+                onClick = { onSelect(persona.id) },
+                label = {
+                    Text(
+                        text = store.personaName(persona),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                // A chip can wrap its label but never runs past the screen edge; two lines absorb
+                // the 1.3×/2.0× font scales without clipping the glyph or the touch target.
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .widthIn(max = 280.dp),
+            )
         }
-        TextButton(onClick = onMore) {
+        TextButton(onClick = onMore, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.personas_more))
         }
     }

@@ -77,6 +77,10 @@ fun SirrakShell(
     // was painted under it. Requiring a positive height keeps the bar — and its padding — until the
     // keyboard really occupies that space.
     val imeCovering = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    // 2.6.0 a11y P1-04: at a raised font scale the nav label must stay complete. labelMedium
+    // overflows its item at 2.0× and ellipsises the destination name; one role down keeps the same
+    // words on one line. The label still ellipsises below as a last-resort guard.
+    val largeText = LocalDensity.current.fontScale >= 1.5f
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,7 +107,11 @@ fun SirrakShell(
                                 label = {
                                     Text(
                                         text = stringResource(destination.labelRes),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = if (largeText) {
+                                            MaterialTheme.typography.labelSmall
+                                        } else {
+                                            MaterialTheme.typography.labelMedium
+                                        },
                                         maxLines = 1,
                                         // P1-22: a nav label at 200 % must ellipsise, not clip.
                                         overflow = TextOverflow.Ellipsis,

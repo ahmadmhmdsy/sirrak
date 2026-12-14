@@ -32,7 +32,9 @@ class UpdateService(
     private val onAvailable: (UpdateRelease) -> Unit = {},
 ) {
 
-    private val _state = MutableStateFlow<UpdateCheckResult?>(null)
+    // P1-I-3: start from the persisted answer, so a restart cannot show "last checked" and "not
+    // checked yet" together, and a found release stays visible after the process is gone.
+    private val _state = MutableStateFlow<UpdateCheckResult?>(settings.lastResult.value)
     val state: StateFlow<UpdateCheckResult?> = _state.asStateFlow()
 
     private val _checking = MutableStateFlow(false)
@@ -56,6 +58,16 @@ class UpdateService(
         job = scope.launch { runCheck() }
     }
 
+    /**
+     * Stops an in-flight check (2.6.0 interaction P2-I-4). Turning the switch off must stop the
+     * request it started, not merely hide the switch: a result that arrives after opt-out would
+     * record a check and post a notification the user has just declined.
+     */
+    fun cancel() {
+        job?.cancel()
+        job = null
+    }
+
     /** One check, serialised with any other. Exposed so a test drives it without a scope. */
     suspend fun runCheck(): UpdateCheckResult = mutex.withLock {
         _checking.value = true
@@ -63,18 +75,24 @@ class UpdateService(
             val result = checker.latest(currentVersion)
             // A refused offline-only check did not happen: recording it as "last checked" would lie
             // on the page and silence the next on-open check for twelve hours after nothing ran.
-            if (result !is UpdateCheckResult.Failed ||
-                result.reason != UpdateFailureReason.OFFLINE_ONLY
+            if (result is UpdateCheckResult.Failed &&
+                result.reason == UpdateFailureReason.OFFLINE_ONLY
             ) {
-                settings.recordChecked(clock())
+                _state.value = result
+                return@withLock result
             }
-            _state.value = result
-            if (result is UpdateCheckResult.Available &&
+            // The opt-out may have landed while the request was in flight. Its result is not an
+            // answer the user asked for, so it is neither stored nor announced.
+            if (!settings.enabled.value) return@withLock result
+            val announce = result is UpdateCheckResult.Available &&
                 settings.notifiedVersion.value != result.release.versionName
-            ) {
-                settings.recordChecked(clock(), result.release.versionName)
-                onAvailable(result.release)
-            }
+            settings.recordChecked(
+                atMs = clock(),
+                notifiedVersion = if (announce) (result as UpdateCheckResult.Available).release.versionName else null,
+                result = result,
+            )
+            _state.value = result
+            if (announce) onAvailable((result as UpdateCheckResult.Available).release)
             result
         } finally {
             _checking.value = false

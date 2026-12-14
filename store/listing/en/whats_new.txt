@@ -1,4 +1,6 @@
-2.6.0 — maintenance and trust records.
-- Every bundled component and every model Sirrak offers now carries a validated licence class and record.
-- Public documentation corrected; no feature, permission or network change.
-- The app you use is unchanged: the same Lab and the same offline promise.
+2.7.0 — a clearer, calmer interface.
+- Chat tools sit on one row; the model chip shows the name and state on two lines.
+- Updates shows your version and last check; its switch reads Automatic check.
+- Lab runs keep going when you leave, can be stopped from the list, and state each requirement once.
+- At 130% and 200% text, navigation labels and chips no longer clip.
+- No new permission, network feature or dependency; the offline promise is unchanged.

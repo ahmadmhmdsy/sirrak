@@ -5,6 +5,62 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.7.0] - 2026-12-14
+
+A UI/UX refinement release built from the four 2.6.0 audits. It changes the interfaces a reader
+touches every day — the chat composer and header, the persona row, the Updates page, the Lab
+surfaces and large-text navigation — and adds no feature, permission, network endpoint, module or
+dependency. The offline promise is unchanged. Full record: [docs/88](docs/88-2.7.0-release-record.md).
+
+### Changed
+
+- Chat composer: the two slot actions (calculator, mic) share one toolbar row through `SlotRow`
+  instead of stacking in a `SlotList` column; the bar returns to its intended height and the
+  attach, tools and send controls sit on one 48 dp baseline (screens V-01).
+- Chat header: `ModelChip` gives the model name its own line and the status its own line, each
+  single-line with an ellipsis, so a long model name is not squeezed to «LFM2.5 3…» by a status
+  that keeps its natural width (screens V-03).
+- Chat persona row: a wrapping `FlowRow` with 48 dp-minimum chips and a 280 dp name cap replaces
+  the hard-clipped horizontal strip. The first four seats stay on the first screen; «المزيد» opens
+  the sheet with all five (screens V-08).
+- Chat empty state: at 200% text the reading area uses the compact variant, so the suggestion hint
+  and first card are not cut at the scroll edge.
+- Settings → Updates: the page always shows the current version and the last check answer; the
+  switch now reads «التحقق التلقائي» and controls both consent and the automatic on-open check;
+  «التحقق الآن» is visibly disabled while the switch is off with an explanation (screens V-02).
+  The last verdict — available, up to date or failed — is persisted and restored after a restart
+  (interaction P1-I-3). Turning the switch off cancels an in-flight request and neither stores nor
+  announces its answer (P2-I-4). A failed browser hand-off is reported instead of crashing
+  (P2-I-12). Checks and outcomes are announced once (a11y P1-03).
+- Settings → About and Updates: `SettingsSection` takes an optional title; the app bar already
+  names these pages, so the duplicate second typeface is gone (screens V-05).
+- Lab list: the QA-process footer is removed and each task card states its prerequisite once
+  (screens V-06, V-07). Running drafts get a stop action in Recent work and in the open dialog.
+- Lab OCR: the optional 7.5 MB engine download is a tonal action, leaving the task picker as the
+  page's only filled primary (screens V-04); the engine section is a heading and its install,
+  removal, cancellation and failure transitions are announced (a11y P1-02); the percentage is no
+  longer a per-percent live region — the phase is (P1-01).
+- Lab runs: a reopened OCR or text page attaches to the live run instead of starting a second job;
+  starting the same kind while one is running returns the live draft; the two text tasks share one
+  guard because they share the chat engine (interaction P1-I-1, P1-I-2).
+- Large text: navigation labels use the small label style at 1.5x and above, so all four
+  destination names stay complete at 200% (a11y P1-04); 1.3x and 2.0x baselines are recaptured
+  with the changed screens.
+
+### Fixed
+
+- The Updates page no longer prints a stored «آخر تحقق» next to «لم يُجرَ تحقق بعد».
+- A release link that no installed app can open no longer crashes the Updates page.
+- The OCR engine block no longer exposes a progress percentage as an accessibility live region.
+
+### Not in this release
+
+- The 2.6.0 audits' remaining P2/P3 items (Recent work failure reasons and source labels, draft
+  eviction, reopening a stored result, OCR remove confirmation, permission copy, the P3 polish
+  list). They are recorded in the audits and remain the next UI/UX slice.
+- Physical-phone and TalkBack verification; external testers; Google Play. Device testing remains
+  deferred by the owner (T-003, T-016), and no Play account exists.
+
 ## [2.6.0] - 2026-12-14
 
 A maintenance and trust release. The licence registry, the model catalogue and the files actually

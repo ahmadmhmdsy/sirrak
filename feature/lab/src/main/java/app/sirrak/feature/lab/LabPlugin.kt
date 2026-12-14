@@ -78,6 +78,7 @@ class LabPlugin : Plugin {
                         textReady = engineStatus is EngineStatus.Ready,
                         drafts = liveDrafts,
                         onDiscardDraft = runs::discard,
+                        onStopDraft = runs::cancel,
                         onOpenTask = { taskId ->
                             when (taskId) {
                                 LabTasks.OCR_ID -> navigator.push(PageIds.LAB_OCR)

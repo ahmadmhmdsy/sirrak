@@ -3,7 +3,6 @@
     <string name="nav_lab">المختبر</string>
     <string name="lab_title">المختبر</string>
     <string name="lab_subtitle">مهام تعمل على جهازك</string>
-    <string name="lab_footer">نضيف مهمة جديدة فقط بعد أن تنجح في اختبارات التطبيق.</string>
     <string name="lab_drafts_title">آخر الأعمال</string>
     <string name="lab_draft_status_running">جارٍ</string>
     <string name="lab_draft_status_done">تمّ</string>
@@ -15,8 +14,10 @@
     <string name="lab_draft_failed">لم يكتمل العمل.</string>
     <string name="lab_draft_empty">اكتمل العمل دون نص.</string>
     <string name="lab_draft_discard_action">حذف المسوّدة</string>
+    <string name="lab_draft_stop_action">إيقاف العمل</string>
     <string name="lab_draft_discard_title">حذف هذه المسوّدة؟</string>
     <string name="lab_draft_discard_body">سيُحذف النص المحفوظ نهائيًا. المهمة نفسها تبقى متاحة.</string>
+    <string name="lab_draft_discard_body_running">سيُلغى العمل الجاري وتُحذف مسوّدته. المهمة نفسها تبقى متاحة.</string>
     <string name="lab_draft_discard_confirm">حذف</string>
     <string name="lab_draft_discard_cancel">إبقاء</string>
     <string name="lab_ocr_working_note_background">يمكنك مغادرة الصفحة؛ سيُكمَل العمل وتجد نتيجته في آخر الأعمال.</string>
@@ -39,8 +40,8 @@
 
     <string name="lab_back">رجوع</string>
     <string name="lab_task_audio_title">تحويل ملف صوتي إلى نص</string>
-    <string name="lab_task_audio_summary">حوّل تسجيلًا محفوظًا إلى نص قابل للتعديل. يحتاج نموذجًا مرة واحدة، ثم يعمل دون اتصال.</string>
-    <string name="lab_task_audio_limits">ملف واحد حتى %1$d دقائق وبحجم %2$d ميغابايت. تحويل الكلام يحتاج نموذجًا من الإعدادات › الصوت أولًا.</string>
+    <string name="lab_task_audio_summary">حوّل تسجيلًا محفوظًا إلى نص قابل للتعديل.</string>
+    <string name="lab_task_audio_limits">ملف واحد حتى %1$d دقائق وبحجم %2$d ميغابايت. مثال على الصيغ: wav وm4a وmp3 وogg.</string>
     <string name="lab_ocr_title">استخراج النص</string>
     <string name="lab_ocr_pick_gallery">اختيار صورة</string>
     <string name="lab_ocr_pick_camera">التقاط صورة</string>
@@ -106,8 +107,11 @@
     <string name="lab_ocr_engine_title">محرك القراءة</string>
     <string name="lab_ocr_engine_absent">المحرك المدمج Tesseract يقرأ الصفحات دون تنزيل. يمكنك إضافة Arabic OCR Nano للصفحات العربية المطبوعة: حجمه %1$s ميغابايت، ويعمل بعد تنزيله دون اتصال.</string>
     <string name="lab_ocr_engine_download">تنزيل المحرك</string>
+    <string name="lab_ocr_engine_downloading_phase">جارٍ تنزيل المحرك…</string>
     <string name="lab_ocr_engine_downloading">جارٍ تنزيل المحرك: %1$d%%</string>
     <string name="lab_ocr_engine_verifying">جارٍ التحقّق من الملفات…</string>
+    <string name="lab_ocr_engine_download_cancelled">أُلغي التنزيل. تُحفظ البايتات التي وصلت، ويُستأنف منها عند المحاولة التالية.</string>
+    <string name="lab_ocr_engine_removed">أُزيل المحرك، وعاد المختبر إلى المحرك المدمج Tesseract.</string>
     <string name="lab_ocr_engine_installed">Arabic OCR Nano مثبّت، ويُجرَّب أولًا عند استخراج النص. إن تعذّر تشغيله عاد المختبر إلى المحرك المدمج.</string>
     <string name="lab_ocr_engine_remove">إزالة المحرك</string>
     <string name="lab_ocr_engine_cancel">إلغاء التنزيل</string>
@@ -121,16 +125,17 @@
     <string name="lab_ocr_engine_link_failed">تعذّر فتح الرابط.</string>
 
     <string name="lab_task_tashkeel_title">تشكيل نص عربي</string>
-    <string name="lab_task_tashkeel_summary">أضف الحركات إلى نص عربي. يحتاج نموذج محادثة مرة واحدة، ثم يعمل دون اتصال.</string>
+    <string name="lab_task_tashkeel_summary">أضف الحركات إلى نص عربي قبل نسخه.</string>
     <string name="lab_task_tashkeel_limits">حتى %1$d حرف. التشكيل اجتهاد النموذج لا قاعدة قطعية، وقد يخطئ؛ عدّل النص قبل نسخه.</string>
     <string name="lab_task_translate_title">ترجمة من الإنجليزية إلى العربية</string>
-    <string name="lab_task_translate_summary">ترجم نصًا إنجليزيًا إلى العربية الفصحى. يحتاج نموذج محادثة مرة واحدة، ثم يعمل دون اتصال.</string>
+    <string name="lab_task_translate_summary">ترجم نصًا إنجليزيًا إلى العربية الفصحى قبل نسخه.</string>
     <string name="lab_task_translate_limits">حتى %1$d حرف. الترجمة اجتهاد النموذج لا نص معتمد؛ راجعها قبل النسخ.</string>
     <string name="lab_text_needs_model">هذه المهمة تحتاج نموذج محادثة محمّلًا. أضف نموذجًا من المكتبة ثم عد إلى هنا.</string>
     <string name="lab_text_open_library">فتح المكتبة</string>
     <string name="lab_text_counter">%1$d / %2$d حرف</string>
     <string name="lab_text_working">جارٍ التشغيل…</string>
     <string name="lab_text_working_note">يمكنك مغادرة الصفحة؛ يكمل العمل في الخلفية ويُحفظ في آخر الأعمال.</string>
+    <string name="lab_text_other_running">مهمة نصية أخرى قيد التشغيل على المحرك نفسه. أوقفها أولًا، ثم ابدأ هذه المهمة.</string>
     <string name="lab_text_stop">إيقاف</string>
     <string name="lab_text_run_tashkeel">شكّل النص</string>
     <string name="lab_text_run_translate">ترجم إلى العربية</string>

@@ -506,9 +506,12 @@
     <string name="update_door_current">On the newest release</string>
     <string name="update_door_failed">Check failed</string>
     <string name="update_door_not_checked">Not checked yet</string>
-    <string name="update_check_label">Check for updates</string>
-    <string name="update_check_description">Optional and off by default. When on, Sirrak asks GitHub for the newest release when the app opens (at most once every 12 hours) and when you tap Check now. It sends no data about you.</string>
+    <string name="update_check_label">Automatic check</string>
+    <string name="update_check_description">Optional and off by default. When on, Sirrak asks GitHub for the newest release when the app opens, at most once every 12 hours, or when you tap Check now. It sends no data about you.</string>
     <string name="update_check_now">Check now</string>
+    <string name="update_check_off_hint">Turn on Automatic check above to make Check now available.</string>
+    <string name="update_previous_result_missing">A check ran earlier, but its result was not saved. Check again to see the state.</string>
+    <string name="update_link_failed">The release page could not be opened on this device.</string>
     <string name="update_last_checked">Last checked: %1$s</string>
     <string name="update_available_row">Newer release available</string>
     <string name="update_open_release">Open the release page</string>

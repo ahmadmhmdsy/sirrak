@@ -7,6 +7,7 @@ import android.os.Build
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.SettingsDivider
 import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsPageScaffold
@@ -109,62 +111,112 @@ fun UpdateSection(service: UpdateService, settings: UpdateSettings) {
     val state by service.state.collectAsStateWithLifecycle()
     val lastCheckedAtMs by settings.lastCheckedAtMs.collectAsStateWithLifecycle()
     var notifyRecheck by remember { mutableStateOf(0) }
+    var linkFailed by remember { mutableStateOf(false) }
+    // P1-03: speak a check when it starts and its outcome when it lands, not when a stored answer is
+    // merely re-read on entering the page.
+    var sawCheck by remember { mutableStateOf(false) }
+    LaunchedEffect(checking) { if (checking) sawCheck = true }
+    val announcement = if (!sawCheck) {
+        null
+    } else when {
+        checking -> stringResource(R.string.update_door_checking)
+        state is UpdateCheckResult.Available ->
+            stringResource(R.string.update_door_available, (state as UpdateCheckResult.Available).release.versionName)
+        state is UpdateCheckResult.UpToDate -> stringResource(R.string.update_door_current)
+        state is UpdateCheckResult.Failed -> updateFailureText((state as UpdateCheckResult.Failed).reason)
+        else -> null
+    }
+    announcement?.let { AnnounceOnce(it) }
     val canNotify = remember(enabled, state, notifyRecheck) { UpdateNotifications.enabled(context) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { notifyRecheck++ }
 
     Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-        SettingsSection(title = stringResource(R.string.settings_updates)) {
+        // V-05: the app bar already prints «التحديثات» in Amiri; no second Plex copy above the card.
+        SettingsSection(title = null) {
             SettingsSwitchRow(
                 label = stringResource(R.string.update_check_label),
                 checked = enabled,
                 onCheckedChange = { on ->
                     settings.setEnabled(on)
-                    // Turning it on asks once immediately; turning it off stops all triggers and
-                    // makes no request. There is no hidden follow-up in either direction.
+                    // Turning it on asks once immediately; turning it off stops both triggers and
+                    // cancels a request that is already in flight (P2-I-4).
                     if (on) {
                         requestNotificationPermissionIfNeeded(context, permissionLauncher::launch)
                         service.check()
+                    } else {
+                        service.cancel()
                     }
                 },
                 description = stringResource(R.string.update_check_description),
             )
-            if (enabled) {
-                SettingsDivider()
-                SettingsRow(
-                    label = stringResource(R.string.update_check_now),
-                    value = if (checking) stringResource(R.string.update_door_checking) else null,
-                    enabled = !checking,
-                    onClick = if (checking) null else ({ service.check() }),
-                )
-                if (lastCheckedAtMs != null) {
-                    SettingsNote(
-                        stringResource(R.string.update_last_checked, formatCheckedAt(context, lastCheckedAtMs!!)),
-                    )
-                }
-                when (val result = state) {
-                    is UpdateCheckResult.Available -> {
-                        SettingsRow(
-                            label = stringResource(R.string.update_available_row),
-                            value = result.release.versionName,
-                        )
-                        SettingsRow(
-                            label = stringResource(R.string.update_open_release),
-                            onClick = { uriHandler.openUri(result.release.releaseUrl) },
-                        )
-                        SettingsNote(stringResource(R.string.update_available_note))
-                    }
-                    is UpdateCheckResult.UpToDate -> SettingsNote(
-                        stringResource(R.string.update_up_to_date, result.currentVersion),
-                    )
-                    is UpdateCheckResult.Failed -> SettingsNote(updateFailureText(result.reason))
-                    null -> SettingsNote(stringResource(R.string.update_door_not_checked))
-                }
+            SettingsDivider()
+            // V-02: the page always answers "which version am I on?" and "what is the update
+            // state?", instead of hiding both behind the opt-in switch.
+            SettingsRow(
+                label = stringResource(R.string.about_version),
+                value = BuildConfig.VERSION_NAME,
+            )
+            SettingsDivider()
+            SettingsRow(
+                label = stringResource(R.string.update_check_now),
+                value = when {
+                    checking -> stringResource(R.string.update_door_checking)
+                    !enabled -> stringResource(R.string.update_door_off)
+                    else -> null
+                },
+                enabled = enabled && !checking,
+                onClick = if (enabled && !checking) {
+                    ({ linkFailed = false; service.check() })
+                } else {
+                    null
+                },
+            )
+            if (!enabled) {
+                SettingsNote(stringResource(R.string.update_check_off_hint))
             }
+            if (lastCheckedAtMs != null) {
+                SettingsNote(
+                    stringResource(R.string.update_last_checked, formatCheckedAt(context, lastCheckedAtMs!!)),
+                )
+            }
+            when (val result = state) {
+                is UpdateCheckResult.Available -> {
+                    SettingsRow(
+                        label = stringResource(R.string.update_available_row),
+                        value = result.release.versionName,
+                    )
+                    SettingsRow(
+                        label = stringResource(R.string.update_open_release),
+                        onClick = {
+                            // P2-I-12: a stripped build can have no browser; a failed link is a
+                            // sentence here, not a crash.
+                            linkFailed = runCatching {
+                                uriHandler.openUri(result.release.releaseUrl)
+                            }.isFailure
+                        },
+                    )
+                    SettingsNote(stringResource(R.string.update_available_note))
+                }
+                is UpdateCheckResult.UpToDate -> SettingsNote(
+                    stringResource(R.string.update_up_to_date, result.currentVersion),
+                )
+                is UpdateCheckResult.Failed -> SettingsNote(updateFailureText(result.reason))
+                null -> SettingsNote(
+                    stringResource(
+                        if (lastCheckedAtMs == null) {
+                            R.string.update_door_not_checked
+                        } else {
+                            R.string.update_previous_result_missing
+                        },
+                    ),
+                )
+            }
+            if (linkFailed) SettingsNote(stringResource(R.string.update_link_failed))
             SettingsDivider()
             SettingsNote(stringResource(R.string.update_note))
-            if (enabled && !canNotify) {
+            if (!canNotify && (enabled || state != null)) {
                 SettingsNote(stringResource(R.string.update_notifications_blocked))
             }
         }

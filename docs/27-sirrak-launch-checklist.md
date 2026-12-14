@@ -1,7 +1,7 @@
 # 27 — Sirrak launch checklist (P3.7, historical)
 
 > **Historical P3.7 gate record (through 1.1.0).** Current release record:
-> [docs/87-2.6.0-release-record.md](87-2.6.0-release-record.md) (§5 gates, §7 limits). This file is not the
+> [docs/88-2.7.0-release-record.md](88-2.7.0-release-record.md) (§4 gates, §6 limits). This file is not the
 > current gate; do not use §1–§7 as current.
 
 The concrete, ordered list that turns the repository into a published launch candidate. Each item

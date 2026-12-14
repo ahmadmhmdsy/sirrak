@@ -16,6 +16,7 @@ import app.sirrak.core.lab.LabOcrResult
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabTextFailure
 import app.sirrak.core.lab.LabTextTask
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -274,6 +275,45 @@ class LabRunsTest {
         assertEquals(LabTextFailure.INPUT_TOO_LONG.id, failed.failureId)
         assertEquals("too long", failed.source)
         assertEquals(LabDraftKind.TRANSLATION, failed.kind)
+    }
+
+    @Test
+    fun startingOcrWhileOneRunsReturnsTheLiveDraft() = runBlocking {
+        // P1-I-2: one engine, one run; a reopen must attach to the live extraction, not start a
+        // second job whose stop() would cancel the first.
+        val ocr = GatedOcr()
+        val runs = runs(FakeStore(), ocr = ocr)
+        val first = runs.startOcr(image)
+        val second = runs.startOcr(image)
+        assertEquals(first, second)
+        assertEquals(1, runs.drafts.value.count { it.kind == LabDraftKind.OCR })
+        ocr.gate.complete(Unit)
+        awaitDraft(runs.drafts, first) { it.status == LabDraftStatus.DONE }
+        Unit
+    }
+
+    @Test
+    fun startingOneTextTaskWhileTheOtherRunsReturnsTheLiveDraft() = runBlocking {
+        // The two text tasks share the chat engine, so the guard spans both kinds.
+        val gate = CompletableDeferred<Unit>()
+        val seen = CopyOnWriteArrayList<LabTextTask>()
+        val runs = runs(
+            FakeStore(),
+            text = FakeText { task, _ ->
+                seen += task
+                gate.await()
+                LabTextOutcome.Done("never")
+            },
+        )
+        val tashkeel = runs.startTashkeel("نص")
+        // The runner is launched, not executed inline; let it enter the fake before starting again.
+        withTimeout(5_000L) { while (seen.isEmpty()) delay(10L) }
+        val translation = runs.startTranslation("text")
+        assertEquals(tashkeel, translation)
+        assertEquals(listOf(LabTextTask.TASHKEEL), seen)
+        gate.complete(Unit)
+        awaitDraft(runs.drafts, tashkeel) { it.status == LabDraftStatus.DONE }
+        Unit
     }
 
     @Test

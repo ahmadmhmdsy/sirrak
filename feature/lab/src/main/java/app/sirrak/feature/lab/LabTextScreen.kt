@@ -37,6 +37,7 @@ import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
 import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftKind
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabRunService
 import app.sirrak.core.lab.LabTextFailure
@@ -78,6 +79,22 @@ fun LabTextScreen(
 
     val draft: LabDraft? = activeId?.let { id -> liveDrafts.firstOrNull { it.id == id } }
     val running = draft?.status == LabDraftStatus.RUNNING
+    val textKind = task.draftKind()
+    // P1-I-1: the page promises the run continues after leaving; reopening it must therefore find
+    // that run, not compose a blank Idle page while the app-scoped job is still generating. A run of
+    // the other text task also attaches, so the reader gets its Stop instead of a second engine job.
+    LaunchedEffect(liveDrafts, task) {
+        if (activeId == null) {
+            val live = liveDrafts.firstOrNull {
+                it.status == LabDraftStatus.RUNNING && it.kind.isTextTask()
+            }
+            if (live != null) {
+                activeId = live.id
+                if (input.isEmpty() && live.source != null) input = live.source!!
+            }
+        }
+    }
+    val foreignRunning = running && draft?.kind != textKind
 
     // The result is the draft, not a composition variable: leaving the page and reopening the task
     // list must show the same text, and a rotation must not lose an edit (J-P0-2's rule for OCR/audio).
@@ -132,6 +149,14 @@ fun LabTextScreen(
             if (engineStatus !is EngineStatus.Ready) {
                 EngineGate(onOpenLibrary = onOpenLibrary)
             } else {
+                if (foreignRunning) {
+                    Text(
+                        text = stringResource(R.string.lab_text_other_running),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.statusLiveRegion(),
+                    )
+                }
                 TaskBody(
                     task = task,
                     input = input,
@@ -156,6 +181,14 @@ fun LabTextScreen(
         }
     }
 }
+
+private fun LabTextTask.draftKind(): LabDraftKind = when (this) {
+    LabTextTask.TASHKEEL -> LabDraftKind.TASHKEEL
+    LabTextTask.TRANSLATE_EN_AR -> LabDraftKind.TRANSLATION
+}
+
+private fun LabDraftKind.isTextTask(): Boolean =
+    this == LabDraftKind.TASHKEEL || this == LabDraftKind.TRANSLATION
 
 @Composable
 private fun EngineGate(onOpenLibrary: () -> Unit) {

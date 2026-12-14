@@ -74,7 +74,9 @@ internal fun aboutChannelLabelRes(store: String): Int =
 fun AboutSection(licences: LicenceRegistry) {
     var showLicences by remember { mutableStateOf(false) }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-        SettingsSection(title = stringResource(R.string.settings_about)) {
+        // V-05: the app bar owns the page name; the card starts with its first real group instead of
+        // repeating «عن سِرِّك» in a second typeface.
+        SettingsSection(title = null) {
             SettingsRow(
                 label = stringResource(R.string.about_version),
                 value = BuildConfig.VERSION_NAME,

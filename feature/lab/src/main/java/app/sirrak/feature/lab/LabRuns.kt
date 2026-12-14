@@ -59,26 +59,45 @@ class LabRuns(
         store.save(mutable.value)
     }
 
-    override fun startOcr(image: LabImage): String = start(
-        kind = LabDraftKind.OCR,
-        fallbackFailureId = LabOcrFailure.ENGINE_FAILED.id,
-    ) {
-        try {
-            RunOutcome.Done(ocr.extract(image).text)
-        } catch (known: LabOcrException) {
-            RunOutcome.Failed(known.failure.id)
+    // 2.6.0 interaction P1-I-2: one run per task kind. A second page (or the same page reopened)
+    // used to start a second job on the same engine whose stop() is process-wide, so stopping one
+    // run could stop the other's generation. Starting again while one is live returns the live id
+    // instead, which is also the page's reattachment handle.
+    private fun running(kind: LabDraftKind): LabDraft? =
+        mutable.value.firstOrNull { it.kind == kind && it.status == LabDraftStatus.RUNNING }
+
+    private fun runningText(): LabDraft? =
+        mutable.value.firstOrNull {
+            it.status == LabDraftStatus.RUNNING &&
+                (it.kind == LabDraftKind.TASHKEEL || it.kind == LabDraftKind.TRANSLATION)
+        }
+
+    override fun startOcr(image: LabImage): String {
+        running(LabDraftKind.OCR)?.let { return it.id }
+        return start(
+            kind = LabDraftKind.OCR,
+            fallbackFailureId = LabOcrFailure.ENGINE_FAILED.id,
+        ) {
+            try {
+                RunOutcome.Done(ocr.extract(image).text)
+            } catch (known: LabOcrException) {
+                RunOutcome.Failed(known.failure.id)
+            }
         }
     }
 
-    override fun startAudio(uri: String): String = start(
-        kind = LabDraftKind.AUDIO,
-        fallbackFailureId = LabAudioFailure.FAILED.id,
-        source = uri,
-    ) {
-        when (val result = audio.transcribe(uri, onPhase = {}, onProgress = { _, _ -> })) {
-            is LabAudioResult.Done -> RunOutcome.Done(result.text)
-            is LabAudioResult.Failed -> RunOutcome.Failed(result.failure.id)
-            LabAudioResult.Cancelled -> RunOutcome.Stopped
+    override fun startAudio(uri: String): String {
+        running(LabDraftKind.AUDIO)?.let { return it.id }
+        return start(
+            kind = LabDraftKind.AUDIO,
+            fallbackFailureId = LabAudioFailure.FAILED.id,
+            source = uri,
+        ) {
+            when (val result = audio.transcribe(uri, onPhase = {}, onProgress = { _, _ -> })) {
+                is LabAudioResult.Done -> RunOutcome.Done(result.text)
+                is LabAudioResult.Failed -> RunOutcome.Failed(result.failure.id)
+                LabAudioResult.Cancelled -> RunOutcome.Stopped
+            }
         }
     }
 
@@ -87,17 +106,21 @@ class LabRuns(
     override fun startTranslation(text: String): String =
         startText(LabDraftKind.TRANSLATION, LabTextTask.TRANSLATE_EN_AR, text)
 
-    private fun startText(kind: LabDraftKind, task: LabTextTask, input: String): String = start(
-        kind = kind,
-        fallbackFailureId = LabTextFailure.ENGINE_FAILED.id,
-        // The draft keeps what the reader submitted, so "open" on the Lab list can show the source
-        // text next to the result (the audio draft keeps its URI the same way).
-        source = LabText.tidy(input),
-    ) {
-        when (val outcome = textRunner.run(task, input)) {
-            is LabTextOutcome.Done -> RunOutcome.Done(outcome.text)
-            is LabTextOutcome.Failed -> RunOutcome.Failed(outcome.failure.id)
-            LabTextOutcome.Stopped -> RunOutcome.Stopped
+    private fun startText(kind: LabDraftKind, task: LabTextTask, input: String): String {
+        // The two text tasks share one chat engine, so the guard spans both kinds, not one.
+        runningText()?.let { return it.id }
+        return start(
+            kind = kind,
+            fallbackFailureId = LabTextFailure.ENGINE_FAILED.id,
+            // The draft keeps what the reader submitted, so "open" on the Lab list can show the
+            // source text next to the result (the audio draft keeps its URI the same way).
+            source = LabText.tidy(input),
+        ) {
+            when (val outcome = textRunner.run(task, input)) {
+                is LabTextOutcome.Done -> RunOutcome.Done(outcome.text)
+                is LabTextOutcome.Failed -> RunOutcome.Failed(outcome.failure.id)
+                LabTextOutcome.Stopped -> RunOutcome.Stopped
+            }
         }
     }
 
