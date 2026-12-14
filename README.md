@@ -57,7 +57,7 @@ verdict survives a restart, and turning the switch off cancels an in-flight chec
 primary action, its engine download reports state through a live region instead of a per-percent one, a
 reopened OCR or text page attaches to the run already going, and large text keeps all four navigation labels
 complete at 200%. No feature, permission, endpoint, module or dependency was added — the offline promise and
-the five declared network features are unchanged. The app is otherwise the 2.6.0 one: every bundled component
+the five declared network features are unchanged. Beyond the UI changes the app is the 2.6.0 one: every bundled component
 and every catalogue model carries a validated licence record (33 registry entries: 32 components plus the app).
 2.5.0 gave the Lab its two text tasks (**Arabic tashkeel** and **English→Arabic translation**) on the imported
 chat model, offline; 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by
