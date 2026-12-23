@@ -97,7 +97,8 @@ The mechanism a neighboring product could not truthfully copy: **a local-first a
   shipped prompt (overall 19/36; no quality claim). No permission or network endpoint was added: the offline
   promise and the five declared network features are unchanged. The 2.8 contributor path (`scripts/doctor.ps1`,
   docs/91–docs/93, updated docs/05) and non-required CI jobs are in place; the required CI jobs and the
-  ubuntu portability and debug-APK jobs ran on the 2.10.0 release, while the full signed Linux/macOS gate
+  ubuntu portability and debug-APK jobs ran on the 2.10.0 release; the macOS leg is opt-in via
+  `SIRRAK_MACOS_CI` because GitHub cancelled the queued macOS job, and the full signed Linux/macOS gate
   capture remains open. Internal testing only on x86_64 API 36 emulators: no physical phone and no external
   testers this cycle, so AC-7, AC-8 and AC-10 stay open. Full record: [docs/94](docs/94-2.10.0-release-record.md).
 - **2.7.0 (2026-12-14):** 19 Gradle modules, **1,451 green JVM tests**, five-screen UI

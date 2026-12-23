@@ -162,7 +162,8 @@ scaffold. `docs/93-example-plugin.md` is a copyable walkthrough.
   (screenshot dHash; `-SelfCheck` re-hashes the committed baselines without an emulator), and
   `scripts/release-check.ps1` (the full local release gate). `.github/workflows/ci.yml` runs four
   required jobs (JVM tests, Arabic eval, lint, public site) and non-required advisory jobs (copy/claims/
-  store/repo validation, debug APK build with the native toolchain, and a ubuntu/macos portability matrix).
+  store/repo validation, debug APK build with the native toolchain, an ubuntu portability job and an
+  opt-in macOS leg gated by the repository variable `SIRRAK_MACOS_CI`).
 - **Not in CI:** the full `release-check.ps1` (needs signing material, release artifacts pinned in
   `store/store-spec.json`, and a booted emulator), screenshot capture and device tests. Hosted runners lack
   hardware acceleration for the emulator, so those gates run locally or on a self-hosted KVM runner.

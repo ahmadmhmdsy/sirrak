@@ -25,8 +25,8 @@ network features are unchanged. Full record: [docs/94](docs/94-2.10.0-release-re
   [docs/92](docs/92-adding-a-model.md), [docs/93](docs/93-example-plugin.md) and the rewritten
   [docs/05](docs/05-architecture.md) document the current setup, adding a model, an example plugin and the
   architecture. Non-required CI jobs check copy, claims, store assets and repository metadata, build a debug
-  APK with the native toolchain, and run an Ubuntu/macOS portability matrix (`ui-regression.ps1 -SelfCheck`,
-  site rebuild, script parse checks).
+  APK with the native toolchain, and run the Ubuntu portability job (`ui-regression.ps1 -SelfCheck`, site
+  rebuild, script parse checks) plus an opt-in macOS leg (`SIRRAK_MACOS_CI`).
 - **2.9 — an isolated chat-engine process option** behind the engine seam (protocol in
   [docs/90](docs/90-isolated-engine-protocol.md)): request ids, large data by file descriptor, images,
   statistics, model facts and a connected-no-model state. It ships **off** by default; the in-process engine
@@ -56,8 +56,9 @@ network features are unchanged. Full record: [docs/94](docs/94-2.10.0-release-re
 - **The release gate is honest about its own evidence:** SKIPPED is not a pass, a changed artifact hash fails
   even with a valid signature, release tasks refuse a build without the native engine, and the JVM test floor
   follows the suite. The UI and release gate scripts can run on Linux and macOS through CI; on the 2.10.0
-  release all four required CI jobs passed, the ubuntu portability and debug-APK jobs are exercised, and the
-  full signed Linux/macOS gate capture stays open.
+  release all four required CI jobs and the Ubuntu portability and debug-APK jobs passed, the macOS leg is
+  opt-in (`SIRRAK_MACOS_CI`) after GitHub cancelled the queued macOS job, and the full signed Linux/macOS
+  gate capture stays open.
 - **2.9 internal cleanup:** `ChatStore.kt` was split along save, stream and document scope with no behaviour
   change.
 
@@ -83,9 +84,10 @@ network features are unchanged. Full record: [docs/94](docs/94-2.10.0-release-re
   rating) stay open. The isolated engine therefore ships off by default.
 - **The Arabic evaluation answers are below the marks.** Machine checks only; the model's answers are not
   claimed to be good, and a wording trial that did not improve the result was reverted.
-- **The full signed Linux/macOS gate capture has not run.** The scripts and CI jobs exist, and CI runs the
-  platform-independent checks on ubuntu and macOS plus a Linux clean-checkout debug-APK build; a signed
-  `release-check.ps1` / `ui-regression.ps1` capture with an emulator ran only on Windows.
+- **The full signed Linux/macOS gate capture has not run.** The scripts and CI jobs exist: CI runs the
+  platform-independent checks on ubuntu and a Linux clean-checkout debug-APK build; the macOS leg is opt-in
+  (`SIRRAK_MACOS_CI`) because GitHub cancelled the queued macOS job, and a signed `release-check.ps1` /
+  `ui-regression.ps1` capture with an emulator ran only on Windows.
 - **F-Droid is not published** and **Google Play is not pursued** (decision 0002); no new permission or
   network endpoint was added.
 

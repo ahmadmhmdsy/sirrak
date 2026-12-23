@@ -87,8 +87,9 @@ default, `play` is the Play build):
 The debug APK lands in `app/build/outputs/apk/libre/debug/app-libre-debug.apk`. GitHub Actions runs four
 required jobs on every push and pull request — the JVM unit suite, the Arabic eval, Android lint and the
 public site build/validate — plus non-required advisory jobs: copy lint, claims check, store validation,
-repository metadata, a libre debug APK build with the NDK/CMake toolchain, and a ubuntu/macos portability
-matrix (`ui-regression.ps1 -SelfCheck`, site rebuild/validate, script parse checks). Device tests,
+repository metadata, a libre debug APK build with the NDK/CMake toolchain, and an ubuntu portability job
+(site rebuild/validate, copy/claims/store checks, `ui-regression.ps1 -SelfCheck`, script parse checks); the
+same checks on macOS are an opt-in job gated by the repository variable `SIRRAK_MACOS_CI=true`. Device tests,
 screenshot capture and the full signed release gate do not run there because hosted runners have no
 emulator acceleration and no signing material, so run them locally when your change can affect them
 ([docs/91-emulator-and-device-testing.md](docs/91-emulator-and-device-testing.md)).

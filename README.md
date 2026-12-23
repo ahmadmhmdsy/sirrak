@@ -62,15 +62,15 @@ V-09..V-14 polish and reduced-motion support), adds tests for previously under-c
 Arabic evaluation with machine checks — the recommended Qwen 1.5B stays below the recorded marks with the
 shipped prompt (overall 19/36), so no quality claim is made — and a contributor path (scripts/doctor.ps1,
 docs/91–docs/93, updated docs/05) with non-required CI jobs for copy, claims, store and repository validation,
-a debug APK and an Ubuntu/macOS portability matrix. 2.9 adds an isolated chat-engine process option behind the
+a debug APK, an Ubuntu portability job and an opt-in macOS leg (repository variable `SIRRAK_MACOS_CI`). 2.9 adds an isolated chat-engine process option behind the
 engine seam (protocol in docs/90), shipped **off** by default because the in-process engine stays the default
 until physical-phone evidence exists; when the isolated engine dies the app stays open, says the model stopped
 and keeps what was written. 2.10 puts dictation, OCR, document-search and embedding engines under the same
 crash protection when that option is on, with restart/retry and user-facing notices, and logs engine-exit
 diagnostics (reason only, no content). No feature, permission or network endpoint was added: the offline
 promise and the five declared network features are unchanged, the platform-independent release gates can also
-run on Linux and macOS through CI (the ubuntu portability job passed on the 2.10.0 release; the signed gate
-still runs locally), and F-Droid is prepared but not published while Google Play is not
+run on Linux and macOS through CI (the ubuntu portability job passed on the 2.10.0 release; the macOS leg is
+opt-in via `SIRRAK_MACOS_CI`; the signed gate still runs locally), and F-Droid is prepared but not published while Google Play is not
 pursued this cycle because there is no account (owner decision, 2026-12-13) — see [Limits](#limits-honest).
 2.5.0 gave the Lab its two text tasks (**Arabic tashkeel** and **English→Arabic translation**) on the imported
 chat model, offline; 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by
@@ -307,7 +307,7 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
   honest state where that URL is still missing.
 - CI's four required jobs run JVM tests, the Arabic eval, lint and the public site; non-required advisory
   jobs run copy/claims/store/repo validation, a debug APK build with NDK/CMake, and the emulator-free checks
-  on Ubuntu and macOS. Device tests, screenshot capture and the full signed release gate stay local (they
+  on Ubuntu (the macOS leg is opt-in via `SIRRAK_MACOS_CI`). Device tests, screenshot capture and the full signed release gate stay local (they
   need an emulator or signing keys) — see [docs/94](docs/94-2.10.0-release-record.md) and
   [docs/91](docs/91-emulator-and-device-testing.md).
 

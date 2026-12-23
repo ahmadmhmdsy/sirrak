@@ -19,11 +19,15 @@ name: CI
 #   - debug-apk: compiles :app:assembleLibreDebug with the NDK/CMake toolchain, so a broken JNI
 #     or native build turns red instead of waiting for a release. The debug APK is x86_64-only
 #     (the emulator default); the arm64 phone variant (-PsirrakArm64Debug=true) is not built here.
-#   - gate-portability matrix (ubuntu + macos): runs the platform-independent release-gate
-#     scripts and ui-regression.ps1 -SelfCheck (the pure .NET PNG dHash against the committed
-#     baselines). A full release-check / screenshot run needs the signed release artifacts
-#     pinned in store/store-spec.json, keystore material and a booted emulator, none of which
-#     hosted runners have; that full run stays local (docs/91, scripts/README.md).
+#   - gate-portability (ubuntu): runs the platform-independent release-gate scripts and
+#     ui-regression.ps1 -SelfCheck (the pure .NET PNG dHash against the committed baselines).
+#     The same checks on macOS are an opt-in job (gate-portability-macos) gated by the
+#     repository variable SIRRAK_MACOS_CI=true: on 2026-12-23 the macOS runner requests were
+#     queued and then cancelled by GitHub after 15 minutes, and a cancelled non-required leg
+#     failed the whole run (docs/94 section 5). A full release-check / screenshot run needs
+#     the signed release artifacts pinned in store/store-spec.json, keystore material and a
+#     booted emulator, none of which hosted runners have; that full run stays local
+#     (docs/91, scripts/README.md).
 #
 # Docs/context note: scripts/validate-context.ps1 is NOT a CI job. The context pack files it
 # checks (context/, AGENTS.md, SOUL.md, CLAUDE.md, ...) are untracked and not published, so
@@ -219,12 +223,47 @@ jobs:
           if-no-files-found: ignore
 
   gate-portability:
-    name: Release/UI gate portability (${{ matrix.os }}, non-required)
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Release/UI gate portability (ubuntu-latest, non-required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check copy, claims and store assets
+        shell: pwsh
+        run: |
+          ./scripts/check-copy.ps1
+          ./scripts/claims.ps1 -Check
+          ./scripts/validate-store.ps1
+      - name: Rebuild and validate the public site
+        shell: pwsh
+        run: |
+          ./scripts/build-site.ps1
+          ./scripts/validate-site.ps1
+          git diff --exit-code --stat -- website/dist
+      - name: Re-hash the committed UI baselines without an emulator
+        shell: pwsh
+        # Pure .NET PNG decode + dHash; the full screenshot run still needs a booted emulator.
+        run: ./scripts/ui-regression.ps1 -SelfCheck
+      - name: Parse-check the release gate scripts
+        shell: pwsh
+        run: |
+          foreach ($script in 'scripts/release-check.ps1', 'scripts/ui-regression.ps1', 'scripts/doctor.ps1') {
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script), [ref]$null, [ref]$errors)
+            if ($errors) { $errors | ForEach-Object { Write-Error ($script + ': ' + $_.Message) }; exit 1 }
+          }
+
+  gate-portability-macos:
+    # Opt-in. On 2026-12-23 this repository's macOS runner requests sat queued and were
+    # cancelled by GitHub after 15 minutes (two runs), and a cancelled non-required job
+    # failed the whole CI run (docs/94 section 5). The same platform-independent checks run
+    # on macOS only when the repository variable SIRRAK_MACOS_CI is 'true' (Settings ->
+    # Variables); unset, the job is skipped and the run can be green. A full release-check
+    # or screenshot capture still needs signed artifacts, a keystore and an emulator, so it
+    # stays local (docs/91, scripts/README.md).
+    name: Release/UI gate portability (macos-latest, non-required, opt-in)
+    if: vars.SIRRAK_MACOS_CI == 'true'
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
