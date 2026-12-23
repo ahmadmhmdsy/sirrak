@@ -155,7 +155,7 @@ Commands run in this checkout on 2026-12-23 with JDK 21 and Android SDK 36; devi
 | `scripts/check-copy.ps1` | PASS (8 modules, 3,124 resources, 1,556 refs; AR/EN parity, claim bans) |
 | `scripts/claims.ps1 -Check` | PASS (5 endpoints; generated claim files and public copy agree) |
 | `scripts/validate-store.ps1` | PASS (79 checks, version 2.7.0) |
-| `scripts/validate-repo.ps1 -SkipLive` | PASS (26 checks, 0 failed; live URL checks not run here) |
+| `scripts/validate-repo.ps1` (full, live) | PASS (36 checks, 0 failed): GitHub repo settings and branch protection on `main`, the published 2.7.0 release with every required asset whose GitHub-computed digests and sizes match `store/store-spec.json`, and all live site URLs returning 200 |
 | `scripts/doctor.ps1` | PASS |
 | `scripts/ui-regression.ps1 -SelfCheck` | PASS (all 15 baselines) |
 | `docs/2.8-arabic-eval/score.ps1 -SelfTest` | PASS (correct answers pass, 20 mutations fail) |
