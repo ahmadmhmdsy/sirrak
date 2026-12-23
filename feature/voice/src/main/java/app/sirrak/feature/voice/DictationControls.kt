@@ -237,6 +237,15 @@ fun DictationStatusRow(
             FailureStrip(
                 reason = current.reason,
                 onDismiss = controller::clearFailure,
+                // 2.10 step 13 (X4): the engine process stopped; a new recording retries after reconnect.
+                onRetry = if (route == FailureRoute.RETRY) {
+                    {
+                        controller.clearFailure()
+                        controller.start()
+                    }
+                } else {
+                    null
+                },
                 onOpenSettings = if (route == FailureRoute.APP_SETTINGS) {
                     { openAppSettings(context) }
                 } else {
@@ -389,6 +398,7 @@ private fun StatusStrip(
 private fun FailureStrip(
     reason: String,
     onDismiss: () -> Unit,
+    onRetry: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     onOpenVoiceSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -418,6 +428,12 @@ private fun FailureStrip(
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f).statusLiveRegion(),
             )
+            // 2.10 step 13 (X4): the engine process died; recording again retries after reconnect.
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) {
+                    Text(stringResource(R.string.dictation_retry))
+                }
+            }
             // A denied microphone can only be re-enabled in the app's settings once the system stops
             // showing the request dialog, so the failure strip carries that route next to Dismiss.
             if (onOpenSettings != null) {

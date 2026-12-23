@@ -153,6 +153,8 @@
     <string name="embedding_status_ready">Ready on device</string>
     <string name="embedding_status_loading">Loading…</string>
     <string name="embedding_status_failed">Could not load</string>
+    <string name="embedding_status_process_lost">The embedding engine stopped. Try again.</string>
+    <string name="embedding_process_lost_retry">Retry embedding load</string>
     <string name="embedding_status_missing">Not imported</string>
     <string name="embedding_status_working">Working…</string>
     <string name="embedding_installed">Imported model</string>
@@ -171,6 +173,7 @@
     <string name="embedding_error_too_large">The file exceeds the embedding-model size limit.</string>
     <string name="embedding_error_empty">The file is empty.</string>
     <string name="embedding_error_load">The file could not be loaded as a valid embedding model.</string>
+    <string name="embedding_error_process_lost">The embedding engine stopped while checking the file. Try again.</string>
     <string name="embedding_error_storage">The model could not be saved; check free space.</string>
     <string name="embedding_error_generic">The embedding model could not be imported.</string>
     <string name="embedding_source_hf">From Hugging Face</string>

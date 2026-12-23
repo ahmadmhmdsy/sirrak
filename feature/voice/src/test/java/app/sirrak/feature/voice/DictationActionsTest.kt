@@ -21,6 +21,12 @@ class DictationActionsTest {
     }
 
     @Test
+    fun `a stopped dictation engine offers retry rather than settings`() {
+        // 2.10 step 13 (X4/AC-12): process loss is repaired by recording again after reconnect.
+        assertEquals(FailureRoute.RETRY, failureRoute(SpeechReasons.PROCESS_LOST))
+    }
+
+    @Test
     fun `every failure the user cannot repair has no route`() {
         assertEquals(FailureRoute.NONE, failureRoute(SpeechReasons.TRANSCRIPTION_FAILED))
         assertEquals(FailureRoute.NONE, failureRoute(SpeechReasons.NO_MODEL))

@@ -14,7 +14,8 @@ class LabOcrTest {
         assertEquals("image_unreadable", LabOcrFailure.IMAGE_UNREADABLE.id)
         assertEquals("out_of_memory", LabOcrFailure.OUT_OF_MEMORY.id)
         assertEquals("engine_failed", LabOcrFailure.ENGINE_FAILED.id)
-        assertEquals(4, LabOcrFailure.entries.size)
+        assertEquals("process_lost", LabOcrFailure.PROCESS_LOST.id)
+        assertEquals(5, LabOcrFailure.entries.size)
     }
 
     @Test

@@ -1,16 +1,21 @@
-# Isolated engine protocol (2.9, docs/89 step 4a)
+# Isolated engine protocol (2.9 chat engine; 2.10 auxiliary engines)
 
-Status: implemented in `engine/llamacpp` and wired at app start in 2.9; ships **off by default**
-(see §8). Evidence class: code-reading plus JVM compile/unit tests; the device contract suite and
-the isolated-engine device test compile and are staged for the Lead's emulator run, but have not
-been run by this change yet (see §9), so AC-3 stays open.
+Status: the chat engine is implemented in `engine/llamacpp` and wired at app start in 2.9; the
+auxiliary engines (dictation, OCR, document-search embeddings) are implemented in
+`app/src/main/java/app/sirrak/isolation/` in 2.10 step 13 (§12). Both ship **off by default** under
+the same switch (see §8). Evidence class: device tests on `emulator-5558` (2026-12-23) — contract
+suite PASS on both engines, isolated-engine device suite 5/5 including crash during load and crash
+after tokens by a real `SIGKILL`, auxiliary-engine isolation suite 4/4, held-model suite 4/4 —
+plus JVM tests. AC-3 and AC-12 pass on the emulator; AC-7 (phone) stays open, which is why the
+default stays off (docs/89 §9).
 
 This is the contract between the UI process and the engine process when the llama.cpp engine is
 composed as `RemoteInferenceEngine` in the app process and `IsolatedEngineService` in
 `<applicationId>:engine`. The in-process `LlamaCppEngine` implements the same `ModelHost` seam, and
 one device contract suite (`app/src/androidTest/.../EngineContractTest.kt`) drives both engines
-with the same cases. A separate process contains a native abort; it is **not** a security sandbox
-and no copy may call it one.
+with the same cases. `IsolatedAuxEngineService` shares the same `:engine` process for the
+auxiliary engines and uses its own message space (§12). A separate process contains a native abort;
+it is **not** a security sandbox and no copy may call it one.
 
 ## 1. Seam
 
@@ -326,3 +331,52 @@ Verified for 2.9:
   tests 4/4. AC-3's crash device tests pass on the emulator. The default stays **off** until the
   owner turns it on after AC-7 (phone measurement), per docs/89 §9; the in-process crash-hold
   path and its next-start notice are covered by `HeldModelDeviceTest` and `EngineCrashGuardTest`.
+
+## 12. Auxiliary engines: dictation, OCR and document search (2.10 step 13, X4, AC-12)
+
+Status: implemented in `app/src/main/java/app/sirrak/isolation/`; off by default under the same
+`EngineIsolationPreference` switch as §8. `docs/89` step 13 and AC-12 carry the device evidence.
+
+- **Seam.** `RemoteTranscriptionEngine` implements `TranscriptionEngine`; `RemoteLabOcrService`
+  implements `LabOcrService` (installed complete Arabic Nano first, built-in Tesseract fallback,
+  the same preference as `LabOcrEngines`); `RemoteEmbeddingProviderFactory` and
+  `RemoteEmbeddingProvider` implement `EmbeddingProviderFactory` and `EmbeddingProvider`.
+  `AppComposition` and `AsrPlugin` choose the remote wrapper only when
+  `EngineIsolationPreference(application).enabled`; with the switch off the in-process engines run
+  unchanged.
+- **Service.** `IsolatedAuxEngineService` is declared in the app manifest with
+  `android:process=":engine"`, the same app-private process as the chat engine, so the two services
+  share one process: an abort there also drops an active chat generation and the model memory is
+  shared. It hosts `SherpaWhisperEngine`, `TesseractOcrEngine`, `NanoOcrEngine` and
+  `LiteRtEmbeddingProvider`; nothing is loaded until a request names it.
+- **Transport.** A second `Messenger` message space (`AuxEngineProtocol`: requests 1–8, replies
+  101–112, every reply echoes `requestId`). Payloads too large for a `Bundle` (audio, page images,
+  embedding batches, vectors) are staged as files under `cacheDir/aux-engine-wire`; the service
+  accepts only canonical paths directly inside that directory (`AuxEngineWire.staged`), bounds
+  batch and vector sizes, and prunes staging files older than an hour when a client connects. Timeouts:
+  connect 10 s, Whisper load / OCR / embedding open 120 s, transcription / embedding batch 300 s.
+- **Process loss.** Binder death (`linkToDeath`, `onServiceDisconnected`, `onBindingDied`)
+  completes every pending request as process lost. The wrappers map it to the engine's own named
+  reason: `SpeechReasons.PROCESS_LOST` (`speech-process-lost`, shown with a retry),
+  `LabOcrFailure.PROCESS_LOST` (`process_lost`, existing OCR retry) and
+  `EmbeddingProcessLostException` → `EmbeddingStatus.Failed("embedding_process_lost")`, which
+  does not set the crash-loop marker and adds a retry row to the embedding settings section. The
+  next request binds a fresh `:engine` process; `RemoteEmbeddingProvider.close()` does not bind a
+  new process after a loss.
+- **Debug hook.** Device tests arm `debugCrashOnce`: the first request carries `debugCrash`, and
+  `IsolatedAuxEngineService.maybeCrash` kills its own process — only when `BuildConfig.DEBUG`;
+  release builds ignore the key.
+- **Evidence (2026-12-23, `emulator-5558`, debug build).** `AuxEngineIsolationDeviceTest` 4/4
+  PASS: a Whisper load, an OCR extraction and an embedding open each die in `:engine` while in
+  flight; the instrumentation (app) process stays alive, the production wrapper/controller/store
+  reports the named process-lost reason, the engine PID differs from the app PID and ends in
+  `:engine`, and the retry reaches a fresh engine PID. The OCR retry really extracts the bundled
+  Arabic sample (20 lines); the Whisper and embedding retries answer with their normal load failure
+  because no real model files are staged on the emulator (missing paths, dummy `.litertlm`).
+  `AuxEngineWireTest` (JVM) pins the message-id space and the staging codec.
+- **Not proven / limits.** No real Whisper or embedding model exists on the emulator, so a
+  successful transcription or embedding after reconnect is unproven; the app UI with the switch ON is
+  not driven end-to-end on a device (selection is covered by `AppCompositionTest` and compile; the
+  device tests construct the same wrappers, controller and store the composition selects); and the
+  death is induced by the debug hook, not by an actual native abort in sherpa-onnx, Tesseract or
+  LiteRT — any native abort is a process death, which is the event the test reproduces.

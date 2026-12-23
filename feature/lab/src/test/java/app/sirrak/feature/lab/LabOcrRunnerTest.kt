@@ -57,6 +57,16 @@ class LabOcrRunnerTest {
     }
 
     @Test
+    fun processLostFailureIsNamedForTheScreen() = runBlocking {
+        // 2.10 step 13 (X4/AC-12): a dead isolated OCR engine keeps its own failure id.
+        val runner = LabOcrRunner(
+            FakeService(error = LabOcrException(LabOcrFailure.PROCESS_LOST, "OCR engine process died")),
+        )
+        runner.extract(image)
+        assertEquals(LabOcrUiState.Failed(LabOcrFailure.PROCESS_LOST), runner.state.value)
+    }
+
+    @Test
     fun unknownFailureBecomesTheGenericEngineFailure() = runBlocking {
         val runner = LabOcrRunner(FakeService(error = IllegalStateException("boom")))
         runner.extract(image)

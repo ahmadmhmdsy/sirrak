@@ -19,6 +19,7 @@ fun speechReasonRes(reason: String?): Int = when (reason) {
     SpeechReasons.RECORDING_TOO_SHORT -> R.string.dictation_reason_too_short
     SpeechReasons.NO_SPEECH -> R.string.dictation_reason_no_speech
     SpeechReasons.TRANSCRIPTION_FAILED -> R.string.dictation_reason_transcription_failed
+    SpeechReasons.PROCESS_LOST -> R.string.dictation_reason_engine_stopped
     SpeechReasons.IMPORT_EMPTY -> R.string.dictation_reason_import_empty
     SpeechReasons.IMPORT_UNSUPPORTED_FILE -> R.string.dictation_reason_unsupported
     SpeechReasons.IMPORT_MISSING_ENCODER -> R.string.dictation_reason_missing_encoder

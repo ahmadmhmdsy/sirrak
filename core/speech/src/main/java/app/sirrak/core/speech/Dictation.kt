@@ -148,9 +148,13 @@ class DictationController(
         }
         _state.value = DictationState.Transcribing
         if (engine.loadedModelId.value != model.id) {
-            val loaded = runCatching { engine.load(model, settings.language.value) }.isSuccess
-            if (!loaded) {
-                fail(SpeechReasons.ENGINE_LOAD_FAILED)
+            val load = runCatching { engine.load(model, settings.language.value) }
+            if (load.isFailure) {
+                // A typed engine reason (the isolated process died, 2.10 step 13) is named as-is;
+                // any other load exception keeps the existing engine-load sentence.
+                val reason = (load.exceptionOrNull() as? TranscriptionEngineException)?.reason
+                    ?: SpeechReasons.ENGINE_LOAD_FAILED
+                fail(reason)
                 return
             }
         }

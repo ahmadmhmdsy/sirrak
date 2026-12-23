@@ -63,6 +63,7 @@
     <string name="lab_ocr_error_image">The image could not be read. Try another image.</string>
     <string name="lab_ocr_error_memory">Not enough memory for this image. Try a smaller one.</string>
     <string name="lab_ocr_error_engine">The text could not be extracted. Try another image.</string>
+    <string name="lab_ocr_error_process_lost">The OCR engine stopped. Try again.</string>
     <string name="lab_ocr_empty_result">No text was found in this image. Try a clearer photo.</string>
     <string name="lab_ocr_cancel">Cancel</string>
     <string name="lab_ocr_cancelled">Extraction cancelled. You can try again.</string>

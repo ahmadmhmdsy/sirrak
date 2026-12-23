@@ -1,5 +1,6 @@
 package app.sirrak
 
+import app.sirrak.core.rag.EmbeddingProcessLostException
 import app.sirrak.core.rag.EmbeddingProvider
 import app.sirrak.core.rag.EmbeddingProviderFactory
 import app.sirrak.core.rag.EmbeddingStatus
@@ -112,6 +113,41 @@ class EmbeddingModelStoreTest {
         assertNull(store.provider())
         assertEquals(2, factory.openCalls)
         assertTrue(!marker.exists())
+    }
+
+    @Test
+    fun processLostReportsItsOwnReasonAndAllowsRetryAfterReconnect() = runBlocking {
+        // 2.10 step 13 (X4/AC-12): a dead isolated engine process must not set the crash-loop
+        // guard (the app would otherwise never retry after reconnect), and its reason is its own.
+        val factory = FakeEmbeddingFactory()
+        val store = FileEmbeddingModelStore(root, factory)
+        store.import(MODEL_NAME, bytes.size.toLong()) { ByteArrayInputStream(bytes) }
+        assertEquals(1, factory.openCalls)
+
+        factory.behavior = { throw EmbeddingProcessLostException("embedding engine process died") }
+        assertNull(store.provider())
+        assertEquals(EmbeddingStatus.Failed(FileEmbeddingModelStore.PROCESS_LOST), store.status.value)
+        assertTrue("process-lost must leave no crash-loop marker", !marker.exists())
+
+        factory.behavior = { StoreFakeEmbeddingProvider() }
+        assertNotNull("retry after reconnect must open a fresh engine", store.provider())
+        assertTrue(store.status.value is EmbeddingStatus.Ready)
+        assertEquals(3, factory.openCalls)
+    }
+
+    @Test
+    fun processLostDuringImportRejectsWithItsReasonAndKeepsTheOldModel() = runBlocking {
+        val factory = FakeEmbeddingFactory()
+        val store = FileEmbeddingModelStore(root, factory)
+        store.import(MODEL_NAME, bytes.size.toLong()) { ByteArrayInputStream(bytes) }
+
+        factory.behavior = { throw EmbeddingProcessLostException("embedding engine process died") }
+        val outcome = store.import("other.litertlm", bytes.size.toLong()) { ByteArrayInputStream(bytes) }
+
+        assertEquals(EmbeddingModelImport.Rejected(FileEmbeddingModelStore.PROCESS_LOST), outcome)
+        assertTrue("old model must remain usable", store.status.value is EmbeddingStatus.Ready)
+        assertTrue(File(modelDir, "embedding.litertlm").isFile)
+        assertTrue("a process death during import is not a corrupt-model guard", !marker.exists())
     }
 
     @Test

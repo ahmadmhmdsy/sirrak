@@ -104,6 +104,7 @@ internal object LabFailureCopy {
             LabOcrFailure.IMAGE_UNREADABLE.id -> R.string.lab_ocr_error_image
             LabOcrFailure.OUT_OF_MEMORY.id -> R.string.lab_ocr_error_memory
             LabOcrFailure.ENGINE_FAILED.id -> R.string.lab_ocr_error_engine
+            LabOcrFailure.PROCESS_LOST.id -> R.string.lab_ocr_error_process_lost
             else -> R.string.lab_draft_failed
         }
         LabDraftKind.AUDIO -> when (failureId) {

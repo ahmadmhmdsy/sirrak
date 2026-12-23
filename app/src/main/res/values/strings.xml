@@ -161,6 +161,8 @@
     <string name="embedding_status_ready">جاهز على الجهاز</string>
     <string name="embedding_status_loading">جارٍ التحميل…</string>
     <string name="embedding_status_failed">تعذّر التحميل</string>
+    <string name="embedding_status_process_lost">توقّف محرّك التضمين. أعد المحاولة.</string>
+    <string name="embedding_process_lost_retry">إعادة محاولة تحميل التضمين</string>
     <string name="embedding_status_missing">غير مستورد</string>
     <string name="embedding_status_working">جارٍ العمل…</string>
     <string name="embedding_installed">النموذج المستورد</string>
@@ -183,6 +185,7 @@
     <string name="embedding_error_too_large">الملف يتجاوز الحد المسموح لنموذج التضمين.</string>
     <string name="embedding_error_empty">الملف فارغ.</string>
     <string name="embedding_error_load">تعذّر تحميل الملف كنموذج تضمين صالح.</string>
+    <string name="embedding_error_process_lost">توقّف محرّك التضمين أثناء فحص الملف. أعد المحاولة.</string>
     <string name="embedding_error_storage">تعذّر حفظ النموذج على الجهاز؛ تحقق من المساحة.</string>
     <string name="embedding_error_generic">تعذّر استيراد نموذج التضمين.</string>
     <string name="embedding_source_hf">من Hugging Face</string>

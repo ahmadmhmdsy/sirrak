@@ -206,6 +206,25 @@ fun EmbeddingModelSettingsSection(
                 label = stringResource(R.string.embedding_status),
                 value = embeddingStatusLabel(status, busy),
             )
+            // 2.10 step 13 (X4/AC-12): after the isolated engine stopped, one retry rebinds a
+            // fresh engine process; RagRepository reindexes pending documents once status is Ready.
+            val failed = status as? EmbeddingStatus.Failed
+            if (failed?.reason == FileEmbeddingModelStore.PROCESS_LOST) {
+                SettingsDivider()
+                SettingsRow(
+                    label = stringResource(R.string.embedding_process_lost_retry),
+                    onClick = {
+                        if (!busy) {
+                            busy = true
+                            scope.launch {
+                                embeddings.provider()
+                                installed = embeddings.installedModel()
+                                busy = false
+                            }
+                        }
+                    },
+                )
+            }
             if (installed != null) {
                 SettingsDivider()
                 SettingsRow(
@@ -312,7 +331,13 @@ private fun embeddingStatusLabel(status: EmbeddingStatus, busy: Boolean): String
     busy -> stringResource(R.string.embedding_status_working)
     status is EmbeddingStatus.Ready -> stringResource(R.string.embedding_status_ready)
     status is EmbeddingStatus.Loading -> stringResource(R.string.embedding_status_loading)
-    status is EmbeddingStatus.Failed -> stringResource(R.string.embedding_status_failed)
+    status is EmbeddingStatus.Failed -> stringResource(
+        if (status.reason == FileEmbeddingModelStore.PROCESS_LOST) {
+            R.string.embedding_status_process_lost
+        } else {
+            R.string.embedding_status_failed
+        },
+    )
     else -> stringResource(R.string.embedding_status_missing)
 }
 
@@ -322,6 +347,7 @@ fun embeddingErrorLabel(reason: String): Int = when (reason) {
     FileEmbeddingModelStore.REASON_EMPTY -> R.string.embedding_error_empty
     FileEmbeddingModelStore.REASON_LOAD_FAILED -> R.string.embedding_error_load
     FileEmbeddingModelStore.REASON_STORAGE -> R.string.embedding_error_storage
+    FileEmbeddingModelStore.PROCESS_LOST -> R.string.embedding_error_process_lost
     else -> R.string.embedding_error_generic
 }
 

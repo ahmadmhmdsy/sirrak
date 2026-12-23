@@ -63,6 +63,7 @@
     <string name="lab_ocr_error_image">تعذّرت قراءة الصورة. جرّب صورة أخرى.</string>
     <string name="lab_ocr_error_memory">الذاكرة غير كافية لهذه الصورة. جرّب صورة أصغر.</string>
     <string name="lab_ocr_error_engine">تعذّر استخراج النص. جرّب صورة أخرى.</string>
+    <string name="lab_ocr_error_process_lost">توقّف محرّك قراءة الصور. حاول مرة أخرى.</string>
     <string name="lab_ocr_empty_result">لم نجد نصًا في هذه الصورة. جرّب صورة أوضح.</string>
     <string name="lab_ocr_cancel">إلغاء</string>
     <string name="lab_ocr_cancelled">أُلغي الاستخراج. يمكنك المحاولة من جديد.</string>

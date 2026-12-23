@@ -62,6 +62,8 @@ import app.sirrak.diagnostics.AndroidDiagnosticsFacts
 import app.sirrak.diagnostics.DiagnosticsLog
 import app.sirrak.diagnostics.DiagnosticsService
 import app.sirrak.engine.embeddings.LiteRtEmbeddingProviderFactory
+import app.sirrak.isolation.RemoteEmbeddingProviderFactory
+import app.sirrak.isolation.RemoteLabOcrService
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.downloads.DownloadBridge
 import app.sirrak.downloads.DownloadPort
@@ -398,12 +400,20 @@ object AppComposition {
         )
         context.registerEffect("host:model-downloader") { downloadScope.cancel() }
 
+        // 2.10 step 13 (X4/AC-12): read the app-start isolation switch once. It selects the remote
+        // wrappers for dictation, OCR and document-search embeddings as well as the chat engine;
+        // default off keeps every engine in-process.
+        val isolationEnabled = EngineIsolationPreference(application).enabled
         // M8: document grounding. Originals, chunks and vectors live in app-private storage; the
         // embedding model is user-imported (never bundled, per the Gemma terms) and opened lazily.
         // PDFBox needs one process-wide asset initialisation, performed on the first PDF import.
         val embeddingStore = FileEmbeddingModelStore(
             rootDir = application.filesDir,
-            factory = LiteRtEmbeddingProviderFactory(),
+            factory = if (isolationEnabled) {
+                RemoteEmbeddingProviderFactory(application)
+            } else {
+                LiteRtEmbeddingProviderFactory()
+            },
         )
         val pdfInitialisation = lazy { PDFBoxResourceLoader.init(application) }
         val extractors = ExtractorRegistry(
@@ -487,9 +497,19 @@ object AppComposition {
             },
         )
         context.provideService(LabOcrPackages::class.java, ocrPackages, owner = "host:lab-ocr-packages")
-        val labOcrEngines = LabOcrEngines(application, ocrPackages)
-        context.provideService(LabOcrService::class.java, labOcrEngines, owner = "host:lab-ocr")
-        context.registerEffect("host:lab-ocr") { labOcrEngines.close() }
+        val labOcr: LabOcrService
+        val labOcrClose: () -> Unit
+        if (isolationEnabled) {
+            val remote = RemoteLabOcrService(application)
+            labOcr = remote
+            labOcrClose = { remote.close() }
+        } else {
+            val inProcess = LabOcrEngines(application, ocrPackages)
+            labOcr = inProcess
+            labOcrClose = { inProcess.close() }
+        }
+        context.provideService(LabOcrService::class.java, labOcr, owner = "host:lab-ocr")
+        context.registerEffect("host:lab-ocr") { labOcrClose() }
 
         // 2.2.5 (J-P0-2): the Lab drafts live in one small JSON file so a run and its edited text
         // outlive the page and the process; the feature owns the codec, the host owns the path.
@@ -517,9 +537,8 @@ object AppComposition {
 
         // The engine is a host-level choice, not a feature: exactly one InferenceEngine provider is
         // installed, selected by config. Feature modules never name a concrete engine.
-        // 2.9 (docs/90 §8): the isolated engine is chosen here, once, at app start. The switch is
-        // off by default (the device contract suite has not passed yet); see EngineIsolationPreference.
-        val isolationEnabled = EngineIsolationPreference(application).enabled
+        // 2.9 (docs/90 §8): the isolated engine is chosen here, once, at app start, using the
+        // switch read above. It is off by default; see EngineIsolationPreference.
         val enginePlugin = resolveEnginePlugin(
             application = application,
             config = config,

@@ -219,6 +219,16 @@ data class RagCitationHit(
     val snippet: String,
 )
 
+/**
+ * Thrown by an isolated embedding backend when the engine process died during open or embed
+ * (2.10 step 13, X4/AC-12). The store reports [EmbeddingStatus.Failed] with a named process-lost
+ * reason and does not persist the crash-loop marker, so a retry after reconnect can recover.
+ */
+class EmbeddingProcessLostException(
+    message: String? = null,
+    cause: Throwable? = null,
+) : Exception(message, cause)
+
 /** Observable embedding-engine state. Codes are localised by the app, never baked English copy. */
 sealed interface EmbeddingStatus {
     data object Missing : EmbeddingStatus

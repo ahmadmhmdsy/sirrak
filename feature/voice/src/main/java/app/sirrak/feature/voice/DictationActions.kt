@@ -16,6 +16,9 @@ internal enum class FailureRoute {
 
     /** A failed engine load is repaired in Settings > Voice (the model list and the retry). */
     VOICE_SETTINGS,
+
+    /** 2.10 step 13 (X4): the isolated engine stopped; record again to retry after reconnect. */
+    RETRY,
 }
 
 /**
@@ -26,6 +29,7 @@ internal enum class FailureRoute {
 internal fun failureRoute(reason: String?): FailureRoute = when (reason) {
     SpeechReasons.NO_PERMISSION -> FailureRoute.APP_SETTINGS
     SpeechReasons.ENGINE_LOAD_FAILED -> FailureRoute.VOICE_SETTINGS
+    SpeechReasons.PROCESS_LOST -> FailureRoute.RETRY
     else -> FailureRoute.NONE
 }
 

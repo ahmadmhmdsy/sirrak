@@ -106,6 +106,16 @@
                 android:value="continues an already-streaming local answer for at most five minutes while the app is backgrounded; starts no new inference" />
         </service>
 
+        <!-- 2.10 step 13 (X4/AC-12): dictation (Whisper), OCR (Tesseract/Nano) and document-search
+             embeddings (LiteRT) run in the same app-private :engine process as chat when the
+             existing isolation switch is on. A native abort kills only :engine; the app survives
+             and the remote wrapper reports a named process-lost failure. Never exported. -->
+        <service
+            android:name=".isolation.IsolatedAuxEngineService"
+            android:exported="false"
+            android:process=":engine"
+            android:stopWithTask="true" />
+
         <!-- M9: hands the camera app a one-shot writable Uri for a capture; no storage permission. -->
         <provider
             android:name="androidx.core.content.FileProvider"

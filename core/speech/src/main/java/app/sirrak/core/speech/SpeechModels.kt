@@ -52,6 +52,9 @@ object SpeechReasons {
 
     const val NO_MODEL = "speech-no-model"
     const val ENGINE_LOAD_FAILED = "speech-engine-load-failed"
+
+    /** 2.10 step 13 (X4, AC-12): the isolated engine process died during this speech request. */
+    const val PROCESS_LOST = "speech-process-lost"
     const val NO_PERMISSION = "speech-no-permission"
     const val RECORDER_UNAVAILABLE = "speech-recorder-unavailable"
     const val RECORDING_FAILED = "speech-recording-failed"

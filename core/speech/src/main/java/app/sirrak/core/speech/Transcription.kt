@@ -13,6 +13,17 @@ data class TranscriptionCapabilities(
     val languages: List<DictationLanguage> = DictationLanguage.entries,
 )
 
+/**
+ * Thrown by an engine whose load failure carries a stable [reason] the controller can name, such as
+ * [SpeechReasons.PROCESS_LOST] from the isolated engine process (2.10 step 13). Engines that only
+ * have a generic reason keep throwing; the controller maps them to [SpeechReasons.ENGINE_LOAD_FAILED].
+ */
+class TranscriptionEngineException(
+    val reason: String,
+    message: String? = null,
+    cause: Throwable? = null,
+) : Exception(message, cause)
+
 sealed interface TranscriptionResult {
     data class Success(
         val text: String,

@@ -59,6 +59,7 @@ class DictationControllerTest {
         val loadedFlow = MutableStateFlow<String?>(null)
         override val loadedModelId: StateFlow<String?> = loadedFlow
         var loadCalls = 0
+        var loadFailure: Throwable? = null
         var transcribeCalls = 0
         var lastLanguage: DictationLanguage? = null
         var result: TranscriptionResult = TranscriptionResult.Success(
@@ -69,6 +70,7 @@ class DictationControllerTest {
         )
         override suspend fun load(model: SpeechModel) {
             loadCalls++
+            loadFailure?.let { throw it }
             loadedFlow.value = model.id
             statusFlow.value = TranscriptionStatus.READY
         }
@@ -223,6 +225,33 @@ class DictationControllerTest {
             DictationState.Failed(SpeechReasons.TRANSCRIPTION_FAILED),
             dictation.state.value,
         )
+    }
+
+    @Test
+    fun `a typed engine load failure reports its named reason`() = runBlocking {
+        // 2.10 step 13 (X4/AC-12): the isolated engine reports process loss while loading.
+        val engine = FakeEngine().apply {
+            loadFailure = TranscriptionEngineException(SpeechReasons.PROCESS_LOST, "dictation engine died")
+        }
+        val dictation = controller(engine = engine)
+
+        dictation.start()
+        dictation.stopAndTranscribe()
+
+        assertEquals(DictationState.Failed(SpeechReasons.PROCESS_LOST), dictation.state.value)
+        assertEquals(0, engine.transcribeCalls)
+    }
+
+    @Test
+    fun `an untyped engine load failure keeps the engine-load-failed reason`() = runBlocking {
+        val engine = FakeEngine().apply { loadFailure = IllegalStateException("missing model file") }
+        val dictation = controller(engine = engine)
+
+        dictation.start()
+        dictation.stopAndTranscribe()
+
+        assertEquals(DictationState.Failed(SpeechReasons.ENGINE_LOAD_FAILED), dictation.state.value)
+        assertEquals(0, engine.transcribeCalls)
     }
 
     @Test

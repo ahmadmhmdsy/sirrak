@@ -640,6 +640,7 @@ private fun failureMessage(failure: LabOcrFailure): Int = when (failure) {
     LabOcrFailure.IMAGE_UNREADABLE -> R.string.lab_ocr_error_image
     LabOcrFailure.OUT_OF_MEMORY -> R.string.lab_ocr_error_memory
     LabOcrFailure.ENGINE_FAILED -> R.string.lab_ocr_error_engine
+    LabOcrFailure.PROCESS_LOST -> R.string.lab_ocr_error_process_lost
 }
 
 private fun decodePreview(bytes: ByteArray): Bitmap? = try {

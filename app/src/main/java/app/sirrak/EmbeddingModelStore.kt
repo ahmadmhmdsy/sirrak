@@ -1,5 +1,6 @@
 package app.sirrak
 
+import app.sirrak.core.rag.EmbeddingProcessLostException
 import app.sirrak.core.rag.EmbeddingProvider
 import app.sirrak.core.rag.EmbeddingProviderFactory
 import app.sirrak.core.rag.EmbeddingStatus
@@ -117,6 +118,13 @@ class FileEmbeddingModelStore(
                     failureMarker.delete()
                     _status.value = EmbeddingStatus.Ready(opened.modelId, opened.dimensions)
                     opened
+                } catch (lost: EmbeddingProcessLostException) {
+                    // 2.10 step 13 (X4/AC-12): the isolated engine process died. This is not a
+                    // corrupt model: clear the guard and report a named reason, so a retry after
+                    // reconnect can open a fresh engine process.
+                    runCatching { failureMarker.delete() }
+                    _status.value = EmbeddingStatus.Failed(PROCESS_LOST)
+                    null
                 } catch (error: Exception) {
                     // A caught load failure (corrupt file, unsupported model) is not a crash risk:
                     // the marker is cleared so a later process start may retry, but this session
@@ -173,6 +181,11 @@ class FileEmbeddingModelStore(
             runCatching { failureMarker.createNewFile() }
             val probe = try {
                 factory.open(temp.absolutePath)
+            } catch (lost: EmbeddingProcessLostException) {
+                temp.delete()
+                clearLoadFailure()
+                _status.value = restoreStatus()
+                return@withContext EmbeddingModelImport.Rejected(PROCESS_LOST)
             } catch (error: Exception) {
                 temp.delete()
                 clearLoadFailure()
@@ -260,6 +273,9 @@ class FileEmbeddingModelStore(
         const val REASON_LOAD_FAILED = "embedding_load_failed"
         const val REASON_STORAGE = "embedding_storage_failed"
         const val REASON_IMPORT = "embedding_import_failed"
+
+        /** 2.10 step 13 (X4/AC-12): the isolated embedding engine process died; safe to retry. */
+        const val PROCESS_LOST = "embedding_process_lost"
         private const val TEMP_SUFFIX = ".tmp"
         private const val FAILURE_MARKER = "load-failed.txt"
         private const val DISPLAY_NAME_FILE = "display-name.txt"

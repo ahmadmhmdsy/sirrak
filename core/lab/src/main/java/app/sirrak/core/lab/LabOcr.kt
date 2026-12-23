@@ -41,6 +41,9 @@ enum class LabOcrFailure {
     IMAGE_UNREADABLE,
     OUT_OF_MEMORY,
     ENGINE_FAILED,
+
+    /** 2.10 step 13 (X4, AC-12): the isolated OCR engine process died during this extraction. */
+    PROCESS_LOST,
     ;
 
     /** Stable id for logs and tests; never shown to the user. */

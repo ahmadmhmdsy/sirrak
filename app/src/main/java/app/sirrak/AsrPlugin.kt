@@ -15,6 +15,7 @@ import app.sirrak.core.speech.SpeechModelSourceHost
 import app.sirrak.core.speech.SpeechModelStore
 import app.sirrak.core.speech.TranscriptionEngine
 import app.sirrak.engine.whisper.SherpaWhisperEngine
+import app.sirrak.isolation.RemoteTranscriptionEngine
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,13 @@ class AsrPlugin(private val application: Application) : Plugin {
 
     override fun install(scope: PluginScope) {
         val context = scope.service(Context::class.java)
-        val engine = SherpaWhisperEngine()
+        // 2.10 step 13 (X4/AC-12): when the app-start isolation switch is on, dictation runs in the
+        // :engine process behind the remote wrapper; off (default) keeps the in-process engine.
+        val engine: TranscriptionEngine = if (EngineIsolationPreference(application).enabled) {
+            RemoteTranscriptionEngine(application)
+        } else {
+            SherpaWhisperEngine()
+        }
         val store = FileSpeechModelStore(application)
         val settings = SharedPrefsDictationSettings(application)
         val recorder = PcmAudioRecorder { AndroidPcmSource(application) }
@@ -105,6 +112,7 @@ class AsrPlugin(private val application: Application) : Plugin {
             acquisitionScope.cancel()
             archiveCache.clear()
             runCatching { engine.unload() }
+            (engine as? AutoCloseable)?.let { remote -> runCatching { remote.close() } }
         }
     }
 
