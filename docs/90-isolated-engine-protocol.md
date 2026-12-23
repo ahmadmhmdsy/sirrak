@@ -334,8 +334,8 @@ Verified for 2.9:
 
 ## 12. Auxiliary engines: dictation, OCR and document search (2.10 step 13, X4, AC-12)
 
-Status: implemented in `app/src/main/java/app/sirrak/isolation/`; off by default under the same
-`EngineIsolationPreference` switch as §8. `docs/89` step 13 and AC-12 carry the device evidence.
+Status: implemented in `app/src/main/java/app/sirrak/isolation/` (commit `1e97aec`); off by default under
+the same `EngineIsolationPreference` switch as §8. `docs/89` step 13 and AC-12 carry the device evidence.
 
 - **Seam.** `RemoteTranscriptionEngine` implements `TranscriptionEngine`; `RemoteLabOcrService`
   implements `LabOcrService` (installed complete Arabic Nano first, built-in Tesseract fallback,
