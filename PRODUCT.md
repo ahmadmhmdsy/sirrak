@@ -83,7 +83,23 @@ The mechanism a neighboring product could not truthfully copy: **a local-first a
 - Proven on the emulator: llama.cpp JNI 1.5B (doc 10 §3.2), LiteRT-LM CPU (3.5), EmbeddingGemma RAG 20/20 top-1 (3.6), Piper→Whisper voice round-trip WER 27.4% MSA (3.7), integrated voice→retrieval→LLM→TTS loop (3.8).
 - Working spike apps: the engine spikes (llama.cpp, LiteRT-LM, sherpa-onnx voice, and the staged voice→retrieval→LLM loop) were separate throwaway apps outside this repository; they are not part of the build and are not shipped.
 - **The Sirrak app exists (M1 18 Nov 2026; M2 real engine the same day; M3 chat persistence + answer actions 19 Nov 2026; M4 theme packs 19 Nov 2026; M5 model control 19 Nov 2026, `0.1.0-m5`; M6 chat library 19 Nov 2026, `0.1.0-m6`; M7 attachments foundation 19 Nov 2026, `0.1.0-m7`; M8 document RAG 19 Nov 2026, `0.1.0-m8`; M9 vision 21 Nov 2026, `0.1.0-m9`; M10 dictation 21 Nov 2026, `0.1.0-m10`; M11 model manager + onboarding 21 Nov 2026, `0.1.0-m11`):** fifteen modules, feature plugins (chat, library, settings, about, voice, llama.cpp engine, whisper engine, embeddings engine, demo engine fallback), a five-pack data-only theme system with a preview picker and an executable WCAG gate, a conversation library with export/search and Markdown reading, an attachment seam (shared text + documents + images) with an explicit clipboard flow, a document-RAG library with hybrid retrieval and citations, a capability-gated image path with a user-imported vision projector, on-device dictation (mic in the composer, status strip, Settings card, user-imported Whisper int8, silence gate), **548 green JVM tests**, 138.78 MiB signed R8 release executed on the emulator (native llama.cpp + libmtmd + sherpa-onnx, x86_64 + arm64-v8a), Arabic+English, light+dark — build records in [docs/](docs/) (13–16 and 18–27, from [docs/13-sirrak-frontend.md](docs/13-sirrak-frontend.md) to [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md)); next-milestone plan [docs/17-customization-council.md](docs/17-customization-council.md).
-- **2.7.0 current state (2026-12-14):** 19 Gradle modules, **1,451 green JVM tests**, five-screen UI
+- **2.10.0 current state (2026-12-23):** 19 Gradle modules, **1,723 green JVM tests**, five-screen UI
+  baseline plus 1.3x and 2.0x text-scale baselines, signed APK 165,446,959 B (157.78 MiB) and Play AAB
+  74,222,019 B (70.78 MiB). 2.10.0 ships the whole-app plan ([docs/89](docs/89-whole-app-plan.md))
+  — releases 2.7.1, 2.8, 2.9 and 2.10 — in one cut: honest saves through one shared atomic writer with a
+  "not saved" banner and Retry, an ask before leaving an unsaved chat, low-storage warnings, recovery of
+  half-saved chats and an explicit hold for models that crashed the engine; the remaining 2.6.0 audit,
+  accessibility P2, V-09..V-14 and reduced-motion fixes; an isolated chat-engine process option behind the
+  engine seam (protocol [docs/90](docs/90-isolated-engine-protocol.md)) shipped **off** by default, and the
+  same crash protection with restart/retry notices for dictation, OCR, document-search and embedding engines
+  when that option is on, with reason-only engine-exit diagnostics. 2.8 also records a 36-task Arabic
+  evaluation with machine checks where the recommended Qwen 1.5B stays below the recorded marks with the
+  shipped prompt (overall 19/36; no quality claim). No permission or network endpoint was added: the offline
+  promise and the five declared network features are unchanged. The 2.8 contributor path (`scripts/doctor.ps1`,
+  docs/91–docs/93, updated docs/05) and non-required CI jobs are in place; the Linux/macOS gate halves await
+  the pushed CI run. Internal testing only on x86_64 API 36 emulators: no physical phone and no external
+  testers this cycle, so AC-7, AC-8 and AC-10 stay open. Full record: [docs/94](docs/94-2.10.0-release-record.md).
+- **2.7.0 (2026-12-14):** 19 Gradle modules, **1,451 green JVM tests**, five-screen UI
   baseline plus 1.3x and 2.0x text-scale baselines, signed APK 165,263,683 B (157.61 MiB) and Play AAB
   74,034,258 B (70.60 MiB). 2.7.0 is the first UI/UX slice of the four 2.6.0 audits: the composer's two
   slot actions share one row, the model name and status each get a chip line, the persona row wraps with

@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-14T04:34:53Z",
-  "device": "emulator-5554",
+  "generatedAt": "2026-12-23T18:12:24Z",
+  "device": "emulator-5558",
   "screen": "1080 x 2400",
   "fontScale": null,
   "note": "Captured from a clean launch; status bar and nav bar are cropped before hashing.",
   "screens": [
     {
       "Name": "home",
-      "Hash": "0xF177375F1F0F7333"
+      "Hash": "0xF177375F1E0E733B"
     },
     {
       "Name": "library-models",
-      "Hash": "0x377379733777FBEA"
+      "Hash": "0x377379337777FBEB"
     },
     {
       "Name": "library-media",
@@ -19,11 +19,11 @@
     },
     {
       "Name": "lab-tasks",
-      "Hash": "0x25373F371F1FFBE0"
+      "Hash": "0x25773F371F3FFBE0"
     },
     {
       "Name": "settings-top",
-      "Hash": "0x2163C1C1E1E1E3E0"
+      "Hash": "0x2163C3C3E1E1E3E0"
     }
   ]
 }

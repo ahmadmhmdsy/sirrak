@@ -1,6 +1,6 @@
 # Sirrak privacy policy
 
-Last updated: 2026-12-14 · Policy version 5 · Applies to 2.7.0.
+Last updated: 2026-12-14 · Policy version 5 · Applies to 2.10.0.
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/privacy/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/privacy/>. The app opens this page from

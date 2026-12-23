@@ -1,6 +1,6 @@
-2.7.0 — a clearer, calmer interface.
-- Chat tools sit on one row; the model chip shows the name and state on two lines.
-- Updates shows your version and last check; its switch reads Automatic check.
-- Lab runs keep going when you leave, can be stopped from the list, and state each requirement once.
-- At 130% and 200% text, navigation labels and chips no longer clip.
-- No new permission, network feature or dependency; the offline promise is unchanged.
+2.10.0 — honest saves and engine protection.
+- A failed save says so; Retry saves that chat, and an unsaved chat never looks saved.
+- Chats left half-saved by an earlier run can be recovered; low storage is flagged.
+- Lab names loading, failure, readiness; keeps the last 20 works, reopens saved results, confirms OCR delete; reduced motion.
+- A crashed model waits for your choice; isolated engines ship off by default.
+- No new permission or network feature; offline promise unchanged.

@@ -22,7 +22,7 @@ Store availability is not claimed: F-Droid submission is planned and not done, a
 pursued this cycle because there is no account (owner decision, 2026-12-13). Builds are published on [Releases](https://github.com/ahmadmhmdsy/sirrak/releases) or built
 from source. When you report anything, include:
 
-- **Version, versionCode and flavour** from **Settings → About** (for example `2.7.0`, versionCode 43,
+- **Version, versionCode and flavour** from **Settings → About** (for example `2.10.0`, versionCode 44,
   `libre`). The flavour matters: `libre` and `play` are built from one source but are not the same artifact.
 - **Device and Android version**, and the ABI — `arm64-v8a` on a phone, `x86_64` on an emulator.
 - **Steps** from a known state: fresh launch, empty library, which model is loaded, which document is in scope.

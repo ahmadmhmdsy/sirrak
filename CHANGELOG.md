@@ -5,6 +5,88 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [2.10.0] - 2026-12-23
+
+The whole-app release: it ships the [whole-app plan](docs/89-whole-app-plan.md) — releases 2.7.1, 2.8, 2.9
+and 2.10 — in one cut (versionCode 44). Saving becomes honest, the remaining 2.6.0 audit and accessibility
+items land with reduced-motion support, an isolated engine process option sits behind the engine seam (off by
+default), and dictation, OCR, document-search and embedding engines gain the same crash protection with
+restart/retry notices. No permission or network endpoint is added; the offline promise and the five declared
+network features are unchanged. Full record: [docs/94](docs/94-2.10.0-release-record.md).
+
+### Added
+
+- **2.8 — a 36-task Arabic evaluation with machine checks** ([docs/2.8-arabic-eval](docs/2.8-arabic-eval/README.md)):
+  36 tasks fixed before any run and checked by machine only. The recommended Qwen 1.5B is BELOW MARK with the
+  shipped prompt (overall 19/36); a format-wording trial was also below and reverted. No claim is made that
+  the answers are good, and AC-10 stays open.
+- **2.8 — contributor path and advisory CI:** `scripts/doctor.ps1` checks the JDK, SDK and toolchain and names
+  the exact missing package; [docs/91](docs/91-emulator-and-device-testing.md),
+  [docs/92](docs/92-adding-a-model.md), [docs/93](docs/93-example-plugin.md) and the rewritten
+  [docs/05](docs/05-architecture.md) document the current setup, adding a model, an example plugin and the
+  architecture. Non-required CI jobs check copy, claims, store assets and repository metadata, build a debug
+  APK with the native toolchain, and run an Ubuntu/macOS portability matrix (`ui-regression.ps1 -SelfCheck`,
+  site rebuild, script parse checks).
+- **2.9 — an isolated chat-engine process option** behind the engine seam (protocol in
+  [docs/90](docs/90-isolated-engine-protocol.md)): request ids, large data by file descriptor, images,
+  statistics, model facts and a connected-no-model state. It ships **off** by default; the in-process engine
+  stays the default until physical-phone evidence exists. When the isolated engine dies the app stays open,
+  says the model stopped and keeps what was written. A debug build switch without the native engine
+  (`-PsirrakNativeEngine=false`) is available for UI contributors and refused by release tasks.
+- **2.10 — the same crash protection for the auxiliary engines:** with the isolation option on, dictation,
+  OCR, document-search and embedding engines run in the isolated process, report a named reason on process
+  loss and offer restart/retry with user-facing notices. Engine-exit diagnostics events record a reason only,
+  never content.
+
+### Changed
+
+- **2.7.1 — honest saving for every JSON store.** One shared atomic writer (unique temp file, sync, atomic
+  replace, never truncates the target, reports failure) now serves the stores. Every chat write — save,
+  create, rename, index, import — returns saved/gone/failed on an IO thread. A failed save shows the "not
+  saved" banner, Retry saves it, and the in-memory list does not update as if the write worked; leaving an
+  unsaved chat asks, low storage warns, chats an earlier process left half-saved are offered for recovery,
+  and chat models that crashed the engine are held behind an explicit user choice instead of reloading
+  silently.
+- **2.8 — the remaining 2.6.0 audit fixes:** Lab recent work names a failure; readiness shows «جاهز» /
+  «يُحمَّل…» / «تعذّر التحميل» / «يحتاج نموذجًا» / «يحتاج محركًا» (Ready / Loading… / Couldn't load / Needs a
+  model / Needs an engine); the 20-draft retention notice, source-line labels, reopening a stored result,
+  OCR remove confirmation, permission copy, accessibility P2 items, V-09..V-14 polish and reduced-motion
+  support. Tests were added for previously under-covered modules (privacy, Whisper, settings, models,
+  engines).
+- **The release gate is honest about its own evidence:** SKIPPED is not a pass, a changed artifact hash fails
+  even with a valid signature, release tasks refuse a build without the native engine, and the JVM test floor
+  follows the suite. The UI and release gate scripts can run on Linux and macOS through CI; the pushed run
+  is still pending, so the Linux half has not passed.
+- **2.9 internal cleanup:** `ChatStore.kt` was split along save, stream and document scope with no behaviour
+  change.
+
+### Fixed
+
+- **2.10 — engine loss no longer takes the app with it.** When an auxiliary engine process dies, the app
+  process stays open, the affected task reports its named reason, and retry reaches a fresh process; the
+  diagnostics event keeps the reason only.
+
+### Tests
+
+- 1,723 JVM tests, 0 failures, 0 errors, 2 skipped; Android lint 0 errors, 61 reviewed warnings. Store
+  validator 79/79 checks, claims PASS, copy lint PASS, site 282/282 checks, screenshot regression 5/5 screens
+  at distance 0 against refreshed baselines, and `scripts/release-check.ps1` 14/14 gates PASS.
+- Device evidence on x86_64 API 36 emulators only: `HeldModelDeviceTest` 4/4, `UnsavedChatDeviceTest` 3/3,
+  `LongChatStrictModeDeviceTest` 1/1, `EngineContractTest` 1/1, `EngineIsolationDeviceTest` 5/5 (including a
+  real SIGKILL during load and after two streamed tokens) and `AuxEngineIsolationDeviceTest` 4/4.
+
+### Not in this release
+
+- **No physical phone and no external testers this cycle.** Internal testing only on x86_64 API 36
+  emulators, so AC-7 (phone measurement and TalkBack), AC-8 (first-use sessions) and AC-10 (blind Arabic
+  rating) stay open. The isolated engine therefore ships off by default.
+- **The Arabic evaluation answers are below the marks.** Machine checks only; the model's answers are not
+  claimed to be good, and a wording trial that did not improve the result was reverted.
+- **The Linux/macOS gate runs are pending.** The scripts and CI jobs exist, but no pushed green run or
+  Linux clean-clone run has passed yet.
+- **F-Droid is not published** and **Google Play is not pursued** (decision 0002); no new permission or
+  network endpoint was added.
+
 ## [2.7.0] - 2026-12-14
 
 A UI/UX refinement release built from the four 2.6.0 audits. It changes the interfaces a reader

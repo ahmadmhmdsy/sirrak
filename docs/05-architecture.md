@@ -3,7 +3,7 @@
 **App:** Sirrak (سِرِّك) · **Platform:** Android 9+ (API 28), compile/target API 36 · **ABIs:** x86_64 (emulator) and arm64-v8a (phone)
 **Language:** Kotlin 2.x + Jetpack Compose · **Build:** Gradle wrapper 8.10.2, JDK 21 (bytecode targets 17) · **Licence:** Apache-2.0 plus the third-party registry
 
-**Status:** describes the code in this repository at 2.7.x (versionName 2.7.0, versionCode 43). It replaces the
+**Status:** describes the code in this repository at 2.10.x (versionName 2.10.0, versionCode 44). It replaces the
 early v1.0 design that named Nawa, API 29, Room, DataStore, Hilt and git submodules; none of those are in
 the build. Where this page and a build file disagree, the build file wins — update this page with the commit.
 
@@ -153,7 +153,7 @@ scaffold. `docs/93-example-plugin.md` is a copyable walkthrough.
 - **Build commands:** see `README.md` and `CONTRIBUTING.md`. `./gradlew :app:assembleLibreDebug`
   produces the emulator APK; `-PsirrakArm64Debug=true` adds the phone ABI. `scripts/doctor.ps1` checks the
   machine and names a missing SDK package.
-- **Tests:** the JVM suite (1,451 tests in `:app` plus the plain library modules) needs no device; the
+- **Tests:** the JVM suite (1,723 tests in `:app` plus the plain library modules) needs no device; the
   deterministic Arabic eval is a JVM test in `:core:rag`; instrumentation/device tests live under
   `app/src/androidTest` and need a booted emulator or device with staged models — see
   `docs/91-emulator-and-device-testing.md`.

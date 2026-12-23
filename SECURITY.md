@@ -1,6 +1,6 @@
 # Sirrak security policy
 
-Last updated: 2026-12-14 · Applies to 2.7.0 (versionCode 43, released 2026-12-14).
+Last updated: 2026-12-23 · Applies to 2.10.0 (versionCode 44, released 2026-12-23).
 
 Published at <https://ahmadmhmdsy.github.io/sirrak/security/> — Arabic:
 <https://ahmadmhmdsy.github.io/sirrak/ar/security/>. The app opens this page from
@@ -15,11 +15,11 @@ of those and what to expect afterwards.
 
 | Version | versionCode | Supported |
 | --- | --- | --- |
-| 2.7.0 | 43 | Yes — current release; security fixes land here |
+| 2.10.0 | 44 | Yes — current release; security fixes land here |
 | earlier builds, other release candidates, builds from arbitrary commits | — | No |
 
 Sirrak is in its 2.x series: fixes land on the newest release only, and older builds are not patched. If you
-are not on 2.7.0, reproduce the issue there before reporting it.
+are not on 2.10.0, reproduce the issue there before reporting it.
 
 ## Reporting a vulnerability
 
@@ -32,7 +32,7 @@ The report stays private between you and the maintainer until an advisory is pub
 
 ## What to include
 
-- The app version from **Settings → About** — 2.7.0 is versionCode 43 — and the distribution channel
+- The app version from **Settings → About** — 2.10.0 is versionCode 44 — and the distribution channel
   shown beside it (`libre` or `play`).
 - Device or emulator model, Android version and ABI (`arm64-v8a` on a phone, `x86_64` on an emulator).
 - Steps from a known state: fresh launch or existing data, which model is loaded, which document is in
@@ -99,7 +99,7 @@ Out of scope:
 - Upstream llama.cpp, sherpa-onnx or LiteRT-LM code — report those upstream. Bugs in how Sirrak integrates
   or packages them are in scope.
 
-## Security-relevant facts about 2.7.0
+## Security-relevant facts about 2.10.0
 
 **Signing.** Release APKs are signed with the project certificate, SHA-256:
 

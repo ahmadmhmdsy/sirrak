@@ -1,13 +1,13 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.3.0`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.10.0`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
 | Doc | Records |
 |---|---|
 | [04-product-spec.md](04-product-spec.md) | product scope, surfaces, user promises |
-| [05-architecture.md](05-architecture.md) | current module map (2.7.x), Cordis-shaped composition, data, native engines, gates |
+| [05-architecture.md](05-architecture.md) | current module map (2.10.x), Cordis-shaped composition, data, native engines, gates |
 | [06-roadmap.md](06-roadmap.md) | milestone history and the evidence for each gate |
 | [07-test-environment-emulator.md](07-test-environment-emulator.md) | historical 18 Nov 2026 host report (kept for the record; current guide is [91](91-emulator-and-device-testing.md)) |
 | [13-sirrak-frontend.md](13-sirrak-frontend.md) | M1 frontend: design system, plugins, slots, RTL |
@@ -90,10 +90,11 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [88-2.7.0-release-record.md](88-2.7.0-release-record.md) | 2.7.0 release record: the first UI/UX audit slice — composer row, two-line model chip, wrapping persona row, Updates page and persistence, Lab run ownership and single-run guard, OCR live-region phases and 200% navigation, the recaptured store/site screenshots, the gates and the remaining P2/P3 list |
 | [90-isolated-engine-protocol.md](90-isolated-engine-protocol.md) | the isolated-engine protocol contract: seamless ModelHost/in-process parity, Messenger transport, request ids and file-descriptor payloads, bounded previews, hold/recovery semantics, safety limits and what is not yet verified |
 | [89-whole-app-plan.md](89-whole-app-plan.md) | the whole-app plan for releases 2.7.1–2.10: what is wrong, the fixes in order, the acceptance criteria (AC-1 to AC-14), the open phone/tester gates and the decision to ship 2.9 with the in-process engine selectable |
-| [2.8-arabic-eval/](2.8-arabic-eval/README.md) | AC-11 Arabic task set (36 tasks), host-side machine checks with pre-registered marks, the emulator run on Qwen2.5 0.5B and its honest limits (not the recommended 1.5B, not a quality rating; AC-10 stays open) |
+| [2.8-arabic-eval/](2.8-arabic-eval/README.md) | AC-11 Arabic task set (36 tasks), host-side machine checks with pre-registered marks, four saved emulator runs on Qwen2.5 0.5B and the recommended 1.5B (all below mark; the wording trial reverted) and their honest limits (machine checks only, not a quality rating; AC-10 stays open) |
 | [91-emulator-and-device-testing.md](91-emulator-and-device-testing.md) | current cross-platform emulator/device runbook: doctor, SDK packages, AVD geometry, model staging table per suite, screenshot gate, instrumentation commands, honest limits |
 | [92-adding-a-model.md](92-adding-a-model.md) | adding a catalogue model: exact GGUF facts, catalogue row, model licence entry, bilingual card copy, tests and refusal rules |
 | [93-example-plugin.md](93-example-plugin.md) | one complete copyable plugin example (Settings door + page, slot strip, AR/EN copy, wiring, tests) |
+| [94-2.10.0-release-record.md](94-2.10.0-release-record.md) | 2.10.0 release record: the whole-app plan (2.7.1–2.10) in one cut — honest saves and recovery, the remaining 2.6.0 audit/a11y fixes and reduced motion, Arabic task-set machine checks, the isolated-engine path for chat and the auxiliary engines (off by default), the recaptured store/site screenshots and UI baselines, the gates and the open phone/tester items |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 
 ## What is not published here
