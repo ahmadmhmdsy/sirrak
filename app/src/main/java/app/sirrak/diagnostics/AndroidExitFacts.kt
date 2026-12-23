@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
+import androidx.annotation.RequiresApi
 import app.sirrak.core.runtime.EngineExit
 import app.sirrak.core.runtime.EngineExitReason
 
@@ -34,6 +35,7 @@ internal object AndroidExitFacts {
     /** Wall-clock time of the last boot; a marker older than this belongs to a previous boot. */
     fun bootTimeMs(): Long = System.currentTimeMillis() - SystemClock.elapsedRealtime()
 
+    @RequiresApi(Build.VERSION_CODES.R)
     private fun reasonOf(info: ApplicationExitInfo): EngineExitReason = when (info.reason) {
         // A native crash or abort in the engine, or a signal that is a crash rather than a kill.
         ApplicationExitInfo.REASON_CRASH_NATIVE -> EngineExitReason.NATIVE_CRASH

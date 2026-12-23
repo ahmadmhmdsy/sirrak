@@ -452,7 +452,6 @@
     <string name="engine_hold_retry">Try it again</string>
     <string name="engine_hold_choose_other">Choose another model</string>
     <string name="engine_hold_sheet_body">The app closed while this model was running, so it was not reloaded automatically. Try it again or choose another model.</string>
-    <string name="engine_reason_on_hold">The model is on hold after it closed the app. Try it again or choose another model.</string>
     <string name="engine_chip_unloaded">Not loaded</string>
     <string name="engine_open_library">Open the Library</string>
     <string name="library_engine_load">Load the model</string>

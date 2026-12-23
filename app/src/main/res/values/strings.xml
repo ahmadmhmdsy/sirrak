@@ -475,7 +475,6 @@
     <string name="engine_hold_retry">جرّبه مرة أخرى</string>
     <string name="engine_hold_choose_other">اختر نموذجًا آخر</string>
     <string name="engine_hold_sheet_body">أُغلق التطبيق أثناء تشغيل هذا النموذج، فلم يُحمَّل تلقائيًا. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>
-    <string name="engine_reason_on_hold">النموذج موقوف مؤقتًا بعد أن أُغلق التطبيق. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>
     <string name="engine_chip_unloaded">لم يُحمَّل</string>
     <string name="engine_open_library">افتح المكتبة</string>
     <string name="library_engine_load">حمّل النموذج</string>
