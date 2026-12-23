@@ -15,12 +15,18 @@ import app.sirrak.core.runtime.GenerationParams
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.engine.llamacpp.isolated.RemoteInferenceEngine
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -106,13 +112,134 @@ class EngineIsolationDeviceTest {
         }
     }
 
+    /**
+     * AC-3, crash during load: the engine process is killed with SIGKILL while its status is
+     * Loading (a real process death, not the debug simulate hook). The host reports the named
+     * reason PROCESS_LOST, stays alive, and a retry in a fresh engine process loads and answers.
+     */
+    @Test
+    fun engineCrashDuringLoadIsReportedAndRecovered() = runBlocking {
+        val file = stageModel(GGUF_FILE)
+        if (!file.isFile) {
+            assumeTrue("Push " + file + " to /sdcard/Download/ first", false)
+        }
+        assertTrue("staged model is not readable by the app: " + file, file.canRead())
+        val engine = RemoteInferenceEngine(context)
+        try {
+            engine.connect()
+            if (engine.modelLoaded) {
+                engine.unload()
+                withTimeout(DEATH_TIMEOUT_MS) {
+                    engine.status.first { it is EngineStatus.Unloaded && !engine.modelLoaded }
+                }
+            }
+            val deadPid = engine.remotePid
+            assertTrue("bound service must report its pid, got " + deadPid, deadPid > 0)
+            val uiPid = Process.myPid()
+            val model = installed(file)
+            val loadJob = launch(Dispatchers.IO) { engine.load(model, CONTEXT_TOKENS) }
+            withTimeout(DEATH_TIMEOUT_MS) { engine.status.first { it is EngineStatus.Loading } }
+            assertTrue("the load must still be in flight before the kill", engine.status.value is EngineStatus.Loading)
+            Process.killProcess(deadPid)
+
+            withTimeout(DEATH_TIMEOUT_MS) { engine.status.first { it is EngineStatus.Failed } }
+            val failed = engine.status.value as EngineStatus.Failed
+            assertEquals(EngineReasons.PROCESS_LOST, failed.reason)
+            withTimeout(DEATH_TIMEOUT_MS) { loadJob.join() }
+            Log.i(TAG, "load-time crash: pid=" + deadPid + " died; reported=" + failed.reason + "; UI pid=" + uiPid + " alive=" + (uiPid == Process.myPid()))
+
+            // Retry: a fresh engine process loads the model and answers.
+            engine.close()
+            engine.connect()
+            assertNotEquals("retry must use a new engine process", deadPid, engine.remotePid)
+            loadReady(engine, model)
+            val recoveredText = generate(engine, "Answer with one short Arabic sentence about the sky.")
+            assertTrue("recovered engine produced no tokens after a load-time crash", recoveredText.isNotBlank())
+        } finally {
+            engine.close()
+        }
+    }
+
+    /**
+     * AC-3, crash after N tokens: the engine process is killed with SIGKILL after it has streamed
+     * tokens for an answer. The stream ends with Failed(PROCESS_LOST) (a named reason, not a
+     * Completed answer), the host stays alive, and a retry in a fresh engine process answers.
+     */
+    @Test
+    fun engineCrashAfterTokensIsReportedAndRecovered() = runBlocking {
+        val file = stageModel(GGUF_FILE)
+        if (!file.isFile) {
+            assumeTrue("Push " + file + " to /sdcard/Download/ first", false)
+        }
+        assertTrue("staged model is not readable by the app: " + file, file.canRead())
+        val engine = RemoteInferenceEngine(context)
+        try {
+            engine.connect()
+            val model = installed(file)
+            loadReady(engine, model)
+            val enginePid = engine.remotePid
+            val uiPid = Process.myPid()
+            assertTrue("loaded service must report its pid, got " + enginePid, enginePid > 0)
+
+            val chunks = CopyOnWriteArrayList<EngineChunk>()
+            val twoTokens = CountDownLatch(2)
+            val streamJob = launch(Dispatchers.IO) {
+                engine.stream(
+                    "Count from one to ten in Arabic words.",
+                    emptyList(),
+                    GenerationOptions(params = GenerationParams(maxTokens = 48, temperature = 0f)),
+                ).collect { chunk ->
+                    chunks += chunk
+                    if (chunk is EngineChunk.Delta && chunk.text.isNotBlank()) twoTokens.countDown()
+                }
+            }
+            assertTrue(
+                "the engine produced fewer than two tokens before the crash; chunks=" + chunks,
+                twoTokens.await(GENERATION_TIMEOUT_MS, TimeUnit.MILLISECONDS),
+            )
+            Process.killProcess(enginePid)
+
+            withTimeout(DEATH_TIMEOUT_MS) { engine.status.first { it is EngineStatus.Failed } }
+            val failed = engine.status.value as EngineStatus.Failed
+            assertEquals(EngineReasons.PROCESS_LOST, failed.reason)
+            withTimeout(DEATH_TIMEOUT_MS) { streamJob.join() }
+            val terminal = chunks.filterIsInstance<EngineChunk.Failed>().firstOrNull()
+            assertNotNull("the stream must end with a failure after the crash; chunks=" + chunks, terminal)
+            assertEquals(EngineReasons.PROCESS_LOST, terminal!!.reason)
+            assertTrue(
+                "at least two tokens must have been delivered before the crash; chunks=" + chunks,
+                chunks.count { it is EngineChunk.Delta } >= 2,
+            )
+            Log.i(TAG, "answer-time crash after " + chunks.count { it is EngineChunk.Delta } + " tokens: pid=" + enginePid + " reported=" + terminal.reason + "; UI pid=" + uiPid + " alive=" + (uiPid == Process.myPid()))
+
+            // Retry: a fresh engine process loads the model and answers.
+            engine.close()
+            engine.connect()
+            assertNotEquals("retry must use a new engine process", enginePid, engine.remotePid)
+            loadReady(engine, model)
+            val recoveredText = generate(engine, "Answer with one short Arabic sentence about the sky.")
+            assertTrue("recovered engine produced no tokens after an answer-time crash", recoveredText.isNotBlank())
+        } finally {
+            engine.close()
+        }
+    }
+
     @Test
     fun aFreshBoundProcessIsConnectedWithNoModel() = runBlocking {
         val engine = RemoteInferenceEngine(context)
         try {
             engine.connect()
             assertTrue("service is not bound", engine.isConnected)
-            assertTrue("a fresh process must be connected with no model", engine.connectedNoModel)
+            // Self-contained isolation: close() only unbinds, so an earlier test's warm service
+            // can still hold its model (docs/90 §7: connect adopts a resident model as Ready).
+            // Unload it first so this test asserts the connected-with-no-model state either way.
+            if (engine.modelLoaded) {
+                engine.unload()
+                withTimeout(DEATH_TIMEOUT_MS) {
+                    engine.status.first { it is EngineStatus.Unloaded && !engine.modelLoaded }
+                }
+            }
+            assertTrue("a fresh bound process must be connected with no model", engine.connectedNoModel)
             assertTrue("fresh process must be Unloaded: " + engine.status.value, engine.status.value is EngineStatus.Unloaded)
             assertNull("fresh process must not report model facts", engine.modelFacts)
             assertNull("fresh process must not report a context window", engine.loadedContextTokens)

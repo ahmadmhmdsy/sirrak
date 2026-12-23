@@ -110,7 +110,8 @@ scaffold. `docs/93-example-plugin.md` is a copyable walkthrough.
   media shelf, Lab drafts, download queue and privacy stores are constructed by the host and provided as
   services; feature plugins read them through contracts. `ChatStore`/`ConversationSaver` save per
   conversation with an explicit `SaveResult` (Saved/Gone/Failed) and do background IO; UI shows failure
-  banners rather than claiming success.
+  banners rather than claiming success. `ChatStore` delegates document scope, the save/leave handshake and
+  the streaming clock to `ChatDocuments`, `ChatPersistence` and `ChatTurnClock` in the same package.
 - **Assets** are read once at composition: `config/app.json`, `config/licences.json`,
   `catalog/models_catalogue.json`, `content/*` (prompts, presets, demo content), OCR data and fonts.
 - **Model catalogue and licence registry.** `models_catalogue.json` is validated by `:core:models`

@@ -208,12 +208,22 @@ process as ready. `stream` requires `modelLoaded`, not merely `remote != null`.
   allowlisted, the plugin builds the isolated engine (`RemoteInferenceEngine`); otherwise it
   builds the in-process `LlamaCppEngine`. The switch says it takes effect the next time the app
   opens; there is no live switch.
-- **Default decision (2.9): off.** docs/89 step 4b allows on-by-default only when the contract
-  suite passes on both engines on a device. The suite exists, compiles and is staged for the Lead's
-  emulator run (`EngineContractTest` plus `EngineIsolationDeviceTest`), but has not yet been
-  reported as passing on either engine on a device. The isolated engine therefore ships **off**,
-  AC-3 stays open, and `EngineIsolationPreference.DEFAULT_ENABLED = false` is the one line to flip
-  with device evidence.
+- **Default decision (2.9): off, with the contract suite passed on device.** On 2026-12-23 on
+  `sirrak36` (Android 16 / API 36, `emulator-5558`, Qwen 0.5B) `EngineContractTest` passed its
+  cases against both the in-process and the isolated engine (one test, 45.063 s in the combined
+  run; the earlier isolated run took 185 s). `EngineIsolationDeviceTest` passed 5/5 on the same
+  emulator (73.887 s), including a real `SIGKILL` of the engine process during a load and after
+  two streamed tokens: each time the host reported `PROCESS_LOST`, stayed alive and recovered in
+  a fresh engine process; `HeldModelDeviceTest` passed 4/4. docs/89 step 4b's "otherwise" branch
+  (contract suite not passing on both engines, so it ships off and AC-3 stays open) therefore does
+  not apply, and the crash device tests AC-3 asks for now exist and pass.
+  The default still ships **off**: docs/89 §9 turns isolation on "after AC-3 and AC-7 pass", and
+  AC-7 (first-token time, tokens per second and peak memory on a physical phone) is open; the
+  plan also says isolation's extra memory is measured on a phone before it becomes the default.
+  With the switch off the chat engine is the in-process one: a native crash there still closes
+  the app, and the hold notice (`HeldModelDeviceTest`, `EngineCrashGuardTest`) is what the next
+  start shows. `EngineIsolationPreference.DEFAULT_ENABLED = false` is the one line to flip once
+  the owner decides to make isolation the default (after AC-7).
 - The in-process engine stays selectable either way, as docs/89 requires.
 - **UI-7 process-lost notice (implemented):** when the isolated engine reports
   `PROCESS_LOST` for a turn, chat shows `ModelProcessNotice` above the transcript instead of the
@@ -248,9 +258,25 @@ Device contract suite (same cases against the in-process and the isolated engine
 .\gradlew :app:connectedLibreDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.sirrak.EngineIsolationDeviceTest
 ```
    The race/process checks live in `EngineIsolationDeviceTest` (same module). Both suites compile
-   in `:app:compileLibreDebugAndroidTestKotlin`; neither had been run by this change at the time of
-   writing — the Lead runs them on the emulator. Without a device run the suite is BLOCKED/SKIPPED,
+   in `:app:compileLibreDebugAndroidTestKotlin`. Without a device run the suite is BLOCKED/SKIPPED,
    never a pass.
+   `EngineIsolationDeviceTest` (5 cases) covers: the engine runs in `:engine` and streams tokens;
+   a dead engine process leaves the UI process alive and the next connect uses a fresh process;
+   crash **during load** (real `SIGKILL` of the engine pid while status is `Loading`) reports
+   `PROCESS_LOST` and the retry loads and answers in a fresh process; crash **after N tokens**
+   (`SIGKILL` after two streamed deltas) ends the stream with `Failed(PROCESS_LOST)` and the
+   retry answers; and a fresh bound process is "connected, no model" (unloads a warm resident
+   model first, since `close()` only unbinds — §7 adoption).
+   Device results (2026-12-23, `sirrak36` API 36, `emulator-5558`, Qwen 0.5B):
+   `EngineContractTest` PASS (1 test, 45.063 s; combined run with `UnsavedChatDeviceTest` and
+   `LongChatStrictModeDeviceTest`); `EngineIsolationDeviceTest` PASS 5/5 (73.887 s);
+   `HeldModelDeviceTest` PASS 4/4. Run via
+   `:app:connectedLibreDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=..."`;
+   the XML and Gradle logs are kept under `build/device-evidence/` (not committed). One earlier
+   attempt on 2026-12-23 saw the emulator's MediaProvider FUSE daemon crash and unmount external
+   storage during model staging (`llama_model_load_from_file failed`), and one instrumentation
+   startup was killed as a background ANR while the host was loaded; both were emulator
+   environment failures, not product failures, and both suites passed when rerun on a quiet host.
 3. Contract suite cases: fresh engine (Unloaded, NO_MODEL, no facts); load + facts + loaded window
    + capabilities; preview (system prompt, question and history rendered) and builtin templates;
    generation streaming to exactly one Completed with native stats; prompt error
@@ -295,5 +321,8 @@ Verified for 2.9:
 - Crash-hold markers/exit-reason evaluation are the in-process path (2.7.1, step 3); the isolated
   engine reports process loss as `PROCESS_LOST` and UI-7; wiring the guard's hold into the
   isolated path is not part of 2.9 and AC-3 remains open.
-- Device evidence: pending; both device suites compile and the model is staged, and the Lead runs
-  them on the emulator. Until that run reports PASS the default stays off and AC-3 stays open.
+- Device evidence is in (2026-12-23, emulator): contract PASS on both engines, isolation suite
+  5/5 (including crash during load and crash after tokens by real `SIGKILL`), held-model device
+  tests 4/4. AC-3's crash device tests pass on the emulator. The default stays **off** until the
+  owner turns it on after AC-7 (phone measurement), per docs/89 §9; the in-process crash-hold
+  path and its next-start notice are covered by `HeldModelDeviceTest` and `EngineCrashGuardTest`.
