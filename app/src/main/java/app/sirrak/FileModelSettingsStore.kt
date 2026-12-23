@@ -21,10 +21,12 @@ import kotlinx.serialization.json.Json
  * report can still be diagnosed. The constructor takes a directory (not a Context) so JVM tests drive
  * the real file IO.
  */
-class FileModelSettingsStore(private val dir: File) : ModelSettingsStore {
+class FileModelSettingsStore(
+    private val dir: File,
+    private val files: AtomicFiles = AtomicFiles(),
+) : ModelSettingsStore {
 
     private val file = File(dir, FILE_NAME)
-    private val files = AtomicFiles()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true

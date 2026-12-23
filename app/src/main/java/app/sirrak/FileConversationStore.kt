@@ -20,10 +20,12 @@ import kotlinx.serialization.json.Json
  *
  * The constructor takes a directory rather than a Context so the JVM tests drive real files.
  */
-class FileConversationStore(private val dir: File) : ConversationStore {
+class FileConversationStore(
+    private val dir: File,
+    private val files: AtomicFiles = AtomicFiles(),
+) : ConversationStore {
 
     private val file = File(dir, FILE_NAME)
-    private val files = AtomicFiles()
     private val json = Json { ignoreUnknownKeys = true }
 
     override fun load(): List<ChatTurn> {

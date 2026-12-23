@@ -17,10 +17,10 @@ import kotlinx.serialization.json.Json
  */
 class FingerprintModelIdentity(
     private val cacheFile: File,
+    private val files: AtomicFiles = AtomicFiles(),
     private val hasher: (File) -> String = ModelFingerprint::of,
 ) : ModelIdentity {
 
-    private val files = AtomicFiles()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val cache: MutableMap<String, CacheEntry> = loadCache().toMutableMap()
 

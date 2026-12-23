@@ -55,11 +55,11 @@ class FileEmbeddingModelStore(
     private val modelFileName: String = "embedding.litertlm",
     private val maxModelBytes: Long = 1_200_000_000L,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val files: AtomicFiles = AtomicFiles(),
 ) : EmbeddingBackend {
 
     private val dir = File(File(rootDir, "rag"), "embedding")
     private val modelFile = File(dir, modelFileName)
-    private val files = AtomicFiles()
 
     /**
      * A persisted "the last load attempt failed" flag, written by the process that observed the failure

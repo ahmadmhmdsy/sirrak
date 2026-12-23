@@ -42,9 +42,11 @@ class RagStorageException(message: String, cause: Throwable? = null) : Exception
  * Pure JVM: the constructor takes a directory and there is no Context, so tests exercise the real
  * filesystem deterministically. The app wires filesDir; nothing here knows about Android.
  */
-class FileRagStore(rootDir: File) {
+class FileRagStore(
+    rootDir: File,
+    private val files: AtomicFiles = AtomicFiles(),
+) {
 
-    private val files = AtomicFiles()
     private val root = File(rootDir, ROOT_DIR)
     private val documentsDir = File(root, DOCUMENTS_DIR)
     private val json = Json {

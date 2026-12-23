@@ -18,9 +18,11 @@ import java.io.File
  * Honest limit: the queue is rewritten on every progress tick, so it is not forced to the device; a
  * sudden power loss can lose the newest snapshot (the queue then starts one progress tick older), never a torn one.
  */
-class QueueFileStore(private val file: File) : QueueStore {
+class QueueFileStore(
+    private val file: File,
+    private val files: AtomicFiles = AtomicFiles(sync = false),
+) : QueueStore {
 
-    private val files = AtomicFiles(sync = false)
 
     /** Null before the first write, so "first launch" stays distinguishable from "empty queue". */
     override fun read(): String? = if (file.exists()) file.readText() else null

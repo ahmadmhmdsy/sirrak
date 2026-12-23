@@ -13,9 +13,11 @@ import java.io.File
  * A rewrite goes through [AtomicFiles], so a process death during a write leaves either the old file or the new one, never half of either. Failing to persist a draft is
  * not allowed to take the Lab down: the in-memory list keeps working and the next write retries.
  */
-class FileLabDraftStore(filesDir: File) : LabDraftStore {
+class FileLabDraftStore(
+    filesDir: File,
+    private val files: AtomicFiles = AtomicFiles(),
+) : LabDraftStore {
 
-    private val files = AtomicFiles()
     private val target = File(File(filesDir, DIRECTORY), FILE_NAME)
 
     override fun load(): List<LabDraft> {

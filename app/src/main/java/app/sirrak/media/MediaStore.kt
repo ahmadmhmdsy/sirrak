@@ -44,9 +44,11 @@ data class MediaSnapshot(
  * Pure JVM: the constructor takes a directory and there is no Context, so tests exercise the real
  * filesystem deterministically. The Android layer only passes filesDir.
  */
-class FileMediaStore(rootDir: File) {
+class FileMediaStore(
+    rootDir: File,
+    private val files: AtomicFiles = AtomicFiles(),
+) {
 
-    private val files = AtomicFiles()
     private val root = File(rootDir, ROOT_DIR)
     private val filesDir = File(root, FILES_DIR)
     private val indexFile = File(root, INDEX_FILE)

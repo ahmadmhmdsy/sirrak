@@ -41,10 +41,10 @@ class FileAttachmentStore(
     private val limits: AttachmentLimits = AttachmentLimits.Default,
     private val clock: () -> Long = System::currentTimeMillis,
     private val nextId: () -> String = { UUID.randomUUID().toString().replace("-", "") },
+    private val files: AtomicFiles = AtomicFiles(),
 ) : AttachmentStore {
 
     private val attachmentsRoot = File(root, ATTACHMENTS_DIR)
-    private val files = AtomicFiles()
     private val lock = Any()
     private val metaJson = Json {
         ignoreUnknownKeys = true

@@ -35,10 +35,10 @@ class RagSingleCopyMigration(
     private val rag: FileRagStore,
     private val media: FileMediaStore,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val files: AtomicFiles = AtomicFiles(),
 ) {
 
     private val journalFile = File(File(rootDir, FileRagStore.ROOT_DIR), JOURNAL_FILE)
-    private val files = AtomicFiles()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
