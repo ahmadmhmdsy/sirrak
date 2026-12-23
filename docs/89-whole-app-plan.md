@@ -1,7 +1,7 @@
 <!-- /autoplan restore point: ~/.gstack/projects/ahmadmhmdsy-sirrak/main-autoplan-restore-20261222-182814.md -->
 # Plan: Sirrak whole-app, releases 2.7.1 to 2.10
 
-**Status:** implemented through 2.10; AC-3 and AC-12 pass on the emulator and AC-6, AC-7, AC-8, AC-10 and AC-14 stay open — see Progress (2026-12-23)
+**Status:** implemented through 2.10; AC-3 and AC-12 pass on the emulator; AC-14's Windows clean-clone walk passes and its Linux half, CI green (AC-6), AC-7, AC-8 and AC-10 stay open — see Progress (2026-12-23)
 **Owner:** lead
 **Last updated:** 2026-12-23 (base commit `4efeb83` plus the 2026-12-23 follow-ups)
 
@@ -109,7 +109,7 @@ x86_64 emulators; no phone and no testers were available.
 | 2.8 | 6 | tests for under-covered modules | PASS | `2c0b4fe` and the full JVM suite; privacy, whisper, settings, models, llamacpp and engine-isolation modules gained tests |
 | 2.8 | 12 | Arabic task set and machine checks (AC-11) | PASS, with a recorded wording change | `docs/2.8-arabic-eval/`: 36 tasks and marks fixed before any run, `score.ps1 -SelfTest` (correct answers pass, 20 mutations fail), saved runs under `baseline-no-system-prompt/`, `baseline-system-prompt/`, `run-1.5b-app-prompt/` and `run-1.5b-format-wording/`. Qwen 0.5B was BELOW MARK with and without the app prompt; the recommended Qwen 1.5B was BELOW MARK with the shipped prompt (overall 19/36, 0.528; format 15/22, content 12/26, three JSON tasks timed out). Follow-up per the step: one form-following paragraph was added to the app default system prompt and the 1.5B run repeated; it was BELOW MARK again (17/36, 0.472; all five answered JSON tasks fenced; 32 of 36 tasks recorded before the 180-minute harness deadline cut the run short, missing tasks scoring as failures — even if all four missing tasks had passed every check the verdict stays below: overall 0.583, arabic 0.923, format 0.636, content 0.654). On the 32 tasks both 1.5B runs answered, 17 passed in each, so the wording trial was reverted; the shipped prompt is the run-3 one. Verdict and records in `docs/2.8-arabic-eval/README.md`; runs archived in `baseline-no-system-prompt/`, `baseline-system-prompt/`, `run-1.5b-app-prompt/`, `run-1.5b-format-wording/`; `score.ps1 -SelfTest` PASS. Machine checks only; AC-10 stays open |
 | 2.8 | 7 | checks in CI as non-required jobs (AC-6) | PARTIAL | `.github/workflows/ci.yml` adds `copy-check`, `claims-check`, `store-validation`, `repo-validation`, `debug-apk`, `gate-portability` (ubuntu + macos) and the context check is deliberately absent (the context pack is untracked; docs/90 lines in the workflow header); local runs of the same scripts PASS; a green CI run needs a push and the owner's yes, so **AC-6 is OPEN** |
-| 2.8 | 14 | contributor path (AC-14) | PARTIAL | `scripts/doctor.ps1`, `docs/91-emulator-and-device-testing.md`, `docs/92-adding-a-model.md`, `docs/93-example-plugin.md`, `docs/05-architecture.md` (current state) and the non-required `debug-apk` CI job; `doctor.ps1` PASS locally. A clean clone on Windows and on Linux (AC-14) was not done (no clean folder run, no Linux runner here), so **AC-14 is OPEN**; the Linux job exists in `gate-portability`/CI and awaits a push |
+| 2.8 | 14 | contributor path (AC-14) | PARTIAL | `scripts/doctor.ps1`, `docs/91-emulator-and-device-testing.md`, `docs/92-adding-a-model.md`, `docs/93-example-plugin.md`, `docs/05-architecture.md` (current state) and the non-required `debug-apk` CI job; `doctor.ps1` PASS locally. a fresh `git clone` of `1ed23ea` in an empty folder, with only the documented commands, built the debug APK (2m 30s) and ran `AuxEngineWireTest` 4/4 (10 s) on Windows — see Verification; a Linux clone run still needs a Linux machine or a push, so **AC-14 stays PARTIAL** (Windows half PASS, Linux half OPEN); the Linux job exists in `gate-portability`/CI and awaits a push |
 | 2.9 | 4a | isolated-engine protocol and interface (AC-3 contract half) | PASS | `docs/90-isolated-engine-protocol.md`; `EnginePayloadTest` 7 JVM tests; device `EngineContractTest` PASS on `emulator-5558` against both the in-process and isolated engine (1 test, 45.063 s in the combined run; the earlier isolated run took 185 s) |
 | 2.9 | 4b | isolated engine in production, chosen at app start; UI-7 (AC-3) | PASS, default OFF | `4efeb83`; `EngineIsolationDeviceTest` 5/5 PASS on `emulator-5558` (73.887 s), including a real `SIGKILL` of the engine process while status was `Loading` and after 2 streamed tokens: `PROCESS_LOST` reported, UI process alive, retry loads and answers in a fresh process; UI-7 notice JVM tests. Default stays **off**: docs/89 §9 turns isolation on only after AC-3 and AC-7 pass, and AC-7 (phone) is open; `EngineIsolationPreference.DEFAULT_ENABLED = false` is the one line to flip. AC-3's crash device tests pass on the emulator |
 | 2.9 | 11 | split `ChatStore.kt` | PASS | `b21f596`: `ChatStore` split into `ChatDocuments`, `ChatPersistence`, `ChatTurnClock`; full JVM suite green, no behaviour change |
@@ -137,7 +137,7 @@ x86_64 emulators; no phone and no testers were available.
 | AC-11 | PASS, below marks recorded | saved runs in `docs/2.8-arabic-eval/`; both models below the pre-registered marks; one form-following wording trial run and reverted (not better); machine checks only |
 | AC-12 | PASS on emulator device tests, limits recorded | `AuxEngineIsolationDeviceTest` 4/4 on `emulator-5558`: process death in `:engine` during a Whisper load, an OCR extraction and an embedding open leaves the app open with a named reason and a retry that reconnects; OCR retries with real extraction, Whisper/embeddings only reach a normal load failure (no model staged). Death induced by a debug-only hook; native abort not reproduced; UI switch-ON path not driven end-to-end. `docs/90` §12 |
 | AC-13 | PASS | `LongChatPersistenceTest` (JVM) + `LongChatStrictModeDeviceTest` 1/1 on `emulator-5558` (StrictMode, 0 main-thread disk writes, 202 turns among 1,000 chats) |
-| AC-14 | OPEN | contributor path and CI job exist; no clean-clone Windows walk and no Linux run yet |
+| AC-14 | PARTIAL: Windows clean-clone walk PASS, Linux half OPEN | contributor path and CI job exist; a fresh `git clone` of `1ed23ea` with only the documented commands built the debug APK and ran `AuxEngineWireTest` 4/4 on Windows (2026-12-23, Verification); a Linux clean-clone run still needs a push/CI or a Linux machine |
 
 ### Verification (2026-12-23, hand-off)
 
@@ -159,11 +159,13 @@ Commands run in this checkout on 2026-12-23 with JDK 21 and Android SDK 36; devi
 | `scripts/doctor.ps1` | PASS |
 | `scripts/ui-regression.ps1 -SelfCheck` | PASS (all 15 baselines) |
 | `docs/2.8-arabic-eval/score.ps1 -SelfTest` | PASS (correct answers pass, 20 mutations fail) |
+| clean-clone walk on Windows (AC-14, step 14) | PASS: `git clone` of `1ed23ea` into an empty folder (0 untracked files), then the documented `gradlew :app:assembleLibreDebug` → BUILD SUCCESSFUL 2m 30s, `app-libre-debug.apk` 225,295,504 B, and `gradlew :app:testLibreDebugUnitTest --tests app.sirrak.isolation.AuxEngineWireTest` → BUILD SUCCESSFUL 10s, 4 tests 0 failures; JDK 21/SDK 36 from the environment as documented. Outside the checkout (`E:\android_apps\sirrak-clean-walk`, removed after the walk) |
 | `context/scripts/validate-context.ps1` | PASS (0 errors, 1 warning: `.gitignore` has no `context/.dev/`); `rotate-context.ps1 -Check` both regions within cap |
 
 Not run or not provable here: a full release cut (owner-gated) and with it the two artifact gates; a push and a
-green CI run (AC-6); a clean clone on Windows/Linux (AC-14); any Linux or macOS gate run beyond the CI matrix
-definition (step 16); a phone measurement (AC-7); first-use sessions and native-speaker rating (AC-8, AC-10).
+green CI run (AC-6); a clean clone on Linux (the Windows walk passed, AC-14's Linux half and step 16's full
+Linux/macOS gate runs need a Linux/macOS machine or a push); a phone measurement (AC-7); first-use sessions
+and native-speaker rating (AC-8, AC-10).
 
 ## UI specification
 
