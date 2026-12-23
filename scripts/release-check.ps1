@@ -4,9 +4,12 @@
     records a machine-readable release report.
 
 .DESCRIPTION
-    One command for the local half of the launch gate (docs/27). It reads the paths, task list,
-    minimum JVM test count, lint report and signing certificate from store/store-spec.json, so
-    changing the release shape is a data edit. Steps:
+    One command for the local half of the launch gate (docs/27), for PowerShell 7 on Windows, Linux
+    and macOS (docs/89 step 16). It reads the paths, task list, minimum JVM test count, lint report
+    and signing certificate from store/store-spec.json, so changing the release shape is a data
+    edit. It uses gradlew.bat on Windows and ./gradlew elsewhere, and the platform's apksigner,
+    jarsigner and adb; a missing tool is reported by name instead of a Windows path failing. The UI
+    gate still needs a booted emulator/device (or -SkipEmulator, which ends INCOMPLETE). Steps:
 
       1. Gradle: signed release APK/AAB, lint and the full JVM suite (skippable with -SkipBuild).
       2. Test results: sum tests/failures from every build/test-results XML and enforce the minimum.
@@ -50,9 +53,19 @@ $release = $spec.release
 if ($null -eq $release) { throw 'store-spec.json has no release section' }
 
 $results = [System.Collections.Generic.List[object]]::new()
-if (-not $env:JAVA_HOME -and (Test-Path 'C:\Program Files\Java\jdk-21')) { $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21' }
-if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
-if (-not $env:GRADLE_USER_HOME -and (Test-Path 'D:\.gradle')) { $env:GRADLE_USER_HOME = 'D:\.gradle' }
+# Toolchain discovery. No machine path is required: JAVA_HOME/ANDROID_HOME (or PATH) are authoritative
+# on every OS; the platform default SDK location is only a convenience fallback on Windows. Run
+# scripts/doctor.ps1 first to see what is missing and which sdkmanager package provides it.
+$platformExe = if ($IsWindows) { '.exe' } else { '' }
+if (-not $env:JAVA_HOME -and $IsWindows -and (Test-Path 'C:\Program Files\Java\jdk-21')) { $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21' }
+if (-not $env:ANDROID_HOME) {
+    $defaultSdk = if ($IsWindows) { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
+        elseif ($IsMacOS) { Join-Path $HOME 'Library/Android/sdk' }
+        else { Join-Path $HOME 'Android/Sdk' }
+    if (Test-Path -LiteralPath $defaultSdk) { $env:ANDROID_HOME = $defaultSdk }
+}
+$androidHome = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { $null }
+if (-not $env:GRADLE_USER_HOME -and $IsWindows -and (Test-Path 'D:\.gradle')) { $env:GRADLE_USER_HOME = 'D:\.gradle' }
 function Add-Result([string]$Gate, [bool]$Passed, [string]$Detail) {
     $results.Add([pscustomobject]@{ gate = $Gate; state = $(if ($Passed) { 'PASS' } else { 'FAIL' }); passed = $Passed; detail = $Detail })
 }
@@ -64,14 +77,17 @@ function Get-Sha256([string]$Path) {
 }
 function Run-Gradle([string[]]$Tasks) {
     $arguments = @()
-    if (-not $env:JAVA_HOME -and (Test-Path 'C:\Program Files\Java\jdk-21')) { $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21' }
-    if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
-    if (-not $env:GRADLE_USER_HOME -and (Test-Path 'D:\.gradle')) { $env:GRADLE_USER_HOME = 'D:\.gradle' }
     foreach ($task in $Tasks) { $arguments += $task }
     $arguments += '--console=plain'
+    $wrapper = Join-Path $RepoRoot $(if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' })
+    if (-not (Test-Path -LiteralPath $wrapper)) {
+        Write-Output "  FAIL gradle  no Gradle wrapper at $wrapper (repo root: $RepoRoot)"
+        return $false
+    }
     Push-Location $RepoRoot
     try {
-        & (Join-Path $RepoRoot 'gradlew.bat') @arguments 2>&1 | ForEach-Object { Write-Host $_ }
+        # gradlew is committed executable (100755), so & runs it on Linux/macOS; on Windows the .bat runs.
+        & $wrapper @arguments 2>&1 | ForEach-Object { Write-Host $_ }
         return ($LASTEXITCODE -eq 0)
     } finally { Pop-Location }
 }
@@ -126,7 +142,7 @@ if (-not (Test-Path -LiteralPath $lintPath)) {
 
 # ---- 4. Signed artifacts -----------------------------------------------------------------------
 $artifactRecords = [System.Collections.Generic.List[object]]::new()
-$buildTools = Get-ChildItem -LiteralPath (Join-Path $env:ANDROID_HOME 'build-tools') -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending
+$buildTools = if ($androidHome) { Get-ChildItem -LiteralPath (Join-Path $androidHome 'build-tools') -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending } else { $null }
 foreach ($artifact in $release.artifacts) {
     $path = Join-Path $RepoRoot $artifact.path
     if (-not (Test-Path -LiteralPath $path)) { Add-Result ('artifact-' + $artifact.id) $false 'missing'; continue }
@@ -145,20 +161,36 @@ foreach ($artifact in $release.artifacts) {
     if ($drifted) { $detail += '; if this is a new build, record both in store/store-spec.json and run again' }
     $signedOk = $false
     if ($artifact.format -eq 'apk' -and -not $buildTools) {
-        $detail += '; signature not checked: no build-tools under ' + $env:ANDROID_HOME
+        $detail += '; signature not checked: no build-tools under ' + $(if ($androidHome) { $androidHome } else { 'ANDROID_HOME (unset)' })
     } elseif ($artifact.format -eq 'apk') {
-        $apksigner = Join-Path $buildTools[0].FullName 'apksigner.bat'
-        $certificate = & $apksigner verify --print-certs $path 2>&1 | Out-String
-        $signatureOk = ($LASTEXITCODE -eq 0)
-        $digest = [regex]::Match($certificate, 'certificate SHA-256 digest: ([0-9a-fA-F]+)').Groups[1].Value
-        $certOk = ($digest.ToUpperInvariant() -eq $release.signing.certificateSha256.ToUpperInvariant())
-        $signedOk = $signatureOk -and $certOk
-        $detail += "; v2-signed=$signatureOk; cert=$digest"
+        $apksigner = Join-Path $buildTools[0].FullName ('apksigner' + $(if ($IsWindows) { '.bat' } else { '' }))
+        if (-not (Test-Path -LiteralPath $apksigner)) {
+            $detail += '; signature not checked: apksigner not found at ' + $apksigner
+        } else {
+            $certificate = & $apksigner verify --print-certs $path 2>&1 | Out-String
+            $signatureOk = ($LASTEXITCODE -eq 0)
+            $digest = [regex]::Match($certificate, 'certificate SHA-256 digest: ([0-9a-fA-F]+)').Groups[1].Value
+            $certOk = ($digest.ToUpperInvariant() -eq $release.signing.certificateSha256.ToUpperInvariant())
+            $signedOk = $signatureOk -and $certOk
+            $detail += "; v2-signed=$signatureOk; cert=$digest"
+        }
     } elseif ($artifact.format -eq 'aab') {
-        $jarsigner = Join-Path (Join-Path $env:JAVA_HOME 'bin') 'jarsigner.exe'
-        $jarOut = & $jarsigner -verify $path 2>&1 | Out-String
-        $signedOk = ($LASTEXITCODE -eq 0 -and $jarOut -match 'jar verified')
-        $detail += '; jarsigner=' + $signedOk
+        $jarsigner = $null
+        if ($env:JAVA_HOME) {
+            $candidate = Join-Path (Join-Path $env:JAVA_HOME 'bin') ('jarsigner' + $platformExe)
+            if (Test-Path -LiteralPath $candidate) { $jarsigner = $candidate }
+        }
+        if (-not $jarsigner) {
+            $onPath = Get-Command jarsigner -ErrorAction SilentlyContinue
+            if ($onPath) { $jarsigner = $onPath.Source }
+        }
+        if (-not $jarsigner) {
+            $detail += '; signature not checked: jarsigner not found (set JAVA_HOME or put JDK 21 bin on PATH)'
+        } else {
+            $jarOut = & $jarsigner -verify $path 2>&1 | Out-String
+            $signedOk = ($LASTEXITCODE -eq 0 -and $jarOut -match 'jar verified')
+            $detail += '; jarsigner=' + $signedOk
+        }
     } else {
         $detail += '; unknown format ' + $artifact.format
     }
@@ -211,15 +243,23 @@ Add-Result 'public-site' ($LASTEXITCODE -eq 0) 'bilingual site, SEO, policies, b
 if ($SkipEmulator) {
     Add-Skipped 'ui-regression' 'not run (-SkipEmulator)'
 } else {
-    $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
-    $devices = if (Test-Path -LiteralPath $adb) { & $adb devices 2>&1 | Out-String } else { '' }
-    if ($devices -notmatch ($Serial + '\s+device')) {
-        Add-Result 'ui-regression' $false "device $Serial is not online; start an emulator (emulator -list-avds, then emulator -avd <name>) or pass -Serial"
+    $adb = if ($androidHome) { Join-Path $androidHome ("platform-tools/adb" + $platformExe) } else { $null }
+    if (-not $adb -or -not (Test-Path -LiteralPath $adb)) {
+        $onPath = Get-Command adb -ErrorAction SilentlyContinue
+        $adb = if ($onPath) { $onPath.Source } else { $null }
+    }
+    if (-not $adb) {
+        Add-Result 'ui-regression' $false 'adb was not found (platform-tools under ANDROID_HOME/SDK root, or adb on PATH); install platform-tools (scripts/doctor.ps1 names it) or pass -SkipEmulator'
     } else {
-        $uiScript = Join-Path $PSScriptRoot 'ui-regression.ps1'
-        $LASTEXITCODE = 0
-        & $uiScript -Serial $Serial | ForEach-Object { Write-Host $_ }
-        Add-Result 'ui-regression' ($LASTEXITCODE -eq 0) "5-screen dHash comparison on $Serial"
+        $devices = & $adb devices 2>&1 | Out-String
+        if ($devices -notmatch ($Serial + '\s+device')) {
+            Add-Result 'ui-regression' $false "device $Serial is not online; start an emulator (emulator -list-avds, then emulator -avd <name>) or pass -Serial/-SkipEmulator"
+        } else {
+            $uiScript = Join-Path $PSScriptRoot 'ui-regression.ps1'
+            $LASTEXITCODE = 0
+            & $uiScript -Serial $Serial | ForEach-Object { Write-Host $_ }
+            Add-Result 'ui-regression' ($LASTEXITCODE -eq 0) "5-screen dHash comparison on $Serial"
+        }
     }
 }
 

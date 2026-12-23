@@ -1,5 +1,10 @@
 # 07 — Test environment report: the Android emulator, disk pressure, and what to test where
 
+> **Historical report (18 Nov 2026) — kept for the record, not a current runbook.** It describes one Windows
+> host's emulator install, AVD moves and disk cleanup at that date, including machine-specific paths and
+> disk names. For the current cross-platform emulator and device-test procedure, setup packages, model
+> staging and honest limits use [docs/91-emulator-and-device-testing.md](91-emulator-and-device-testing.md).
+
 **Date:** 18 November 2026 · **Scope:** the existing emulator installation on this Windows host
 **Status:** verified by booting the emulator headless today · **UPDATE 18 Nov 2026: options B + D + E
 approved and applied — results in section 0.**

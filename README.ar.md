@@ -154,10 +154,16 @@ Play الموقَّعة أثرًا مُهيَّأً، بلا قائمة وبلا
 يحتاج البناء الأصلي إلى الشبكة.
 
 ~~~powershell
+# ثبّت حزم أندرويد مرة واحدة (sdkmanager يأتي مع أدوات سطر أوامر أندرويد)
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
 # اضبط هذه المتغيّرات على مساري JDK 21 وAndroid SDK عندك
 $env:JAVA_HOME = '<path-to-jdk-21>'
 $env:ANDROID_HOME = '<path-to-android-sdk>'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+
+# افحص الجهاز: يسمّي أي أداة أو حزمة SDK ناقصة وأمر التثبيت
+pwsh -File scripts/doctor.ps1
 
 # نسخة debug من صنف libre للمحاكي (الافتراضي لـF-Droid والاستضافة الذاتية؛ play هو صنف المتجر)
 .\gradlew :app:assembleLibreDebug
@@ -177,8 +183,15 @@ pwsh -File scripts/validate-store.ps1    # 79 فحصًا: حدود النصوص�
 pwsh -File scripts/release-check.ps1     # بناء + توقيع + أصول المتجر + لقطات -> build/release-check.json
 ~~~
 
+على لينكس وماك استخدم `./gradlew` واضبط `JAVA_HOME`/`ANDROID_HOME` بـ`export`؛ أوامر الإعداد في
+[CONTRIBUTING.md](CONTRIBUTING.md#development-environment). تعمل السكربتات على PowerShell 7 في ويندوز ولينكس وماك.
+تحتاج `ui-regression.ps1` إلى محاكٍ مُقلَع بدقة 1080x2400 / 420 dpi، وتحتاج `release-check.ps1` إليه مع مفتاح
+توقيع وملفات الإصدار المثبّتة في `store/store-spec.json`، لذا تعمل بوابة اللقطات/الإصدار الكاملة محليًا؛ لا
+يوفّر CI المستضاف تسريع المحاكي، ويشغّل الفحوص الخالية من المحاكي ومنها `ui-regression.ps1 -SelfCheck`.
+
 التفاصيل في [CONTRIBUTING.md](CONTRIBUTING.md) و[docs/05-architecture.md](docs/05-architecture.md)
-و[docs/07-test-environment-emulator.md](docs/07-test-environment-emulator.md).
+و[docs/91-emulator-and-device-testing.md](docs/91-emulator-and-device-testing.md)
+و[docs/92-adding-a-model.md](docs/92-adding-a-model.md) و[docs/93-example-plugin.md](docs/93-example-plugin.md).
 
 ## البنية والتوسعة دون ترميز ثابت
 
@@ -223,8 +236,11 @@ pwsh -File scripts/release-check.ps1     # بناء + توقيع + أصول ال
   في هذه الدورة** — لا يوجد حساب Google Play (قرار المالك، 2026-12-13)، فلا قائمة ولا اختبار مغلق.
 - صفحات السياسات منشورة بالعربية والإنجليزية، لكن لا توجد قائمة متجر بعد، لذا يُظهر التطبيق حالة صريحة
   حيث ينقص رابط المتجر.
-- CI يشغّل اختبارات JVM والتقييم العربي وlint؛ أما اختبارات الجهاز وانحدار اللقطات وبناء الإصدار فمحلية
-  (تحتاج محاكيًا أو مفاتيح توقيع) — انظر [docs/88](docs/88-2.7.0-release-record.md).
+- وظائف CI الأربع المطلوبة تشغّل اختبارات JVM والتقييم العربي وlint والموقع العام؛ والوظائف غير المطلوبة
+  (استشارية) تشغّل فحص النصوص والمزاعم وأصول المتجر وإعدادات المستودع، وبناء APK تجريبي بـNDK/CMake، والفحوص
+  الخالية من المحاكي على Ubuntu وmacOS. أما اختبارات الجهاز والتقاط اللقطات وبوابة الإصدار الموقَّعة الكاملة
+  فتبقى محلية (تحتاج محاكيًا أو مفاتيح توقيع) — انظر [docs/88](docs/88-2.7.0-release-record.md)
+  و[docs/91](docs/91-emulator-and-device-testing.md).
 
 ## الوثائق
 

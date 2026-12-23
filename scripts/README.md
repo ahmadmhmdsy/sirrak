@@ -1,21 +1,26 @@
 # Scripts
 
-Quality and packaging tools that GitHub CI cannot fully run (they need a booted emulator, a local
-signing key or a headless browser). Everything is PowerShell, developed on Windows; data (limits,
-paths, hashes, layout) lives in `store/store-spec.json` or `store/graphics/brand.json`, not in the
-scripts, so changing a rule is a data edit.
+Quality and packaging tools. Most are cross-platform PowerShell 7 (`pwsh`) and run on Windows, Linux and
+macOS; the handful that need a booted emulator, a local signing key or a headless browser still run
+locally (CI runs the offline, emulator-free parts). Data (limits, paths, hashes, layout) lives in
+`store/store-spec.json` or `store/graphics/brand.json`, not in the scripts, so changing a rule is a data edit.
+
+Run `pwsh -File scripts/doctor.ps1` first on a new machine: it names any missing JDK/SDK package and the
+document to read.
 
 | Script | Needs | What it proves |
 | --- | --- | --- |
-| `ui-regression.ps1` | booted emulator | 5 shell screens match the committed dHash baseline |
+| `ui-regression.ps1` | booted emulator (or none for `-SelfCheck`) | 5 shell screens match the committed dHash baseline; `-SelfCheck` re-hashes the committed baselines with the same pure-.NET code |
 | `validate-store.ps1` | files only | listing copy obeys Play limits; screenshots, graphics and launch docs are complete and current |
-| `release-check.ps1` | JDK/SDK (+ emulator unless `-SkipEmulator`) | the whole pre-release gate: Gradle build/lint/tests, signed artifacts + certificate, store assets, screenshots |
+| `doctor.ps1` | files only | this machine has the required JDK, Android SDK and packages (names what is missing and the exact install command) |
+| `release-check.ps1` | JDK/SDK (+ emulator for the UI gate; keystore for signatures) | the whole pre-release gate: Gradle build/lint/tests, signed artifacts + certificate, store assets, screenshots; `-SkipEmulator` reports INCOMPLETE (exit 2), not pass |
 | `store-graphics.ps1` | Chrome or Edge | regenerates the 512×512 icon and 1024×500 feature graphic from `store/graphics/brand.json` |
 | `refresh-site-screenshots.ps1` | Windows + .NET GDI+ | regenerates the committed 720x1280 site captures in `website/assets/screenshots/` from the 1080x2400 originals in `store/screenshots/` |
 | `build-site.ps1` | files only | regenerates the committed bilingual site (`website/dist/`) from `website/site.json`, `website/content/`, `store/graphics/brand.json` and the committed site captures; the screenshot step is a byte copy, so CI runs it on Linux |
 | `validate-site.ps1` | files only | 225 structural checks over the generated site: pages, copy parity, SEO (canonical/hreflang/JSON-LD/sitemap/robots/llms.txt), a11y, brand and committed-output drift |
 | `check-copy.ps1` | files only | Android UI copy: no unused resources, no absolute network/privacy claim, AR/EN name parity |
-| `validate-repo.ps1` | authenticated `gh` + network | the published GitHub facts: description/topics/homepage/license, Pages, secret scanning, branch protection, release assets and digests, live URLs |
+| `claims.ps1 -Check` | files only | the declared endpoint set in the public claims agrees with `app.json` |
+| `validate-repo.ps1` | authenticated `gh` + network (admin scope for branch protection/Pages) | the published GitHub facts: description/topics/homepage/license, Pages, secret scanning, branch protection, release assets and digests, live URLs |
 
 ## `ui-regression.ps1` — screenshot regression smoke test
 
@@ -182,9 +187,40 @@ pwsh -File scripts/check-copy.ps1          # human summary, exit 1 on failure
 pwsh -File scripts/check-copy.ps1 -Json    # machine-readable result
 ```
 
-## Why these are not in GitHub CI
+## `doctor.ps1` — setup check
 
-GitHub-hosted runners have no KVM acceleration for an Android emulator, no signing key and no
-headless-browser font stack, and this project rules out paid device farms. The JVM half of the gate
-(unit tests, Arabic eval, lint) and the offline site build/validation run in `.github/workflows/ci.yml`;
-the rest runs locally before a release cut. A future self-hosted runner with KVM could call these scripts unchanged.
+```powershell
+pwsh -File scripts/doctor.ps1          # human report, exit 0 when every required item is present, 1 otherwise
+pwsh -File scripts/doctor.ps1 -Json    # the same report as one JSON object
+```
+
+Checks PowerShell 7, JDK 21, the Android SDK location and the required packages (`platforms;android-36`,
+`build-tools;36.0.0`, `platform-tools`, `ndk;27.2.12479018`, `cmake;3.22.1`), and reports without failing
+whether an emulator, an API 36 x86_64 system image, an AVD, a connected device and `keystore.properties`
+are present. Every missing item names the cause, the exact `sdkmanager` package when one exists, and the
+document to read. It never downloads anything, never edits files and never starts an emulator.
+
+## CI and local gates
+
+`.github/workflows/ci.yml` has two groups of jobs:
+
+- **Required** (branch protection, pinned in `store/repo-spec.json` and verified by `validate-repo.ps1`):
+  JVM unit tests (libre debug), Arabic eval, Android lint (libre debug), public site (build, validate,
+  committed output). These four are the only required contexts; do not add a non-required job to that list.
+- **Non-required / advisory** (run on every push and PR and turn red on failure, but do not gate a merge):
+  copy lint (`check-copy.ps1`), claim set (`claims.ps1 -Check`), store assets (`validate-store.ps1`),
+  repository metadata (`validate-repo.ps1`, `continue-on-error` because branch-protection/Pages checks need
+  an admin-scoped token — set the `REPO_AUDIT_TOKEN` secret for a full run), a libre debug APK build with
+  NDK/CMake (x86_64 only, so a broken JNI change turns red), and a `ubuntu-latest`/`macos-latest` matrix
+  that runs the portability checks, rebuilds/validates the site, runs `ui-regression.ps1 -SelfCheck` and
+  parse-checks `release-check.ps1`, `ui-regression.ps1` and `doctor.ps1`.
+
+**Not a CI job: `context/scripts/validate-context.ps1`.** The context pack (context/, AGENTS.md, SOUL.md,
+CLAUDE.md, ...) is untracked and not published, so the validator would fail on a clean checkout; it joins CI
+only when that pack is published.
+
+**Still local (or a self-hosted KVM runner):** the full `release-check.ps1` run, a real `ui-regression.ps1`
+screenshot capture, and the instrumentation tests. GitHub-hosted runners have no hardware acceleration for
+an Android emulator, no signing key and no release artifacts pinned in `store/store-spec.json`; this project
+also rules out paid device farms. The emulator/device procedure, model staging table and limits are in
+[docs/91-emulator-and-device-testing.md](../docs/91-emulator-and-device-testing.md).

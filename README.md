@@ -185,15 +185,21 @@ sherpa-onnx Whisper على الجهاز؛ الإجابة من مستنداتك (
 
 ## Build from source
 
-Requirements: JDK 21, Android SDK platform 36 + build-tools 36, Android NDK **27.2.12479018** and CMake 3.22.1
-for the native engine, Gradle wrapper 8.10.2 (bundled). The llama.cpp source is vendored under
-<code>third_party/llama.cpp</code> — no network fetch is needed for the native build.
+Requirements: JDK 21, Android SDK platform 36 + build-tools 36.0.0 + platform-tools, Android NDK
+**27.2.12479018** and CMake 3.22.1 for the native engine, Gradle wrapper 8.10.2 (bundled). The llama.cpp
+source is vendored under <code>third_party/llama.cpp</code> — no network fetch is needed for the native build.
 
 ~~~powershell
+# install the Android packages once (sdkmanager ships with the Android command-line tools)
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
 # point these at your own JDK 21 and Android SDK
 $env:JAVA_HOME = '<path-to-jdk-21>'
 $env:ANDROID_HOME = '<path-to-android-sdk>'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+
+# check the machine: names any missing tool or SDK package and the exact install command
+pwsh -File scripts/doctor.ps1
 
 # libre debug APK for the emulator (libre = F-Droid/self-hosted default; play is the Play flavour)
 .\gradlew :app:assembleLibreDebug
@@ -213,11 +219,16 @@ pwsh -File scripts/validate-store.ps1    # 79 checks: listing limits, graphics h
 pwsh -File scripts/release-check.ps1     # build + signatures + store assets + screenshots -> build/release-check.json
 ~~~
 
-On Linux and macOS use `./gradlew`; [CONTRIBUTING.md](CONTRIBUTING.md#development-environment) has the setup commands. The
-screenshot and release gates run on Windows only.
+On Linux and macOS use `./gradlew` and set `JAVA_HOME`/`ANDROID_HOME` with `export`;
+[CONTRIBUTING.md](CONTRIBUTING.md#development-environment) has the setup commands. The scripts run under
+PowerShell 7 on Windows, Linux and macOS. `ui-regression.ps1` needs a booted emulator at 1080x2400 / 420 dpi
+(and `release-check.ps1` needs that plus a signing keystore and the release artifacts pinned in
+`store/store-spec.json`), so the full screenshot/release gate runs locally; hosted CI has no emulator
+acceleration and runs the emulator-free checks, including `ui-regression.ps1 -SelfCheck`.
 
-More detail: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/05-architecture.md](docs/05-architecture.md) and
-[docs/07-test-environment-emulator.md](docs/07-test-environment-emulator.md).
+More detail: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/05-architecture.md](docs/05-architecture.md),
+[docs/91-emulator-and-device-testing.md](docs/91-emulator-and-device-testing.md),
+[docs/92-adding-a-model.md](docs/92-adding-a-model.md) and [docs/93-example-plugin.md](docs/93-example-plugin.md).
 
 ## Repository map
 
@@ -229,7 +240,7 @@ More detail: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/05-architecture.md](docs/
 | <code>core/rag/</code> <code>core/speech/</code> <code>core/models/</code> <code>core/privacy/</code> | pure-JVM policy cores: retrieval, speech, model management, privacy |
 | <code>feature/*</code> | chat, settings, voice, models, privacy plugins contributing through typed slots |
 | <code>engine/llamacpp/</code> <code>engine/whisper/</code> | native llama.cpp engine; sherpa-onnx Whisper adapter |
-| <code>docs/</code> | public product and build records (80 documents + index) |
+| <code>docs/</code> | public product and build records, architecture and contributor guides (indexed in <code>docs/README.md</code>) |
 | <code>store/</code> | Play/F-Droid listing copy, screenshots, generated graphics, store spec |
 | <code>scripts/</code> | build/release/test/store/site quality scripts |
 | <code>website/</code> | bilingual static site generated from data, deployed to GitHub Pages |
@@ -282,8 +293,11 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
   closed test exists.
 - The policy pages are published in both languages, but no store listing exists yet, so the app shows an
   honest state where that URL is still missing.
-- CI runs JVM tests, the Arabic eval and lint; device tests, screenshot regression and release building are
-  local (they need an emulator or signing keys) — see [docs/88](docs/88-2.7.0-release-record.md).
+- CI's four required jobs run JVM tests, the Arabic eval, lint and the public site; non-required advisory
+  jobs run copy/claims/store/repo validation, a debug APK build with NDK/CMake, and the emulator-free checks
+  on Ubuntu and macOS. Device tests, screenshot capture and the full signed release gate stay local (they
+  need an emulator or signing keys) — see [docs/88](docs/88-2.7.0-release-record.md) and
+  [docs/91](docs/91-emulator-and-device-testing.md).
 
 ## Documentation
 

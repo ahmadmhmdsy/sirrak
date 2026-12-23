@@ -37,6 +37,12 @@ Install the Android packages in one step (`sdkmanager` ships with the Android co
 sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
 ```
 
+Run `pwsh -File scripts/doctor.ps1` after setting the variables: it checks the JDK, the SDK and every
+package above, and names what is missing with the exact `sdkmanager` line (it reports emulator and device
+readiness without failing on them). The current emulator/device-test runbook is
+[docs/91-emulator-and-device-testing.md](docs/91-emulator-and-device-testing.md): it covers the emulator and
+system-image packages, AVD geometry, and which model file each instrumentation suite stages.
+
 Then point the build at your JDK and SDK. PowerShell:
 
 ```powershell
@@ -54,9 +60,10 @@ export ANDROID_HOME="$HOME/Android/Sdk"   # macOS: $HOME/Library/Android/sdk
 
 A command-line build needs to be told where the SDK is: set `ANDROID_HOME`, or put
 `sdk.dir=/path/to/sdk` in `local.properties` (git-ignored; Android Studio writes it for you). The commands
-below are written for PowerShell; on Linux and macOS use `./gradlew` in place of `.\gradlew`. A device or emulator
-at API 28+ is required for anything beyond the JVM suite; `arm64-v8a` is what a phone runs, `x86_64` is the
-emulator.
+below are written for PowerShell; on Linux and macOS use `./gradlew` in place of `.\gradlew`, and set the
+variables with `export`. A device or emulator at API 28+ is required for anything beyond the JVM suite;
+`arm64-v8a` is what a phone runs (add it to a debug build with `-PsirrakArm64Debug=true`), `x86_64` is the
+emulator. The scripts run under PowerShell 7 (`pwsh`) on Windows, Linux and macOS.
 
 ## Build and test
 
@@ -71,14 +78,20 @@ default, `play` is the Play build):
 | Arabic eval only | `.\gradlew :core:rag:testDebugUnitTest --tests "app.sirrak.core.rag.ArabicEvalTest"` |
 | Android lint | `.\gradlew :app:lintLibreDebug` |
 | Release artifacts (signs only with `keystore.properties`) | `.\gradlew assembleLibreRelease bundlePlayRelease` |
+| Machine/setup check (names missing SDK packages) | `pwsh -File scripts/doctor.ps1` |
 | Store/listing validator | `pwsh -File scripts/validate-store.ps1` |
-| Screenshot regression (Windows only; needs a booted emulator) | `pwsh -File scripts/ui-regression.ps1` |
-| Full local release gate (Windows only) | `pwsh -File scripts/release-check.ps1` |
+| Screenshot regression (needs a booted emulator at 1080x2400 / 420 dpi) | `pwsh -File scripts/ui-regression.ps1` |
+| Emulator-free baseline hash check (the CI matrix) | `pwsh -File scripts/ui-regression.ps1 -SelfCheck` |
+| Full local release gate (signing keystore + booted emulator; `-SkipEmulator` is incomplete, not a pass) | `pwsh -File scripts/release-check.ps1` |
 
-The debug APK lands in `app/build/outputs/apk/libre/debug/app-libre-debug.apk`. GitHub Actions runs the JVM
-suite, the Arabic eval and lint on every push and pull request (`.github/workflows/ci.yml`); device and
-screenshot gates do not run there because the hosted runners have no emulator acceleration, so run them
-locally when your change can affect them.
+The debug APK lands in `app/build/outputs/apk/libre/debug/app-libre-debug.apk`. GitHub Actions runs four
+required jobs on every push and pull request — the JVM unit suite, the Arabic eval, Android lint and the
+public site build/validate — plus non-required advisory jobs: copy lint, claims check, store validation,
+repository metadata, a libre debug APK build with the NDK/CMake toolchain, and a ubuntu/macos portability
+matrix (`ui-regression.ps1 -SelfCheck`, site rebuild/validate, script parse checks). Device tests,
+screenshot capture and the full signed release gate do not run there because hosted runners have no
+emulator acceleration and no signing material, so run them locally when your change can affect them
+([docs/91-emulator-and-device-testing.md](docs/91-emulator-and-device-testing.md)).
 
 ## The three rules
 
@@ -124,7 +137,8 @@ The composition model — plugins, slots, services and disposal order — is des
 
 A feature is a Gradle module plus one line in the composition. Concretely:
 
-1. **Create the module** under `feature/<name>/`, modelled on `feature/lab/`: `build.gradle.kts`,
+1. **Create the module** under `feature/<name>/`, modelled on `feature/lab/` and walked through file by
+   file in [docs/93-example-plugin.md](docs/93-example-plugin.md): `build.gradle.kts`,
    `src/main/AndroidManifest.xml` if it needs one, its own Arabic `src/main/res/values/strings.xml` and
    English `src/main/res/values-en/strings.xml`, and a `Plugin` implementation.
 2. **Register it** in `settings.gradle.kts` with `include(":feature:<name>")`.
@@ -157,6 +171,14 @@ NotesPlugin(),
 An engine is the same shape: one `InferenceEngine` provider per plugin, selected by `engine.provider` in
 `app.json`. Chat never names a concrete engine, so swapping one is a module, a plugin, a branch in
 `resolveEnginePlugin` (`AppComposition.kt`) and a config value.
+
+## Adding a model
+
+A catalogue model is data: one row in `app/src/main/assets/catalog/models_catalogue.json`, a
+`kind: "model"`, `bundled: false` licence entry in `app/src/main/assets/config/licences.json`, and a
+`descriptionKey` string in both `feature/models/src/main/res/values/strings.xml` and
+`values-en/strings.xml`. Never bundle weights. See
+[docs/92-adding-a-model.md](docs/92-adding-a-model.md) for the exact fields, licence rules and tests.
 
 ## Adding a theme pack
 
