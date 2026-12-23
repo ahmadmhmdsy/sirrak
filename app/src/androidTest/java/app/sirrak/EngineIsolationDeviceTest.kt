@@ -54,8 +54,7 @@ class EngineIsolationDeviceTest {
         try {
             engine.connect()
             val model = installed(file)
-            assertTrue("isolated engine did not load the model", engine.load(model))
-            assertTrue("engine did not report Ready: " + engine.status.value, engine.status.value is EngineStatus.Ready)
+            loadReady(engine, model)
             assertNotEquals("engine must not run in the instrumentation process", Process.myPid(), engine.remotePid)
             assertTrue(
                 "unexpected engine process name: " + engine.remoteProcessName,
@@ -80,7 +79,7 @@ class EngineIsolationDeviceTest {
         try {
             engine.connect()
             val model = installed(file)
-            assertTrue("isolated engine did not load the model", engine.load(model))
+            loadReady(engine, model)
             val firstText = generate(engine, "Answer with one short Arabic sentence about the sky.")
             assertTrue("isolated engine produced no tokens before the crash", firstText.isNotBlank())
             val enginePid = engine.remotePid
@@ -97,7 +96,7 @@ class EngineIsolationDeviceTest {
             // The UI process obviously survived to reach this line; a retry must recover in a fresh process.
             engine.close()
             engine.connect()
-            assertTrue("engine did not recover in a fresh process", engine.load(model))
+            loadReady(engine, model)
             assertNotEquals("recovery must use a new engine process", enginePid, engine.remotePid)
             val recoveredText = generate(engine, "Answer with one short Arabic sentence about the sky.")
             Log.i(TAG, "recovered generation pid=" + engine.remotePid + " text=" + recoveredText)
@@ -105,6 +104,32 @@ class EngineIsolationDeviceTest {
         } finally {
             engine.close()
         }
+    }
+
+    @Test
+    fun aFreshBoundProcessIsConnectedWithNoModel() = runBlocking {
+        val engine = RemoteInferenceEngine(context)
+        try {
+            engine.connect()
+            assertTrue("service is not bound", engine.isConnected)
+            assertTrue("a fresh process must be connected with no model", engine.connectedNoModel)
+            assertTrue("fresh process must be Unloaded: " + engine.status.value, engine.status.value is EngineStatus.Unloaded)
+            assertNull("fresh process must not report model facts", engine.modelFacts)
+            assertNull("fresh process must not report a context window", engine.loadedContextTokens)
+            val chunks = withTimeout(GENERATION_TIMEOUT_MS) {
+                engine.stream("Hello", emptyList(), GenerationOptions()).toList()
+            }
+            val failed = chunks.filterIsInstance<EngineChunk.Failed>().firstOrNull()
+            assertEquals("connected-but-no-model must fail NO_MODEL", EngineReasons.NO_MODEL, failed?.reason)
+            assertNull("connected-no-model preview must stay null", engine.previewPrompt("system", "Hello", emptyList(), app.sirrak.core.runtime.TemplateChoice.ModelDefault))
+        } finally {
+            engine.close()
+        }
+    }
+
+    private suspend fun loadReady(engine: RemoteInferenceEngine, model: InstalledModel) {
+        engine.load(model, CONTEXT_TOKENS)
+        assertTrue("isolated engine did not report Ready: " + engine.status.value, engine.status.value is EngineStatus.Ready)
     }
 
     private suspend fun generate(engine: RemoteInferenceEngine, prompt: String): String {
@@ -154,5 +179,6 @@ class EngineIsolationDeviceTest {
         const val GGUF_FILE = "qwen2.5-0.5b-instruct-q4_k_m.gguf"
         const val DEATH_TIMEOUT_MS = 15_000L
         const val GENERATION_TIMEOUT_MS = 180_000L
+        const val CONTEXT_TOKENS = 2048
     }
 }

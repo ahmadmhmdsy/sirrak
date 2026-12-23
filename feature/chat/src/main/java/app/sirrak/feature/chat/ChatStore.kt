@@ -462,6 +462,17 @@ class ChatStore(
     var interruptedTurn by mutableStateOf(false)
         private set
 
+    /**
+     * 2.9 (UI-7): what a model process loss left on screen; null when there is nothing to recover.
+     * [partialSaved] is true when the model had written text before its process stopped (saved as a
+     * stopped partial), false when it stopped before it began answering.
+     */
+    data class ProcessLost(val partialSaved: Boolean, val recovering: Boolean = false)
+
+    /** UI-7: the process-lost notice state; non-null shows the notice above the transcript. */
+    var processLost by mutableStateOf<ProcessLost?>(null)
+        private set
+
     /** docs/58 W3: the visible state of a retry on another model. */
     sealed interface RetryState {
         data object Idle : RetryState
@@ -753,11 +764,21 @@ class ChatStore(
      * *loading* is a state: the turn waits for the model and no retry is offered while it waits.
      */
     private fun dispatch(user: Item.User, history: List<ChatTurn>, callerScope: CoroutineScope) {
+        // UI-7: a new turn starts a fresh recovery state; the failure paths below set it again if
+        // the model process is still gone.
+        processLost = null
         when (val status = engine.status.value) {
             is EngineStatus.Ready -> respond(user, history, callerScope)
             is EngineStatus.Loading -> awaitModel(user, history, callerScope)
             is EngineStatus.Unloaded -> items += failedTurn(NO_MODEL)
-            is EngineStatus.Failed -> items += failedTurn(LOAD_FAILED)
+            is EngineStatus.Failed -> {
+                if (status.reason == PROCESS_LOST) {
+                    items += failedTurn(PROCESS_LOST)
+                    processLost = ProcessLost(partialSaved = false)
+                } else {
+                    items += failedTurn(LOAD_FAILED)
+                }
+            }
             // UI-2: a held model will not answer by itself; the turn fails with its own named reason
             // instead of waiting for a load that only the user's choice (Try it again) can start.
             is EngineStatus.OnHold -> items += failedTurn(MODEL_ON_HOLD)
@@ -869,7 +890,12 @@ class ChatStore(
                 when (settled) {
                     is EngineStatus.Ready -> respond(user, history, waitingScope)
                     is EngineStatus.Failed -> {
-                        items += failedTurn(LOAD_FAILED)
+                        if (settled.reason == PROCESS_LOST) {
+                            items += failedTurn(PROCESS_LOST)
+                            processLost = ProcessLost(partialSaved = false)
+                        } else {
+                            items += failedTurn(LOAD_FAILED)
+                        }
                         persist()
                     }
                     is EngineStatus.OnHold -> {
@@ -913,6 +939,58 @@ class ChatStore(
         scope.launch {
             val loaded = runCatching { host.loadSelected() }.getOrDefault(false)
             if (loaded && engine.status.value is EngineStatus.Ready) retry(scope)
+        }
+    }
+
+    /**
+     * 2.9 (UI-7): «متابعة» after the model process stopped. Reloads the selected model, then resumes
+     * the saved partial answer (or, when the model stopped before writing anything, asks the same
+     * question again). The notice stays with its actions disabled while the reload runs; a failed
+     * reload brings the actions back.
+     */
+    fun continueAfterProcessLoss(callerScope: CoroutineScope) =
+        recoverProcessLost(callerScope, resumePartial = true)
+
+    /** 2.9 (UI-7): «أعد السؤال» after the model process stopped: reloads the model, then re-asks. */
+    fun askAgainAfterProcessLoss(callerScope: CoroutineScope) =
+        recoverProcessLost(callerScope, resumePartial = false)
+
+    private fun recoverProcessLost(callerScope: CoroutineScope, resumePartial: Boolean) {
+        if (streaming) return
+        val lost = processLost ?: return
+        if (lost.recovering) return
+        val host = retryHost ?: return
+        val assistant = items.lastOrNull() as? Item.Assistant ?: return
+        if (!assistant.failed || assistant.failureReason != PROCESS_LOST ||
+            assistant.waitingForModel || assistant.streaming
+        ) {
+            return
+        }
+        val partial = if (resumePartial && assistant.text.isNotBlank()) assistant.text else null
+        val scope = appScope ?: callerScope
+        processLost = lost.copy(recovering = true)
+        scope.launch {
+            val loaded = runCatching { host.loadSelected() }.getOrDefault(false)
+            if (!loaded || engine.status.value !is EngineStatus.Ready) {
+                processLost = lost.copy(recovering = false)
+                return@launch
+            }
+            processLost = null
+            if (partial != null) {
+                // The saved partial is the assistant's own last turn, exactly as P1-09 continue.
+                val history = (history(includeStopped = true) +
+                    ChatTurn(role = Role.ASSISTANT, text = partial, stopped = true))
+                    .takeLast(ConversationStore.MAX_TURNS)
+                if ((items.lastOrNull() as? Item.Assistant)?.id == assistant.id) items.remove(assistant)
+                generate(
+                    prompt = CONTINUATION_PROMPT,
+                    history = history,
+                    scope = scope,
+                    seedText = partial,
+                )
+            } else {
+                retry(scope)
+            }
         }
     }
 
@@ -1221,6 +1299,7 @@ class ChatStore(
         job?.cancel()
         job = null
         streaming = false
+        processLost = null
         items.clear()
         val store = conversation ?: return
         // Every queued save is dropped before deleting, so a late write cannot bring history back.
@@ -1485,6 +1564,7 @@ class ChatStore(
         // while the store still knows which conversation owns the files.
         discardPending()
         items.clear()
+        processLost = null
         nextId = 0L
         conversation.turns.forEach(::restore)
         current = conversation
@@ -1746,9 +1826,32 @@ class ChatStore(
     private fun persistedTurns(): List<ChatTurn> = items
         // P1-09/B3: a stopped partial is real text the user chose to keep, and the turn carries the
         // stopped flag itself, so it reopens (and exports) as an incomplete answer, never as text the
-        // user wrote.
-        .mapNotNull { turnOf(it, includeStopped = true) }
+        // user wrote. UI-7: a process-lost answer with text is saved the same way.
+        .mapNotNull { turnOf(it, includeStopped = true) ?: savedProcessLostPartial(it) }
         .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
+
+    /**
+     * 2.9 (UI-7): an answer the model had already written when its process stopped. It is stored as
+     * a stopped partial so "What it wrote is saved" stays true across a restart and export; the item
+     * stays failed so the process-lost notice owns the UI and normal history never treats it as a
+     * finished answer.
+     */
+    private fun savedProcessLostPartial(item: Item): ChatTurn? {
+        if (item !is Item.Assistant || !item.failed || item.streaming || item.waitingForModel) return null
+        if (item.failureReason != PROCESS_LOST || item.text.isBlank()) return null
+        return ChatTurn(
+            role = Role.ASSISTANT,
+            text = item.text,
+            citations = item.citations,
+            stopped = true,
+            truncated = item.truncated,
+            citationsRetrieved = item.citationsRetrieved,
+            citationNumbers = item.citationNumbers,
+            modelName = item.modelName,
+            previousAttempt = item.previousAttempt,
+            stats = item.stats,
+        )
+    }
 
     /** P0-5: retries the failed write without touching the transcript (the banner's action). */
     fun retrySave() = persist()
@@ -1786,6 +1889,7 @@ class ChatStore(
         /** P1-09 continue: the partial answer the new tokens continue inside the same bubble. */
         seedText: String = "",
     ) {
+        processLost = null
         val assistantId = nextId++
         items += Item.Assistant(
             assistantId,
@@ -1979,6 +2083,8 @@ class ChatStore(
                         settle(assistantId, finished, chunk.sources, citationsFor, startedAt, chunk.stats)
                     }
                     is EngineChunk.Failed -> {
+                        val partial = (items.firstOrNull { it.id == assistantId } as? Item.Assistant)
+                            ?.text.orEmpty().isNotBlank()
                         update(assistantId) {
                             it.copy(
                                 streaming = false,
@@ -1992,6 +2098,12 @@ class ChatStore(
                                     null
                                 },
                             )
+                        }
+                        if (chunk.reason == PROCESS_LOST) {
+                            // UI-7: the process loss is presented by the dedicated notice, not the
+                            // generic inline failure copy; the partial text, if any, was persisted
+                            // as a stopped partial by persist() below.
+                            processLost = ProcessLost(partialSaved = partial)
                         }
                         streaming = false
                         endStage()

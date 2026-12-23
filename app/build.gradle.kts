@@ -7,6 +7,30 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// 2.9 step 15 (docs/90 §10): -PsirrakNativeEngine=false builds a UI-only debug APK without the
+// native llama.cpp engine (no NDK/CMake). Release tasks are refused; the switch is never a release
+// artifact. Default builds are unchanged and include the native engine.
+val nativeEngine = (project.findProperty("sirrakNativeEngine") as? String)?.toBoolean() ?: true
+if (!nativeEngine) {
+    val requested = gradle.startParameter.taskNames
+    val refused = requested.filter { raw ->
+        val task = raw.substringAfterLast(':')
+        task.contains("Release") ||
+            task.equals("assemble", ignoreCase = true) ||
+            task.equals("bundle", ignoreCase = true) ||
+            task.equals("build", ignoreCase = true) ||
+            task.equals("install", ignoreCase = true) ||
+            task.equals("publish", ignoreCase = true)
+    }
+    if (refused.isNotEmpty()) {
+        error(
+            "sirrakNativeEngine=false leaves the native llama.cpp engine out of the app; release tasks are refused (" +
+                refused.joinToString(", ") +
+                "). Use it only for a debug build such as :app:assembleLibreDebug, or drop -PsirrakNativeEngine=false."
+        )
+    }
+}
+
 // P3.5 release signing: the keystore and its passwords are never committed. A checkout without
 // keystore.properties still builds (release stays unsigned), which keeps debug/CI builds honest.
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -27,6 +51,9 @@ android {
         versionCode = 43
         versionName = "2.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 2.9 step 15: false only when -PsirrakNativeEngine=false; AppComposition then falls back
+        // to the demo engine instead of composing a native engine that is not in the APK.
+        buildConfigField("boolean", "NATIVE_ENGINE_ENABLED", nativeEngine.toString())
         ndk {
             // The engine ships x86_64 (emulator) and arm64-v8a (phone). Nothing else is built or
             // packaged, so the badging never advertises an ABI the app cannot actually run on.

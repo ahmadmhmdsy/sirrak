@@ -3,16 +3,44 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+// 2.9 step 15 (docs/90 §10): -PsirrakNativeEngine=false builds this module's Kotlin surface without
+// the native CMake payload (no NDK, no libsirrak_llm.so) for UI-only debug APKs. Release tasks are
+// refused: the switch is never a release artifact. Default builds are unchanged (native included).
+val nativeEngine = (project.findProperty("sirrakNativeEngine") as? String)?.toBoolean() ?: true
+if (!nativeEngine) {
+    val requested = gradle.startParameter.taskNames
+    val refused = requested.filter { raw ->
+        val task = raw.substringAfterLast(':')
+        task.contains("Release") ||
+            task.equals("assemble", ignoreCase = true) ||
+            task.equals("bundle", ignoreCase = true) ||
+            task.equals("build", ignoreCase = true) ||
+            task.equals("install", ignoreCase = true) ||
+            task.equals("publish", ignoreCase = true)
+    }
+    if (refused.isNotEmpty()) {
+        error(
+            "sirrakNativeEngine=false leaves the native llama.cpp engine out of the build; release tasks are refused (" +
+                refused.joinToString(", ") +
+                "). Use it only for a debug build such as :app:assembleLibreDebug, or drop -PsirrakNativeEngine=false."
+        )
+    }
+}
+
 android {
     namespace = "app.sirrak.engine.llamacpp"
     compileSdk = 36
-    ndkVersion = "27.2.12479018"
+    if (nativeEngine) {
+        ndkVersion = "27.2.12479018"
+    }
 
     defaultConfig {
         minSdk = 28
-        externalNativeBuild {
-            cmake {
-                cppFlags += listOf("-std=c++17")
+        if (nativeEngine) {
+            externalNativeBuild {
+                cmake {
+                    cppFlags += listOf("-std=c++17")
+                }
             }
         }
     }
@@ -36,10 +64,12 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+    if (nativeEngine) {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
     }
 
@@ -50,6 +80,12 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    // Load/hold and generation-failure paths log through android.util.Log; the unit-test JVM has no
+    // Android framework, so let the stubs return defaults the way :engine:whisper and :core:models do.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 }
 

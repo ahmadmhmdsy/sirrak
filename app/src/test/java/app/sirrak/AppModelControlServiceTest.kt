@@ -10,7 +10,7 @@ import app.sirrak.core.runtime.EngineConfig
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.GenerationOverrides
 import app.sirrak.core.runtime.GenerationParams
-import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.LocalisedText
 import app.sirrak.core.runtime.ModelDeleteResult
@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -79,12 +80,14 @@ class AppModelControlServiceTest {
         }
     }
 
-    private class FakeEngine : InferenceEngine {
+    private class FakeEngine : ModelHost {
         override val id = "fake"
         override val displayName = "Fake"
         override val status: StateFlow<EngineStatus> = MutableStateFlow(EngineStatus.Unloaded)
         override var modelFacts: ModelFacts? = null
         override fun stream(prompt: String, history: List<ChatTurn>): Flow<EngineChunk> = flowOf()
+        override suspend fun load(model: InstalledModel, contextTokens: Int) = Unit
+        override fun unload() = Unit
     }
 
     private class FakePresets(
@@ -374,7 +377,7 @@ class AppModelControlServiceTest {
     fun `preview and builtin templates stay empty for engines without a chat template`() {
         val service = service()
 
-        assertNull(service.previewPrompt("sample"))
+        assertNull(runBlocking { service.previewPrompt("sample") })
         assertEquals(emptyList<String>(), service.builtinTemplates())
     }
 

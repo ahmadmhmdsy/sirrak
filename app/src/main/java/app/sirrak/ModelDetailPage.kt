@@ -34,9 +34,9 @@ import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.GenerationOptions
 import app.sirrak.core.runtime.GenerationParams
 import app.sirrak.core.runtime.InstalledModel
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.SettingsService
-import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.feature.chat.engineFailureCopy
 import java.util.Locale
 import kotlinx.coroutines.flow.collect
@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 fun ModelDetailPage(
     modelId: String?,
     store: ModelStore,
-    engine: LlamaCppEngine,
+    engine: ModelHost,
     timingStore: ModelTimingStore,
     modelControl: AppModelControlService,
     settings: SettingsService,

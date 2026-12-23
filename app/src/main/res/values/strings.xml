@@ -500,6 +500,10 @@
     <string name="diagnostics_shared">فُتحت قائمة المشاركة.</string>
     <string name="diagnostics_copied">لا يوجد تطبيق للمشاركة؛ نُسخ التقرير إلى الحافظة.</string>
     <string name="diagnostics_failed">تعذّر إنشاء التقرير على هذا الجهاز.</string>
+    <!-- 2.9 (UI-7): the saved choice between the in-process model and the separate model process. -->
+    <string name="diagnostics_isolation_label">تشغيل النموذج منفصلًا عن التطبيق</string>
+    <string name="diagnostics_isolation_helper">يحمي التطبيق إذا توقّف النموذج؛ يستهلك ذاكرة أكبر.</string>
+    <string name="diagnostics_isolation_next_open">يُطبَّق في المرة التالية التي يُفتح فيها التطبيق.</string>
     <!-- 1.9 A-7: النسخة الاحتياطية المحلية. -->
     <string name="backup_title">النسخة الاحتياطية</string>
     <string name="backup_summary">نسخة محلية واحدة</string>

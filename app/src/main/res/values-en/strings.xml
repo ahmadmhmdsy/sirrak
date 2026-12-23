@@ -477,6 +477,10 @@
     <string name="diagnostics_shared">The share sheet opened.</string>
     <string name="diagnostics_copied">No app to share with; the report was copied to the clipboard.</string>
     <string name="diagnostics_failed">The report could not be created on this device.</string>
+    <!-- 2.9 (UI-7): the saved choice between the in-process model and the separate model process. -->
+    <string name="diagnostics_isolation_label">Run the model separately from the app</string>
+    <string name="diagnostics_isolation_helper">Protects the app if the model stops; uses more memory.</string>
+    <string name="diagnostics_isolation_next_open">Takes effect the next time the app opens.</string>
     <!-- 1.9 A-7: the local backup. -->
     <string name="backup_title">Backup</string>
     <string name="backup_summary">One local copy</string>

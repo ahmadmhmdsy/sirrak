@@ -7,6 +7,7 @@ import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.GenerationSettingsProvider
 import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.ModelIdentity
 import app.sirrak.core.runtime.ModelSettingsStore
 import app.sirrak.core.runtime.ModelStore
@@ -19,6 +20,7 @@ import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.Slots
 import app.sirrak.diagnostics.AndroidExitFacts
 import app.sirrak.engine.llamacpp.LlamaCppEngine
+import app.sirrak.engine.llamacpp.isolated.RemoteInferenceEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +42,8 @@ class LlamaCppPlugin(
     private val config: AppConfig,
     /** 2.7.1: diagnostics' engine_exit sink; receives a reason code only, never content. */
     private val onEngineExit: (String) -> Unit = {},
+    /** 2.9 (docs/90 §8): run the model in the isolated engine process instead of this process. */
+    private val isolated: Boolean = false,
 ) : Plugin {
     override val id: String = "engine"
 
@@ -63,31 +67,47 @@ class LlamaCppPlugin(
         // anything. The engine calls it immediately around every native load and answer, so the
         // selection path, the chip, the retry host and a trained-window reload are all guarded by
         // the same marker and the same exit-reason rules.
-        val crashGuard = EngineCrashGuard(
-            filesDir = context.filesDir,
-            appVersion = BuildConfig.VERSION_NAME,
-            exitFacts = { AndroidExitFacts.read(context) },
-            onEngineExit = onEngineExit,
-            bootedAt = { AndroidExitFacts.bootTimeMs() },
-        )
-        val persistedHold = crashGuard.evaluate()
-        val engine = LlamaCppEngine(
-            engineDisplayName = context.getString(R.string.engine_llamacpp_name),
-            defaultSystemPrompt = config.engine.systemPrompt.ifBlank { fallbackSystemPrompt },
-            defaultContextTokens = config.engine.contextTokens,
-            defaultMaxTokens = config.engine.maxTokens,
-            defaultTemperature = config.engine.temperature,
-            defaultTopP = config.engine.topP,
-            defaultTopK = config.engine.topK,
-            nativeGuard = crashGuard,
-        )
+        // 2.9: the in-process crash guard (2.7.1 hold markers) applies only to the in-process engine.
+        // The isolated engine owns its model in the :engine process; process loss there is reported
+        // through the engine status and the UI-7 notice instead.
+        val crashGuard = if (isolated) {
+            null
+        } else {
+            EngineCrashGuard(
+                filesDir = context.filesDir,
+                appVersion = BuildConfig.VERSION_NAME,
+                exitFacts = { AndroidExitFacts.read(context) },
+                onEngineExit = onEngineExit,
+                bootedAt = { AndroidExitFacts.bootTimeMs() },
+            )
+        }
+        val persistedHold = crashGuard?.evaluate()
+        val displayName = context.getString(R.string.engine_llamacpp_name)
+        val engine: ModelHost = if (isolated) {
+            RemoteInferenceEngine(context, displayName = displayName)
+        } else {
+            LlamaCppEngine(
+                engineDisplayName = displayName,
+                defaultSystemPrompt = config.engine.systemPrompt.ifBlank { fallbackSystemPrompt },
+                defaultContextTokens = config.engine.contextTokens,
+                defaultMaxTokens = config.engine.maxTokens,
+                defaultTemperature = config.engine.temperature,
+                defaultTopP = config.engine.topP,
+                defaultTopK = config.engine.topK,
+                nativeGuard = crashGuard!!,
+            )
+        }
         scope.provide(InferenceEngine::class.java, engine)
+        // 2.9 (docs/90): the model-control seam, provided by whichever engine the composition chose.
+        scope.provide(ModelHost::class.java, engine)
         // UI-2: a hold for the selected model is shown and the model is not loaded again until the
         // user chooses it; a hold for another model is a model change and is cleared.
-        if (persistedHold != null && store.selected.value?.id == persistedHold.modelKey) {
-            engine.applyHold(persistedHold)
-        } else {
-            crashGuard.onModelChanged(store.selected.value?.id)
+        crashGuard?.let { guard ->
+            if (persistedHold != null && store.selected.value?.id == persistedHold.modelKey) {
+                engine.applyHold(persistedHold)
+            } else {
+                guard.onModelChanged(store.selected.value?.id)
+            }
         }
 
         // Model control is host state, not chat state: the Settings > Model UI and the send path both
@@ -114,10 +134,10 @@ class LlamaCppPlugin(
             awaitFirstFrame()
             store.selected.collect { model ->
                 if (model == null) {
-                    crashGuard.onModelChanged(null)
+                    crashGuard?.onModelChanged(null)
                     engine.unload()
                 } else {
-                    val held = crashGuard.holdFor(model.id)
+                    val held = crashGuard?.holdFor(model.id)
                     if (held != null) {
                         // 2.7.1 (AC-4): a held model is never loaded again by this collector. The
                         // notice's "Try it again", the chip and a retry host all call engine.load,

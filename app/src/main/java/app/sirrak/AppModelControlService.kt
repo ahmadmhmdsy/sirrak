@@ -7,11 +7,11 @@ import app.sirrak.core.runtime.GenerationOverrides
 import app.sirrak.core.runtime.GenerationParams
 import app.sirrak.core.runtime.GenerationSettingsProvider
 import app.sirrak.core.runtime.GgufSampling
-import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.LocalisedText
 import app.sirrak.core.runtime.ModelControlResolver
 import app.sirrak.core.runtime.ModelFacts
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.ModelIdentity
 import app.sirrak.core.runtime.ModelPreset
 import app.sirrak.core.runtime.ModelPresets
@@ -26,7 +26,6 @@ import app.sirrak.core.runtime.ResolvedTemplate
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.TemplateChoice
 import app.sirrak.core.runtime.generationOverrides
-import app.sirrak.engine.llamacpp.LlamaCppEngine
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -40,7 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class AppModelControlService(
     private val config: AppConfig,
-    private val engine: InferenceEngine,
+    private val engine: ModelHost,
     private val modelStore: ModelStore,
     private val settingsStore: ModelSettingsStore,
     private val identity: ModelIdentity,
@@ -246,14 +245,14 @@ class AppModelControlService(
     fun resetTemplate(): Boolean = setTemplate(TemplateChoice.ModelDefault)
 
     /** Built-in template names from the engine; empty when the engine is not llama.cpp. */
-    fun builtinTemplates(): List<String> = (engine as? LlamaCppEngine)?.builtinTemplates().orEmpty()
+    fun builtinTemplates(): List<String> = engine.builtinTemplates()
 
     /**
      * Renders what the next request would send, for the template preview. The caller supplies the
      * sample prompt so it can be a localised string resource rather than a hardcoded constant. Null
      * when no model is loaded or the template cannot be applied.
      */
-    fun previewPrompt(sample: String): String? = (engine as? LlamaCppEngine)?.previewPrompt(
+    suspend fun previewPrompt(sample: String): String? = engine.previewPrompt(
         systemPrompt = resolvedPrompt().text,
         prompt = sample,
         choice = resolvedTemplate().choice,

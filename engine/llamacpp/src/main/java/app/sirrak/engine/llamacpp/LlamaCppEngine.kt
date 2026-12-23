@@ -14,6 +14,7 @@ import app.sirrak.core.runtime.ImageInput
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelFacts
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.NativeCallGuard
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SamplingMode
@@ -64,7 +65,7 @@ class LlamaCppEngine(
      * hosts without a guard exactly as before.
      */
     private val nativeGuard: NativeCallGuard = NativeCallGuard.None,
-) : InferenceEngine {
+) : ModelHost {
 
     override val id: String = ID
     override val displayName: String = engineDisplayName
@@ -116,7 +117,7 @@ class LlamaCppEngine(
     private var visionMarker: String = ""
 
     /** True when this engine can answer questions about images right now. */
-    val visionEnabled: Boolean get() = visionReady
+    override val visionEnabled: Boolean get() = visionReady
 
     /**
      * What the composer may attach: documents stay off because grounding is the RAG pipeline's job
@@ -134,7 +135,7 @@ class LlamaCppEngine(
      * Loads [model] and its optional vision projector, replacing any resident model. [contextTokens]
      * is the per-model context window chosen on the model page; the default keeps the app default.
      */
-    suspend fun load(model: InstalledModel, contextTokens: Int = defaultContextTokens) {
+    override suspend fun load(model: InstalledModel, contextTokens: Int) {
         loadMutex.withLock {
             // 2.7.1: loading another model is a model change, which clears that model's hold.
             nativeGuard.onLoadStarted(model.id)
@@ -226,11 +227,14 @@ class LlamaCppEngine(
      * reads the same hold from the guard and skips the automatic load; an explicit choice (retry,
      * another model) goes through [load].
      */
-    fun applyHold(hold: EngineHold) {
+    override fun applyHold(hold: EngineHold) {
         _status.value = EngineStatus.OnHold(hold)
     }
 
-    fun unload() {
+    /** Single-argument form: keeps the engine's configured default window. */
+    suspend fun load(model: InstalledModel) = load(model, defaultContextTokens)
+
+    override fun unload() {
         val previous = handle
         handle = 0L
         hourglass = null
@@ -252,7 +256,7 @@ class LlamaCppEngine(
     }
 
     /** Frees the model and stops accepting work. The composition calls this on shutdown. */
-    fun close() {
+    override fun close() {
         unload()
         engineScope.cancel()
     }
@@ -264,32 +268,35 @@ class LlamaCppEngine(
     }
 
     /** Built-in templates llama.cpp can apply; shown in Settings > Model. */
-    fun builtinTemplates(): List<String> =
+    override fun builtinTemplates(): List<String> =
         runCatching { LlamaNative.nativeBuiltinTemplates().toList() }.getOrDefault(emptyList())
 
     /**
      * Renders the prompt a request would produce, without generating. Used by the template preview.
      * Returns null when no model is loaded or the template cannot be applied.
      */
-    fun previewPrompt(
+    override suspend fun previewPrompt(
         systemPrompt: String,
         prompt: String,
-        history: List<ChatTurn> = emptyList(),
-        choice: TemplateChoice = TemplateChoice.ModelDefault,
+        history: List<ChatTurn>,
+        choice: TemplateChoice,
     ): String? {
         hourglass?.let { return it.promptText(lastExchange(history), prompt) }
-        // Rendering the template touches the same context as generation, so it only runs when that
-        // context is free; the preview is optional and returning null is better than racing llama.cpp.
-        if (!nativeMutex.tryLock()) return null
-        try {
-            val session = handle
-            if (session == 0L) return null
-            val rendered = runCatching {
-                LlamaNative.nativeFormatPrompt(session, systemPrompt, buildMessages(prompt, history), templateName(choice))
-            }.getOrNull() ?: return null
-            return String(rendered, Charsets.UTF_8).takeIf { it.isNotEmpty() }
-        } finally {
-            nativeMutex.unlock()
+        return withContext(Dispatchers.Default) {
+            // Rendering the template touches the same context as generation, so it only runs when
+            // that context is free; the preview is optional and returning null is better than racing
+            // llama.cpp. Rendering runs on a background thread so the caller is never blocked.
+            if (!nativeMutex.tryLock()) return@withContext null
+            try {
+                val session = handle
+                if (session == 0L) return@withContext null
+                val rendered = runCatching {
+                    LlamaNative.nativeFormatPrompt(session, systemPrompt, buildMessages(prompt, history), templateName(choice))
+                }.getOrNull() ?: return@withContext null
+                String(rendered, Charsets.UTF_8).takeIf { it.isNotEmpty() }
+            } finally {
+                nativeMutex.unlock()
+            }
         }
     }
 

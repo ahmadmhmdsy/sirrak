@@ -431,6 +431,17 @@ fun ChatScreen(
             )
         }
 
+        // 2.9 (UI-7): the isolated model process stopped while answering (text saved) or before it
+        // began. This notice replaces the generic inline failure copy for a process-lost turn.
+        store.processLost?.let { lost ->
+            ModelProcessNotice(
+                partialSaved = lost.partialSaved,
+                busy = lost.recovering,
+                onContinue = { store.continueAfterProcessLoss(scope) },
+                onAskAgain = { store.askAgainAfterProcessLoss(scope) },
+            )
+        }
+
         Box(Modifier.weight(1f)) {
             if (store.items.isEmpty()) {
                 // The composer (meter, document scope, input) leaves a short reading area on a
@@ -765,6 +776,9 @@ fun ChatScreen(
                                     }
                                 }
                                 if (item.failed) {
+                                    // UI-7: a process-lost turn is presented by ModelProcessNotice above
+                                    // the transcript, never by the generic inline failure copy.
+                                    if (item.failureReason != ChatStore.PROCESS_LOST) {
                                     val reason = item.failureReason
                                     // B5-4: the sentence + remedy + action all come from the one
                                     // data-driven EngineReasons mapping below, shared with the engine
@@ -845,6 +859,7 @@ fun ChatScreen(
                                                 Text(stringResource(R.string.action_restore_previous_answer))
                                             }
                                         }
+                                    }
                                     }
                                 }
                             }

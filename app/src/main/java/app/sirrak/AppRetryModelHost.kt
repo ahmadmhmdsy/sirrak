@@ -6,10 +6,9 @@ import app.sirrak.core.models.ModelCatalogueProvider
 import app.sirrak.core.models.ModelFitEngine
 import app.sirrak.core.runtime.AppContext
 import app.sirrak.core.runtime.EngineStatus
-import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelStore
-import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.feature.chat.RetryCandidate
 import app.sirrak.feature.chat.RetryFit
 import app.sirrak.feature.chat.RetryModelHost
@@ -27,7 +26,7 @@ class AppRetryModelHost(private val context: AppContext) : RetryModelHost {
 
     private fun store() = context.service(ModelStore::class.java)
 
-    private fun engine() = context.service(InferenceEngine::class.java) as LlamaCppEngine
+    private fun engine() = context.service(ModelHost::class.java)
 
     private fun modelControl() = context.service(AppModelControlService::class.java)
 

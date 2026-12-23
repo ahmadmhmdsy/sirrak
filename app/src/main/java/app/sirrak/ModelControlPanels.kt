@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
@@ -43,14 +44,15 @@ import app.sirrak.core.runtime.DefaultSource
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.GenerationParams
 import app.sirrak.core.runtime.ModelFacts
+import app.sirrak.core.runtime.ModelHost
 import app.sirrak.core.runtime.PromptSource
 import app.sirrak.core.runtime.SamplingMode
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.TemplateChoice
 import app.sirrak.core.runtime.TemplateSource
-import app.sirrak.engine.llamacpp.LlamaCppEngine
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Settings > Model: the single UI for the M5 precedence layers.
@@ -66,9 +68,10 @@ import kotlin.math.roundToInt
 @Composable
 fun ModelControlSections(
     modelControl: AppModelControlService,
-    engine: LlamaCppEngine,
+    engine: ModelHost,
     settings: SettingsService,
 ) {
+    val scope = rememberCoroutineScope()
     val selected by modelControl.selectedModel.collectAsStateWithLifecycle()
     val status by engine.status.collectAsStateWithLifecycle()
     val overridesByModel by modelControl.modelSettingsState.collectAsStateWithLifecycle()
@@ -226,8 +229,10 @@ fun ModelControlSections(
             SettingsRow(
                 label = stringResource(R.string.model_template_preview),
                 onClick = {
-                    previewText = modelControl.previewPrompt(previewSample)
-                    previewOpen = true
+                    scope.launch {
+                        previewText = modelControl.previewPrompt(previewSample)
+                        previewOpen = true
+                    }
                 },
             )
             if (overrides?.template != null) {

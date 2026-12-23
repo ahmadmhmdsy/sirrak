@@ -20,6 +20,7 @@ import app.sirrak.core.design.SettingsNote
 import app.sirrak.core.design.SettingsPageScaffold
 import app.sirrak.core.design.SettingsRow
 import app.sirrak.core.design.SettingsSection
+import app.sirrak.core.design.SettingsSwitchRow
 import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.PageContribution
 import app.sirrak.core.runtime.PageIds
@@ -80,9 +81,22 @@ internal fun DiagnosticsSection(
     appLabel: String,
 ) {
     val context = LocalContext.current
+    val isolation = remember(context) { EngineIsolationPreference(context) }
+    // 2.9 (UI-7): the saved switch; the composition reads it on the next app start, never live.
+    var runModelSeparately by remember { mutableStateOf(isolation.enabled) }
     var outcome by remember { mutableStateOf<DiagnosticsShareOutcome?>(null) }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
         SettingsSection(title = stringResource(R.string.diagnostics_title)) {
+            SettingsSwitchRow(
+                label = stringResource(R.string.diagnostics_isolation_label),
+                checked = runModelSeparately,
+                onCheckedChange = { enabled ->
+                    runModelSeparately = enabled
+                    isolation.enabled = enabled
+                },
+                description = stringResource(R.string.diagnostics_isolation_helper),
+            )
+            SettingsNote(stringResource(R.string.diagnostics_isolation_next_open))
             SettingsRow(
                 label = stringResource(R.string.diagnostics_action),
                 onClick = {

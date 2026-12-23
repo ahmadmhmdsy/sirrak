@@ -300,4 +300,9 @@
     <string name="engine_hold_choose_another">Choose another model</string>
     <string name="engine_hold_try_again">Try it again</string>
     <string name="error_model_on_hold">The model is on hold after it closed the app. Try it again or choose another model.</string>
+    <!-- 2.9 (UI-7): the isolated model process stopped while answering (saved partial) or before it began. -->
+    <string name="process_lost_partial">The model stopped while answering. What it wrote is saved.</string>
+    <string name="process_lost_before_answer">The model stopped before it began answering.</string>
+    <string name="process_lost_continue">Continue</string>
+    <string name="process_lost_ask_again">Ask again</string>
 </resources>

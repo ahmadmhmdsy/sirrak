@@ -517,7 +517,14 @@ object AppComposition {
 
         // The engine is a host-level choice, not a feature: exactly one InferenceEngine provider is
         // installed, selected by config. Feature modules never name a concrete engine.
-        val enginePlugin = resolveEnginePlugin(application, config) { reason ->
+        // 2.9 (docs/90 §8): the isolated engine is chosen here, once, at app start. The switch is
+        // off by default (the device contract suite has not passed yet); see EngineIsolationPreference.
+        val isolationEnabled = EngineIsolationPreference(application).enabled
+        val enginePlugin = resolveEnginePlugin(
+            application = application,
+            config = config,
+            isolated = isolationEnabled,
+        ) { reason ->
             diagnosticsLog.recordEngineExit(reason)
         }
         val manifest: List<Plugin> = listOf(
@@ -624,10 +631,17 @@ object AppComposition {
     internal fun resolveEnginePlugin(
         application: Application,
         config: AppConfig,
+        isolated: Boolean = false,
         onEngineExit: (String) -> Unit = {},
-    ): Plugin =
-        when (val provider = config.engine.provider) {
-            LlamaCppEngine.ID -> LlamaCppPlugin(application, config, onEngineExit)
+    ): Plugin {
+        if (!BuildConfig.NATIVE_ENGINE_ENABLED && config.engine.provider == LlamaCppEngine.ID) {
+            // Step 15: a UI-only debug APK has no native engine; compose the demo engine instead.
+            Log.w(TAG, "native engine is not in this build (-PsirrakNativeEngine=false); using demo engine")
+            return DemoEnginePlugin(application)
+        }
+        val isolate = isolated && EngineIsolationPreference.isAllowlisted(config.engine.provider)
+        return when (val provider = config.engine.provider) {
+            LlamaCppEngine.ID -> LlamaCppPlugin(application, config, onEngineExit, isolated = isolate)
             DemoInferenceEngine.ID -> DemoEnginePlugin(application)
             else -> {
                 val message = "engine.provider='$provider' has no engine plugin in this build"
@@ -635,6 +649,7 @@ object AppComposition {
                 DemoEnginePlugin(application)
             }
         }
+    }
 
     /**
      * Applies `features.enabled`/`features.order` from the asset config to the compile-time manifest.

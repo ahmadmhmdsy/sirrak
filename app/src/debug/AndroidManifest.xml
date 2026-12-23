@@ -12,5 +12,11 @@
             android:excludeFromRecents="true"
             android:exported="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- 2.8 Arabic task harness (AC-11), debug builds only. Start it from adb with the "models" string extra. -->
+        <activity
+            android:name=".ArabicEvalActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

@@ -9,12 +9,15 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Log
+import app.sirrak.core.runtime.EngineCapabilities
 import app.sirrak.core.runtime.EngineChunk
 import app.sirrak.core.runtime.EngineReasons
 import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.InstalledModel
+import app.sirrak.core.runtime.TemplateChoice
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import java.io.File
 import kotlinx.coroutines.CancellationException as CancelCancellation
@@ -23,17 +26,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * ADR-4 spike, server half: llama.cpp lives in `<applicationId>:engine` (declared in this module's
- * manifest) behind a Messenger. A native abort in llama.cpp kills this process only; the UI process
- * stays alive, sees the binder die, shows [EngineReasons.PROCESS_LOST] and can retry into a fresh
- * engine process.
+ * 2.9 (docs/89 step 4a, docs/90): the engine process half of the isolated engine. It hosts
+ * `LlamaCppEngine` in `<applicationId>:engine` (declared in this module's manifest) and serves the
+ * request-id protocol in [EngineProtocol] over a [Messenger]. A native abort in llama.cpp kills this
+ * process only; the app process sees binder death as [EngineReasons.PROCESS_LOST] and can load again
+ * into a fresh process.
  *
- * The protocol is intentionally small (load, generate, stop, unload) and lives in [EngineWire]. This
- * service is not wired into the production composition yet - it is the feasibility half of ADR-4, and
- * the device test EngineIsolationDeviceTest in the app module is its evidence.
+ * State machine (docs/90 §6): idle (no model) → loading → ready | idle(failure); ready stays ready
+ * across a generation/prompt failure (only a failed LOAD or process death changes it); unload returns
+ * to idle. Load/unload are queued on a single state operation channel in arrival order so a fast
+ * unload-then-load sequence cannot overtake itself. Generation requests are superseded by id: the
+ * service answers only for the active generation id, and STOP names the id it stops.
+ *
+ * A separate process contains crashes. It is not a security sandbox: same uid, app-private service.
  */
 class IsolatedEngineService : Service() {
 
@@ -47,31 +57,110 @@ class IsolatedEngineService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val stateOps = Channel<StateOp>(Channel.UNLIMITED)
+    private val stateLoop = scope.launch {
+        for (op in stateOps) {
+            when (op) {
+                is StateOp.Load -> runLoad(op)
+                is StateOp.Unload -> runUnload(op)
+            }
+        }
+    }
+
+    @Volatile
     private var generation: Job? = null
 
+    @Volatile
+    private var activeGenerationId: Long = 0L
+
+    @Volatile
+    private var loadedModel: InstalledModel? = null
+
+    private sealed interface StateOp {
+        class Load(
+            val requestId: Long,
+            val model: InstalledModel,
+            val contextTokens: Int,
+            val reply: Messenger?,
+        ) : StateOp
+
+        class Unload(val requestId: Long, val reply: Messenger?) : StateOp
+    }
+
     private val handler = Handler(Looper.getMainLooper()) { message ->
+        // Message data is copied before any coroutine is launched: the Looper recycles the Message
+        // (and clears its Bundle) as soon as this handler returns.
+        val data = message.data
         when (message.what) {
-            // The data is copied before the coroutine is launched: the Looper recycles the Message
-            // (and clears its Bundle) as soon as this handler returns, so reading it later is a race.
-            EngineWire.MSG_LOAD -> {
-                val data = message.data
-                val path = data.getString(EngineWire.KEY_MODEL_PATH).orEmpty()
-                val name = data.getString(EngineWire.KEY_MODEL_NAME).orEmpty()
-                val reply = message.replyTo
-                scope.launch { loadModel(path, name, reply) }
+            EngineProtocol.MSG_HELLO -> {
+                val requestId = EngineWire.requestId(data)
+                val state = currentState()
+                send(message.replyTo, EngineProtocol.MSG_STATE) {
+                    EngineWire.putLoaded(this, requestId, state)
+                }
             }
 
-            EngineWire.MSG_GENERATE -> {
-                val data = message.data
-                val prompt = data.getString(EngineWire.KEY_PROMPT).orEmpty()
-                val history = EngineWire.decodeHistory(data)
-                val options = EngineWire.decodeOptions(data.getBundle(EngineWire.KEY_OPTIONS))
+            EngineProtocol.MSG_LOAD -> {
+                val request = EngineWire.readLoadRequest(data)
                 val reply = message.replyTo
-                scope.launch { generate(reply, prompt, history, options) }
+                if (request == null) {
+                    send(reply, EngineProtocol.MSG_LOAD_FAILED) {
+                        putLong(EngineProtocol.KEY_REQUEST_ID, EngineWire.requestId(data))
+                        EngineWire.putReason(this, EngineReasons.LOAD_FAILED)
+                    }
+                } else {
+                    stateOps.trySend(StateOp.Load(request.requestId, request.model, request.contextTokens, reply))
+                }
             }
-            EngineWire.MSG_STOP -> engine.stop()
-            EngineWire.MSG_UNLOAD -> engine.unload()
-            EngineWire.MSG_SIMULATE_CRASH -> simulateCrashIfDebuggable()
+
+            EngineProtocol.MSG_GENERATE -> {
+                val request = EngineWire.readGenerationRequest(data)
+                startGeneration(request, message.replyTo)
+            }
+
+            EngineProtocol.MSG_STOP -> {
+                val requestId = EngineWire.requestId(data)
+                // Only the named generation is stopped; a late stop for an old answer is ignored.
+                if (requestId == activeGenerationId) engine.stop()
+            }
+
+            EngineProtocol.MSG_UNLOAD -> {
+                val requestId = EngineWire.requestId(data)
+                val reply = message.replyTo
+                stopActiveGeneration()
+                stateOps.trySend(StateOp.Unload(requestId, reply))
+            }
+
+            EngineProtocol.MSG_SIMULATE_CRASH -> simulateCrashIfDebuggable()
+
+            EngineProtocol.MSG_TEMPLATES -> {
+                val requestId = EngineWire.requestId(data)
+                val reply = message.replyTo
+                scope.launch {
+                    val templates = runCatching { engine.builtinTemplates() }.getOrDefault(emptyList())
+                    send(reply, EngineProtocol.MSG_TEMPLATES_RESULT) {
+                        putLong(EngineProtocol.KEY_REQUEST_ID, requestId)
+                        EngineWire.putTemplates(this, templates)
+                    }
+                }
+            }
+
+            EngineProtocol.MSG_PREVIEW -> {
+                val request = EngineWire.readPreviewRequest(data)
+                val reply = message.replyTo
+                scope.launch {
+                    val choice = request.templateName
+                        ?.let { TemplateChoice.Builtin(it) }
+                        ?: TemplateChoice.ModelDefault
+                    val text = runCatching {
+                        engine.previewPrompt(request.systemPrompt, request.prompt, request.history, choice)
+                    }.getOrNull()
+                    send(reply, EngineProtocol.MSG_PREVIEW_RESULT) {
+                        EngineWire.putPreviewResult(this, request.requestId, text)
+                    }
+                }
+            }
+
             else -> Log.w(TAG, "unknown message " + message.what)
         }
         true
@@ -82,46 +171,101 @@ class IsolatedEngineService : Service() {
     override fun onBind(intent: Intent?): IBinder = messenger.binder
 
     override fun onDestroy() {
+        stateOps.close()
+        generation?.cancel()
+        activeGenerationId = 0L
+        stateLoop.cancel()
         scope.cancel()
         engine.close()
         super.onDestroy()
     }
 
-    private suspend fun loadModel(path: String, name: String, reply: Messenger?) {
-        val model = InstalledModel(
-            id = name,
-            displayName = name,
-            path = path,
-            sizeBytes = File(path).length(),
-            quantization = null,
-        )
-        engine.load(model)
+    private suspend fun runLoad(op: StateOp.Load) {
+        loadedModel = null
+        engine.load(op.model, op.contextTokens)
         val ready = engine.status.value is EngineStatus.Ready
-        send(reply, if (ready) EngineWire.MSG_LOADED else EngineWire.MSG_ERROR) {
-            putInt(EngineWire.KEY_PID, Process.myPid())
-            putString(EngineWire.KEY_PROCESS, processName())
-            if (!ready) putString(EngineWire.KEY_ERROR, EngineReasons.LOAD_FAILED)
+        if (ready) {
+            loadedModel = op.model
+            val state = currentState()
+            send(op.reply, EngineProtocol.MSG_LOADED) {
+                EngineWire.putLoaded(this, op.requestId, state)
+            }
+        } else {
+            val reason = (engine.status.value as? EngineStatus.Failed)?.reason
+                ?: EngineReasons.LOAD_FAILED
+            send(op.reply, EngineProtocol.MSG_LOAD_FAILED) {
+                putLong(EngineProtocol.KEY_REQUEST_ID, op.requestId)
+                EngineWire.putReason(this, reason)
+            }
         }
     }
 
-    private fun generate(
-        reply: Messenger?,
-        prompt: String,
-        history: List<app.sirrak.core.runtime.ChatTurn>,
-        options: app.sirrak.core.runtime.GenerationOptions,
-    ) {
-        if (reply == null) return
+    private suspend fun runUnload(op: StateOp.Unload) {
+        engine.unload()
+        loadedModel = null
+        send(op.reply, EngineProtocol.MSG_UNLOADED) {
+            putLong(EngineProtocol.KEY_REQUEST_ID, op.requestId)
+        }
+    }
+
+    private fun stopActiveGeneration() {
+        engine.stop()
         generation?.cancel()
+        generation = null
+        activeGenerationId = 0L
+    }
+
+    private fun startGeneration(request: EngineWire.GenerationRequest, reply: Messenger?) {
+        val requestId = request.requestId
+        // A new generation supersedes any previous one; the old id stops being accepted at once.
+        generation?.cancel()
+        engine.stop()
+        activeGenerationId = requestId
+        val pfd = request.payload
+        if (pfd == null) {
+            activeGenerationId = 0L
+            send(reply, EngineProtocol.MSG_GENERATION_FAILED) {
+                putLong(EngineProtocol.KEY_REQUEST_ID, requestId)
+                EngineWire.putReason(this, EngineReasons.GENERATION_FAILED)
+            }
+            return
+        }
+        if (reply == null) {
+            runCatching { pfd.close() }
+            activeGenerationId = 0L
+            return
+        }
         generation = scope.launch {
             try {
-                engine.stream(prompt, history, options).collect { chunk ->
+                val payload = withContext(Dispatchers.IO) {
+                    val bytes = try {
+                        readPayloadBytes(pfd)
+                    } finally {
+                        runCatching { pfd.close() }
+                    }
+                    EnginePayload.decode(bytes)
+                }
+                val flow = if (payload.images.isEmpty()) {
+                    engine.stream(payload.prompt, payload.history, payload.options)
+                } else {
+                    engine.streamWithImages(payload.prompt, payload.history, payload.images, payload.options)
+                }
+                flow.collect { chunk ->
+                    if (activeGenerationId != requestId) return@collect
                     when (chunk) {
-                        is EngineChunk.Delta -> send(reply, EngineWire.MSG_TOKEN) {
-                            putString(EngineWire.KEY_DELTA, chunk.text)
+                        is EngineChunk.Delta -> send(reply, EngineProtocol.MSG_TOKEN) {
+                            putLong(EngineProtocol.KEY_REQUEST_ID, requestId)
+                            putString(EngineProtocol.KEY_DELTA, chunk.text)
                         }
-                        is EngineChunk.Completed -> send(reply, EngineWire.MSG_DONE)
-                        is EngineChunk.Failed -> send(reply, EngineWire.MSG_ERROR) {
-                            putString(EngineWire.KEY_ERROR, chunk.reason)
+
+                        is EngineChunk.Completed -> send(reply, EngineProtocol.MSG_COMPLETED) {
+                            putLong(EngineProtocol.KEY_REQUEST_ID, requestId)
+                            EngineWire.putStats(this, chunk.stats)
+                        }
+
+                        is EngineChunk.Failed -> send(reply, EngineProtocol.MSG_GENERATION_FAILED) {
+                            putLong(EngineProtocol.KEY_REQUEST_ID, requestId)
+                            EngineWire.putReason(this, chunk.reason)
                         }
                     }
                 }
@@ -129,10 +273,59 @@ class IsolatedEngineService : Service() {
                 throw cancellation
             } catch (failure: Throwable) {
                 Log.e(TAG, "generation failed in the engine process", failure)
-                send(reply, EngineWire.MSG_ERROR) {
-                    putString(EngineWire.KEY_ERROR, EngineReasons.GENERATION_FAILED)
+                if (activeGenerationId == requestId) {
+                    send(reply, EngineProtocol.MSG_GENERATION_FAILED) {
+                        putLong(EngineProtocol.KEY_REQUEST_ID, requestId)
+                        EngineWire.putReason(this, EngineReasons.GENERATION_FAILED)
+                    }
                 }
+            } finally {
+                if (activeGenerationId == requestId) activeGenerationId = 0L
             }
+        }
+    }
+
+    private fun readPayloadBytes(pfd: ParcelFileDescriptor): ByteArray {
+        val input = ParcelFileDescriptor.AutoCloseInputStream(pfd)
+        return input.use { stream ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = stream.read(buffer)
+                if (read < 0) break
+                if (out.size() + read > EnginePayload.MAX_PAYLOAD_BYTES) {
+                    throw EnginePayloadException("generation payload exceeds limit")
+                }
+                out.write(buffer, 0, read)
+            }
+            out.toByteArray()
+        }
+    }
+
+    /** Bounded snapshot of what the service currently has, for HELLO and LOADED. */
+    private fun currentState(): EngineServiceState {
+        val model = loadedModel
+        val templates = runCatching { engine.builtinTemplates() }.getOrDefault(emptyList())
+        return if (model != null && engine.status.value is EngineStatus.Ready) {
+            EngineServiceState(
+                pid = Process.myPid(),
+                processName = processName(),
+                modelLoaded = true,
+                modelKey = model.id,
+                modelName = model.displayName,
+                facts = engine.modelFacts,
+                loadedContextTokens = engine.loadedContextTokens,
+                capabilities = engine.capabilities,
+                templates = templates,
+            )
+        } else {
+            EngineServiceState(
+                pid = Process.myPid(),
+                processName = processName(),
+                modelLoaded = false,
+                capabilities = EngineCapabilities.TextOnly,
+                templates = templates,
+            )
         }
     }
 
@@ -157,7 +350,7 @@ class IsolatedEngineService : Service() {
 
     private fun processName(): String =
         runCatching { File("/proc/self/cmdline").readText().substringBefore('\u0000') }
-            .getOrDefault(applicationContext.packageName + EngineWire.PROCESS_SUFFIX)
+            .getOrDefault(applicationContext.packageName + EngineProtocol.PROCESS_SUFFIX)
 
     private companion object {
         const val TAG = "SirrakEngineProcess"

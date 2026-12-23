@@ -47,7 +47,6 @@ import app.sirrak.core.runtime.ModelInfo
 import app.sirrak.core.runtime.ModelStore
 import app.sirrak.core.runtime.PageIds
 import app.sirrak.core.runtime.SettingsService
-import app.sirrak.engine.llamacpp.LlamaCppEngine
 import app.sirrak.engine.llamacpp.LlamaProjector
 import app.sirrak.feature.chat.engineFailureCopy
 import java.io.File
@@ -321,7 +320,7 @@ fun DemoEngineSettingsSection(engine: InferenceEngine) {
  */
 @Composable
 fun LlamaEngineSettingsSection(
-    engine: LlamaCppEngine,
+    engine: app.sirrak.core.runtime.ModelHost,
     store: ModelStore,
     modelControl: AppModelControlService,
     settings: SettingsService,
@@ -411,7 +410,13 @@ fun LlamaEngineSettingsSection(
                 } else {
                     SettingsRow(
                         label = stringResource(R.string.engine_load),
-                        onClick = { selected?.let { scope.launch { engine.load(it) } } },
+                        onClick = {
+                            selected?.let { model ->
+                                scope.launch {
+                                    engine.load(model, modelControl.requestedContextTokens(modelControl.keyFor(model)))
+                                }
+                            }
+                        },
                     )
                 }
                 SettingsDivider()

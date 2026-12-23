@@ -308,4 +308,9 @@
     <string name="engine_hold_choose_another">اختر نموذجًا آخر</string>
     <string name="engine_hold_try_again">جرّبه مرة أخرى</string>
     <string name="error_model_on_hold">النموذج موقوف مؤقتًا بعد أن أُغلق التطبيق. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>
+    <!-- 2.9 (UI-7): the isolated model process stopped while answering (saved partial) or before it began. -->
+    <string name="process_lost_partial">توقّف النموذج أثناء الإجابة. ما كُتب محفوظ.</string>
+    <string name="process_lost_before_answer">توقّف النموذج قبل أن يبدأ الإجابة.</string>
+    <string name="process_lost_continue">متابعة</string>
+    <string name="process_lost_ask_again">أعد السؤال</string>
 </resources>
