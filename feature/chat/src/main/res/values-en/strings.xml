@@ -163,7 +163,6 @@
     <string name="wait_speed">≈ %1$s tokens/s</string>
     <string name="wait_eta">≈ %1$ds left</string>
     <string name="wait_prefill_typical">preparing usually takes about %1$ds</string>
-    <string name="save_failed_banner">This conversation could not be saved on this device. Check free space, then retry or export it.</string>
     <string name="history_search_description">Search conversations</string>
     <string name="answer_language_mismatch">The answer came back in a different language than your question.</string>
     <string name="action_regenerate_arabic">Regenerate in Arabic</string>
@@ -255,4 +254,48 @@
     <string name="tools_desc_calculator">Arithmetic with + − × ÷ and parentheses; Arabic-Indic digits are accepted.</string>
     <string name="tools_desc_date">Hijri and Gregorian conversion by the arithmetic (tabular) calendar; it can differ by a day or two from a local sighting calendar.</string>
     <string name="tools_desc_units">Length, mass and temperature conversion with exact factors.</string>
+    <!-- 2.7.1: saving is never silent, and leaving never loses a message without asking -->
+    <string name="save_failed_full">Latest messages not saved: storage is full.</string>
+    <string name="save_failed_other">Latest messages not saved. They exist only on this screen.</string>
+    <string name="save_done">Chat saved.</string>
+    <string name="action_save_again">Save again</string>
+    <string name="action_saving">Saving…</string>
+    <string name="action_export_copy">Export a copy</string>
+    <string name="leave_unsaved_title">This chat isn\'t saved</string>
+    <string name="leave_unsaved_body">If you leave now, you lose the unsaved part.</string>
+    <string name="action_leave_unsaved">Leave without saving</string>
+    <string name="space_low">Little space left (%1$s). New messages may not be saved.</string>
+    <string name="action_manage_storage">Manage storage</string>
+    <string name="action_later">Later</string>
+    <string name="change_failed_full">Change not saved: storage is full.</string>
+    <string name="change_failed">Change not saved. Try again.</string>
+    <string name="delete_failed">The chat could not be deleted. Try again.</string>
+    <string name="history_import_disk_full">Chat not imported: storage is full.</string>
+    <plurals name="history_unfinished">
+        <item quantity="one">We found %1$d chat that had not finished saving.</item>
+        <item quantity="other">We found %1$d chats that had not finished saving.</item>
+    </plurals>
+    <plurals name="history_unreadable">
+        <item quantity="one">%1$d chat could not be read. We kept its file.</item>
+        <item quantity="other">%1$d chats could not be read. We kept their files.</item>
+    </plurals>
+    <string name="action_restore">Restore</string>
+    <string name="history_restored_copy">%1$s (restored copy)</string>
+    <string name="history_restore_incomplete">Some were not restored. Free some space, then try again.</string>
+    <string name="history_discard_title">Delete what had not finished saving?</string>
+    <string name="history_discard_body">It cannot be restored afterwards. Your saved chats stay.</string>
+    <!-- 2.7.1 (UI-2, UI-3): a model held after the app closed inside it; recovery is a choice, not a dismiss -->
+    <string name="engine_hold_loading_title">Sirrak closed while loading the model</string>
+    <string name="engine_hold_loading_body">We did not reload %1$s automatically. Your saved chats are still here.</string>
+    <string name="engine_hold_loading_memory_body">This model may be too large for this phone\'s memory. We did not reload %1$s automatically. Your saved chats are still here.</string>
+    <string name="engine_hold_answering">Sirrak closed while writing the answer.</string>
+    <string name="engine_hold_question_saved">Your question is saved.</string>
+    <string name="engine_hold_memory">This model may be too large for this phone\'s memory.</string>
+    <string name="engine_hold_unexpected_loading">Sirrak closed unexpectedly while loading the model</string>
+    <string name="engine_hold_unexpected_answering">Sirrak closed unexpectedly while writing the answer.</string>
+    <string name="engine_hold_repeated">Sirrak closed again while trying the same model.</string>
+    <string name="engine_hold_ask_again">Ask again</string>
+    <string name="engine_hold_choose_another">Choose another model</string>
+    <string name="engine_hold_try_again">Try it again</string>
+    <string name="error_model_on_hold">The model is on hold after it closed the app. Try it again or choose another model.</string>
 </resources>

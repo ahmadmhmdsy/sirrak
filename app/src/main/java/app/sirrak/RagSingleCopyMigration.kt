@@ -5,6 +5,7 @@ import app.sirrak.core.rag.RagOrigin
 import app.sirrak.media.FileMediaStore
 import app.sirrak.media.MediaKind
 import app.sirrak.media.MediaRecord
+import app.sirrak.storage.AtomicFiles
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
@@ -37,6 +38,7 @@ class RagSingleCopyMigration(
 ) {
 
     private val journalFile = File(File(rootDir, FileRagStore.ROOT_DIR), JOURNAL_FILE)
+    private val files = AtomicFiles()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -210,17 +212,7 @@ class RagSingleCopyMigration(
     }
 
     private fun writeJournal(dto: JournalDto) {
-        journalFile.parentFile?.mkdirs()
-        val temp = File(journalFile.parentFile, journalFile.name + ".tmp")
-        try {
-            temp.writeText(json.encodeToString(dto))
-            if (!temp.renameTo(journalFile)) {
-                journalFile.delete()
-                temp.renameTo(journalFile)
-            }
-        } finally {
-            temp.delete()
-        }
+        files.write(journalFile, json.encodeToString(dto))
     }
 
     @Serializable

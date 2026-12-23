@@ -97,7 +97,8 @@ Runs the local half of `docs/27-sirrak-launch-checklist.md` in order and writes
 5. `validate-store.ps1`;
 6. `build-site.ps1` + `validate-site.ps1` (the generated site must be complete and match the data);
 7. `ui-regression.ps1` when the serial is online (skip with `-SkipEmulator`);
-8. pass/fail summary and exit code. `-SkipBuild` re-verifies existing artifacts without rebuilding.
+8. summary and exit code: 0 every gate passed, 1 a gate failed, 2 INCOMPLETE because a gate was skipped.
+   `-SkipBuild` re-verifies existing artifacts without rebuilding; that run is not release evidence.
 
 ```powershell
 pwsh -File scripts/release-check.ps1

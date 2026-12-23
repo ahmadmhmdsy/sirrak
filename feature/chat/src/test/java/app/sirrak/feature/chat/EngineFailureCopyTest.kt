@@ -28,6 +28,8 @@ class EngineFailureCopyTest {
         EngineReasons.VISION_IMAGE_FAILED,
         EngineReasons.RAG_NO_SOURCES,
         EngineReasons.PROCESS_LOST,
+        // 2.7.1 (UI-2): a question typed while the model is held; the notice carries the choices.
+        EngineReasons.MODEL_ON_HOLD,
     )
 
     @Test

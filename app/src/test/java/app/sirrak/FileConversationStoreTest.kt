@@ -51,14 +51,12 @@ class FileConversationStoreTest {
     }
 
     @Test
-    fun `only the newest turns are kept when the conversation grows`() {
+    fun `every turn is kept when the conversation grows`() {
         val many = (1..ConversationStore.MAX_TURNS + 20).map { ChatTurn(Role.USER, "t$it") }
 
         store().save(many)
 
-        val loaded = store().load()
-        assertEquals(ConversationStore.MAX_TURNS, loaded.size)
-        assertEquals("t" + (many.size - ConversationStore.MAX_TURNS + 1), loaded.first().text)
+        assertEquals(many, store().load())
     }
 
     @Test

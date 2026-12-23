@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenTitle
+import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.runtime.ConversationExport
 import app.sirrak.core.runtime.ConversationSummary
@@ -96,6 +97,9 @@ fun ConversationHistory(
     var historyMenuOpen by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importFailure by remember { mutableStateOf<ConversationImportRejection?>(null) }
+    // 2.7.1: a restore that could not bring everything back, and the pending "delete them" question.
+    var restoreFailed by remember { mutableStateOf(false) }
+    var discarding by remember { mutableStateOf(false) }
     val importScope = rememberCoroutineScope()
     val importPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -119,10 +123,15 @@ fun ConversationHistory(
                             context.getString(R.string.history_import_done, result.messageCount),
                             Toast.LENGTH_SHORT,
                         ).show()
-                        if (store.openConversation(result.conversationId)) {
-                            onOpened()
-                        } else {
-                            importFailure = ConversationImportRejection.BUSY
+                        when {
+                            store.streaming -> importFailure = ConversationImportRejection.BUSY
+                            else -> store.leaveSafely {
+                                if (store.openConversation(result.conversationId)) {
+                                    onOpened()
+                                } else {
+                                    openFailure = OpenFailure(result.conversationId, busy = store.streaming)
+                                }
+                            }
                         }
                     }
                     is ConversationImportResult.Rejected -> {
@@ -200,8 +209,10 @@ fun ConversationHistory(
             Spacer(Modifier.weight(1f))
             IconButton(
                 onClick = {
-                    store.newConversation()
-                    onOpened()
+                    store.leaveSafely {
+                        store.newConversation()
+                        onOpened()
+                    }
                 },
             ) {
                 Icon(
@@ -258,6 +269,23 @@ fun ConversationHistory(
             },
             shape = RoundedCornerShape(14.dp),
         )
+
+        if (!store.unfinishedChats.isEmpty) {
+            val copyTitle = stringResource(R.string.history_restored_copy)
+            UnfinishedChatsNotice(
+                found = store.unfinishedChats,
+                busy = store.recovering,
+                restoreFailed = restoreFailed,
+                onRestore = {
+                    importScope.launch {
+                        restoreFailed = !store.restoreUnfinished { title -> copyTitle.format(title) }
+                        revision++
+                    }
+                },
+                onDelete = { discarding = true },
+                onDismiss = { importScope.launch { store.dismissUnfinished() } },
+            )
+        }
 
         openFailure?.let { failure ->
             Column(
@@ -353,11 +381,19 @@ fun ConversationHistory(
                         fallbackTitle = fallbackTitle,
                         onOpen = {
                             // P1-13: a dead tap is a bug; report the reason and keep an exit door.
-                            if (store.openConversation(summary.id)) {
-                                openFailure = null
-                                onOpened()
+                            val open = {
+                                if (store.openConversation(summary.id)) {
+                                    openFailure = null
+                                    onOpened()
+                                } else {
+                                    openFailure = OpenFailure(summary.id, busy = store.streaming)
+                                }
+                            }
+                            // A running answer refuses the switch, and the open chat is not left.
+                            if (store.streaming || summary.id == store.conversationId) {
+                                open()
                             } else {
-                                openFailure = OpenFailure(summary.id, busy = store.streaming)
+                                store.leaveSafely(proceed = open)
                             }
                         },
                         onConfigure = { configuring = summary },
@@ -390,21 +426,40 @@ fun ConversationHistory(
             fallbackTitle = fallbackTitle,
             onDismiss = { renaming = null },
             onSave = { title ->
-                store.renameConversation(renameTarget.id, title)
-                renaming = null
-                revision++
+                store.renameConversation(renameTarget.id, title).also {
+                    if (it == SaveResult.Saved) {
+                        renaming = null
+                        revision++
+                    }
+                }
             },
         )
     }
 
     val deleteTarget = deleting
     if (deleteTarget != null) {
-        DeleteConversationDialog(
+        var failed by remember(deleteTarget.id) { mutableStateOf(false) }
+        DeleteDialog(
+            title = stringResource(R.string.delete_title),
+            body = stringResource(if (failed) R.string.delete_failed else R.string.delete_body),
             onDismiss = { deleting = null },
             onConfirm = {
-                store.deleteConversation(deleteTarget.id)
-                deleting = null
+                failed = !store.deleteConversation(deleteTarget.id)
+                if (!failed) deleting = null
                 revision++
+            },
+        )
+    }
+
+    if (discarding) {
+        DeleteDialog(
+            title = stringResource(R.string.history_discard_title),
+            body = stringResource(R.string.history_discard_body),
+            onDismiss = { discarding = false },
+            onConfirm = {
+                discarding = false
+                restoreFailed = false
+                importScope.launch { store.discardUnfinished() }
             },
         )
     }
@@ -547,8 +602,12 @@ private fun RenameConversationDialog(
     summary: ConversationSummary,
     fallbackTitle: String,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
+    onSave: suspend (String) -> SaveResult,
 ) {
+    val scope = rememberCoroutineScope()
+    var result by remember(summary.id) { mutableStateOf<SaveResult?>(null) }
+    var busy by remember(summary.id) { mutableStateOf(false) }
+    val failure = changeFailure(result)
     var value by remember(summary.id) {
         mutableStateOf(summary.title ?: summary.derivedTitle ?: fallbackTitle)
     }
@@ -561,11 +620,23 @@ private fun RenameConversationDialog(
                 onValueChange = { value = it },
                 singleLine = true,
                 placeholder = { Text(stringResource(R.string.rename_hint)) },
+                isError = failure != null,
+                supportingText = failure?.let { { Text(it, modifier = Modifier.statusLiveRegion()) } },
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(value) }) {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    busy = true
+                    result = null
+                    scope.launch {
+                        result = onSave(value)
+                        busy = false
+                    }
+                },
+            ) {
                 Text(stringResource(R.string.action_save))
             }
         },
@@ -594,6 +665,9 @@ private fun ConversationSettingsDialog(
     var stops by remember(summary.id) {
         mutableStateOf(existing?.overrides?.stop.orEmpty().joinToString("\n"))
     }
+    val scope = rememberCoroutineScope()
+    var result by remember(summary.id) { mutableStateOf<SaveResult?>(null) }
+    var busy by remember(summary.id) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.conversation_settings)) },
@@ -617,10 +691,19 @@ private fun ConversationSettingsDialog(
                     label = { Text(stringResource(R.string.conversation_stop_sequences)) },
                     placeholder = { Text(stringResource(R.string.conversation_stop_hint)) },
                 )
+                changeFailure(result)?.let { failure ->
+                    AnnounceOnce(failure)
+                    Text(
+                        text = failure,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
+                enabled = !busy,
                 onClick = {
                     val parsedStops = stops.lineSequence()
                         .map { it.trim() }
@@ -630,12 +713,17 @@ private fun ConversationSettingsDialog(
                     val base = existing?.overrides ?: GenerationOverrides()
                     val overrides = base.copy(stop = parsedStops.takeIf { it.isNotEmpty() })
                         .takeIf { !it.isEmpty() }
-                    store.updateConversationConfig(
-                        id = summary.id,
-                        systemPrompt = prompt.trim().ifEmpty { null },
-                        overrides = overrides,
-                    )
-                    onSaved()
+                    busy = true
+                    result = null
+                    scope.launch {
+                        result = store.updateConversationConfig(
+                            id = summary.id,
+                            systemPrompt = prompt.trim().ifEmpty { null },
+                            overrides = overrides,
+                        )
+                        busy = false
+                        if (result == SaveResult.Saved) onSaved()
+                    }
                 },
             ) {
                 Text(stringResource(R.string.action_save))
@@ -650,11 +738,11 @@ private fun ConversationSettingsDialog(
 }
 
 @Composable
-private fun DeleteConversationDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+private fun DeleteDialog(title: String, body: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.delete_title)) },
-        text = { Text(stringResource(R.string.delete_body)) },
+        title = { Text(title) },
+        text = { Text(body, modifier = Modifier.statusLiveRegion()) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(
@@ -682,4 +770,5 @@ private fun ConversationImportRejection.importSentence(): Int = when (this) {
     ConversationImportRejection.NO_LIBRARY -> R.string.history_import_unavailable
     ConversationImportRejection.BUSY -> R.string.history_import_busy
     ConversationImportRejection.SAVE_FAILED -> R.string.history_import_failed
+    ConversationImportRejection.DISK_FULL -> R.string.history_import_disk_full
 }

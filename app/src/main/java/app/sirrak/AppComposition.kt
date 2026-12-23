@@ -15,6 +15,7 @@ import app.sirrak.core.runtime.ComposerTextRequests
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.ContextWindowProvider
 import app.sirrak.core.runtime.ConversationLibrary
+import app.sirrak.core.runtime.ConversationRecovery
 import app.sirrak.core.runtime.GenerationContinuation
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelIdentity
@@ -141,12 +142,22 @@ object AppComposition {
             owner = "host:diagnostics",
         )
         diagnosticsService.recordStart(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.STORE)
+        // M7: attachment bytes and metadata live in app-private storage, one directory per
+        // conversation. The chat feature only sees the AttachmentStore seam.
+        val attachmentStore = FileAttachmentStore(application.filesDir)
         // M6: the conversation library owns durability. The M3 single file is imported once on first
         // read and kept as conversation.json.migrated, so a rollback is a file rename (doc 20).
+        // It is also the recovery: only it knows which files a stopped process left half written.
+        val conversationLibrary = FileConversationLibrary(application.filesDir, attachments = attachmentStore)
         context.provideService(
             ConversationLibrary::class.java,
-            FileConversationLibrary(application.filesDir),
+            conversationLibrary,
             owner = "host:conversations",
+        )
+        context.provideService(
+            ConversationRecovery::class.java,
+            conversationLibrary,
+            owner = "host:conversation-recovery",
         )
         // The chat meter must know the window the engine was actually loaded with, not the model's
         // training maximum: config is the one owner of that number.
@@ -165,10 +176,6 @@ object AppComposition {
             FingerprintModelIdentity(File(application.filesDir, "model_keys.json")),
             owner = "host:model-identity",
         )
-        // M7: attachment bytes and metadata live in app-private storage, one directory per
-        // conversation. The chat feature only sees the AttachmentStore seam; the scheduler (M8) and
-        // vision (M9) pipelines receive the same handle later.
-        val attachmentStore = FileAttachmentStore(application.filesDir)
         context.provideService(AttachmentStore::class.java, attachmentStore, owner = "host:attachments")
         // M10: one host-owned channel from any feature to the chat composer. The voice feature
         // appends transcripts; the chat screen drains them. Neither feature imports the other.
@@ -510,7 +517,9 @@ object AppComposition {
 
         // The engine is a host-level choice, not a feature: exactly one InferenceEngine provider is
         // installed, selected by config. Feature modules never name a concrete engine.
-        val enginePlugin = resolveEnginePlugin(application, config)
+        val enginePlugin = resolveEnginePlugin(application, config) { reason ->
+            diagnosticsLog.recordEngineExit(reason)
+        }
         val manifest: List<Plugin> = listOf(
             LibraryPlugin(application, rag = ragRepository),
             enginePlugin,
@@ -534,6 +543,12 @@ object AppComposition {
                 language = settingsService.language,
                 // 2.0 B1: bounded continuation of an already-streaming answer.
                 continuation = generationContinuation,
+                // 2.7.1: an unknown free size (0) is not "full", so it stays silent.
+                freeBytes = { AndroidStorageProbe(application.filesDir).freeBytes().takeIf { it > 0 } },
+                onSaveFailure = { diagnosticsLog.recordSaveFailure("conversations", it) },
+                // 2.7.1 (UI-2, D-2): "Get a model" only when no model is selected, so a held model
+                // never looks deleted.
+                selectedModel = modelStore.selected,
             ),
             SettingsPlugin(),
             // 2.4.0: the opt-in update check door and page; off by default.
@@ -606,9 +621,13 @@ object AppComposition {
      * Picks the engine plugin for [config]. A typo cannot silently produce two InferenceEngine
      * providers: unknown ids fall back to the demo engine in release, and fail loudly in debug.
      */
-    internal fun resolveEnginePlugin(application: Application, config: AppConfig): Plugin =
+    internal fun resolveEnginePlugin(
+        application: Application,
+        config: AppConfig,
+        onEngineExit: (String) -> Unit = {},
+    ): Plugin =
         when (val provider = config.engine.provider) {
-            LlamaCppEngine.ID -> LlamaCppPlugin(application, config)
+            LlamaCppEngine.ID -> LlamaCppPlugin(application, config, onEngineExit)
             DemoInferenceEngine.ID -> DemoEnginePlugin(application)
             else -> {
                 val message = "engine.provider='$provider' has no engine plugin in this build"

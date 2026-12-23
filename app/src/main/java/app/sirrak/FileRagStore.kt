@@ -4,12 +4,14 @@ import app.sirrak.core.rag.RagChunk
 import app.sirrak.core.rag.RagDocument
 import app.sirrak.core.rag.RagDocumentStatus
 import app.sirrak.core.rag.RagOrigin
+import app.sirrak.storage.AtomicFiles
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.io.InputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -42,6 +44,7 @@ class RagStorageException(message: String, cause: Throwable? = null) : Exception
  */
 class FileRagStore(rootDir: File) {
 
+    private val files = AtomicFiles()
     private val root = File(rootDir, ROOT_DIR)
     private val documentsDir = File(root, DOCUMENTS_DIR)
     private val json = Json {
@@ -287,23 +290,16 @@ class FileRagStore(rootDir: File) {
     }
 
     private fun writeAtomically(target: File, content: String) {
-        val temp = File(target.parentFile, target.name + TEMP_SUFFIX)
         try {
-            temp.parentFile?.mkdirs()
-            temp.writeText(content)
-            if (!replace(temp, target)) throw RagStorageException("could not commit " + target.name)
-        } catch (error: Throwable) {
-            temp.delete()
-            throw error
+            files.write(target, content)
+        } catch (error: IOException) {
+            throw RagStorageException("could not commit " + target.name, error)
         }
     }
 
-    /** Rename is atomic on the same filesystem; fall back to delete+rename for stubborn files. */
-    private fun replace(temp: File, target: File): Boolean {
-        if (temp.renameTo(target)) return true
-        target.delete()
-        return temp.renameTo(target)
-    }
+    /** Puts a filled temp file in place; a refusal leaves the previous file untouched. */
+    private fun replace(temp: File, target: File): Boolean =
+        runCatching { files.commit(temp, target) }.isSuccess
 
     private fun sanitiseExtension(extension: String): String {
         val lowered = extension.lowercase().filter { it.isLetterOrDigit() }

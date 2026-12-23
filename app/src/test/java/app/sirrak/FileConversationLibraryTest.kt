@@ -357,7 +357,7 @@ class FileConversationLibraryTest {
     }
 
     @Test
-    fun `only the newest turns are kept when a conversation grows past the cap`() {
+    fun `every turn is kept when a conversation grows past what the engine is sent`() {
         val library = library()
         val created = library.create()
         val many = (1..ConversationStore.MAX_TURNS + 20).map { ChatTurn(Role.USER, "t" + it) }
@@ -366,8 +366,8 @@ class FileConversationLibraryTest {
         assertTrue(library.save(current.copy(turns = many)))
 
         val loaded = library.find(created.id)!!
-        assertEquals(ConversationStore.MAX_TURNS, loaded.turns.size)
-        assertEquals("t" + (ConversationStore.MAX_TURNS + 20), loaded.turns.last().text)
+        assertEquals(many, loaded.turns)
+        assertEquals(many.size, library().find(created.id)!!.turns.size)
     }
 
     // ---- B2/B3 persistence and the C1-O1 index cache ----------------------------------------

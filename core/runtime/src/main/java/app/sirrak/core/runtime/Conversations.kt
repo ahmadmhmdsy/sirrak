@@ -74,6 +74,9 @@ data class ConversationSummary(
  * feature depends on this seam only, so storage (a directory of JSON files today, a database later)
  * can change without touching conversation logic. The M3 ConversationStore seam stays for previews
  * and tests, but the app composes this library.
+ *
+ * A write has three outcomes and they must stay apart: true is on disk, false means the id is unknown
+ * (nothing was lost), and an IOException means the content is not on disk and the list is unchanged.
  */
 interface ConversationLibrary {
     /** Newest first. */
@@ -81,13 +84,13 @@ interface ConversationLibrary {
 
     fun find(id: String): Conversation?
 
-    /** Creates and persists an empty conversation with a fresh stable id. */
+    /** Creates an empty conversation with a fresh stable id; never fails, since it holds nothing yet. */
     fun create(title: String? = null): Conversation
 
-    /** Replaces the stored transcript; false when the id is unknown. */
+    /** Replaces the stored transcript; false when the id is unknown, IOException when it failed. */
     fun save(conversation: Conversation): Boolean
 
-    /** Sets or clears the explicit title; false when the id is unknown. */
+    /** Sets or clears the explicit title; false when the id is unknown, IOException when it failed. */
     fun rename(id: String, title: String?): Boolean
 
     /** Removes the conversation and falls back to the newest remaining active id. */
@@ -113,6 +116,32 @@ interface ConversationLibrary {
                 summary.preview.contains(needle, ignoreCase = true)
         }
     }
+}
+
+/** Chats an earlier process was still writing when it stopped, as counts for the history notice. */
+data class UnfinishedChats(val recoverable: Int = 0, val unreadable: Int = 0) {
+    val isEmpty: Boolean get() = recoverable == 0 && unreadable == 0
+}
+
+/**
+ * Finds what a stopped process left half saved. A leftover may belong to a chat the user deleted, so
+ * nothing is brought back without asking. Every call reads files: keep it off the main thread.
+ */
+interface ConversationRecovery {
+    fun unfinished(): UnfinishedChats
+
+    /**
+     * Brings the readable leftovers back and returns what is still left (a full disk can keep some).
+     * Where a chat has two different versions the newer keeps its place and the older becomes a copy
+     * named by [copyTitle]; the chat [openId] is on screen, so there the leftover becomes the copy.
+     */
+    fun restoreUnfinished(openId: String?, copyTitle: (String) -> String): UnfinishedChats
+
+    /** Deletes the readable leftovers for good. */
+    fun discardUnfinished()
+
+    /** Keeps the unreadable files but stops reporting them. */
+    fun keepUnreadable()
 }
 
 /**

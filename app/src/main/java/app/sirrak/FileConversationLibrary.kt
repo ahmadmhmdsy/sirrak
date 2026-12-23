@@ -3,19 +3,23 @@ package app.sirrak
 import android.util.Log
 import app.sirrak.core.runtime.Attachment
 import app.sirrak.core.runtime.AttachmentKind
+import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.AttemptStats
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.Citation
 import app.sirrak.core.runtime.Conversation
 import app.sirrak.core.runtime.ConversationLibrary
-import app.sirrak.core.runtime.ConversationStore
+import app.sirrak.core.runtime.ConversationRecovery
 import app.sirrak.core.runtime.ConversationSearch
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.ConversationTitles
 import app.sirrak.core.runtime.GenerationOverrides
 import app.sirrak.core.runtime.PreviousAttempt
 import app.sirrak.core.runtime.Role
+import app.sirrak.core.runtime.UnfinishedChats
+import app.sirrak.storage.AtomicFiles
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -39,8 +43,12 @@ import kotlinx.serialization.json.put
  * database can replace it without touching the chat feature.
  *
  * Durability rules:
- * - every write is atomic (temp file beside the target, then rename); a kill mid-write leaves the
- *   previous transcript intact;
+ * - every write goes through [AtomicFiles]; whatever fails, the previous transcript is intact;
+ * - a transcript that could not be written throws an IOException and changes nothing in memory, so
+ *   the list never shows a state the disk does not have. The one exception is [create]: an empty
+ *   chat holds nothing to lose, so it is registered anyway and its first save reports the failure;
+ * - a temp file an earlier process left behind is offered to the user ([ConversationRecovery]), never
+ *   dropped on the quiet, because it can be the only copy of a chat;
  * - the index is an optimisation and an active-id record, not the source of truth: on load the
  *   transcript files are scanned and the index is rebuilt from them, so a corrupt index loses no
  *   conversation;
@@ -55,7 +63,10 @@ class FileConversationLibrary(
     dir: File,
     private val clock: () -> Long = System::currentTimeMillis,
     private val nextId: () -> String = { "c-" + UUID.randomUUID().toString().replace("-", "").take(12) },
-) : ConversationLibrary {
+    /** Copies the files of a chat that recovery keeps as a second version; null copies text only. */
+    private val attachments: AttachmentStore? = null,
+    private val files: AtomicFiles = AtomicFiles(sweepLeftovers = false),
+) : ConversationLibrary, ConversationRecovery {
 
     private val conversationsDir = File(dir, CONVERSATIONS_DIR)
     private val indexFile = File(conversationsDir, INDEX_FILE)
@@ -70,6 +81,9 @@ class FileConversationLibrary(
     private val entries = LinkedHashMap<String, EntryDto>()
     private var active: String? = null
     private var initialized = false
+
+    /** Temp files that were already there when this process started; a write in progress is not one. */
+    private var leftovers: List<File> = emptyList()
 
     // A-3: search used to read and decode every transcript on every query. The corpus now caches the
     // two fields search can match (title and turn texts) per conversation, is invalidated by every
@@ -113,9 +127,13 @@ class FileConversationLibrary(
             createdAt = now,
             updatedAt = now,
         )
-        writeConversationLocked(conversation)
+        try {
+            writeConversationLocked(conversation)
+        } catch (error: IOException) {
+            Log.w(TAG, "the empty chat " + id + " is not on disk yet", error)
+        }
         entries[id] = entryOf(conversation)
-        putCorpusLocked(id, SearchCorpus(null, emptyList()))
+        putCorpusLocked(id, SearchCorpus(conversation.title, emptyList()))
         persistIndexLocked()
         conversation
     }
@@ -127,13 +145,9 @@ class FileConversationLibrary(
             title = normaliseTitle(conversation.title),
             updatedAt = clock(),
             // A message may carry only attachments (a pasted file with no question); keep it.
-            turns = conversation.turns
-                .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
-                .takeLast(ConversationStore.MAX_TURNS),
+            turns = conversation.turns.filter { it.text.isNotBlank() || it.attachments.isNotEmpty() },
         )
-        writeConversationLocked(cleaned)
-        entries[cleaned.id] = entryOf(cleaned)
-        putCorpusLocked(cleaned.id, SearchCorpus(cleaned.title, cleaned.turns.map { it.text }.filter { it.isNotEmpty() }))
+        storeLocked(cleaned)
         persistIndexLocked()
         true
     }
@@ -141,19 +155,23 @@ class FileConversationLibrary(
     override fun rename(id: String, title: String?): Boolean = synchronized(lock) {
         ensureLoadedLocked()
         val conversation = readConversationLocked(id) ?: return@synchronized false
-        val renamed = conversation.copy(title = normaliseTitle(title), updatedAt = clock())
-        writeConversationLocked(renamed)
-        entries[id] = entryOf(renamed)
-        putCorpusLocked(id, SearchCorpus(renamed.title, renamed.turns.map { it.text }.filter { it.isNotEmpty() }))
+        storeLocked(conversation.copy(title = normaliseTitle(title), updatedAt = clock()))
         persistIndexLocked()
         true
     }
 
     override fun delete(id: String): Boolean = synchronized(lock) {
         ensureLoadedLocked()
-        if (entries.remove(id) == null) return@synchronized false
+        if (!entries.containsKey(id)) return@synchronized false
+        val file = transcriptFile(id)
+        // A chat whose file is still there would come back at the next start, so it stays listed.
+        if (file.exists() && !file.delete()) return@synchronized false
+        entries.remove(id)
         searchCorpus.remove(id)?.let { searchCorpusChars -= it.charCount }
-        transcriptFile(id).delete()
+        // Deleted means deleted: no unfinished copy may bring the chat back.
+        conversationsDir.listFiles { temp -> AtomicFiles.isTempOf(temp.name, file.name) }
+            ?.forEach { it.delete() }
+        leftovers = leftovers.filter { it.exists() }
         if (active == id) active = sortedEntriesLocked().firstOrNull()?.id
         persistIndexLocked()
         true
@@ -172,12 +190,113 @@ class FileConversationLibrary(
         true
     }
 
+    // ---- recovery ----------------------------------------------------------------------------
+
+    /** One readable leftover, decoded when asked for so a start never pays for it. */
+    private class Unfinished(val file: File, val conversation: Conversation)
+
+    override fun unfinished(): UnfinishedChats = synchronized(lock) {
+        ensureLoadedLocked()
+        val (readable, unreadable) = scanLeftoversLocked()
+        UnfinishedChats(readable.map { it.conversation.id }.distinct().size, unreadable.size)
+    }
+
+    override fun restoreUnfinished(openId: String?, copyTitle: (String) -> String): UnfinishedChats =
+        synchronized(lock) {
+            ensureLoadedLocked()
+            // Oldest first, so with several leftovers of one chat the newest ends up under its id.
+            scanLeftoversLocked().first.sortedBy { it.conversation.updatedAt }.forEach { item ->
+                try {
+                    restoreLocked(item.conversation, openId, copyTitle)
+                    item.file.delete()
+                } catch (error: IOException) {
+                    Log.w(TAG, "could not restore " + item.file.name, error)
+                }
+            }
+            persistIndexLocked()
+            unfinished()
+        }
+
+    override fun discardUnfinished() = synchronized(lock) {
+        ensureLoadedLocked()
+        scanLeftoversLocked().first.forEach { it.file.delete() }
+    }
+
+    override fun keepUnreadable() = synchronized(lock) {
+        ensureLoadedLocked()
+        scanLeftoversLocked().second.forEach { file ->
+            // Kept for the user under a name no later start asks about again.
+            file.renameTo(File(conversationsDir, file.name.removeSuffix(AtomicFiles.TEMP_SUFFIX) + UNREADABLE_SUFFIX))
+        }
+    }
+
+    /**
+     * Splits the leftovers into readable and unreadable, and removes the ones that hold nothing the
+     * saved chats do not have: an empty draft, an identical or older version, or a half-written file
+     * of a chat whose saved version is fine.
+     */
+    private fun scanLeftoversLocked(): Pair<List<Unfinished>, List<File>> {
+        val readable = ArrayList<Unfinished>()
+        val unreadable = ArrayList<File>()
+        leftovers = leftovers.filter { it.isFile }
+        leftovers.forEach { file ->
+            val id = file.name.substringBefore(".json")
+            val saved = readConversationLocked(id)
+            val found = runCatching { decodeConversationLocked(file.readText()).copy(id = id) }.getOrNull()
+            when {
+                found == null -> if (saved != null || file.length() == 0L) file.delete() else unreadable += file
+                isEmpty(found) || (saved != null && saved.contains(found)) -> file.delete()
+                else -> readable += Unfinished(file, found)
+            }
+        }
+        return readable to unreadable
+    }
+
+    private fun isEmpty(conversation: Conversation): Boolean =
+        conversation.turns.isEmpty() && conversation.title == null && conversation.systemPrompt == null &&
+            conversation.overrides == null && conversation.documentIds.isEmpty()
+
+    /** True when [other] is an earlier (or the same) state of this chat, so dropping it loses nothing. */
+    private fun Conversation.contains(other: Conversation): Boolean =
+        updatedAt >= other.updatedAt && turns.size >= other.turns.size &&
+            turns.subList(0, other.turns.size) == other.turns
+
+    private fun restoreLocked(found: Conversation, openId: String?, copyTitle: (String) -> String) {
+        val saved = readConversationLocked(found.id)
+        when {
+            saved == null && found.id != openId -> storeLocked(found)
+            saved != null && saved.contains(found) -> Unit
+            // The chat on screen is never replaced under the user: the other version becomes a copy.
+            saved == null || found.id == openId || saved.updatedAt > found.updatedAt ->
+                storeLocked(copyOf(found, copyTitle))
+            else -> {
+                if (!found.contains(saved)) storeLocked(copyOf(saved, copyTitle))
+                storeLocked(found)
+            }
+        }
+    }
+
+    /** A second version under its own id. An attachment is opened by chat id, so its file is copied. */
+    private fun copyOf(source: Conversation, copyTitle: (String) -> String): Conversation {
+        val id = uniqueIdLocked()
+        return source.copy(
+            id = id,
+            title = copyTitle(source.title ?: ConversationTitles.derive(source.turns).orEmpty()),
+            turns = source.turns.map { turn ->
+                turn.copy(
+                    attachments = turn.attachments.map { attachments?.copyTo(source.id, it, id) ?: it },
+                )
+            },
+        )
+    }
+
     // ---- loading -----------------------------------------------------------------------------
 
     private fun ensureLoadedLocked() {
         if (initialized) return
         initialized = true
         conversationsDir.mkdirs()
+        collectLeftoversLocked()
         val index = readIndexLocked()
         // C1-O1: the index caches the list summaries; decoding every transcript on every cold start
         // is what made a long history slow. The cache is trusted only while its signature - the
@@ -196,6 +315,16 @@ class FileConversationLibrary(
         val fallbackActive = if (index == null) sortedEntriesLocked().firstOrNull()?.id else null
         active = index?.activeId?.takeIf { entries.containsKey(it) } ?: fallbackActive
         persistIndexLocked()
+    }
+
+    /** Only names are read here; the files are decoded when the recovery is asked for. */
+    private fun collectLeftoversLocked() {
+        val (indexTemps, transcriptTemps) = conversationsDir.listFiles { file ->
+            file.isFile && file.name.endsWith(AtomicFiles.TEMP_SUFFIX) && file.name.contains(".json")
+        }.orEmpty().partition { AtomicFiles.isTempOf(it.name, INDEX_FILE) }
+        // The index is rebuilt from the transcripts, so an unfinished one is worth nothing.
+        indexTemps.forEach { it.delete() }
+        leftovers = transcriptTemps.filter { AtomicFiles.isTempOf(it.name, it.name.substringBefore(".json") + ".json") }
     }
 
     /** Loads the cached summaries after [ensureLoadedLocked] matched the index to the files. */
@@ -254,7 +383,6 @@ class FileConversationLibrary(
                 }
                 .mapNotNull { it.toTurn() }
                 .filter { it.text.isNotBlank() }
-                .takeLast(ConversationStore.MAX_TURNS)
         }
         if (turns.isNotEmpty()) {
             val now = clock()
@@ -265,12 +393,13 @@ class FileConversationLibrary(
                 updatedAt = now,
                 turns = turns,
             )
-            writeConversationLocked(conversation)
-            entries[conversation.id] = entryOf(conversation)
-            putCorpusLocked(
-                conversation.id,
-                SearchCorpus(conversation.title, conversation.turns.map { it.text }.filter { it.isNotEmpty() }),
-            )
+            try {
+                storeLocked(conversation)
+            } catch (error: IOException) {
+                // The old file is still the only copy: leave it unmarked and try at the next start.
+                Log.w(TAG, "could not import the M3 conversation yet", error)
+                return
+            }
             if (active == null) active = conversation.id
         }
         markLegacyMigratedLocked()
@@ -346,6 +475,16 @@ class FileConversationLibrary(
         )
     }
 
+    /** Writes first, then updates the list and the search cache, so a failed write changes neither. */
+    private fun storeLocked(conversation: Conversation) {
+        writeConversationLocked(conversation)
+        entries[conversation.id] = entryOf(conversation)
+        putCorpusLocked(
+            conversation.id,
+            SearchCorpus(conversation.title, conversation.turns.map { it.text }.filter { it.isNotEmpty() }),
+        )
+    }
+
     private fun writeConversationLocked(conversation: Conversation) {
         val dto = TranscriptDto(
             id = conversation.id,
@@ -376,9 +515,10 @@ class FileConversationLibrary(
                 )
             },
         )
-        writeAtomicallyLocked(transcriptFile(conversation.id), json.encodeToString(dto))
+        files.write(transcriptFile(conversation.id), json.encodeToString(dto))
     }
 
+    /** A failure is logged only: the next start rebuilds the index from the transcripts. */
     private fun persistIndexLocked() {
         val signature = transcriptSignatureLocked()
         val dto = IndexDto(
@@ -387,24 +527,11 @@ class FileConversationLibrary(
             transcriptCount = signature.first,
             newestMtime = signature.second,
         )
-        writeAtomicallyLocked(indexFile, json.encodeToString(dto))
-    }
-
-    private fun writeAtomicallyLocked(target: File, content: String) {
-        runCatching {
-            conversationsDir.mkdirs()
-            val tmp = File(conversationsDir, target.name + ".tmp")
-            tmp.writeText(content)
-            if (target.exists() && !target.delete()) {
-                target.writeText(content)
-                tmp.delete()
-                return@runCatching
-            }
-            if (!tmp.renameTo(target)) {
-                target.writeText(content)
-                tmp.delete()
-            }
-        }.onFailure { error -> Log.w(TAG, "could not write " + target.name, error) }
+        try {
+            files.write(indexFile, json.encodeToString(dto))
+        } catch (error: IOException) {
+            Log.w(TAG, "could not write the conversation index", error)
+        }
     }
 
     private fun backupCorruptIndexLocked() {
@@ -672,6 +799,7 @@ class FileConversationLibrary(
         internal const val INDEX_FILE = "index.json"
         internal const val LEGACY_FILE = "conversation.json"
         internal const val MIGRATED_FILE = "conversation.json.migrated"
+        internal const val UNREADABLE_SUFFIX = ".unreadable"
         private const val SCHEMA_VERSION = 2
         private const val PREVIEW_LENGTH = 96
         // A-3: about 8 MB of UTF-16 at the cap; a typical history stays far below it.

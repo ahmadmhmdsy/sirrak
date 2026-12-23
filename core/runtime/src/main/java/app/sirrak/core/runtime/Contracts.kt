@@ -258,16 +258,17 @@ interface SettingsService {
 
 /**
  * Durable memory for the chat transcript. The chat feature depends on this seam only, so storage can
- * change (a JSON file today, a database later) without touching conversation logic. [MAX_TURNS]
- * bounds what one conversation may cost on disk and in the prompt; the newest turns win.
+ * change (a JSON file today, a database later) without touching conversation logic. Every turn stays
+ * on disk; [MAX_TURNS] only bounds what one request hands to the engine, and there the newest win.
  */
 interface ConversationStore {
     fun load(): List<ChatTurn>
+    /** Replaces the stored transcript; throws an IOException when it could not be written. */
     fun save(turns: List<ChatTurn>)
     fun clear()
 
     companion object {
-        /** Oldest turns are dropped first once a conversation grows past this. */
+        /** The most turns one engine request carries; older ones stay in the transcript. */
         const val MAX_TURNS = 200
     }
 }

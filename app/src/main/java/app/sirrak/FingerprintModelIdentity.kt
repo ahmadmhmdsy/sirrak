@@ -4,6 +4,7 @@ import android.util.Log
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelFingerprint
 import app.sirrak.core.runtime.ModelIdentity
+import app.sirrak.storage.AtomicFiles
 import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -19,6 +20,7 @@ class FingerprintModelIdentity(
     private val hasher: (File) -> String = ModelFingerprint::of,
 ) : ModelIdentity {
 
+    private val files = AtomicFiles()
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val cache: MutableMap<String, CacheEntry> = loadCache().toMutableMap()
 
@@ -58,18 +60,10 @@ class FingerprintModelIdentity(
 
     private fun persistCache() {
         runCatching {
-            cacheFile.parentFile?.mkdirs()
-            val tmp = File(cacheFile.parentFile, cacheFile.name + ".tmp")
-            tmp.writeText(json.encodeToString(CacheDto.serializer(), CacheDto(entries = cache.values.toList())))
-            if (cacheFile.exists() && !cacheFile.delete()) {
-                cacheFile.writeText(tmp.readText())
-                tmp.delete()
-                return@runCatching
-            }
-            if (!tmp.renameTo(cacheFile)) {
-                cacheFile.writeText(tmp.readText())
-                tmp.delete()
-            }
+            files.write(
+                cacheFile,
+                json.encodeToString(CacheDto.serializer(), CacheDto(entries = cache.values.toList())),
+            )
         }.onFailure { error -> Log.w(TAG, "could not save the model identity cache", error) }
     }
 

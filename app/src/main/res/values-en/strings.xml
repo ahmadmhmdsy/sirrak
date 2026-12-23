@@ -43,6 +43,7 @@
     <string name="engine_status_ready">Ready on device</string>
     <string name="engine_status_loading">Loading model…</string>
     <string name="engine_status_failed">Could not load the model</string>
+    <string name="engine_status_on_hold">On hold</string>
     <string name="engine_status_unloaded">Not loaded</string>
     <string name="engine_no_model">No model</string>
     <string name="engine_selected_model">Selected model</string>
@@ -447,6 +448,11 @@
     <string name="engine_passport_loading_body">The model is loading into memory…</string>
     <string name="engine_chip_unloaded_body">A model is selected but not loaded. Load it to start.</string>
     <string name="engine_chip_failed">Load failed</string>
+    <string name="engine_chip_on_hold">On hold</string>
+    <string name="engine_hold_retry">Try it again</string>
+    <string name="engine_hold_choose_other">Choose another model</string>
+    <string name="engine_hold_sheet_body">The app closed while this model was running, so it was not reloaded automatically. Try it again or choose another model.</string>
+    <string name="engine_reason_on_hold">The model is on hold after it closed the app. Try it again or choose another model.</string>
     <string name="engine_chip_unloaded">Not loaded</string>
     <string name="engine_open_library">Open the Library</string>
     <string name="library_engine_load">Load the model</string>

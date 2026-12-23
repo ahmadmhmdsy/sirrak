@@ -83,6 +83,6 @@ class FileModelSettingsStoreTest {
     fun `temporary file never survives a successful write`() {
         store().put(sample())
 
-        assertTrue(!File(tmp.root, FileModelSettingsStore.TEMP_FILE_NAME).exists())
+        assertTrue(tmp.root.list().orEmpty().none { it.endsWith(".tmp") })
     }
 }

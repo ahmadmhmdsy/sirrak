@@ -21,11 +21,18 @@
       8. Public site: scripts/build-site.ps1 regenerates website/dist from the data files, and
          scripts/validate-site.ps1 must pass (bilingual copy, SEO, policies, brand, drift).
       9. Device (unless -SkipEmulator): ui-regression.ps1 screenshot gate against a booted AVD.
-     10. Writes build/release-check.json and prints a pass/fail summary; exits 1 on any failure.
+     10. Writes build/release-check.json and prints a summary.
+
+    A gate is PASS, FAIL or SKIPPED. A skipped gate proves nothing, so a run with one is INCOMPLETE and
+    is not release evidence. Exit codes: 0 every gate passed, 1 a gate failed, 2 nothing failed but at
+    least one gate was skipped.
+
+    A rebuild changes the artifact hashes. After the first full run of a new version, record the printed
+    size and sha256 in store/store-spec.json and run the full gate again.
 
 .EXAMPLE
     ./scripts/release-check.ps1
-    ./scripts/release-check.ps1 -SkipBuild -SkipEmulator   # re-verify existing artifacts
+    ./scripts/release-check.ps1 -SkipBuild -SkipEmulator   # re-verify existing artifacts; ends INCOMPLETE
 #>
 [CmdletBinding()]
 param(
@@ -47,7 +54,10 @@ if (-not $env:JAVA_HOME -and (Test-Path 'C:\Program Files\Java\jdk-21')) { $env:
 if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 if (-not $env:GRADLE_USER_HOME -and (Test-Path 'D:\.gradle')) { $env:GRADLE_USER_HOME = 'D:\.gradle' }
 function Add-Result([string]$Gate, [bool]$Passed, [string]$Detail) {
-    $results.Add([pscustomobject]@{ gate = $Gate; passed = $Passed; detail = $Detail })
+    $results.Add([pscustomobject]@{ gate = $Gate; state = $(if ($Passed) { 'PASS' } else { 'FAIL' }); passed = $Passed; detail = $Detail })
+}
+function Add-Skipped([string]$Gate, [string]$Detail) {
+    $results.Add([pscustomobject]@{ gate = $Gate; state = 'SKIPPED'; passed = $false; detail = $Detail })
 }
 function Get-Sha256([string]$Path) {
     return ([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($Path)) | ForEach-Object { $_.ToString('x2') }) -join ''
@@ -71,11 +81,11 @@ if (-not $SkipBuild) {
     $gradleOk = Run-Gradle $release.gradleTasks
     Add-Result 'gradle' $gradleOk (($release.gradleTasks -join ' '))
     if (-not $gradleOk) {
-        Write-Output '  FAIL gradle  the Gradle gates did not complete'
+        Write-Output "  FAIL gradle  the Gradle gates did not complete: $($release.gradleTasks -join ' '). The failing task and its report path are in the Gradle output above. Setup: CONTRIBUTING.md"
         exit 1
     }
 } else {
-    Add-Result 'gradle' $true 'skipped (-SkipBuild)'
+    Add-Skipped 'gradle' 'not run (-SkipBuild); the results below come from an earlier build'
 }
 
 # ---- 2. JVM test results -----------------------------------------------------------------------
@@ -88,18 +98,20 @@ $testDirs = Get-ChildItem -LiteralPath $RepoRoot -Recurse -Directory -Filter 'te
         if (Test-Path -LiteralPath $preferred) { $preferred } elseif (Test-Path -LiteralPath $fallback) { $fallback }
     } | Sort-Object -Unique
 $testFiles = foreach ($dir in $testDirs) { Get-ChildItem -LiteralPath $dir -File -Filter 'TEST-*.xml' }
-$tests = 0; $failures = 0; $errors = 0
+$tests = 0; $failures = 0; $errors = 0; $skippedTests = 0
 foreach ($file in $testFiles) {
     $head = (Get-Content -LiteralPath $file.FullName -Raw) -split '</testsuite>' | Select-Object -First 1
     $m = [regex]::Match($head, 'tests="(\d+)"[^>]*?failures="(\d+)"[^>]*?errors="(\d+)"')
     if (-not $m.Success) { $m = [regex]::Match($head, 'tests="(\d+)"') }
+    $skippedMatch = [regex]::Match($head, '<testsuite[^>]*?skipped="(\d+)"')
+    if ($skippedMatch.Success) { $skippedTests += [int]$skippedMatch.Groups[1].Value }
     if ($m.Success) {
         $tests += [int]$m.Groups[1].Value
         if ($m.Groups.Count -ge 4) { $failures += [int]$m.Groups[2].Value; $errors += [int]$m.Groups[3].Value }
     }
 }
 $testsOk = ($tests -ge $release.jvmTestsMinimum -and $failures -eq 0 -and $errors -eq 0)
-Add-Result 'jvm-tests' $testsOk "$tests tests, $failures failures, $errors errors, minimum $($release.jvmTestsMinimum)"
+Add-Result 'jvm-tests' $testsOk "$tests tests, $failures failures, $errors errors, $skippedTests skipped, minimum $($release.jvmTestsMinimum)"
 
 # ---- 3. Lint -----------------------------------------------------------------------------------
 $lintPath = Join-Path $RepoRoot $release.lintReport
@@ -120,31 +132,37 @@ foreach ($artifact in $release.artifacts) {
     if (-not (Test-Path -LiteralPath $path)) { Add-Result ('artifact-' + $artifact.id) $false 'missing'; continue }
     $size = (Get-Item -LiteralPath $path).Length
     $sha = Get-Sha256 $path
-    $artifactOk = $true
+    $drifted = $false
     $detail = "$size B sha256=$sha"
     if ($null -ne $artifact.bytes -and [int64]$artifact.bytes -ne [int64]$size) {
-        $artifactOk = $false
+        $drifted = $true
         $detail += '; size drift (recorded ' + [int64]$artifact.bytes + ' B)'
     }
     if ($artifact.sha256 -and ([string]$artifact.sha256).ToUpperInvariant() -ne $sha.ToUpperInvariant()) {
-        $artifactOk = $false
+        $drifted = $true
         $detail += '; sha256 drift (recorded ' + [string]$artifact.sha256 + ')'
     }
-    if ($artifact.format -eq 'apk' -and $buildTools) {
+    if ($drifted) { $detail += '; if this is a new build, record both in store/store-spec.json and run again' }
+    $signedOk = $false
+    if ($artifact.format -eq 'apk' -and -not $buildTools) {
+        $detail += '; signature not checked: no build-tools under ' + $env:ANDROID_HOME
+    } elseif ($artifact.format -eq 'apk') {
         $apksigner = Join-Path $buildTools[0].FullName 'apksigner.bat'
         $certificate = & $apksigner verify --print-certs $path 2>&1 | Out-String
         $signatureOk = ($LASTEXITCODE -eq 0)
         $digest = [regex]::Match($certificate, 'certificate SHA-256 digest: ([0-9a-fA-F]+)').Groups[1].Value
         $certOk = ($digest.ToUpperInvariant() -eq $release.signing.certificateSha256.ToUpperInvariant())
-        $artifactOk = $signatureOk -and $certOk
+        $signedOk = $signatureOk -and $certOk
         $detail += "; v2-signed=$signatureOk; cert=$digest"
     } elseif ($artifact.format -eq 'aab') {
         $jarsigner = Join-Path (Join-Path $env:JAVA_HOME 'bin') 'jarsigner.exe'
         $jarOut = & $jarsigner -verify $path 2>&1 | Out-String
-        $artifactOk = ($LASTEXITCODE -eq 0 -and $jarOut -match 'jar verified')
-        $detail += '; jarsigner=' + $artifactOk
+        $signedOk = ($LASTEXITCODE -eq 0 -and $jarOut -match 'jar verified')
+        $detail += '; jarsigner=' + $signedOk
+    } else {
+        $detail += '; unknown format ' + $artifact.format
     }
-    Add-Result ('artifact-' + $artifact.id) $artifactOk $detail
+    Add-Result ('artifact-' + $artifact.id) ($signedOk -and -not $drifted) $detail
     $artifactRecords.Add([pscustomobject]@{ id = $artifact.id; path = $artifact.path; bytes = $size; sha256 = $sha })
 }
 
@@ -191,12 +209,12 @@ Add-Result 'public-site' ($LASTEXITCODE -eq 0) 'bilingual site, SEO, policies, b
 
 # ---- 7. Device screenshot gate -----------------------------------------------------------------
 if ($SkipEmulator) {
-    Add-Result 'ui-regression' $true 'skipped (-SkipEmulator)'
+    Add-Skipped 'ui-regression' 'not run (-SkipEmulator)'
 } else {
     $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'
     $devices = if (Test-Path -LiteralPath $adb) { & $adb devices 2>&1 | Out-String } else { '' }
     if ($devices -notmatch ($Serial + '\s+device')) {
-        Add-Result 'ui-regression' $false "device $Serial is not online"
+        Add-Result 'ui-regression' $false "device $Serial is not online; start an emulator (emulator -list-avds, then emulator -avd <name>) or pass -Serial"
     } else {
         $uiScript = Join-Path $PSScriptRoot 'ui-regression.ps1'
         $LASTEXITCODE = 0
@@ -206,18 +224,24 @@ if ($SkipEmulator) {
 }
 
 # ---- 8. Report ---------------------------------------------------------------------------------
+$failedCount = @($results | Where-Object { $_.state -eq 'FAIL' }).Count
+$skippedCount = @($results | Where-Object { $_.state -eq 'SKIPPED' }).Count
+$outcome = if ($failedCount -gt 0) { 'FAIL' } elseif ($skippedCount -gt 0) { 'INCOMPLETE' } else { 'PASS' }
 $report = [ordered]@{
     generatedAt = (Get-Date).ToString('o')
     version = (Select-String -LiteralPath (Join-Path $RepoRoot 'app/build.gradle.kts') -Pattern 'versionName\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-    tests = [ordered]@{ total = $tests; failures = $failures; errors = $errors }
+    tests = [ordered]@{ total = $tests; failures = $failures; errors = $errors; skipped = $skippedTests }
     artifacts = $artifactRecords
     results = $results
-    passed = (($results | Where-Object { -not $_.passed }).Count -eq 0)
+    outcome = $outcome
+    passed = ($outcome -eq 'PASS')
 }
 $reportPath = Join-Path $RepoRoot 'build/release-check.json'
 New-Item -ItemType Directory -Path (Split-Path -Parent $reportPath) -Force | Out-Null
 $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $reportPath -Encoding utf8
 Write-Output "release check: version=$($report.version) tests=$tests failures=$failures errors=$errors"
-foreach ($result in $results) { Write-Output (($(if ($result.passed) { '  PASS ' } else { '  FAIL ' })) + $result.gate + '  ' + $result.detail) }
+foreach ($result in $results) { Write-Output ('  ' + $result.state + ' ' + $result.gate + '  ' + $result.detail) }
+Write-Output "outcome: $outcome ($failedCount failed, $skippedCount skipped)"
 Write-Output "report: $reportPath"
-if (-not $report.passed) { exit 1 }
+if ($outcome -eq 'FAIL') { exit 1 }
+if ($outcome -eq 'INCOMPLETE') { exit 2 }

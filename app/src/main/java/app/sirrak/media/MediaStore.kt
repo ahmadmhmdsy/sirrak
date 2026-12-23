@@ -1,8 +1,10 @@
 package app.sirrak.media
 
+import app.sirrak.storage.AtomicFiles
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -44,6 +46,7 @@ data class MediaSnapshot(
  */
 class FileMediaStore(rootDir: File) {
 
+    private val files = AtomicFiles()
     private val root = File(rootDir, ROOT_DIR)
     private val filesDir = File(root, FILES_DIR)
     private val indexFile = File(root, INDEX_FILE)
@@ -214,33 +217,18 @@ class FileMediaStore(rootDir: File) {
     }
 
     private fun writeAtomically(target: File, bytes: ByteArray) {
-        val temp = File(target.parentFile, target.name + TEMP_SUFFIX)
         try {
-            temp.outputStream().use { it.write(bytes) }
-            if (!replace(temp, target)) throw MediaStorageException("could not write " + target.name)
-        } catch (error: Throwable) {
-            temp.delete()
-            throw if (error is MediaStorageException) error else MediaStorageException(
-                "could not write " + target.name,
-                error,
-            )
+            files.write(target) { it.write(bytes) }
+        } catch (error: IOException) {
+            throw MediaStorageException("could not write " + target.name, error)
         }
     }
 
     private fun writeAtomically(target: File, text: String) =
         writeAtomically(target, text.toByteArray(Charsets.UTF_8))
 
-    private fun replace(temp: File, target: File): Boolean {
-        if (java.nio.file.Files.move(
-                temp.toPath(),
-                target.toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-            ) != null
-        ) {
-            return true
-        }
-        return temp.renameTo(target)
-    }
+    private fun replace(temp: File, target: File): Boolean =
+        runCatching { files.commit(temp, target) }.isSuccess
 
     // --- JSON DTOs ------------------------------------------------------------------------------
 

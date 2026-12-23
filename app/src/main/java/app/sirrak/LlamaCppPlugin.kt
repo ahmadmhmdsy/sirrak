@@ -17,6 +17,7 @@ import app.sirrak.core.runtime.PluginScope
 import app.sirrak.core.runtime.PresetRepository
 import app.sirrak.core.runtime.SettingsService
 import app.sirrak.core.runtime.Slots
+import app.sirrak.diagnostics.AndroidExitFacts
 import app.sirrak.engine.llamacpp.LlamaCppEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,8 @@ import kotlin.coroutines.resume
 class LlamaCppPlugin(
     private val context: Context,
     private val config: AppConfig,
+    /** 2.7.1: diagnostics' engine_exit sink; receives a reason code only, never content. */
+    private val onEngineExit: (String) -> Unit = {},
 ) : Plugin {
     override val id: String = "engine"
 
@@ -56,6 +59,18 @@ class LlamaCppPlugin(
         val settingsService = scope.service(SettingsService::class.java)
         val timingStore = scope.service(ModelTimingStore::class.java)
         val fallbackSystemPrompt = context.getString(R.string.engine_system_prompt)
+        // 2.7.1 (docs/89 step 3): the guard is created and evaluated before the engine can load
+        // anything. The engine calls it immediately around every native load and answer, so the
+        // selection path, the chip, the retry host and a trained-window reload are all guarded by
+        // the same marker and the same exit-reason rules.
+        val crashGuard = EngineCrashGuard(
+            filesDir = context.filesDir,
+            appVersion = BuildConfig.VERSION_NAME,
+            exitFacts = { AndroidExitFacts.read(context) },
+            onEngineExit = onEngineExit,
+            bootedAt = { AndroidExitFacts.bootTimeMs() },
+        )
+        val persistedHold = crashGuard.evaluate()
         val engine = LlamaCppEngine(
             engineDisplayName = context.getString(R.string.engine_llamacpp_name),
             defaultSystemPrompt = config.engine.systemPrompt.ifBlank { fallbackSystemPrompt },
@@ -64,8 +79,16 @@ class LlamaCppPlugin(
             defaultTemperature = config.engine.temperature,
             defaultTopP = config.engine.topP,
             defaultTopK = config.engine.topK,
+            nativeGuard = crashGuard,
         )
         scope.provide(InferenceEngine::class.java, engine)
+        // UI-2: a hold for the selected model is shown and the model is not loaded again until the
+        // user chooses it; a hold for another model is a model change and is cleared.
+        if (persistedHold != null && store.selected.value?.id == persistedHold.modelKey) {
+            engine.applyHold(persistedHold)
+        } else {
+            crashGuard.onModelChanged(store.selected.value?.id)
+        }
 
         // Model control is host state, not chat state: the Settings > Model UI and the send path both
         // read the same resolved answer for params, template and system prompt.
@@ -91,17 +114,26 @@ class LlamaCppPlugin(
             awaitFirstFrame()
             store.selected.collect { model ->
                 if (model == null) {
+                    crashGuard.onModelChanged(null)
                     engine.unload()
                 } else {
-                    val key = modelControl.keyFor(model)
-                    val requested = modelControl.requestedContextTokens(key)
-                    engine.load(model, requested)
-                    // Before the load the trained window is unknown; if the user asked for more than
-                    // the file supports, reload once at the trained window instead of letting the
-                    // native layer silently decide.
-                    val trained = engine.modelFacts?.nCtxTrain?.takeIf { it > 0 }
-                    if (engine.status.value is EngineStatus.Ready && trained != null && requested > trained) {
-                        engine.load(model, trained)
+                    val held = crashGuard.holdFor(model.id)
+                    if (held != null) {
+                        // 2.7.1 (AC-4): a held model is never loaded again by this collector. The
+                        // notice's "Try it again", the chip and a retry host all call engine.load,
+                        // which is the user's explicit choice; a successful load clears the hold.
+                        engine.applyHold(held)
+                    } else {
+                        val key = modelControl.keyFor(model)
+                        val requested = modelControl.requestedContextTokens(key)
+                        engine.load(model, requested)
+                        // Before the load the trained window is unknown; if the user asked for more than
+                        // the file supports, reload once at the trained window instead of letting the
+                        // native layer silently decide.
+                        val trained = engine.modelFacts?.nCtxTrain?.takeIf { it > 0 }
+                        if (engine.status.value is EngineStatus.Ready && trained != null && requested > trained) {
+                            engine.load(model, trained)
+                        }
                     }
                 }
             }

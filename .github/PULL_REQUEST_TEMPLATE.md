@@ -23,7 +23,7 @@ question the reviewer has to ask.
 - [ ] `.\gradlew :app:testLibreDebugUnitTest testDebugUnitTest` — all green, with the count pasted above
 - [ ] `.\gradlew :app:lintLibreDebug` — 0 errors (list any new warning and why it is accepted)
 - [ ] `pwsh -File scripts/validate-store.ps1` — store/listing or version changes only
-- [ ] `pwsh -File scripts/release-check.ps1` — release-affecting changes (`-SkipBuild -SkipEmulator` re-verifies an existing build)
+- [ ] `pwsh -File scripts/release-check.ps1` — release-affecting changes (`-SkipBuild -SkipEmulator` re-verifies an existing build and ends INCOMPLETE). Windows only today; on Linux or macOS leave it unticked and the maintainer runs it
 - [ ] `pwsh -File scripts/ui-regression.ps1` — UI changes; the new baseline is committed with the code
 - [ ] Device or emulator check — state the model, the Android version and what you did
 

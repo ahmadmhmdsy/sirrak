@@ -6,11 +6,13 @@ import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.ContextWindowProvider
 import app.sirrak.core.runtime.ConversationLibrary
+import app.sirrak.core.runtime.ConversationRecovery
 import app.sirrak.core.runtime.Destination
 import app.sirrak.core.runtime.GenerationContinuation
 import app.sirrak.core.runtime.GenerationSettingsProvider
 import app.sirrak.core.runtime.ImagePreparer
 import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.NavIcon
 import app.sirrak.core.runtime.Plugin
 import app.sirrak.core.runtime.PluginScope
@@ -70,6 +72,12 @@ class ChatPlugin(
      * from the Activity; null keeps previews and hosts without the service exactly as before.
      */
     private val continuation: GenerationContinuation? = null,
+    /** 2.7.1: bytes the app can still write, null when unknown. Null keeps the low-space line away. */
+    private val freeBytes: (() -> Long?)? = null,
+    /** 2.7.1: the host's local diagnostics; called off the main thread when a chat write fails. */
+    private val onSaveFailure: (Exception) -> Unit = {},
+    /** 2.7.1 (UI-2, D-2): the host's selected model, so "Get a model" shows only when none is. */
+    private val selectedModel: StateFlow<InstalledModel?>? = null,
 ) : Plugin {
     override val id: String = "chat"
 
@@ -77,6 +85,7 @@ class ChatPlugin(
         InferenceEngine::class.java,
         ContentRepository::class.java,
         ConversationLibrary::class.java,
+        ConversationRecovery::class.java,
         ContextWindowProvider::class.java,
         AppNavigator::class.java,
         GenerationSettingsProvider::class.java,
@@ -117,6 +126,10 @@ class ChatPlugin(
             language = language,
             // 2.0 B1: the store reports streaming here; the Activity owns the service lifecycle.
             continuation = continuation,
+            recovery = scope.service(ConversationRecovery::class.java),
+            freeBytes = freeBytes,
+            onSaveFailure = onSaveFailure,
+            selectedModelFlow = selectedModel,
         )
         // Dispose by stopping the stream, not by wiping the transcript: the active conversation is
         // persisted and its file survives; only an explicit delete from the library removes history.

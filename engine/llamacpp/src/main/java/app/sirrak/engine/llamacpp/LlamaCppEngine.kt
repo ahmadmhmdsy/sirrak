@@ -4,6 +4,7 @@ import android.util.Log
 import app.sirrak.core.runtime.ChatTurn
 import app.sirrak.core.runtime.EngineCapabilities
 import app.sirrak.core.runtime.EngineChunk
+import app.sirrak.core.runtime.EngineHold
 import app.sirrak.core.runtime.EngineReasons
 import app.sirrak.core.runtime.EngineStats
 import app.sirrak.core.runtime.EngineStatus
@@ -13,6 +14,7 @@ import app.sirrak.core.runtime.ImageInput
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.ModelFacts
+import app.sirrak.core.runtime.NativeCallGuard
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SamplingMode
 import app.sirrak.core.runtime.TemplateChoice
@@ -56,6 +58,12 @@ class LlamaCppEngine(
     private val defaultTemperature: Float = 0.7f,
     private val defaultTopP: Float = 0.95f,
     private val defaultTopK: Int = 40,
+    /**
+     * 2.7.1 (docs/89 step 3, finding 6): the host's crash guard. The engine itself wraps every native
+     * load and the native answer call, so no load entrance can bypass it; the default keeps tests and
+     * hosts without a guard exactly as before.
+     */
+    private val nativeGuard: NativeCallGuard = NativeCallGuard.None,
 ) : InferenceEngine {
 
     override val id: String = ID
@@ -128,6 +136,8 @@ class LlamaCppEngine(
      */
     suspend fun load(model: InstalledModel, contextTokens: Int = defaultContextTokens) {
         loadMutex.withLock {
+            // 2.7.1: loading another model is a model change, which clears that model's hold.
+            nativeGuard.onLoadStarted(model.id)
             val previous = handle
             handle = 0L
             hourglass = null
@@ -151,18 +161,32 @@ class LlamaCppEngine(
             _status.value = EngineStatus.Loading(model.displayName)
             if (HourglassChat.isHourglass(File(model.path))) {
                 loadHourglass(model)
+                if (_status.value is EngineStatus.Ready) {
+                    nativeGuard.onLoadSucceeded(model.id)
+                } else {
+                    failOrHold(model, EngineReasons.LOAD_FAILED)
+                }
                 return@withLock
             }
             val loaded = withContext(Dispatchers.Default) {
-                runCatching {
-                    LlamaNative.nativeLoadModel(model.path, contextTokens, model.visionProjectorPath)
-                }.onFailure { Log.e(TAG, "model load failed", it) }.getOrDefault(0L)
+                // 2.7.1: the marker is durably written on this background thread immediately before the
+                // native call and removed immediately after the call returns, even when the load fails or
+                // the coroutine is cancelled while the native call is running. A process that dies inside
+                // the call leaves it behind; nothing about a coroutine's lifetime can clear it early.
+                nativeGuard.beforeLoad(model)
+                try {
+                    runCatching {
+                        LlamaNative.nativeLoadModel(model.path, contextTokens, model.visionProjectorPath)
+                    }.onFailure { Log.e(TAG, "model load failed", it) }.getOrDefault(0L)
+                } finally {
+                    nativeGuard.afterLoad(model)
+                }
             }
             when {
                 loaded == PROJECTOR_FAILED ->
-                    _status.value = EngineStatus.Failed(EngineReasons.VISION_PROJECTOR_FAILED)
+                    failOrHold(model, EngineReasons.VISION_PROJECTOR_FAILED)
                 loaded == PROJECTOR_NO_VISION ->
-                    _status.value = EngineStatus.Failed(EngineReasons.VISION_PROJECTOR_NO_VISION)
+                    failOrHold(model, EngineReasons.VISION_PROJECTOR_NO_VISION)
                 loaded > 0L -> {
                     handle = loaded
                     loadedContext = contextTokens
@@ -177,11 +201,33 @@ class LlamaCppEngine(
                         }.onFailure { Log.w(TAG, "could not query vision support", it) }
                             .getOrDefault(false)
                     }
+                    // A successful load is the other moment, beside a model change, that ends a hold.
+                    nativeGuard.onLoadSucceeded(model.id)
                     _status.value = EngineStatus.Ready(model.displayName)
                 }
-                else -> _status.value = EngineStatus.Failed(EngineReasons.LOAD_FAILED)
+                else -> failOrHold(model, EngineReasons.LOAD_FAILED)
             }
         }
+    }
+
+    /**
+     * 2.7.1 (UI-2): a load that did not succeed keeps the hold when the guard still holds this model,
+     * so the recovery notice states the one fact the user needs and offers a choice; the notice (not
+     * a generic failure) clears only on a successful load or a model change. Other failures behave
+     * exactly as before.
+     */
+    private fun failOrHold(model: InstalledModel, reason: String) {
+        val held = nativeGuard.holdFor(model.id)
+        _status.value = if (held != null) EngineStatus.OnHold(held) else EngineStatus.Failed(reason)
+    }
+
+    /**
+     * 2.7.1: shows the persisted hold right after startup, before any load is attempted. The plugin
+     * reads the same hold from the guard and skips the automatic load; an explicit choice (retry,
+     * another model) goes through [load].
+     */
+    fun applyHold(hold: EngineHold) {
+        _status.value = EngineStatus.OnHold(hold)
     }
 
     fun unload() {
@@ -314,33 +360,43 @@ class LlamaCppEngine(
                     val active = handle
                     if (active == 0L || active != session) {
                         null
-                    } else if (image == null) {
-                        LlamaNative.nativeGenerate(
-                            handle = active,
-                            systemPrompt = systemPrompt,
-                            messages = messages,
-                            maxTokens = params.maxTokens,
-                            floats = floats,
-                            ints = ints,
-                            stopJoined = stops,
-                            templateName = template,
-                            sink = sink,
-                            stats = statsWire,
-                        )
                     } else {
-                        LlamaNative.nativeGenerateVision(
-                            handle = active,
-                            systemPrompt = systemPrompt,
-                            messages = messages,
-                            image = image.bytes,
-                            maxTokens = params.maxTokens,
-                            floats = floats,
-                            ints = ints,
-                            stopJoined = stops,
-                            templateName = template,
-                            sink = sink,
-                            stats = statsWire,
-                        )
+                        // 2.7.1 (finding 6): the answer's marker wraps the native call itself and is
+                        // cleared when that call returns, so a stopped answer is not a crash and a
+                        // process killed inside the call is.
+                        nativeGuard.beforeAnswer()
+                        try {
+                            if (image == null) {
+                                LlamaNative.nativeGenerate(
+                                    handle = active,
+                                    systemPrompt = systemPrompt,
+                                    messages = messages,
+                                    maxTokens = params.maxTokens,
+                                    floats = floats,
+                                    ints = ints,
+                                    stopJoined = stops,
+                                    templateName = template,
+                                    sink = sink,
+                                    stats = statsWire,
+                                )
+                            } else {
+                                LlamaNative.nativeGenerateVision(
+                                    handle = active,
+                                    systemPrompt = systemPrompt,
+                                    messages = messages,
+                                    image = image.bytes,
+                                    maxTokens = params.maxTokens,
+                                    floats = floats,
+                                    ints = ints,
+                                    stopJoined = stops,
+                                    templateName = template,
+                                    sink = sink,
+                                    stats = statsWire,
+                                )
+                            }
+                        } finally {
+                            nativeGuard.afterAnswer()
+                        }
                     }
                 }
                 if (status == null) {

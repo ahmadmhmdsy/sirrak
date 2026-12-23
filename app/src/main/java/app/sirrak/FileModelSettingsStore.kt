@@ -3,6 +3,7 @@ package app.sirrak
 import android.util.Log
 import app.sirrak.core.runtime.ModelSettings
 import app.sirrak.core.runtime.ModelSettingsStore
+import app.sirrak.storage.AtomicFiles
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,7 @@ import kotlinx.serialization.json.Json
 class FileModelSettingsStore(private val dir: File) : ModelSettingsStore {
 
     private val file = File(dir, FILE_NAME)
+    private val files = AtomicFiles()
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -68,18 +70,7 @@ class FileModelSettingsStore(private val dir: File) : ModelSettingsStore {
     private fun persist() {
         val snapshot = Dto(settings = _settings.value.values.sortedBy { it.modelKey })
         runCatching {
-            dir.mkdirs()
-            val tmp = File(dir, TEMP_FILE_NAME)
-            tmp.writeText(json.encodeToString(Dto.serializer(), snapshot))
-            if (file.exists() && !file.delete()) {
-                file.writeText(tmp.readText())
-                tmp.delete()
-                return@runCatching
-            }
-            if (!tmp.renameTo(file)) {
-                file.writeText(tmp.readText())
-                tmp.delete()
-            }
+            files.write(file, json.encodeToString(Dto.serializer(), snapshot))
         }.onFailure { error -> Log.w(TAG, "could not save model settings", error) }
     }
 
@@ -91,7 +82,6 @@ class FileModelSettingsStore(private val dir: File) : ModelSettingsStore {
 
     companion object {
         internal const val FILE_NAME = "model_settings.json"
-        internal const val TEMP_FILE_NAME = FILE_NAME + ".tmp"
         internal const val CORRUPT_FILE_NAME = FILE_NAME + ".corrupt"
         private const val SCHEMA_VERSION = 1
         private const val TAG = "SirrakModelSettings"

@@ -3,6 +3,7 @@ package app.sirrak
 import app.sirrak.core.rag.EmbeddingProvider
 import app.sirrak.core.rag.EmbeddingProviderFactory
 import app.sirrak.core.rag.EmbeddingStatus
+import app.sirrak.storage.AtomicFiles
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -58,6 +59,7 @@ class FileEmbeddingModelStore(
 
     private val dir = File(File(rootDir, "rag"), "embedding")
     private val modelFile = File(dir, modelFileName)
+    private val files = AtomicFiles()
 
     /**
      * A persisted "the last load attempt failed" flag, written by the process that observed the failure
@@ -249,11 +251,8 @@ class FileEmbeddingModelStore(
         displayNameFile.takeIf { it.isFile }?.readText()?.trim()
     }.getOrNull()?.takeIf { it.isNotEmpty() }
 
-    private fun replace(temp: File, target: File): Boolean {
-        if (temp.renameTo(target)) return true
-        target.delete()
-        return temp.renameTo(target)
-    }
+    private fun replace(temp: File, target: File): Boolean =
+        runCatching { files.commit(temp, target) }.isSuccess
 
     companion object {
         const val REASON_TOO_LARGE = "embedding_too_large"

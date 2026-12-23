@@ -117,6 +117,9 @@ enum class ConversationImportRejection {
 
     /** The library refused to store the new conversation. */
     SAVE_FAILED,
+
+    /** There is no room for the new conversation; freeing space fixes it. */
+    DISK_FULL,
 }
 
 /** Outcome of [ChatStore.importConversation]: the new conversation's id and imported turn count. */

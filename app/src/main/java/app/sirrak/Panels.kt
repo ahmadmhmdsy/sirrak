@@ -77,6 +77,7 @@ fun EngineModelChip(
         is EngineStatus.Ready -> current.label
         is EngineStatus.Loading -> current.label ?: engine.displayName
         is EngineStatus.Failed -> stringResource(R.string.engine_chip_failed)
+        is EngineStatus.OnHold -> stringResource(R.string.engine_chip_on_hold)
         is EngineStatus.Unloaded -> if (selected != null) {
             stringResource(R.string.engine_chip_unloaded)
         } else {
@@ -118,6 +119,7 @@ internal fun engineStatusLabel(status: EngineStatus): String = stringResource(
         is EngineStatus.Ready -> R.string.engine_status_ready
         is EngineStatus.Loading -> R.string.engine_status_loading
         is EngineStatus.Failed -> R.string.engine_status_failed
+        is EngineStatus.OnHold -> R.string.engine_status_on_hold
         is EngineStatus.Unloaded -> R.string.engine_status_unloaded
     },
 )
@@ -224,6 +226,28 @@ private fun ModelDoorwaySheet(
                     }
                     TextButton(onClick = { onOpenLibrary(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.engine_open_library))
+                    }
+                }
+                is EngineStatus.OnHold -> {
+                    // 2.7.1 (UI-2): the chip's doorway for a held model: the same two choices the
+                    // chat notice offers, and never an automatic load.
+                    ScreenTitle(stringResource(R.string.engine_status_on_hold))
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.engine_hold_sheet_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    TextButton(
+                        onClick = { onOpenLibrary(); onDismiss() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.engine_hold_choose_other)) }
+                    if (selected != null) {
+                        Button(
+                            onClick = { onLoad(selected); onDismiss() },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.engine_hold_retry)) }
                     }
                 }
                 is EngineStatus.Loading -> {

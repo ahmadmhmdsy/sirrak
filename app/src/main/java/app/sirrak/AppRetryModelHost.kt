@@ -73,6 +73,16 @@ class AppRetryModelHost(private val context: AppContext) : RetryModelHost {
         return loaded
     }
 
+    /**
+     * 2.7.1 (UI-2/UI-3): the user's explicit retry of the selected model while it is on hold. This
+     * calls the same guarded [load] as every other entrance; a successful load clears the hold.
+     */
+    override suspend fun loadSelected(): Boolean {
+        val model = store().selected.value ?: return false
+        override = null
+        return load(model)
+    }
+
     /** Loads one installed model with the same context request the engine plugin uses. */
     private suspend fun load(model: InstalledModel): Boolean {
         val control = modelControl()

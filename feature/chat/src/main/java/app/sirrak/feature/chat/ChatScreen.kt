@@ -148,6 +148,9 @@ fun ChatScreen(
     // action and gates retry on the only state a retry can answer from.
     val engineStatus by store.engineStatus.collectAsStateWithLifecycle()
     val engineReady = engineStatus is EngineStatus.Ready
+    // 2.7.1 (UI-2, UI-3): the model is held after the app closed inside it; the notice speaks for the
+    // whole chat, above the transcript, and has no dismiss: only a load or another model clears it.
+    val heldModel = (engineStatus as? EngineStatus.OnHold)?.hold
     var showHistory by rememberSaveable { mutableStateOf(false) }
     // C4-O1 (docs/50 row 4): the history surface is a local state of this screen, so the root
     // navigator BackHandler never sees it and system BACK used to finish the Activity instead of
@@ -163,7 +166,7 @@ fun ChatScreen(
     // replace the draft.
     LaunchedEffect(composerTextRequests) {
         composerTextRequests?.requests?.collect { text ->
-            store.updateDraft(if (input.isBlank()) text else input.trimEnd() + " " + text)
+            store.updateDraft(joinDraft(store.draft, text))
         }
     }
     // 1.9 T6: an external request is consumed by the screen that owns the composer, exactly once.
@@ -176,12 +179,15 @@ fun ChatScreen(
             if (requests > 0 && intake.takeNewChatRequests() > 0) {
                 showHistory = false
                 showPersonas = false
-                store.newConversation()
+                store.leaveSafely { store.newConversation() }
             }
             intake.takeText()?.let { text ->
                 showHistory = false
                 showPersonas = false
-                store.startSharedDraft(text)
+                // Staying keeps the shared text too: it joins what is already in the composer.
+                store.leaveSafely(
+                    onStay = { store.updateDraft(joinDraft(store.draft, text)) },
+                ) { store.startSharedDraft(text) }
             }
         }
     }
@@ -294,6 +300,9 @@ fun ChatScreen(
         if (!saved) ConversationFiles.share(context, shareTitle, title, body, mimeType)
     }
 
+    // Asked over the chat and over the history alike: both have ways out of an unsaved chat.
+    if (store.leaveBlocked) LeaveUnsavedDialog(store, onExport = { exportTranscript() })
+
     if (showHistory) {
         ConversationHistory(
             store = store,
@@ -361,7 +370,7 @@ fun ChatScreen(
                 )
             }
             if (store.items.isNotEmpty()) {
-                IconButton(onClick = { store.newConversation() }) {
+                IconButton(onClick = { store.leaveSafely { store.newConversation() } }) {
                     Icon(
                         imageVector = Icons.Outlined.AddComment,
                         contentDescription = stringResource(R.string.action_new_chat),
@@ -412,6 +421,16 @@ fun ChatScreen(
             }
         }
 
+        heldModel?.let { held ->
+            HeldModelNotice(
+                hold = held,
+                questionOnDisk = store.questionOnDisk,
+                onTryAgain = { store.retryHeldModel(scope) },
+                onChooseAnother = onOpenModels,
+                onAskAgain = { store.retryHeldAnswer(scope) },
+            )
+        }
+
         Box(Modifier.weight(1f)) {
             if (store.items.isEmpty()) {
                 // The composer (meter, document scope, input) leaves a short reading area on a
@@ -432,7 +451,9 @@ fun ChatScreen(
                         Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
                         // AC-4/M3: on a fresh install the one working door is labelled and reaches
                         // Library; the header chip keeps its status role beside it.
-                        if (engineStatus is EngineStatus.Unloaded) {
+                        // 2.7.1 (D-2): only when no model is selected. A held or unloaded model is
+                        // not a missing one, so "Get a model" must not appear for it.
+                        if (engineStatus is EngineStatus.Unloaded && store.selectedModel == null) {
                             Button(
                                 onClick = onOpenModels,
                                 modifier = Modifier
@@ -793,7 +814,7 @@ fun ChatScreen(
                                         // prompt; this failure offers a new chat or the trim action
                                         // instead, so the only way forward is a shorter question.
                                         if (reason == ChatStore.PROMPT_TOO_LONG) {
-                                            TextButton(onClick = { store.newConversation() }) {
+                                            TextButton(onClick = { store.leaveSafely { store.newConversation() } }) {
                                                 Text(stringResource(R.string.action_new_chat))
                                             }
                                         } else if (reason != ChatStore.NO_MODEL || engineReady) {
@@ -871,12 +892,11 @@ fun ChatScreen(
 
         // P0-5: a failed save is never silent; the transcript stays on screen until it is saved or
         // exported.
-        if (store.saveFailure) {
-            SaveFailureBanner(
-                onRetry = { store.retrySave() },
-                onExport = { exportTranscript() },
-            )
-        }
+        ChatStatusSlot(
+            store = store,
+            onExport = { exportTranscript() },
+            onManageStorage = onOpenModels,
+        )
 
         // A meter of a conversation that does not exist yet is noise over the empty state (and it
         // costs the empty state a whole row on small phones); it appears with the first turn.
@@ -1277,30 +1297,9 @@ private fun StreamStatusLine(store: ChatStore) {
     }
 }
 
-/** P0-5: a failed save, with retry and the export exit door. */
-@Composable
-private fun SaveFailureBanner(
-    onRetry: () -> Unit,
-    onExport: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp)) {
-        Text(
-            text = stringResource(R.string.save_failed_banner),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.statusLiveRegion(),
-        )
-        Row {
-            TextButton(onClick = onRetry) {
-                Text(stringResource(R.string.action_retry))
-            }
-            TextButton(onClick = onExport) {
-                Text(stringResource(R.string.action_export))
-            }
-        }
-    }
-}
+/** Text from outside the composer joins what is typed instead of replacing it. */
+private fun joinDraft(typed: String, added: String): String =
+    if (typed.isBlank()) added else typed.trimEnd() + " " + added
 
 /** Why the last image attach produced no queued chip; both map to a localised sentence. */
 private enum class ImageAttachError { NO_VISION, REJECTED }
@@ -1410,6 +1409,13 @@ fun engineFailureCopy(reason: String?): EngineFailureCopy = when (reason) {
         R.string.error_engine_process_lost,
         R.string.engine_remedy_retry,
         EngineFailureRemedy.RETRY,
+    )
+    EngineReasons.MODEL_ON_HOLD -> EngineFailureCopy(
+        // 2.7.1 (UI-2): the notice above the transcript carries the choices; this is only the turn
+        // line for a question typed while the model is held, so it names the state and stops.
+        R.string.error_model_on_hold,
+        remedy = null,
+        action = EngineFailureRemedy.NONE,
     )
     else -> EngineFailureCopy(
         R.string.error_engine,

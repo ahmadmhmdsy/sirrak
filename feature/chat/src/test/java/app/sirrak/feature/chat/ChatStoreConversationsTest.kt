@@ -298,14 +298,14 @@ class ChatStoreConversationsTest {
     }
 
     @Test
-    fun `any conversation can be renamed without opening it`() {
+    fun `any conversation can be renamed without opening it`() = runBlocking {
         val library = FakeLibrary()
         library.seed("a", listOf(ChatTurn(Role.USER, "أ")), updatedAt = 1_000L)
         library.seed("b", listOf(ChatTurn(Role.USER, "ب")), updatedAt = 2_000L)
         library.active = "b"
         val store = ChatStore(FakeEngine(), FakeContent(), conversations = library)
 
-        store.renameConversation("a", "عنوان أ")
+        assertEquals(SaveResult.Saved, store.renameConversation("a", "عنوان أ"))
 
         assertEquals("عنوان أ", library.find("a")!!.title)
         assertNull(store.conversationTitle)
@@ -324,7 +324,7 @@ class ChatStoreConversationsTest {
     }
 
     @Test
-    fun `renaming the current conversation is stored without changing the transcript`() {
+    fun `renaming the current conversation is stored without changing the transcript`() = runBlocking {
         val library = FakeLibrary()
         library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")), updatedAt = 1_000L)
         library.active = "one"
@@ -604,18 +604,18 @@ class ChatStoreConversationsTest {
     }
 
     @Test
-    fun `a hand-edited prompt drops the persona seat while an unchanged save keeps it`() {
+    fun `a hand-edited prompt drops the persona seat while an unchanged save keeps it`() = runBlocking {
         val library = FakeLibrary()
         val store = personaStore(library)
         assertTrue(store.applyPersona("teacher"))
         val seatPrompt = library.find(store.conversationId!!)!!.systemPrompt
 
         // Saving the same prompt (only the stop list changed) keeps the seat.
-        assertTrue(store.updateConversationConfig(store.conversationId!!, seatPrompt, null))
+        assertEquals(SaveResult.Saved, store.updateConversationConfig(store.conversationId!!, seatPrompt, null))
         assertEquals("teacher", library.find(store.conversationId!!)!!.personaId)
 
         // Editing the prompt by hand is no longer the seat's prompt.
-        assertTrue(store.updateConversationConfig(store.conversationId!!, "تعليماتي", null))
+        assertEquals(SaveResult.Saved, store.updateConversationConfig(store.conversationId!!, "تعليماتي", null))
         assertNull(library.find(store.conversationId!!)!!.personaId)
         assertNull(store.activePersona)
     }

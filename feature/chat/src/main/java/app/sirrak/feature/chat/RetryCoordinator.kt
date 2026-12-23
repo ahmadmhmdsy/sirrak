@@ -48,6 +48,13 @@ interface RetryModelHost {
 
     /** Puts the previously loaded model back; failures are reported, never thrown. */
     suspend fun switchBack(modelId: String): Boolean
+
+    /**
+     * 2.7.1 (UI-2/UI-3): loads the model the store has selected, which is the user's explicit
+     * "Try it again" / "Ask again" after the app closed inside it. Returns true only when the engine
+     * is Ready afterwards. The default keeps hosts that predate the crash hold source-compatible.
+     */
+    suspend fun loadSelected(): Boolean = false
 }
 
 /**

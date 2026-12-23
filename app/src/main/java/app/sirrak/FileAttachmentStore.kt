@@ -9,6 +9,7 @@ import app.sirrak.core.runtime.AttachmentRejection
 import app.sirrak.core.runtime.AttachmentSource
 import app.sirrak.core.runtime.AttachmentStore
 import app.sirrak.core.runtime.AttachmentValidation
+import app.sirrak.storage.AtomicFiles
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -43,6 +44,7 @@ class FileAttachmentStore(
 ) : AttachmentStore {
 
     private val attachmentsRoot = File(root, ATTACHMENTS_DIR)
+    private val files = AtomicFiles()
     private val lock = Any()
     private val metaJson = Json {
         ignoreUnknownKeys = true
@@ -167,6 +169,20 @@ class FileAttachmentStore(
         )
     }
 
+    override fun copyTo(
+        fromConversationId: String,
+        attachment: Attachment,
+        toConversationId: String,
+    ): Attachment? = synchronized(lock) {
+        val target = conversationDir(toConversationId) ?: return@synchronized null
+        val source = open(fromConversationId, attachment) ?: return@synchronized null
+        val stored = File(target, File(attachment.localPath.orEmpty()).name)
+        source.use { input -> files.write(stored) { output -> input.copyTo(output) } }
+        val copied = attachment.copy(localPath = relativePath(target, stored))
+        writeSidecar(target, copied)
+        copied
+    }
+
     override fun delete(conversationId: String, attachmentId: String): Boolean = synchronized(lock) {
         val dir = conversationDir(conversationId) ?: return@synchronized false
         if (!dir.isDirectory) return@synchronized false
@@ -224,13 +240,7 @@ class FileAttachmentStore(
         val id = allocateId(dir)
         val stored = File(dir, id + "." + extension)
         try {
-            if (stored.exists() && !stored.delete()) {
-                throw IOException("could not replace the existing attachment")
-            }
-            if (!staged.renameTo(stored)) {
-                staged.copyTo(stored, overwrite = true)
-                staged.delete()
-            }
+            files.commit(staged, stored)
         } catch (error: Throwable) {
             staged.delete()
             stored.delete()
@@ -283,26 +293,7 @@ class FileAttachmentStore(
             meta = attachment.meta,
             createdAt = clock(),
         )
-        writeAtomically(sidecarFile(dir, attachment.id), metaJson.encodeToString(dto))
-    }
-
-    private fun writeAtomically(target: File, content: String) {
-        val temp = File(target.parentFile, target.name + TEMP_FILE_SUFFIX)
-        try {
-            temp.writeText(content)
-            if (target.exists() && !target.delete()) {
-                target.writeText(content)
-                temp.delete()
-                return
-            }
-            if (!temp.renameTo(target)) {
-                target.writeText(content)
-                temp.delete()
-            }
-        } catch (error: Throwable) {
-            temp.delete()
-            throw error
-        }
+        files.write(sidecarFile(dir, attachment.id), metaJson.encodeToString(dto))
     }
 
     // ---- reading -----------------------------------------------------------------------------
@@ -421,7 +412,6 @@ class FileAttachmentStore(
     companion object {
         internal const val ATTACHMENTS_DIR = "attachments"
         private const val SIDECAR_SUFFIX = ".json"
-        private const val TEMP_FILE_SUFFIX = ".tmp"
         private const val TEMP_PREFIX = "tmp-"
         private const val TEMP_SUFFIX = ".part"
         private const val META_SCHEMA_VERSION = 1

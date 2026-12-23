@@ -352,6 +352,12 @@ interface AttachmentStore {
     /** Stores explicitly pasted/shared text as an attachment with [displayName]. */
     fun saveSharedText(conversationId: String, text: String, displayName: String): AttachmentImport
 
+    /**
+     * Copies one stored attachment to another conversation under the same id. Null when there is no
+     * file to copy; an IOException when the copy could not be written.
+     */
+    fun copyTo(fromConversationId: String, attachment: Attachment, toConversationId: String): Attachment? = null
+
     /** Deletes one attachment; false when it does not exist. */
     fun delete(conversationId: String, attachmentId: String): Boolean
 

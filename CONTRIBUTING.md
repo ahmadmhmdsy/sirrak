@@ -31,13 +31,30 @@ llama.cpp is vendored under `third_party/llama.cpp` and the sherpa-onnx runtime 
 `engine/whisper/libs`, so the build fetches no native dependency. The first native build takes a few
 minutes; later builds are incremental.
 
+Install the Android packages in one step (`sdkmanager` ships with the Android command-line tools):
+
+```
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+```
+
+Then point the build at your JDK and SDK. PowerShell:
+
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 ```
 
-Those variables are only needed when your JDK or SDK is outside the default location. A device or emulator
+Linux or macOS:
+
+```bash
+export JAVA_HOME=/path/to/jdk-21
+export ANDROID_HOME="$HOME/Android/Sdk"   # macOS: $HOME/Library/Android/sdk
+```
+
+A command-line build needs to be told where the SDK is: set `ANDROID_HOME`, or put
+`sdk.dir=/path/to/sdk` in `local.properties` (git-ignored; Android Studio writes it for you). The commands
+below are written for PowerShell; on Linux and macOS use `./gradlew` in place of `.\gradlew`. A device or emulator
 at API 28+ is required for anything beyond the JVM suite; `arm64-v8a` is what a phone runs, `x86_64` is the
 emulator.
 
@@ -48,14 +65,15 @@ default, `play` is the Play build):
 
 | What | Command |
 | --- | --- |
-| Debug APK | `.\gradlew :app:assembleLibreDebug` |
+| Debug APK for the emulator (x86_64) | `.\gradlew :app:assembleLibreDebug` |
+| Debug APK for a phone (adds arm64) | `.\gradlew :app:assembleLibreDebug -PsirrakArm64Debug=true` |
 | JVM suite (1,451 tests) | `.\gradlew :app:testLibreDebugUnitTest testDebugUnitTest` |
 | Arabic eval only | `.\gradlew :core:rag:testDebugUnitTest --tests "app.sirrak.core.rag.ArabicEvalTest"` |
 | Android lint | `.\gradlew :app:lintLibreDebug` |
 | Release artifacts (signs only with `keystore.properties`) | `.\gradlew assembleLibreRelease bundlePlayRelease` |
 | Store/listing validator | `pwsh -File scripts/validate-store.ps1` |
-| Screenshot regression (needs a booted emulator) | `pwsh -File scripts/ui-regression.ps1` |
-| Full local release gate | `pwsh -File scripts/release-check.ps1` |
+| Screenshot regression (Windows only; needs a booted emulator) | `pwsh -File scripts/ui-regression.ps1` |
+| Full local release gate (Windows only) | `pwsh -File scripts/release-check.ps1` |
 
 The debug APK lands in `app/build/outputs/apk/libre/debug/app-libre-debug.apk`. GitHub Actions runs the JVM
 suite, the Arabic eval and lint on every push and pull request (`.github/workflows/ci.yml`); device and
@@ -106,7 +124,7 @@ The composition model — plugins, slots, services and disposal order — is des
 
 A feature is a Gradle module plus one line in the composition. Concretely:
 
-1. **Create the module** under `feature/<name>/`, modelled on `feature/voice/`: `build.gradle.kts`,
+1. **Create the module** under `feature/<name>/`, modelled on `feature/lab/`: `build.gradle.kts`,
    `src/main/AndroidManifest.xml` if it needs one, its own Arabic `src/main/res/values/strings.xml` and
    English `src/main/res/values-en/strings.xml`, and a `Plugin` implementation.
 2. **Register it** in `settings.gradle.kts` with `include(":feature:<name>")`.
@@ -118,12 +136,12 @@ A feature is a Gradle module plus one line in the composition. Concretely:
 6. **Expose services through contracts.** An interface in `core/runtime/.../Contracts.kt`, provided by a
    plugin, required with `Plugin.requires`. Install order is dependency-resolved; disposal is reverse order.
 7. **Make it switchable in data, if it is a switch.** `features.order` and `features.enabled` in
-   `app/src/main/assets/config/app.json` reorder or disable without a rebuild; unknown ids are logged and
+   `app/src/main/assets/config/app.json` reorder or disable without a code change (the file ships inside the APK, so package it again); unknown ids are logged and
    ignored while compile-time membership stays authoritative.
 8. **Pin it with tests.** `AppCompositionTest` pins the add/remove rule; add JVM tests for the new policy,
    not just for the screen.
 
-The whole wiring is three lines:
+Besides the plugin itself (`feature/lab/.../LabPlugin.kt` is a complete one), the wiring is three lines:
 
 ```kotlin
 // settings.gradle.kts
@@ -137,7 +155,8 @@ NotesPlugin(),
 ```
 
 An engine is the same shape: one `InferenceEngine` provider per plugin, selected by `engine.provider` in
-`app.json`. Chat never names a concrete engine, so swapping one is a module, a plugin and a config value.
+`app.json`. Chat never names a concrete engine, so swapping one is a module, a plugin, a branch in
+`resolveEnginePlugin` (`AppComposition.kt`) and a config value.
 
 ## Adding a theme pack
 

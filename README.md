@@ -195,8 +195,10 @@ $env:JAVA_HOME = '<path-to-jdk-21>'
 $env:ANDROID_HOME = '<path-to-android-sdk>'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
-# libre debug APK (libre = F-Droid/self-hosted default; play is the Play flavour)
+# libre debug APK for the emulator (libre = F-Droid/self-hosted default; play is the Play flavour)
 .\gradlew :app:assembleLibreDebug
+# the same for a phone: without this flag a debug build has no arm64 chat engine
+.\gradlew :app:assembleLibreDebug -PsirrakArm64Debug=true
 
 # 1,451 JVM tests (the same selection CI runs)
 .\gradlew :app:testLibreDebugUnitTest testDebugUnitTest
@@ -210,6 +212,9 @@ pwsh -File scripts/ui-regression.ps1     # 5-screen screenshot regression vs com
 pwsh -File scripts/validate-store.ps1    # 79 checks: listing limits, graphics hashes, launch docs
 pwsh -File scripts/release-check.ps1     # build + signatures + store assets + screenshots -> build/release-check.json
 ~~~
+
+On Linux and macOS use `./gradlew`; [CONTRIBUTING.md](CONTRIBUTING.md#development-environment) has the setup commands. The
+screenshot and release gates run on Windows only.
 
 More detail: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/05-architecture.md](docs/05-architecture.md) and
 [docs/07-test-environment-emulator.md](docs/07-test-environment-emulator.md).
@@ -234,7 +239,7 @@ More detail: [CONTRIBUTING.md](CONTRIBUTING.md), [docs/05-architecture.md](docs/
 Everything a user can change is data, not code:
 
 - **Features** are Gradle modules composed by [AppComposition.kt](app/src/main/java/app/sirrak/AppComposition.kt);
-  order and enablement come from <code>app/src/main/assets/config/app.json</code> with no rebuild.
+  order and enablement come from <code>app/src/main/assets/config/app.json</code> with no code change.
 - **Cross-feature UI** goes through typed slots in [Slots.kt](core/runtime/src/main/java/app/sirrak/core/runtime/Slots.kt);
   a feature never imports another feature.
 - **Theme packs** are one data object each in [ThemePacks.kt](core/design/src/main/java/app/sirrak/core/design/ThemePacks.kt)

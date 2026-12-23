@@ -78,7 +78,7 @@
       ":app:testLibreDebugUnitTest",
       "testDebugUnitTest"
     ],
-    "jvmTestsMinimum": 950,
+    "jvmTestsMinimum": 1451,
     "lintReport": "app/build/reports/lint-results-libreDebug.xml",
     "artifacts": [
       {

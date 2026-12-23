@@ -159,10 +159,12 @@ $env:JAVA_HOME = '<path-to-jdk-21>'
 $env:ANDROID_HOME = '<path-to-android-sdk>'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
-# نسخة debug من صنف libre (الافتراضي لـF-Droid والاستضافة الذاتية؛ play هو صنف المتجر)
+# نسخة debug من صنف libre للمحاكي (الافتراضي لـF-Droid والاستضافة الذاتية؛ play هو صنف المتجر)
 .\gradlew :app:assembleLibreDebug
+# النسخة نفسها للهاتف: من دون هذا الخيار لا تحوي نسخة debug محرّك المحادثة للهواتف
+.\gradlew :app:assembleLibreDebug -PsirrakArm64Debug=true
 
-# 1,308 اختبار JVM (نفس المجموعة التي يشغّلها CI)
+# 1,451 اختبار JVM (نفس المجموعة التي يشغّلها CI)
 .\gradlew :app:testLibreDebugUnitTest testDebugUnitTest
 
 # APK إصدار موقَّع + حزمة Play (يقرأ keystore.properties غير المُلتزم به؛ بدون المفتاح يخرج غير موقَّع)
@@ -181,7 +183,7 @@ pwsh -File scripts/release-check.ps1     # بناء + توقيع + أصول ال
 ## البنية والتوسعة دون ترميز ثابت
 
 - **الميزات** وحدات Gradle يركّبها [AppComposition.kt](app/src/main/java/app/sirrak/AppComposition.kt)،
-  ويأتي ترتيبها وتفعيلها من <code>app/src/main/assets/config/app.json</code> دون إعادة بناء.
+  ويأتي ترتيبها وتفعيلها من <code>app/src/main/assets/config/app.json</code> دون تعديل الشيفرة.
 - **واجهة ما بين الميزات** تمرّ عبر خانات مُنمّطة في [Slots.kt](core/runtime/src/main/java/app/sirrak/core/runtime/Slots.kt)؛
   ولا تستورد ميزةٌ ميزةً أخرى.
 - **حزم الألوان** كائن بيانات واحد لكل حزمة في [ThemePacks.kt](core/design/src/main/java/app/sirrak/core/design/ThemePacks.kt)،

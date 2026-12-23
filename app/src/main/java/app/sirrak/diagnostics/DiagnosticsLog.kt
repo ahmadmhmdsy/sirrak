@@ -1,5 +1,6 @@
 package app.sirrak.diagnostics
 
+import app.sirrak.storage.AtomicFiles
 import java.io.File
 
 /**
@@ -23,6 +24,8 @@ internal object DiagnosticsSchema {
         const val APP_START = "app_start"
         const val PROCESS_EXIT = "process_exit"
         const val UNCAUGHT_EXCEPTION = "uncaught_exception"
+        const val SAVE_FAILED = "save_failed"
+        const val ENGINE_EXIT = "engine_exit"
     }
 
     /** The complete event vocabulary: code to the exact fields it may carry. */
@@ -30,6 +33,8 @@ internal object DiagnosticsSchema {
         Codes.APP_START to setOf("versionName", "versionCode", "flavour"),
         Codes.PROCESS_EXIT to setOf("reason", "timestampMs", "importance"),
         Codes.UNCAUGHT_EXCEPTION to setOf("exceptionClass", "topFrame"),
+        Codes.SAVE_FAILED to setOf("store", "exceptionClass"),
+        Codes.ENGINE_EXIT to setOf("reason"),
     )
 
     fun isAllowed(code: String): Boolean = EVENT_FIELDS.containsKey(code)
@@ -57,6 +62,7 @@ internal class DiagnosticsLog(
 ) {
 
     private val lock = Any()
+    private val files = AtomicFiles(sync = false)
     private val events = ArrayList<DiagnosticsEvent>()
 
     init {
@@ -76,6 +82,19 @@ internal class DiagnosticsLog(
         trim()
         persist()
         true
+    }
+
+    /** A store write failed: which store and what kind of error, never a file name or a message. */
+    fun recordSaveFailure(store: String, error: Exception) {
+        record(
+            DiagnosticsSchema.Codes.SAVE_FAILED,
+            mapOf("store" to store, "exceptionClass" to error.javaClass.name),
+        )
+    }
+
+    /** The engine guard's one reason per evaluated crash marker: a reason code, never a model or a prompt. */
+    fun recordEngineExit(reason: String) {
+        record(DiagnosticsSchema.Codes.ENGINE_EXIT, mapOf("reason" to reason))
     }
 
     /** The newest [limit] events, oldest first. */
@@ -127,14 +146,7 @@ internal class DiagnosticsLog(
 
     private fun persist() {
         runCatching {
-            val parent = file.parentFile
-            parent?.mkdirs()
-            val temp = File(file.parentFile, file.name + ".tmp")
-            temp.writeText(events.joinToString(separator = "\n", postfix = "\n") { encodedLine(it) })
-            if (!temp.renameTo(file)) {
-                file.writeText(temp.readText())
-                temp.delete()
-            }
+            files.write(file, events.joinToString(separator = "\n", postfix = "\n") { encodedLine(it) })
         }
     }
 

@@ -163,7 +163,6 @@
     <string name="wait_speed">‎≈ %1$s رمز/ث</string>
     <string name="wait_eta">بقي ≈ %1$d ث</string>
     <string name="wait_prefill_typical">التجهيز عادة نحو %1$d ث</string>
-    <string name="save_failed_banner">لم تُحفظ المحادثة على هذا الجهاز. تحقّق من المساحة، ثم أعد المحاولة أو صدّرها.</string>
     <string name="history_search_description">ابحث في المحادثات</string>
     <string name="answer_language_mismatch">يبدو أن الرد جاء بلغة مختلفة عن سؤالك.</string>
     <string name="action_regenerate_arabic">أعد التوليد بالعربية</string>
@@ -255,4 +254,56 @@
     <string name="tools_desc_calculator">حساب بـ + − × ÷ والأقواس؛ وتُقبل الأرقام العربية.</string>
     <string name="tools_desc_date">تحويل بين الهجري والميلادي بالتقويم الحسابي (الجدولي)؛ وقد يختلف يومًا أو يومين عن التقويم المحلي القائم على الرؤية.</string>
     <string name="tools_desc_units">تحويل الطول والكتلة والحرارة بمعاملات دقيقة.</string>
+    <!-- 2.7.1: saving is never silent, and leaving never loses a message without asking -->
+    <string name="save_failed_full">لم تُحفظ آخر الرسائل: المساحة ممتلئة.</string>
+    <string name="save_failed_other">لم تُحفظ آخر الرسائل. ما زالت ظاهرة هنا فقط.</string>
+    <string name="save_done">حُفظت المحادثة.</string>
+    <string name="action_save_again">أعد الحفظ</string>
+    <string name="action_saving">جارٍ الحفظ…</string>
+    <string name="action_export_copy">صدّر نسخة</string>
+    <string name="leave_unsaved_title">هذه المحادثة غير محفوظة</string>
+    <string name="leave_unsaved_body">إن غادرتها الآن فقدت ما لم يُحفظ منها.</string>
+    <string name="action_leave_unsaved">غادر دون حفظ</string>
+    <string name="space_low">المساحة المتبقية قليلة (%1$s). قد لا تُحفظ الرسائل الجديدة.</string>
+    <string name="action_manage_storage">إدارة المساحة</string>
+    <string name="action_later">لاحقًا</string>
+    <string name="change_failed_full">لم يُحفظ التغيير: المساحة ممتلئة.</string>
+    <string name="change_failed">لم يُحفظ التغيير. أعد المحاولة.</string>
+    <string name="delete_failed">تعذّر حذف المحادثة. أعد المحاولة.</string>
+    <string name="history_import_disk_full">لم تُستورد المحادثة: المساحة ممتلئة.</string>
+    <plurals name="history_unfinished">
+        <item quantity="zero">لا توجد محادثات لم يكتمل حفظها.</item>
+        <item quantity="one">وجدنا محادثة واحدة لم يكتمل حفظها.</item>
+        <item quantity="two">وجدنا محادثتين لم يكتمل حفظهما.</item>
+        <item quantity="few">وجدنا %1$d محادثات لم يكتمل حفظها.</item>
+        <item quantity="many">وجدنا %1$d محادثة لم يكتمل حفظها.</item>
+        <item quantity="other">وجدنا %1$d محادثة لم يكتمل حفظها.</item>
+    </plurals>
+    <plurals name="history_unreadable">
+        <item quantity="zero">لا توجد محادثات تعذّرت قراءتها.</item>
+        <item quantity="one">تعذّرت قراءة محادثة واحدة. أبقينا ملفها.</item>
+        <item quantity="two">تعذّرت قراءة محادثتين. أبقينا ملفيهما.</item>
+        <item quantity="few">تعذّرت قراءة %1$d محادثات. أبقينا ملفاتها.</item>
+        <item quantity="many">تعذّرت قراءة %1$d محادثة. أبقينا ملفاتها.</item>
+        <item quantity="other">تعذّرت قراءة %1$d محادثة. أبقينا ملفاتها.</item>
+    </plurals>
+    <string name="action_restore">استعادة</string>
+    <string name="history_restored_copy">%1$s (نسخة مستعادة)</string>
+    <string name="history_restore_incomplete">لم نستعد بعضها. أفرغ مساحة ثم أعد المحاولة.</string>
+    <string name="history_discard_title">حذف ما لم يكتمل حفظه؟</string>
+    <string name="history_discard_body">لا يمكن استعادته بعد الحذف. محادثاتك المحفوظة باقية.</string>
+    <!-- 2.7.1 (UI-2, UI-3): a model held after the app closed inside it; recovery is a choice, not a dismiss -->
+    <string name="engine_hold_loading_title">أُغلق سِرِّك أثناء تحميل النموذج</string>
+    <string name="engine_hold_loading_body">لم نُعد تحميل %1$s تلقائيًا. محادثاتك المحفوظة باقية.</string>
+    <string name="engine_hold_loading_memory_body">قد يكون هذا النموذج أكبر من ذاكرة جهازك. لم نُعد تحميل %1$s تلقائيًا. محادثاتك المحفوظة باقية.</string>
+    <string name="engine_hold_answering">أُغلق سِرِّك أثناء كتابة الإجابة.</string>
+    <string name="engine_hold_question_saved">سؤالك محفوظ.</string>
+    <string name="engine_hold_memory">قد يكون هذا النموذج أكبر من ذاكرة جهازك.</string>
+    <string name="engine_hold_unexpected_loading">أُغلق سِرِّك على غير المتوقع أثناء تحميل النموذج</string>
+    <string name="engine_hold_unexpected_answering">أُغلق سِرِّك على غير المتوقع أثناء كتابة الإجابة.</string>
+    <string name="engine_hold_repeated">أُغلق مرة أخرى عند محاولة النموذج نفسه.</string>
+    <string name="engine_hold_ask_again">أعد السؤال</string>
+    <string name="engine_hold_choose_another">اختر نموذجًا آخر</string>
+    <string name="engine_hold_try_again">جرّبه مرة أخرى</string>
+    <string name="error_model_on_hold">النموذج موقوف مؤقتًا بعد أن أُغلق التطبيق. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>
 </resources>

@@ -38,6 +38,13 @@ sealed interface EngineStatus {
     data class Loading(val label: String? = null) : EngineStatus
     data class Ready(val label: String) : EngineStatus
     data class Failed(val reason: String) : EngineStatus
+
+    /**
+     * 2.7.1 (UI-2, UI-3): the model is not loaded again without the user's choice because the last
+     * run died inside its native code. Carries what the notice needs; cleared by a successful load or
+     * a model change, never by dismissing a notice.
+     */
+    data class OnHold(val hold: EngineHold) : EngineStatus
 }
 
 /**
@@ -181,6 +188,12 @@ object EngineReasons {
      * process survived and reconnected. A retry reloads the model in a fresh process.
      */
     const val PROCESS_LOST = "engine-process-lost"
+
+    /**
+     * 2.7.1 (UI-2): the loaded model is on hold after it closed the app; a turn asked while it is on
+     * hold fails with this reason instead of silently waiting for a model that will not load.
+     */
+    const val MODEL_ON_HOLD = "model-on-hold"
 }
 
 /** Pure GGUF inspection: no native code, no Android, fully unit-tested. */

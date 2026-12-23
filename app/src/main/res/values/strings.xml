@@ -48,6 +48,7 @@
     <string name="engine_status_ready">جاهز على الجهاز</string>
     <string name="engine_status_loading">جارٍ تحميل النموذج…</string>
     <string name="engine_status_failed">تعذّر تحميل النموذج</string>
+    <string name="engine_status_on_hold">موقوف مؤقتًا</string>
     <string name="engine_status_unloaded">غير محمّل</string>
     <string name="engine_no_model">لا يوجد نموذج</string>
     <string name="engine_selected_model">النموذج المحدد</string>
@@ -470,6 +471,11 @@
     <string name="engine_passport_loading_body">يجري تحميل النموذج في الذاكرة…</string>
     <string name="engine_chip_unloaded_body">النموذج محدَّد لكنه غير محمّل. حمّله للبدء.</string>
     <string name="engine_chip_failed">تعذّر التحميل</string>
+    <string name="engine_chip_on_hold">موقوف مؤقتًا</string>
+    <string name="engine_hold_retry">جرّبه مرة أخرى</string>
+    <string name="engine_hold_choose_other">اختر نموذجًا آخر</string>
+    <string name="engine_hold_sheet_body">أُغلق التطبيق أثناء تشغيل هذا النموذج، فلم يُحمَّل تلقائيًا. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>
+    <string name="engine_reason_on_hold">النموذج موقوف مؤقتًا بعد أن أُغلق التطبيق. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>
     <string name="engine_chip_unloaded">لم يُحمَّل</string>
     <string name="engine_open_library">افتح المكتبة</string>
     <string name="library_engine_load">حمّل النموذج</string>

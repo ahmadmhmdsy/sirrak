@@ -212,13 +212,14 @@ class ChatStoreBudgetTest {
     }
 
     @Test
-    fun `a conversation override can be saved and read back`() {
+    fun `a conversation override can be saved and read back`() = runBlocking {
         val library = FakeLibrary()
         val seeded = library.seed("one", listOf(ChatTurn(Role.USER, "سؤال")))
         library.active = "one"
         val store = ChatStore(RecordingEngine(), FakeContent(), conversations = library)
 
-        assertTrue(
+        assertEquals(
+            SaveResult.Saved,
             store.updateConversationConfig(
                 seeded.id,
                 systemPrompt = "كن شاعراً",
@@ -230,7 +231,7 @@ class ChatStoreBudgetTest {
         assertEquals("كن شاعراً", saved.systemPrompt)
         assertEquals(listOf("</s>"), saved.overrides!!.stop)
         assertEquals("كن شاعراً", store.loadConversation(seeded.id)!!.systemPrompt)
-        assertFalse(store.updateConversationConfig("missing", systemPrompt = "x", overrides = null))
+        assertEquals(SaveResult.Gone, store.updateConversationConfig("missing", systemPrompt = "x", overrides = null))
     }
 
     @Test

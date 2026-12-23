@@ -30,6 +30,7 @@ import app.sirrak.core.runtime.SharedIntake
 import app.sirrak.core.runtime.ContentRepository
 import app.sirrak.core.runtime.Conversation
 import app.sirrak.core.runtime.ConversationLibrary
+import app.sirrak.core.runtime.ConversationRecovery
 import app.sirrak.core.runtime.ConversationStore
 import app.sirrak.core.runtime.ConversationSummary
 import app.sirrak.core.runtime.ContextWindowProvider
@@ -45,17 +46,21 @@ import app.sirrak.core.runtime.GenerationSpeed
 import app.sirrak.core.runtime.ImageInput
 import app.sirrak.core.runtime.ImagePreparer
 import app.sirrak.core.runtime.InferenceEngine
+import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.PreviousAttempt
 import app.sirrak.core.runtime.PromptPreset
 import app.sirrak.core.runtime.Role
 import app.sirrak.core.runtime.SourceRef
 import app.sirrak.core.runtime.TokenBudget
 import app.sirrak.core.runtime.TokenEstimate
+import app.sirrak.core.runtime.UnfinishedChats
 import app.sirrak.core.runtime.asAttemptStats
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
@@ -157,6 +162,18 @@ class ChatStore(
     private val promptPresets: List<PromptPreset> = emptyList(),
     /** UI language, so a persona prompt/greeting resolves to the language the reader chose. */
     private val language: StateFlow<AppLanguage>? = null,
+    /** 2.7.1: chats an earlier process left half saved; null hides the history notice. */
+    private val recovery: ConversationRecovery? = null,
+    /** 2.7.1: bytes this app can still write, null when unknown; null hides the low-space notice. */
+    private val freeBytes: (() -> Long?)? = null,
+    /** 2.7.1: tells the host's local diagnostics that a chat write failed; carries no content. */
+    private val onSaveFailure: (Exception) -> Unit = {},
+    /**
+     * 2.7.1 (UI-2, D-2): the model the host currently has selected, or null when none is. The
+     * "Get a model" button shows only when this is null, so a held model never looks deleted. Null
+     * keeps tests and previews on the old "Unloaded means no model" behavior.
+     */
+    private val selectedModelFlow: StateFlow<InstalledModel?>? = null,
 ) {
     sealed interface Item {
         val id: Long
@@ -344,12 +361,57 @@ class ChatStore(
     var lastCompletionTokens by mutableStateOf<Int?>(null)
         private set
 
+    private val saver = ConversationSaver(
+        write = ::writeChat,
+        scope = appScope,
+        onFailure = onSaveFailure,
+        onSaved = ::checkSpace,
+    )
+
+    /** The chat the save status below describes: the one on screen, or the single transcript. */
+    private val savedId: String? get() = if (conversations != null) conversationId else SINGLE_CHAT_ID
+
     /**
-     * P0-5: the last save attempt failed; the transcript on screen is not on disk yet. Only a thrown
-     * write error counts: the library's `false` answer means the id is unknown (the draft this save
-     * belonged to was already replaced and deleted), which loses no transcript.
+     * P0-5: why the chat on screen is not on disk, or null when it is (or is still being written for
+     * the first time). Only a thrown write error counts: the library's `false` answer means the id is
+     * unknown (the draft was already replaced and deleted), which loses no transcript.
      */
-    var saveFailure by mutableStateOf(false)
+    val saveProblem: SaveProblem? get() = saver.status(savedId).problem
+    val saveFailure: Boolean get() = saveProblem != null
+
+    /** A write of the chat on screen is under way; the notice's retry is disabled meanwhile. */
+    val saving: Boolean get() = saver.status(savedId).saving
+
+    /**
+     * 2.7.1 (UI-3): true when the chat on disk ends with the user's question and no write of this
+     * chat is failing. Only then may the recovery notice say "Your question is saved.": the same
+     * session may have failed to save, so the sentence is about the file, not about intent.
+     */
+    val questionOnDisk: Boolean
+        get() = saveProblem == null && current?.turns?.lastOrNull()?.role == Role.USER
+
+    /** 2.7.1 (UI-2, D-2): the host's selected model, or null when none is selected. */
+    var selectedModel by mutableStateOf(selectedModelFlow?.value)
+        private set
+
+    /** UI-1: leaving would lose messages that could not be saved; the screen asks before it happens. */
+    var leaveBlocked by mutableStateOf(false)
+        private set
+    private var leaving: Leaving? = null
+
+    private class Leaving(val proceed: () -> Unit, val onStay: () -> Unit)
+
+    /** UI-5: bytes left when storage is nearly full, null when there is room or the user said later. */
+    var lowSpaceBytes by mutableStateOf<Long?>(null)
+        private set
+    private var lowSpaceDismissed = false
+
+    /** UI-6: what an earlier process left half saved. */
+    var unfinishedChats by mutableStateOf(UnfinishedChats())
+        private set
+
+    /** UI-6: a restore or delete of those files is running. */
+    var recovering by mutableStateOf(false)
         private set
 
     /** P0-6: what the current turn is doing, for the wait line; null when nothing is in flight. */
@@ -421,14 +483,6 @@ class ChatStore(
     private var job: Job? = null
     private var nextId = 0L
 
-    /**
-     * Out-of-order IO writes must never resurrect an older transcript: every requested save carries a
-     * version and only a save newer than the last written one reaches the disk.
-     */
-    private val persistLock = Any()
-    private var requestedSave = 0L
-    private var writtenSave = 0L
-
     init {
         // 2.0 B1: the notification's Stop action and the five-minute hard stop end up here; it is the
         // same path as the on-screen Stop button, so a partial answer is marked stopped, never lost.
@@ -441,8 +495,77 @@ class ChatStore(
             detectInterruptedTurn()
         }
         observeRag()
+        selectedModelFlow?.let { flow ->
+            appScope?.launch { flow.collect { selectedModel = it } }
+        }
         observeEngineContext()
         refreshBudget()
+        checkSpace()
+        if (recovery != null) onStoreScope { unfinishedChats = offMain { recovery.unfinished() } }
+    }
+
+    private fun onStoreScope(block: suspend () -> Unit) {
+        val scope = appScope ?: CoroutineScope(Dispatchers.Unconfined)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { block() }
+    }
+
+    /** Files are read and written off the main thread; without an app scope everything is inline. */
+    private suspend fun <T> offMain(block: () -> T): T =
+        if (appScope == null) block() else withContext(Dispatchers.IO) { block() }
+
+    /** Work the user asked for: closing the screen that started it must not leave it half done. */
+    private suspend fun <T> toTheEnd(block: () -> T): T = withContext(NonCancellable) { offMain(block) }
+
+    /** UI-5: warns under 200 MB and clears above 300 MB, so the line does not flicker at the edge. */
+    private fun checkSpace() {
+        val probe = freeBytes ?: return
+        onStoreScope {
+            val free = offMain(probe)
+            lowSpaceBytes = when {
+                free == null || lowSpaceDismissed -> null
+                free < LOW_SPACE_BYTES -> free
+                lowSpaceBytes != null && free < ENOUGH_SPACE_BYTES -> free
+                else -> null
+            }
+        }
+    }
+
+    /** UI-5: «لاحقًا» hides the line until the app starts again. */
+    fun dismissLowSpace() {
+        lowSpaceDismissed = true
+        lowSpaceBytes = null
+    }
+
+    /** UI-6: brings the half-saved chats back; false when a full disk left some of them waiting. */
+    suspend fun restoreUnfinished(copyTitle: (String) -> String): Boolean {
+        val source = recovery ?: return true
+        if (recovering) return false
+        recovering = true
+        try {
+            val open = conversationId
+            unfinishedChats = toTheEnd { source.restoreUnfinished(open, copyTitle) }
+        } finally {
+            recovering = false
+        }
+        return unfinishedChats.recoverable == 0
+    }
+
+    suspend fun discardUnfinished() {
+        val source = recovery ?: return
+        if (recovering) return
+        recovering = true
+        try {
+            unfinishedChats = toTheEnd { source.discardUnfinished(); source.unfinished() }
+        } finally {
+            recovering = false
+        }
+    }
+
+    /** UI-6: hides the notice. Unreadable files are kept; readable ones are asked about next start. */
+    suspend fun dismissUnfinished() {
+        val source = recovery ?: return
+        if (unfinishedChats.unreadable > 0) toTheEnd { source.keepUnreadable() }
+        unfinishedChats = UnfinishedChats()
     }
 
     private fun restore(turn: ChatTurn) {
@@ -719,6 +842,9 @@ class ChatStore(
             is EngineStatus.Loading -> awaitModel(user, history, callerScope)
             is EngineStatus.Unloaded -> items += failedTurn(NO_MODEL)
             is EngineStatus.Failed -> items += failedTurn(LOAD_FAILED)
+            // UI-2: a held model will not answer by itself; the turn fails with its own named reason
+            // instead of waiting for a load that only the user's choice (Try it again) can start.
+            is EngineStatus.OnHold -> items += failedTurn(MODEL_ON_HOLD)
         }
     }
 
@@ -831,6 +957,10 @@ class ChatStore(
                         items += failedTurn(LOAD_FAILED)
                         persist()
                     }
+                    is EngineStatus.OnHold -> {
+                        items += failedTurn(MODEL_ON_HOLD)
+                        persist()
+                    }
                     else -> {
                         items += failedTurn(NO_MODEL)
                         persist()
@@ -844,6 +974,30 @@ class ChatStore(
                 persist()
                 throw cancelled
             }
+        }
+    }
+
+    /**
+     * 2.7.1 (UI-2): "Try it again" for a held model. The load is the user's explicit choice and goes
+     * through the guarded engine; success clears the hold, failure brings the notice back.
+     */
+    fun retryHeldModel(callerScope: CoroutineScope) {
+        val host = retryHost ?: return
+        (appScope ?: callerScope).launch { runCatching { host.loadSelected() } }
+    }
+
+    /**
+     * 2.7.1 (UI-3): "Ask again" after the app closed while answering. The question already sits in
+     * the transcript when it reached disk; once the model is ready [retry] reuses that turn, so the
+     * question is never duplicated on screen.
+     */
+    fun retryHeldAnswer(callerScope: CoroutineScope) {
+        if (streaming) return
+        val host = retryHost ?: return
+        val scope = appScope ?: callerScope
+        scope.launch {
+            val loaded = runCatching { host.loadSelected() }.getOrDefault(false)
+            if (loaded && engine.status.value is EngineStatus.Ready) retry(scope)
         }
     }
 
@@ -1010,7 +1164,7 @@ class ChatStore(
             return
         }
         // The partial answer travels as the assistant's own last turn: the model continues from it.
-        val history = rendered(items.mapNotNull { turnOf(it, includeStopped = true) })
+        val history = history(includeStopped = true)
         items.remove(last)
         generate(
             prompt = CONTINUATION_PROMPT,
@@ -1154,12 +1308,8 @@ class ChatStore(
         streaming = false
         items.clear()
         val store = conversation ?: return
-        // Invalidate every queued save before deleting, so a late write cannot bring history back.
-        synchronized(persistLock) {
-            requestedSave++
-            writtenSave = requestedSave
-        }
-        store.clear()
+        // Every queued save is dropped before deleting, so a late write cannot bring history back.
+        saver.withdraw(SINGLE_CHAT_ID) { store.clear() }
     }
 
     // ---- conversation library (M6) -----------------------------------------------------------
@@ -1199,36 +1349,115 @@ class ChatStore(
      * touched — the caller decides when to open the imported row. A library that cannot store the
      * new conversation leaves no half-made row behind.
      */
-    fun importConversation(imported: Conversation): ConversationImportResult {
+    suspend fun importConversation(imported: Conversation): ConversationImportResult {
         val library = conversations
             ?: return ConversationImportResult.Rejected(ConversationImportRejection.NO_LIBRARY)
         if (streaming) return ConversationImportResult.Rejected(ConversationImportRejection.BUSY)
-        val turns = imported.turns
-            .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
-            .takeLast(ConversationStore.MAX_TURNS)
+        val turns = imported.turns.filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
         if (turns.isEmpty()) {
             return ConversationImportResult.Rejected(ConversationImportRejection.EMPTY)
         }
-        val created = runCatching { library.create(imported.title) }.getOrNull()
-            ?: return ConversationImportResult.Rejected(ConversationImportRejection.SAVE_FAILED)
-        val saved = runCatching { library.save(created.copy(turns = turns)) }.getOrDefault(false)
-        if (!saved) {
+        val (created, result) = toTheEnd {
+            val created = library.create(imported.title)
+            val result = saveResultOf(onSaveFailure) { library.save(created.copy(turns = turns)) }
             // A create that cannot be saved is removed again: an import that failed must not leave
             // an empty conversation in the list.
-            runCatching { library.delete(created.id) }
-            return ConversationImportResult.Rejected(ConversationImportRejection.SAVE_FAILED)
+            if (result != SaveResult.Saved) library.delete(created.id)
+            created to result
+        }
+        if (result != SaveResult.Saved) {
+            return ConversationImportResult.Rejected(
+                if (result == SaveResult.Failed(SaveProblem.DISK_FULL)) {
+                    ConversationImportRejection.DISK_FULL
+                } else {
+                    ConversationImportRejection.SAVE_FAILED
+                },
+            )
         }
         return ConversationImportResult.Imported(created.id, turns.size)
     }
 
-    /** Renames any conversation in the library; the header only updates when it is the active one. */
-    fun renameConversation(id: String, title: String?) {
-        val library = conversations ?: return
-        if (!library.rename(id, title)) return
+    /**
+     * Renames any conversation in the library. The one on screen is saved whole: its newest turns may
+     * not be on disk yet, and the next message must not bring the old title back.
+     */
+    suspend fun renameConversation(id: String, title: String?): SaveResult =
+        withContext(NonCancellable) { rename(id, title) }
+
+    private suspend fun rename(id: String, title: String?): SaveResult {
+        val library = conversations ?: return SaveResult.Gone
+        val explicit = title?.trim()?.ifBlank { null }
+        val open = snapshot()?.takeIf { it.id == id }
+        val result = if (open != null) {
+            saver.saveNow(open.copy(title = explicit), onOverlap = ::persist)
+        } else {
+            saver.idle(id)
+            offMain { saveResultOf(onSaveFailure) { library.rename(id, title) } }
+        }
+        if (result != SaveResult.Saved) return result
         // C3-O1: an explicit title is content the user chose, so the row belongs in the library even
         // when the conversation has no turns yet.
-        if (title?.trim()?.isNotEmpty() == true) materialise(id)
-        if (id == conversationId) conversationTitle = title?.trim()?.ifBlank { null }
+        if (explicit != null) materialise(id)
+        if (id == conversationId) {
+            current = current?.copy(title = explicit)
+            conversationTitle = explicit
+        }
+        return result
+    }
+
+    /**
+     * UI-1: runs [proceed] once the chat on screen is safely on disk. A pending write is waited for
+     * and a failed one retried; if it still fails, [leaveBlocked] asks the user first. [onStay] runs
+     * when they stay. With nothing unsaved, [proceed] runs before this returns.
+     */
+    fun leaveSafely(onStay: () -> Unit = {}, proceed: () -> Unit) {
+        val id = savedId
+        // A second tap while the first is still waiting must not leave twice.
+        if (leaving != null) return onStay()
+        // Leaving ends the stream anyway; ending it here makes its last words part of this check.
+        if (streaming) stop()
+        if (id == null || (!saving && !saveFailure)) return proceed()
+        leaving = Leaving(proceed, onStay)
+        onStoreScope { finishLeaving(id) }
+    }
+
+    private suspend fun finishLeaving(id: String) {
+        if (saver.settled(id) != null) {
+            leaveBlocked = true
+            return
+        }
+        leaveBlocked = false
+        val pending = leaving
+        leaving = null
+        pending?.proceed?.invoke()
+    }
+
+    /** UI-1 «أعد الحفظ»: leaves as soon as the save works, else keeps asking. */
+    fun retryLeaving() {
+        val id = savedId ?: return
+        if (leaving != null && !saving) onStoreScope { finishLeaving(id) }
+    }
+
+    /** UI-1 «غادر دون حفظ»: the only path that gives up the unsaved part. */
+    fun leaveUnsaved() {
+        val pending = leaving ?: return
+        leaving = null
+        leaveBlocked = false
+        val id = savedId
+        id?.let(saver::abandon)
+        pending.proceed()
+        // The target would not open, so nobody left: this chat must go on being saved.
+        if (id != null && savedId == id) {
+            saver.admit(id)
+            persist()
+        }
+    }
+
+    fun stayHere() {
+        val pending = leaving ?: return
+        leaving = null
+        leaveBlocked = false
+        pending.onStay()
     }
 
     /**
@@ -1262,8 +1491,10 @@ class ChatStore(
     fun openConversation(id: String): Boolean {
         val library = conversations ?: return false
         if (streaming) return false
+        // Already on screen: reading it back from disk would drop turns that are not saved yet.
+        if (id == conversationId) return true
         val target = library.find(id) ?: return false
-        if (id != conversationId) pruneDraft(conversationId)
+        pruneDraft(conversationId)
         adopt(target)
         library.setActiveId(id)
         return true
@@ -1300,6 +1531,7 @@ class ChatStore(
         val library = conversations ?: return false
         if (id == conversationId) stop()
         if (!library.delete(id)) return false
+        saver.abandon(id)
         attachments?.deleteConversation(id)
         // 1.8 W1: conversation-owned media dies (Temporary) or is unbound (Keep) with its chat. The
         // host's startup reconciliation repairs this cascade if the process dies between the two.
@@ -1325,9 +1557,9 @@ class ChatStore(
     }
 
     /** Renames the conversation on screen; blank clears the explicit title back to the derived one. */
-    fun renameCurrentConversation(title: String?) {
-        val id = conversationId ?: return
-        renameConversation(id, title)
+    suspend fun renameCurrentConversation(title: String?): SaveResult {
+        val id = conversationId ?: return SaveResult.Gone
+        return renameConversation(id, title)
     }
 
     private fun restoreOrCreateConversation() {
@@ -1385,9 +1617,8 @@ class ChatStore(
         // documents it was grounded in.
         scopedDocuments.clear()
         scopedDocuments.addAll(conversation.documentIds)
-        // The banner belongs to the conversation that failed to save; a newly adopted conversation
-        // must not inherit it.
-        saveFailure = false
+        saver.admit(conversation.id)
+        checkSpace()
         refreshBudget()
         // P1-08: an answer replaced in another conversation must not resurface through undo here.
         clearRegenerateUndo()
@@ -1401,13 +1632,22 @@ class ChatStore(
      * Reads/writes the per-conversation layers: a prompt override and a sparse generation override.
      * The active request picks them up on the next send; the meter refresh keeps the footer honest.
      */
-    fun updateConversationConfig(
+    suspend fun updateConversationConfig(
         id: String,
         systemPrompt: String?,
         overrides: GenerationOverrides?,
-    ): Boolean {
-        val library = conversations ?: return false
-        val existing = library.find(id) ?: return false
+    ): SaveResult = withContext(NonCancellable) { configure(id, systemPrompt, overrides) }
+
+    private suspend fun configure(
+        id: String,
+        systemPrompt: String?,
+        overrides: GenerationOverrides?,
+    ): SaveResult {
+        val library = conversations ?: return SaveResult.Gone
+        saver.idle(id)
+        // The chat on screen is newer than its file whenever a save is pending or failed.
+        val existing = snapshot()?.takeIf { it.id == id } ?: offMain { library.find(id) }
+            ?: return SaveResult.Gone
         val trimmedPrompt = systemPrompt?.trim()?.takeIf { it.isNotEmpty() }
         val updated = existing.copy(
             systemPrompt = trimmedPrompt,
@@ -1417,15 +1657,20 @@ class ChatStore(
             // untouched prompt (only the stop list changed) keeps the seat.
             personaId = existing.personaId.takeIf { trimmedPrompt == existing.systemPrompt },
         )
-        if (!library.save(updated)) return false
+        val result = saver.saveNow(updated, onOverlap = ::persist)
+        if (result != SaveResult.Saved) return result
         // C3-O1: a prompt or a generation override is content the user set, so an otherwise empty
         // draft conversation becomes a real library row.
         if (updated.systemPrompt != null || updated.overrides != null) materialise(id)
         if (id == conversationId) {
-            current = updated
+            current = current?.copy(
+                systemPrompt = updated.systemPrompt,
+                overrides = updated.overrides,
+                personaId = updated.personaId,
+            )
             refreshBudget()
         }
-        return true
+        return result
     }
 
     /**
@@ -1470,22 +1715,19 @@ class ChatStore(
      * prompt layer (so it wins over the app/model default for the next request) and its id is
      * persisted with the chat. Null clears the seat and the conversation prompt it set.
      *
-     * False when the library is absent, the id is unknown, or the save fails.
+     * It is saved like a message: a failed write shows in the chat's own save notice, and the seat
+     * stays until it is retried. False when the library is absent or the id is unknown.
      */
     fun applyPersona(id: String?): Boolean {
-        val library = conversations ?: return false
-        val existing = conversationId?.let { library.find(it) } ?: return false
+        if (conversations == null) return false
+        val existing = current ?: return false
         val preset = id?.let { wanted -> personas.firstOrNull { it.id == wanted } ?: return false }
         val prompt = preset?.systemPrompt?.inLanguage(personaLanguage())
             ?.trim()?.ifEmpty { null }
-        val updated = existing.copy(personaId = preset?.id, systemPrompt = prompt)
-        if (!library.save(updated)) return false
         // A seat is content the user chose: an otherwise empty draft becomes a real library row.
-        materialise(updated.id)
-        if (updated.id == conversationId) {
-            current = updated
-            refreshBudget()
-        }
+        materialise(existing.id)
+        current = existing.copy(personaId = preset?.id, systemPrompt = prompt)
+        persist()
         return true
     }
 
@@ -1524,7 +1766,7 @@ class ChatStore(
             rendered(listOf(ChatTurn(Role.USER, "", pending.toList())))
         }
         val budget = ChatBudget.compute(
-            turns = rendered(persistedTurns()) + queued,
+            turns = rendered(persistedTurns().takeLast(ConversationStore.MAX_TURNS)) + queued,
             systemPrompt = options.systemPrompt,
             contextTokens = effectiveContextTokens(),
             maxAnswerTokens = options.params.maxTokens,
@@ -1558,9 +1800,12 @@ class ChatStore(
     /**
      * Turns for the engine. User turns carry their attachment content inline (labelled untrusted data
      * by [AttachmentPrompt]) so the model reads what the user actually attached on earlier turns too;
-     * the raw text and the metadata stay untouched on the item for persistence and the chips.
+     * the raw text and the metadata stay untouched on the item for persistence and the chips. Only
+     * the engine's view is capped; every turn stays on screen and on disk.
      */
-    private fun history(): List<ChatTurn> = rendered(items.mapNotNull(::turnOf))
+    private fun history(includeStopped: Boolean = false): List<ChatTurn> = rendered(
+        items.mapNotNull { turnOf(it, includeStopped) }.takeLast(ConversationStore.MAX_TURNS),
+    )
 
     /** The engine view of [turns]: user attachment text inlined, assistant turns left alone. */
     private fun rendered(turns: List<ChatTurn>): List<ChatTurn> = turns.map { turn ->
@@ -1607,34 +1852,31 @@ class ChatStore(
     private fun persist() {
         // The meter describes the next request, so refresh it with the transcript just changed.
         refreshBudget()
-        if (conversations != null) {
-            persistToLibrary()
+        if (conversations == null) {
+            if (conversation == null) return
+            saver.submit(Conversation(SINGLE_CHAT_ID, null, 0L, 0L, persistedTurns()))
             return
         }
-        val store = conversation ?: return
-        val turns = persistedTurns()
-        if (appScope == null) {
-            // Tests and previews: synchronous, so a fake store can be asserted immediately.
-            synchronized(persistLock) {
-                saveFailure = runCatching { store.save(turns) }.isFailure
-                requestedSave++
-                writtenSave = requestedSave
-            }
-            return
-        }
-        val version = synchronized(persistLock) { ++requestedSave }
-        appScope.launch(Dispatchers.IO) {
-            synchronized(persistLock) {
-                if (version <= writtenSave) return@synchronized
-                // P0-5: a failed write must not be swallowed; the banner retries or exports.
-                saveFailure = runCatching { store.save(turns) }.isFailure
-                writtenSave = version
-            }
-        }
+        val snapshot = snapshot() ?: return
+        current = snapshot
+        // C3-O1: a saved turn or a document scope is what makes a hidden draft a real conversation.
+        if (snapshot.turns.isNotEmpty() || snapshot.documentIds.isNotEmpty()) materialise(snapshot.id)
+        saver.submit(snapshot)
     }
 
+    /** The one write behind [saver]; the library owns file names and timestamps. */
+    private fun writeChat(chat: Conversation): Boolean {
+        conversations?.let { return it.save(chat) }
+        conversation?.save(chat.turns)
+        return true
+    }
+
+    /** The chat on screen exactly as it should be stored or exported; null without a library. */
+    private fun snapshot(): Conversation? =
+        current?.copy(turns = persistedTurns(), documentIds = scopedDocuments.toList())
+
     /**
-     * What a restart (and an export) must keep, capped by the store contract. Attachment metadata
+     * What a restart (and an export) must keep: every turn. Attachment metadata
      * rides on the user turn as stored and the content is never duplicated into the durable
      * transcript; only the engine view ([history]) renders it. An attachment-only turn (blank prompt)
      * is kept because the attachment is the question. A stopped partial is kept as an assistant turn
@@ -1647,56 +1889,12 @@ class ChatStore(
         // user wrote.
         .mapNotNull { turnOf(it, includeStopped = true) }
         .filter { it.text.isNotBlank() || it.attachments.isNotEmpty() }
-        .takeLast(ConversationStore.MAX_TURNS)
-
-    /**
-     * Writes the transcript into the active conversation of the library. The library owns file names
-     * and timestamps; this store only knows the turns it asked to keep.
-     */
-    private fun persistToLibrary() {
-        val library = conversations ?: return
-        val conversation = current ?: return
-        val snapshot = conversation.copy(
-            turns = persistedTurns(),
-            documentIds = scopedDocuments.toList(),
-        )
-        current = snapshot
-        // C3-O1: a saved turn or a document scope is what makes a hidden draft a real conversation.
-        if (snapshot.turns.isNotEmpty() || snapshot.documentIds.isNotEmpty()) materialise(conversation.id)
-        if (appScope == null) {
-            synchronized(persistLock) {
-                saveFailure = runCatching { library.save(snapshot) }.isFailure
-                requestedSave++
-                writtenSave = requestedSave
-            }
-            return
-        }
-        val version = synchronized(persistLock) { ++requestedSave }
-        appScope.launch(Dispatchers.IO) {
-            synchronized(persistLock) {
-                if (version <= writtenSave) return@synchronized
-                // P0-5: the save result is no longer discarded. The transcript stays on screen, and
-                // the banner offers retry/export until one of them succeeds.
-                // P0-5 / 1.9: a false result means the library no longer knows the id (the draft was
-                // replaced and deleted); only a thrown write error is a real save failure. Treating
-                // "gone" as failure raised the banner after a normal new-chat transition.
-                saveFailure = runCatching { library.save(snapshot) }.isFailure
-                writtenSave = version
-            }
-        }
-    }
 
     /** P0-5: retries the failed write without touching the transcript (the banner's action). */
-    fun retrySave() {
-        persist()
-        refreshBudget()
-    }
+    fun retrySave() = persist()
 
     /** P0-5 escape hatch: the transcript as it should be exported, even when saving to disk fails. */
-    fun exportSnapshot(): Conversation? {
-        val base = current ?: return null
-        return base.copy(turns = persistedTurns(), documentIds = scopedDocuments.toList())
-    }
+    fun exportSnapshot(): Conversation? = snapshot()
 
     /**
      * P0-3 remedy ("trim"): takes a question that did not fit back out of the transcript and returns
@@ -2153,6 +2351,13 @@ class ChatStore(
     private data class RegenerateUndo(val item: Item.Assistant, val index: Int)
 
     companion object {
+        /** The saver's key for the one unnamed transcript, used when no library is composed. */
+        private const val SINGLE_CHAT_ID = "single"
+
+        /** UI-5: warn below this, and stop warning only above the higher mark. */
+        private const val LOW_SPACE_BYTES = 200_000_000L
+        private const val ENOUGH_SPACE_BYTES = 300_000_000L
+
         /** Prompt-meter reserve when no request is in flight. */
         private const val DEFAULT_ANSWER_RESERVE = 512
 
@@ -2195,6 +2400,7 @@ class ChatStore(
 
         /** The model failed to load; distinct from "no model chosen at all". */
         const val LOAD_FAILED = EngineReasons.LOAD_FAILED
+        const val MODEL_ON_HOLD = EngineReasons.MODEL_ON_HOLD
 
         /** Generation produced no text before stopping/failing. */
         const val NO_OUTPUT = EngineReasons.NO_OUTPUT
