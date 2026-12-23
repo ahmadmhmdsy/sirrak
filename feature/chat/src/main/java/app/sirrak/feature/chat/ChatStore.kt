@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import app.sirrak.core.rag.ExtractionSource
 import app.sirrak.core.rag.RagDocument
 import app.sirrak.core.rag.RagImportRejection
-import app.sirrak.core.rag.RagImportResult
 import app.sirrak.core.rag.RagLimits
 import app.sirrak.core.rag.RagPrompt
 import app.sirrak.core.rag.RagService
@@ -281,35 +280,38 @@ class ChatStore(
     /** Read-only view of the unsent queue; Compose observers see additions and removals. */
     val pendingAttachments: List<Attachment> get() = pending
 
+    /**
+     * Document grounding (M8) lives in [ChatDocuments] since 2.9 step 11; these are the store's
+     * unchanged public views of it. A scope change is persisted through [onDocumentScopeChanged].
+     */
+    private val docs = ChatDocuments(
+        rag = rag,
+        appScope = appScope,
+        currentConversationId = { conversationId },
+        media = conversationMedia,
+        onScopeChanged = ::onDocumentScopeChanged,
+    )
+
     /** The RAG library as last observed; empty when no [RagService] is composed. */
-    private val libraryDocuments = mutableStateListOf<RagDocument>()
-    val documents: List<RagDocument> get() = libraryDocuments
+    val documents: List<RagDocument> get() = docs.documents
 
     /** Aggregate RAG readiness (embedding state plus library counts); null without a service. */
-    var ragStatus by mutableStateOf<RagStatus?>(null)
-        private set
+    val ragStatus: RagStatus? get() = docs.ragStatus
 
     /** True while a document import/embed/index pass is running; the picker shows it inline. */
-    var importingDocument by mutableStateOf(false)
-        private set
+    val importingDocument: Boolean get() = docs.importingDocument
 
     /** Stable rejection code of the last failed import (see [RagImportRejection]); cleared on retry. */
-    var documentImportRejection by mutableStateOf<String?>(null)
-        private set
+    val documentImportRejection: String? get() = docs.documentImportRejection
 
-    /**
-     * Documents that ground the conversation on screen. Kept as plain ids: the library owns text,
-     * chunks and vectors, so a deleted document simply drops out instead of leaving a dangling copy
-     * in the transcript. Persisted on the conversation, so reopening a chat restores its scope.
-     */
-    private val scopedDocuments = mutableStateListOf<String>()
-    val documentScope: List<String> get() = scopedDocuments
+    /** Documents that ground the conversation on screen, in pick order. */
+    val documentScope: List<String> get() = docs.scope
 
     /** Whether document grounding can run now (an embedding model is installed and ready). */
-    val documentsAvailable: Boolean get() = rag != null && ragStatus?.documentsAvailable == true
+    val documentsAvailable: Boolean get() = docs.documentsAvailable
 
     /** Localised-in-UI availability of the document scope picker. */
-    val ragEnabled: Boolean get() = rag != null
+    val ragEnabled: Boolean get() = docs.ragEnabled
 
     /**
      * What the loaded engine can actually consume, derived from [InferenceEngine.capabilities] on
@@ -354,52 +356,62 @@ class ChatStore(
         private set
 
     /** Approximate output speed of the last completed answer; null until one finishes. */
-    var lastSpeed by mutableStateOf<Float?>(null)
-        private set
+    val lastSpeed: Float? get() = clockState.lastSpeed
 
     /** Estimated tokens in the last completed answer; null until one finishes. */
-    var lastCompletionTokens by mutableStateOf<Int?>(null)
-        private set
+    val lastCompletionTokens: Int? get() = clockState.lastCompletionTokens
 
-    private val saver = ConversationSaver(
-        write = ::writeChat,
+    /**
+     * 2.9 step 11: the saving half lives in [ChatPersistence] (one queue, save status, leave flow).
+     * [saver] is this store's name for that one [ConversationSaver] for create/rename/import/delete;
+     * the public members below are the same ones the screen and the tests have always used.
+     */
+    private val persistence = ChatPersistence(
+        library = conversations,
+        single = conversation,
         scope = appScope,
-        onFailure = onSaveFailure,
+        conversationId = { conversationId },
+        snapshot = ::snapshot,
+        singleTurns = ::persistedTurns,
+        onSnapshot = { chat ->
+            current = chat
+            // C3-O1: a saved turn or a document scope is what makes a hidden draft a real conversation.
+            if (chat.turns.isNotEmpty() || chat.documentIds.isNotEmpty()) materialise(chat.id)
+        },
+        onStoreScope = ::onStoreScope,
         onSaved = ::checkSpace,
+        onSaveFailure = onSaveFailure,
+        isStreaming = { streaming },
+        stopStreaming = ::stop,
+        repersist = ::persist,
     )
 
-    /** The chat the save status below describes: the one on screen, or the single transcript. */
-    private val savedId: String? get() = if (conversations != null) conversationId else SINGLE_CHAT_ID
+    private val saver get() = persistence.saver
 
     /**
      * P0-5: why the chat on screen is not on disk, or null when it is (or is still being written for
      * the first time). Only a thrown write error counts: the library's `false` answer means the id is
      * unknown (the draft was already replaced and deleted), which loses no transcript.
      */
-    val saveProblem: SaveProblem? get() = saver.status(savedId).problem
-    val saveFailure: Boolean get() = saveProblem != null
+    val saveProblem: SaveProblem? get() = persistence.saveProblem
+    val saveFailure: Boolean get() = persistence.saveFailure
 
     /** A write of the chat on screen is under way; the notice's retry is disabled meanwhile. */
-    val saving: Boolean get() = saver.status(savedId).saving
+    val saving: Boolean get() = persistence.saving
 
     /**
      * 2.7.1 (UI-3): true when the chat on disk ends with the user's question and no write of this
      * chat is failing. Only then may the recovery notice say "Your question is saved.": the same
      * session may have failed to save, so the sentence is about the file, not about intent.
      */
-    val questionOnDisk: Boolean
-        get() = saveProblem == null && current?.turns?.lastOrNull()?.role == Role.USER
+    val questionOnDisk: Boolean get() = persistence.questionOnDisk
 
     /** 2.7.1 (UI-2, D-2): the host's selected model, or null when none is selected. */
     var selectedModel by mutableStateOf(selectedModelFlow?.value)
         private set
 
     /** UI-1: leaving would lose messages that could not be saved; the screen asks before it happens. */
-    var leaveBlocked by mutableStateOf(false)
-        private set
-    private var leaving: Leaving? = null
-
-    private class Leaving(val proceed: () -> Unit, val onStay: () -> Unit)
+    val leaveBlocked: Boolean get() = persistence.leaveBlocked
 
     /** UI-5: bytes left when storage is nearly full, null when there is room or the user said later. */
     var lowSpaceBytes by mutableStateOf<Long?>(null)
@@ -414,29 +426,30 @@ class ChatStore(
     var recovering by mutableStateOf(false)
         private set
 
+    /**
+     * 2.9 step 11: the streaming clock and live statistics live in [ChatTurnClock]: wait stage,
+     * elapsed, first token, live speed and ETA. The public views keep the exact names the wait line
+     * and the tests use.
+     */
+    private val clockState = ChatTurnClock(clock)
+
     /** P0-6: what the current turn is doing, for the wait line; null when nothing is in flight. */
-    var stage by mutableStateOf<Stage?>(null)
-        private set
+    val stage: Stage? get() = clockState.stage
 
     /** Wall clock when [stage] began, so the wait line can count seconds instead of guessing. */
-    var stageSince by mutableStateOf(0L)
-        private set
+    val stageSince: Long get() = clockState.stageSince
 
     /** Wall clock when the whole turn began (queueing included); 0 when idle. */
-    var turnStartedAt by mutableStateOf(0L)
-        private set
+    val turnStartedAt: Long get() = clockState.turnStartedAt
 
     /** Wall clock when the first token arrived; null before it. */
-    var firstTokenAt by mutableStateOf<Long?>(null)
-        private set
+    val firstTokenAt: Long? get() = clockState.firstTokenAt
 
     /** Tokens decoded so far in the current answer, for the live speed while it streams. */
-    var liveTokens by mutableStateOf(0)
-        private set
+    val liveTokens: Int get() = clockState.liveTokens
 
     /** P0-6: the engine's measured prefill time of the last answer, for a realistic wait estimate. */
-    var lastPrefillMs by mutableStateOf(0.0)
-        private set
+    val lastPrefillMs: Double get() = clockState.lastPrefillMs
 
     /** P1-08: the answer a regenerate replaced, kept in memory until a replacement settles. */
     private var regenerateUndo: RegenerateUndo? = null
@@ -494,7 +507,7 @@ class ChatStore(
             // P1-12: the single-transcript seam has the same interrupted-turn risk as the library.
             detectInterruptedTurn()
         }
-        observeRag()
+        docs.observe()
         selectedModelFlow?.let { flow ->
             appScope?.launch { flow.collect { selectedModel = it } }
         }
@@ -661,86 +674,31 @@ class ChatStore(
     private fun firstLineOf(text: String): String =
         text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty().take(60)
 
-    // ---- document grounding (M8) -------------------------------------------------------------
+    // ---- document grounding (M8): state and actions live in ChatDocuments (2.9 step 11) -------
 
-    /**
-     * Subscribes to the RAG service's library and readiness. The store mirrors them as Compose state
-     * (Compose cannot observe a StateFlow without a lifecycle) and prunes a conversation scope when a
-     * document disappears, so a deleted document cannot keep costing a retrieval round trip. Without
-     * an app-owned scope (tests, previews) the values are read once and refreshed by [refreshRagState]
-     * instead of being observed.
-     */
-    private fun observeRag() {
-        val rag = rag ?: return
-        refreshDocuments(rag.documents.value)
-        ragStatus = rag.status.value
-        val scope = appScope ?: return
-        scope.launch {
-            rag.documents.collect { refreshDocuments(it) }
-        }
-        scope.launch {
-            rag.status.collect { ragStatus = it }
-        }
+    /** Persists a scope change on the conversation on screen; the transcript is written by the same path. */
+    private fun onDocumentScopeChanged(ids: List<String>) {
+        current = current?.copy(documentIds = ids)
+        if (conversations != null) persist()
     }
 
     /** Re-reads library state for callers outside the observed flow (tests, one-shot refreshes). */
-    fun refreshRagState() {
-        val rag = rag ?: return
-        refreshDocuments(rag.documents.value)
-        ragStatus = rag.status.value
-    }
+    fun refreshRagState() = docs.refresh()
 
-    private fun refreshDocuments(documents: List<RagDocument>) {
-        libraryDocuments.clear()
-        libraryDocuments.addAll(documents)
-        val known = documents.mapTo(HashSet()) { it.id }
-        val dropped = scopedDocuments.filterNot { it in known }
-        if (dropped.isNotEmpty()) {
-            scopedDocuments.removeAll(dropped)
-            persistScope()
-        }
-    }
-
-    /**
-     * Adds a document to the conversation's grounding scope. Only a known library document is
-     * accepted: a stale id from a picker must not silently widen retrieval to the whole library.
-     */
-    fun addDocumentToScope(documentId: String) {
-        val service = rag ?: return
-        if (service.findDocument(documentId) == null) return
-        if (documentId in scopedDocuments) return
-        scopedDocuments += documentId
-        persistScope()
-    }
+    /** Adds a document to the conversation's grounding scope. */
+    fun addDocumentToScope(documentId: String) = docs.add(documentId)
 
     /** Adds every READY document; the cross-document ask in one tap. */
-    fun selectAllReadyDocuments() {
-        val ready = libraryDocuments.filter { it.isReady }.map { it.id }
-        if (ready.isEmpty()) return
-        scopedDocuments.clear()
-        scopedDocuments.addAll(ready)
-        persistScope()
-    }
+    fun selectAllReadyDocuments() = docs.selectAllReady()
 
     /** Removes one document from the scope; the transcript keeps its old citations untouched. */
-    fun removeDocumentFromScope(documentId: String) {
-        if (scopedDocuments.remove(documentId)) persistScope()
-    }
+    fun removeDocumentFromScope(documentId: String) = docs.remove(documentId)
 
     /** Drops the whole scope, returning the conversation to ungrounded answers. */
-    fun clearDocumentScope() {
-        if (scopedDocuments.isEmpty()) return
-        scopedDocuments.clear()
-        persistScope()
-    }
+    fun clearDocumentScope() = docs.clear()
 
     /**
      * Imports a document and, on success, adds it to this conversation's scope.
-     *
-     * With a [conversationMedia] gateway and a real conversation id, the import is conversation-owned:
-     * [temporary] = true stores it as ONCE for this chat (deleted with the chat) and false keeps it in
-     * the Library. Without the gateway the pre-1.8 path runs unchanged (shared library, no owner).
-     *
      * Returns false when no import service is composed or an import is already running; the outcome
      * arrives through [documents] (success) or [documentImportRejection] (a stable code).
      */
@@ -748,55 +706,13 @@ class ChatStore(
         source: ExtractionSource,
         callerScope: CoroutineScope,
         temporary: Boolean = false,
-    ): Boolean {
-        val service = rag ?: return false
-        if (importingDocument) return false
-        val gateway = conversationMedia
-        val owner = conversationId
-        importingDocument = true
-        documentImportRejection = null
-        (appScope ?: callerScope).launch {
-            val outcome: Any? = runCatching {
-                if (gateway != null && owner != null) {
-                    gateway.importDocument(owner, source, temporary)
-                } else {
-                    service.import(source)
-                }
-            }.getOrNull()
-            importingDocument = false
-            when (outcome) {
-                is RagImportResult.Imported -> addDocumentToScope(outcome.document.id)
-                is RagImportResult.Rejected -> documentImportRejection = outcome.reason.name
-                is ConversationMediaGateway.Result.Imported -> {
-                    val documentId = outcome.documentId
-                    if (documentId != null) {
-                        addDocumentToScope(documentId)
-                    } else {
-                        documentImportRejection = "media-index-failed"
-                    }
-                }
-                is ConversationMediaGateway.Result.Rejected -> documentImportRejection = outcome.code
-                null -> documentImportRejection = RagImportRejection.CORRUPT.name
-            }
-        }
-        return true
-    }
+    ): Boolean = docs.importDocument(source, callerScope, temporary)
 
     /** Dismisses the last import rejection; the picker keeps the user in place to try again. */
-    fun dismissDocumentImportError() {
-        documentImportRejection = null
-    }
+    fun dismissDocumentImportError() = docs.dismissError()
 
     /** Records a failure that happened before the import started (e.g. an unreadable picker result). */
-    fun reportDocumentImportError(reason: String) {
-        documentImportRejection = reason
-    }
-
-    /** Persists the scope on the conversation on screen; the transcript is written by the same path. */
-    private fun persistScope() {
-        current = current?.copy(documentIds = scopedDocuments.toList())
-        if (conversations != null) persist()
-    }
+    fun reportDocumentImportError(reason: String) = docs.reportError(reason)
 
     /**
      * Sends one question. A blank prompt is allowed while attachments are queued: the attachment text
@@ -829,7 +745,7 @@ class ChatStore(
 
     /** Grounding needs a question of its own and an explicit document scope; otherwise plain chat. */
     private fun grounded(question: String, attachments: List<Attachment>): Boolean =
-        rag != null && question.isNotBlank() && scopedDocuments.isNotEmpty()
+        docs.hasScope && question.isNotBlank()
 
     /**
      * P0-2: one place that decides what "the model is not ready" means, instead of conflating every
@@ -872,7 +788,6 @@ class ChatStore(
                 question = user.text,
                 attachments = user.attachments,
                 history = history,
-                scope = scopedDocuments.toList(),
                 callerScope = appScope ?: callerScope,
             )
         } else {
@@ -942,7 +857,7 @@ class ChatStore(
             previousAttempt = consumePendingPreviousAttempt(),
         )
         streaming = true
-        turnStartedAt = clock()
+        clockState.turnBeganAtModelReady()
         beginStage(Stage.LOADING_MODEL)
         val waitingScope = appScope ?: callerScope
         job = waitingScope.launch {
@@ -1181,7 +1096,7 @@ class ChatStore(
     fun answerLanguageMismatch(): Boolean {
         val last = items.lastOrNull() as? Item.Assistant ?: return false
         if (last.streaming || last.failed || last.stopped || last.waitingForModel) return false
-        if (last.text.isBlank() || scopedDocuments.isNotEmpty()) return false
+        if (last.text.isBlank() || docs.scope.isNotEmpty()) return false
         val question = items.lastOrNull { it is Item.User } as? Item.User ?: return false
         if (question.attachments.isNotEmpty()) return false
         val (questionArabic, questionLatin) = scripts(question.text)
@@ -1204,7 +1119,7 @@ class ChatStore(
         ) {
             return
         }
-        if (lastUser.attachments.isNotEmpty() || scopedDocuments.isNotEmpty()) return
+        if (lastUser.attachments.isNotEmpty() || docs.scope.isNotEmpty()) return
         // history() still holds the answer being replaced; the question travels as the prompt.
         val history = history().dropLast(2)
         // P0-8 acts as a regenerate: the wrong-language answer stays recoverable until the retry settles.
@@ -1405,60 +1320,22 @@ class ChatStore(
         return result
     }
 
+    // ---- UI-1 leave-while-unsaved: state machine in ChatPersistence (2.9 step 11) ----------------
+
     /**
      * UI-1: runs [proceed] once the chat on screen is safely on disk. A pending write is waited for
      * and a failed one retried; if it still fails, [leaveBlocked] asks the user first. [onStay] runs
      * when they stay. With nothing unsaved, [proceed] runs before this returns.
      */
-    fun leaveSafely(onStay: () -> Unit = {}, proceed: () -> Unit) {
-        val id = savedId
-        // A second tap while the first is still waiting must not leave twice.
-        if (leaving != null) return onStay()
-        // Leaving ends the stream anyway; ending it here makes its last words part of this check.
-        if (streaming) stop()
-        if (id == null || (!saving && !saveFailure)) return proceed()
-        leaving = Leaving(proceed, onStay)
-        onStoreScope { finishLeaving(id) }
-    }
-
-    private suspend fun finishLeaving(id: String) {
-        if (saver.settled(id) != null) {
-            leaveBlocked = true
-            return
-        }
-        leaveBlocked = false
-        val pending = leaving
-        leaving = null
-        pending?.proceed?.invoke()
-    }
+    fun leaveSafely(onStay: () -> Unit = {}, proceed: () -> Unit) = persistence.leaveSafely(onStay, proceed)
 
     /** UI-1 «أعد الحفظ»: leaves as soon as the save works, else keeps asking. */
-    fun retryLeaving() {
-        val id = savedId ?: return
-        if (leaving != null && !saving) onStoreScope { finishLeaving(id) }
-    }
+    fun retryLeaving() = persistence.retryLeaving()
 
     /** UI-1 «غادر دون حفظ»: the only path that gives up the unsaved part. */
-    fun leaveUnsaved() {
-        val pending = leaving ?: return
-        leaving = null
-        leaveBlocked = false
-        val id = savedId
-        id?.let(saver::abandon)
-        pending.proceed()
-        // The target would not open, so nobody left: this chat must go on being saved.
-        if (id != null && savedId == id) {
-            saver.admit(id)
-            persist()
-        }
-    }
+    fun leaveUnsaved() = persistence.leaveUnsaved()
 
-    fun stayHere() {
-        val pending = leaving ?: return
-        leaving = null
-        leaveBlocked = false
-        pending.onStay()
-    }
+    fun stayHere() = persistence.stayHere()
 
     /**
      * Starts and activates a fresh conversation, keeping the current transcript in the library. A
@@ -1615,8 +1492,7 @@ class ChatStore(
         conversationTitle = conversation.title
         // The scope belongs to the conversation, not the store: reopening a chat restores exactly the
         // documents it was grounded in.
-        scopedDocuments.clear()
-        scopedDocuments.addAll(conversation.documentIds)
+        docs.restore(conversation.documentIds)
         saver.admit(conversation.id)
         checkSpace()
         refreshBudget()
@@ -1773,7 +1649,7 @@ class ChatStore(
         )
         // A grounded request also carries the retrieved source block; charging its ceiling keeps the
         // meter honest instead of pretending grounding is free window space.
-        tokenBudget = if (rag != null && scopedDocuments.isNotEmpty()) {
+        tokenBudget = if (docs.hasScope) {
             budget.copy(estimatedTokens = budget.estimatedTokens + RAG_CONTEXT_TOKENS)
         } else {
             budget
@@ -1846,34 +1722,18 @@ class ChatStore(
     }
 
     /**
-     * Writes the durable transcript. Successful turns only: a failed or still-streaming answer is a
-     * transient UI state, and the question alone is what a restart must keep.
+     * Writes the durable transcript through [ChatPersistence]. Successful turns only: a failed or
+     * still-streaming answer is a transient UI state, and the question alone is what a restart must
+     * keep. The meter describes the next request, so it is refreshed with the transcript just changed.
      */
     private fun persist() {
-        // The meter describes the next request, so refresh it with the transcript just changed.
         refreshBudget()
-        if (conversations == null) {
-            if (conversation == null) return
-            saver.submit(Conversation(SINGLE_CHAT_ID, null, 0L, 0L, persistedTurns()))
-            return
-        }
-        val snapshot = snapshot() ?: return
-        current = snapshot
-        // C3-O1: a saved turn or a document scope is what makes a hidden draft a real conversation.
-        if (snapshot.turns.isNotEmpty() || snapshot.documentIds.isNotEmpty()) materialise(snapshot.id)
-        saver.submit(snapshot)
-    }
-
-    /** The one write behind [saver]; the library owns file names and timestamps. */
-    private fun writeChat(chat: Conversation): Boolean {
-        conversations?.let { return it.save(chat) }
-        conversation?.save(chat.turns)
-        return true
+        persistence.persist()
     }
 
     /** The chat on screen exactly as it should be stored or exported; null without a library. */
     private fun snapshot(): Conversation? =
-        current?.copy(turns = persistedTurns(), documentIds = scopedDocuments.toList())
+        current?.copy(turns = persistedTurns(), documentIds = docs.scope.toList())
 
     /**
      * What a restart (and an export) must keep: every turn. Attachment metadata
@@ -1997,7 +1857,6 @@ class ChatStore(
         question: String,
         attachments: List<Attachment>,
         history: List<ChatTurn>,
-        scope: List<String>,
         callerScope: CoroutineScope,
     ) {
         val assistantId = nextId++
@@ -2014,7 +1873,7 @@ class ChatStore(
         streaming = true
         job = callerScope.launch {
             val hits = try {
-                rag?.retrieve(question, scope).orEmpty()
+                docs.retrieve(question)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -2106,13 +1965,12 @@ class ChatStore(
                     is EngineChunk.Delta -> {
                         // P0-6: the first token ends the silent wait; the stage line switches to
                         // "writing" and the live speed starts counting from here, not from the send.
-                        if (firstTokenAt == null) {
-                            firstTokenAt = clock()
-                            beginStage(Stage.WRITING)
-                        }
+                        clockState.onFirstToken()
                         update(assistantId) { it.copy(text = it.text + chunk.text) }
-                        liveTokens = TokenEstimate.tokens(
-                            (items.firstOrNull { it.id == assistantId } as? Item.Assistant)?.text.orEmpty(),
+                        clockState.updateLiveTokens(
+                            TokenEstimate.tokens(
+                                (items.firstOrNull { it.id == assistantId } as? Item.Assistant)?.text.orEmpty(),
+                            ),
                         )
                     }
                     is EngineChunk.Completed -> {
@@ -2179,7 +2037,7 @@ class ChatStore(
         startedAt: Long,
         stats: EngineStats? = null,
     ) {
-        if (stats != null) lastPrefillMs = stats.prefillMs
+        if (stats != null) clockState.recordPrefill(stats.prefillMs)
         if (text.isBlank()) {
             // P0-3: the engine can complete without a single token (an over-long prompt used to do
             // this silently). That is a failure with a reason, not an empty answer with no action.
@@ -2222,13 +2080,9 @@ class ChatStore(
             // P1-08: a replacement answer is final now, so the undo window closes.
             clearRegenerateUndo()
             if (stats != null && stats.tokensPerSecond > 0.0) {
-                // P0-6: report the engine's measured generation speed, the same number as its STATS
-                // line; the estimate stays only for engines that measure nothing.
-                lastCompletionTokens = stats.generatedTokens.takeIf { it > 0 }
-                    ?: TokenEstimate.tokens(text)
-                lastSpeed = stats.tokensPerSecond.toFloat()
+                clockState.recordEngineStats(stats, text)
             } else {
-                recordSpeed(text, startedAt)
+                clockState.recordSpeed(text, startedAt)
             }
         }
         streaming = false
@@ -2237,56 +2091,23 @@ class ChatStore(
         persist()
     }
 
-    /**
-     * P0-6: generation-only speed. The engine's tok/s measures generation, so prefill time is excluded
-     * here too; the old number divided the whole request (including a ~27 s prefill) and read ~3x low.
-     */
-    private fun recordSpeed(text: String, startedAt: Long) {
-        val generationStart = firstTokenAt ?: startedAt
-        val duration = (clock() - generationStart).coerceAtLeast(0L)
-        lastCompletionTokens = liveTokens.takeIf { it > 0 } ?: TokenEstimate.tokens(text)
-        lastSpeed = GenerationSpeed.tokensPerSecond(text, duration)
-    }
+    // ---- P0-6 streaming clock: state and maths in ChatTurnClock (2.9 step 11) -------------------
 
     /** Starts the clock for one turn; the wait line's elapsed counts from here. */
-    private fun beginTurn() {
-        turnStartedAt = clock()
-        firstTokenAt = null
-        liveTokens = 0
-    }
+    private fun beginTurn() = clockState.beginTurn()
 
     /** Clears the live timing of a turn that is no longer running. */
-    private fun resetTurnTiming() {
-        turnStartedAt = 0L
-        firstTokenAt = null
-        liveTokens = 0
-    }
+    private fun resetTurnTiming() = clockState.resetTurnTiming()
 
-    private fun beginStage(next: Stage) {
-        stage = next
-        stageSince = clock()
-    }
+    private fun beginStage(next: Stage) = clockState.beginStage(next)
 
-    private fun endStage() {
-        stage = null
-    }
+    private fun endStage() = clockState.endStage()
 
-    /** P0-6: live generation speed while a stream runs; the settled number comes from [recordSpeed]. */
-    fun liveSpeed(): Float? {
-        val start = firstTokenAt ?: return null
-        val elapsed = (clock() - start).coerceAtLeast(1L)
-        if (liveTokens <= 0) return null
-        return liveTokens * 1_000f / elapsed
-    }
+    /** P0-6: live generation speed while a stream runs; the settled number comes from [ChatTurnClock.recordSpeed]. */
+    fun liveSpeed(): Float? = clockState.liveSpeed()
 
     /** P0-6: rough seconds left, from the last answer's length and the current generation speed. */
-    fun etaSeconds(): Int? {
-        val speed = liveSpeed() ?: return null
-        if (speed <= 0.05f) return null
-        val expected = (lastCompletionTokens ?: DEFAULT_EXPECTED_TOKENS)
-            .coerceAtLeast(liveTokens + 1)
-        return ((expected - liveTokens) / speed).roundToInt().coerceAtLeast(0)
-    }
+    fun etaSeconds(): Int? = clockState.etaSeconds()
 
     private fun update(id: Long, transform: (Item.Assistant) -> Item.Assistant) {
         val index = items.indexOfFirst { it.id == id }
@@ -2352,7 +2173,7 @@ class ChatStore(
 
     companion object {
         /** The saver's key for the one unnamed transcript, used when no library is composed. */
-        private const val SINGLE_CHAT_ID = "single"
+        internal const val SINGLE_CHAT_ID = "single"
 
         /** UI-5: warn below this, and stop warning only above the higher mark. */
         private const val LOW_SPACE_BYTES = 200_000_000L
@@ -2366,9 +2187,6 @@ class ChatStore(
 
         /** P1-10: the same per-answer citation ceiling the RAG parser applies. */
         private const val MAX_CITATIONS = 8
-
-        /** P0-6: expected answer length when nothing longer has been measured yet. */
-        private const val DEFAULT_EXPECTED_TOKENS = 96
 
         /**
          * P1-09: model-facing instruction for "continue" (not UI copy). The partial answer travels
