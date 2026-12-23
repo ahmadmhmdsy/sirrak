@@ -44,6 +44,13 @@ shelf), `lab-tasks` (Lab tab, the two implemented task cards) and `settings-top`
 doors). Current captures are written to `ui-current/` (git-ignored) so a failing run can be reviewed next
 to `ui-baseline/`.
 
+**State the run needs:** the installed app must already be past onboarding. On a fresh install the
+first launch shows onboarding, so the five captures are onboarding screens and all five compare as
+mismatches; the run advances onboarding, so a second run on the same install passes. A Gradle
+`connected*` test uninstalls the app when it ends, so expect this after any device-test run: launch
+the app once, finish onboarding, then run the capture again (2026-12-23: 5/5 FAIL on a fresh
+install, then 5/5 PASS at distances 3/3/0/2/2).
+
 Navigation taps by accessibility text (`Tap-Text`): the Library, Lab and Settings tab labels and the
 Library media segment. A screen fraction is only the fallback, because the bar and the segmented control
 move at large font scales (`A11Y-P1-03`); the fraction fallbacks remain 0.625 / 0.375 / 0.125 at

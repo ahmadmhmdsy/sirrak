@@ -1,9 +1,9 @@
 <!-- /autoplan restore point: ~/.gstack/projects/ahmadmhmdsy-sirrak/main-autoplan-restore-20261222-182814.md -->
 # Plan: Sirrak whole-app, releases 2.7.1 to 2.10
 
-**Status:** draft
+**Status:** implemented through 2.10; AC-3 and AC-12 pass on the emulator and AC-6, AC-7, AC-8, AC-10 and AC-14 stay open — see Progress (2026-12-23)
 **Owner:** lead
-**Last updated:** 2026-12-22 (base commit `4d54c5b`, release 2.7.0)
+**Last updated:** 2026-12-23 (base commit `4efeb83` plus the 2026-12-23 follow-ups)
 
 ## Goal
 
@@ -88,6 +88,82 @@ Fixed since the audits, so not in this plan: the in-app privacy statement now sa
 The open rows block no release. Speed, memory and heat on real phones remain unknown until row 9 is done,
 and isolation adds memory use, so 2.9 ships with the in-process engine still selectable. A separate process
 contains crashes. It is not a security sandbox, and no text may call it one.
+
+## Progress (2026-12-23)
+
+State after the implementation session of 2026-12-23, starting from base `4efeb83` and the
+commits named below. Every `PASS` was run in this checkout on 2026-12-23; `OPEN` is not proven
+this cycle; `PARTIAL` names the half that is missing. Device evidence is from `sirrak36`
+(Android 16 / API 36) and, for the Arabic runs, `sirrak36-6g` (same image, 6 GB RAM), both
+x86_64 emulators; no phone and no testers were available.
+
+### Steps
+
+| release | # | step | status | evidence |
+|---|---|---|---|---|
+| 2.7.1 | 0 | honest release check | PASS | `e3b27e7`; `scripts/release-check.ps1` reports SKIPPED as not a pass, refuses a changed file hash and an engine switch-off build for release, test floor moved to the current suite; the full run of 2026-12-23 (below) proves both failures are live (no gate skipped; the changed release artifacts fail on hash drift against the 2.7.0 record) |
+| 2.7.1 | 1 | shared writer, stores, recovery (AC-2) | PASS | `AtomicFiles` + `FileOps`/`FaultyFileOps` in `:app`; ten stores moved to it; `AtomicFilesTest` and `StoreFaultStepTest` (one case per store), `ConversationRecoveryTest`; JVM suite green |
+| 2.7.1 | 2 | `ConversationSaver`, honest results, unsaved-chat flow, all turns kept (AC-1, AC-13) | PASS | `ConversationSaverTest` (22), `ChatSaveRealStoreTest` (real library, injected failures, failed save not shown as saved, Retry saves), `LongChatPersistenceTest` (220/222 turns, 200-turn history cap only in the engine); device: `UnsavedChatDeviceTest` 3/3 PASS and `LongChatStrictModeDeviceTest` 1/1 PASS on `emulator-5558` (StrictMode watched the main thread; 0 violations, no file op on main, 202 turns among 1,000 chats) |
+| 2.7.1 | 3 | `EngineCrashGuard` and hold rules (AC-4) | PASS | `EngineCrashGuardTest`, `CrashHoldRulesTest`, UI-2/UI-3 Compose tests; device `HeldModelDeviceTest` 4/4 PASS on `emulator-5558` (real guard + real `LlamaCppEngine` + composed `ChatScreen`; one explicit retry load) |
+| 2.8 | 5 | F-5/F-6 findings, UI-8/UI-9, reduced motion (AC-5) | PASS | `2c0b4fe`; tests per finding; `scripts/ui-regression.ps1` 5/5 screens PASS on `emulator-5558` (distances 3, 3, 0, 2, 2 against the 2.7.0 baseline) |
+| 2.8 | 6 | tests for under-covered modules | PASS | `2c0b4fe` and the full JVM suite; privacy, whisper, settings, models, llamacpp and engine-isolation modules gained tests |
+| 2.8 | 12 | Arabic task set and machine checks (AC-11) | PASS, with a recorded wording change | `docs/2.8-arabic-eval/`: 36 tasks and marks fixed before any run, `score.ps1 -SelfTest` (correct answers pass, 20 mutations fail), saved runs under `baseline-no-system-prompt/`, `baseline-system-prompt/`, `run-1.5b-app-prompt/` and `run-1.5b-format-wording/`. Qwen 0.5B was BELOW MARK with and without the app prompt; the recommended Qwen 1.5B was BELOW MARK with the shipped prompt (overall 19/36, 0.528; format 15/22, content 12/26, three JSON tasks timed out). Follow-up per the step: one form-following paragraph was added to the app default system prompt and the 1.5B run repeated; it was BELOW MARK again (17/36, 0.472; all five answered JSON tasks fenced; 32 of 36 tasks recorded before the 180-minute harness deadline cut the run short, missing tasks scoring as failures — even if all four missing tasks had passed every check the verdict stays below: overall 0.583, arabic 0.923, format 0.636, content 0.654). On the 32 tasks both 1.5B runs answered, 17 passed in each, so the wording trial was reverted; the shipped prompt is the run-3 one. Verdict and records in `docs/2.8-arabic-eval/README.md`; runs archived in `baseline-no-system-prompt/`, `baseline-system-prompt/`, `run-1.5b-app-prompt/`, `run-1.5b-format-wording/`; `score.ps1 -SelfTest` PASS. Machine checks only; AC-10 stays open |
+| 2.8 | 7 | checks in CI as non-required jobs (AC-6) | PARTIAL | `.github/workflows/ci.yml` adds `copy-check`, `claims-check`, `store-validation`, `repo-validation`, `debug-apk`, `gate-portability` (ubuntu + macos) and the context check is deliberately absent (the context pack is untracked; docs/90 lines in the workflow header); local runs of the same scripts PASS; a green CI run needs a push and the owner's yes, so **AC-6 is OPEN** |
+| 2.8 | 14 | contributor path (AC-14) | PARTIAL | `scripts/doctor.ps1`, `docs/91-emulator-and-device-testing.md`, `docs/92-adding-a-model.md`, `docs/93-example-plugin.md`, `docs/05-architecture.md` (current state) and the non-required `debug-apk` CI job; `doctor.ps1` PASS locally. A clean clone on Windows and on Linux (AC-14) was not done (no clean folder run, no Linux runner here), so **AC-14 is OPEN**; the Linux job exists in `gate-portability`/CI and awaits a push |
+| 2.9 | 4a | isolated-engine protocol and interface (AC-3 contract half) | PASS | `docs/90-isolated-engine-protocol.md`; `EnginePayloadTest` 7 JVM tests; device `EngineContractTest` PASS on `emulator-5558` against both the in-process and isolated engine (1 test, 45.063 s in the combined run; the earlier isolated run took 185 s) |
+| 2.9 | 4b | isolated engine in production, chosen at app start; UI-7 (AC-3) | PASS, default OFF | `4efeb83`; `EngineIsolationDeviceTest` 5/5 PASS on `emulator-5558` (73.887 s), including a real `SIGKILL` of the engine process while status was `Loading` and after 2 streamed tokens: `PROCESS_LOST` reported, UI process alive, retry loads and answers in a fresh process; UI-7 notice JVM tests. Default stays **off**: docs/89 §9 turns isolation on only after AC-3 and AC-7 pass, and AC-7 (phone) is open; `EngineIsolationPreference.DEFAULT_ENABLED = false` is the one line to flip. AC-3's crash device tests pass on the emulator |
+| 2.9 | 11 | split `ChatStore.kt` | PASS | `b21f596`: `ChatStore` split into `ChatDocuments`, `ChatPersistence`, `ChatTurnClock`; full JVM suite green, no behaviour change |
+| 2.9 | 15 | build switch without the native engine, refused for release | PASS | `4efeb83`; docs/90 §10: default build includes `libsirrak_llm.so`; `-PsirrakNativeEngine=false` builds the debug APK without it and release tasks refuse; evidence in docs/90 §10 |
+| 2.10 | 13 | dictation, OCR and document-search engines: same protection as chat (X4, AC-12) | PASS on emulator device tests, with limits recorded | `app/src/main/java/app/sirrak/isolation/`: `AuxEngineProtocol`, `AuxEngineWire`, `AuxEngineClient`, `IsolatedAuxEngineService` (app manifest, `android:process=":engine"`), `AuxEngineRemotes` (`RemoteTranscriptionEngine`, `RemoteLabOcrService`, `RemoteEmbeddingProviderFactory`); `AppComposition` and `AsrPlugin` select the remote wrappers only when `EngineIsolationPreference` is on (default off, unchanged). Named reasons: `SpeechReasons.PROCESS_LOST` (`speech-process-lost`, dictation retry), `LabOcrFailure.PROCESS_LOST` (`process_lost`, existing OCR retry), `EmbeddingStatus.Failed("embedding_process_lost")` (no crash-loop marker; retry row added), AR/EN copy. JVM: `AuxEngineWireTest`, new cases in `DictationControllerTest`, `DictationActionsTest`, `LabOcrRunnerTest`, `LabOcrTest`, `EmbeddingModelStoreTest`, `AppCompositionTest`. Device: `AuxEngineIsolationDeviceTest` 4/4 PASS on `emulator-5558` (2026-12-23) — a Whisper load, an OCR extraction and an embedding open each die in `:engine` while in flight (debug-only `debugCrash` hook, `BuildConfig.DEBUG`), the app process stays alive, the production wrapper/controller/store reports the named reason, the engine PID differs from the app PID and ends in `:engine`, and retry reaches a fresh PID; OCR retry really extracts 20 lines from the bundled Arabic sample, Whisper and embedding retries get their normal load failure because no real model is staged. Limits: the death is hook-induced, not a native abort itself; no real Whisper/embedding model; the UI with the switch ON is not driven end-to-end on device (selection covered by compile + `AppCompositionTest`); the aux engines share `:engine` with chat. `docs/90` §12 |
+| 2.10 | 16 | release and UI gates run on Linux and macOS as well | PARTIAL | `11114f7`: `release-check.ps1`, `ui-regression.ps1` (pure .NET PNG dHash; `-SelfCheck`), `doctor.ps1` are cross-platform; the `gate-portability` CI matrix runs the platform-independent checks on ubuntu and macos and `ui-regression.ps1 -SelfCheck` locally PASS. A full `release-check.ps1`/`ui-regression.ps1` capture on Linux or macOS was not run here (needs the signed artifacts, keystore and a booted emulator, per the workflow header), so "same result as on Windows" is **OPEN** |
+| each | 8 | documents match the code (AC-9) | PASS | `docs/05-architecture.md` rewritten to the real storage/container/API-28/five-request model; `docs/90`–`93`, `README*`, `CONTRIBUTING.md`, `scripts/README.md`; `check-copy.ps1`, `claims.ps1 -Check`, `validate-store.ps1`, `validate-repo.ps1` PASS on 2026-12-23 (see Verification) |
+| open | 9 | physical phone measurement and TalkBack pass (AC-7) | OPEN — owner | no phone; every device number above is emulator-only |
+| open | 10 | five first-use sessions and the blind Arabic rating (AC-8, AC-10) | OPEN — owner | no testers or native raters; the 36 tasks can serve as the rating sheet |
+
+### Acceptance criteria (status)
+
+| AC | status | evidence |
+|---|---|---|
+| AC-1 | PASS | `ChatSaveRealStoreTest` (real library, injected write failure, banner only on the failed chat, Retry saves) + device `UnsavedChatDeviceTest` 3/3 (real `ChatScreen`/`ChatStore`, blocking-failing library); the emulator walk is automated, not a manual walk |
+| AC-2 | PASS | `AtomicFilesTest` and `StoreFaultStepTest` (one case per JSON store) in the JVM suite |
+| AC-3 | PASS on emulator device tests | `EngineIsolationDeviceTest` 5/5: real `SIGKILL` during load and after 2 tokens → named `PROCESS_LOST`, UI process alive, retry answers; `HeldModelDeviceTest` 4/4 for the in-process crash-hold and retry UI. The shipped default is still the in-process engine (docs/89 §9, AC-7 open): an in-process native crash closes the app and the hold notice appears on the next start |
+| AC-4 | PASS | `EngineCrashGuardTest` + `CrashHoldRulesTest` (JVM) and `HeldModelDeviceTest` 4/4 (device, production guard/engine/UI) |
+| AC-5 | PASS | `2c0b4fe` tests per finding; `ui-regression.ps1` 5/5 screens on `emulator-5558` |
+| AC-6 | OPEN | workflow committed; a green CI run needs a push/owner yes |
+| AC-7 | OPEN (no phone) | — |
+| AC-8 | OPEN (no testers) | — |
+| AC-9 | PASS | rewritten `docs/05-architecture.md`; checks listed under step 8 |
+| AC-10 | OPEN (no raters) | — |
+| AC-11 | PASS, below marks recorded | saved runs in `docs/2.8-arabic-eval/`; both models below the pre-registered marks; one form-following wording trial run and reverted (not better); machine checks only |
+| AC-12 | PASS on emulator device tests, limits recorded | `AuxEngineIsolationDeviceTest` 4/4 on `emulator-5558`: process death in `:engine` during a Whisper load, an OCR extraction and an embedding open leaves the app open with a named reason and a retry that reconnects; OCR retries with real extraction, Whisper/embeddings only reach a normal load failure (no model staged). Death induced by a debug-only hook; native abort not reproduced; UI switch-ON path not driven end-to-end. `docs/90` §12 |
+| AC-13 | PASS | `LongChatPersistenceTest` (JVM) + `LongChatStrictModeDeviceTest` 1/1 on `emulator-5558` (StrictMode, 0 main-thread disk writes, 202 turns among 1,000 chats) |
+| AC-14 | OPEN | contributor path and CI job exist; no clean-clone Windows walk and no Linux run yet |
+
+### Verification (2026-12-23, hand-off)
+
+Commands run in this checkout on 2026-12-23 with JDK 21 and Android SDK 36; device numbers are from `sirrak36`
+(API 36, x86_64, `emulator-5558`) and `sirrak36-6g` (same image, 6 GB, `emulator-5556`, Arabic runs only).
+
+| gate / command | result |
+|---|---|
+| `gradlew :app:testLibreDebugUnitTest testDebugUnitTest` | PASS, BUILD SUCCESSFUL 1m 16s; **1,723 tests, 0 failures, 0 errors, 2 skipped** (floor 1,451); the 2 skipped are the pre-existing `HourglassParityTest` assumptions on the host JVM. Includes `AuxEngineWireTest` and the new step-13 cases |
+| `gradlew :app:lintLibreDebug` | PASS, 0 errors, 61 warnings |
+| `gradlew :app:assembleLibreDebug` | PASS, `app-libre-debug.apk` 226,355,907 B |
+| device: `AuxEngineIsolationDeviceTest,EngineContractTest,EngineIsolationDeviceTest,HeldModelDeviceTest` on `emulator-5558` | PASS, **14 tests, 0 failures, 0 skipped** in 104.114 s: `Aux` 4/4, `EngineContractTest` 1/1 (38.696 s), `EngineIsolationDeviceTest` 5/5, `HeldModelDeviceTest` 4/4. XML and log: `build/device-evidence/final-device-20261223-1758/` |
+| `scripts/ui-regression.ps1 -Serial emulator-5558` | PASS, 5/5 screens, distances 3/3/0/2/2 against the committed baseline. First run after a fresh install fails 5/5 until onboarding is completed; it was run once to complete it, then passed |
+| `scripts/release-check.ps1 -Serial emulator-5558` | **FAIL, 12 of 14 gates PASS**: gradle, jvm-tests (1,723, minimum 1,451), lint (0 errors), native-payload, store-assets, claim-set, dead-code, licence-report, public-site-build, public-site (282 checks), ui-regression; **FAIL** `artifact-apk-libre` (165,446,951 B, sha256 `66894d35…` vs recorded 165,263,683 B, `BDBC6C72…`) and `artifact-aab-play` (74,222,053 B, sha256 `d7a2acd0…` vs recorded 74,034,258 B, `1F6B4943…`; both still correctly signed, cert `4537ECEB…`). Reason: the recorded sizes and digests are the 2.7.0 release artifacts; this tree contains unreleased 2.7.1–2.10 changes, so a rebuild of it cannot match them. Recording new artifacts is part of the release cut (version bump, rebuild, `store/store-spec.json`, rerun), which is owner-gated and was not done; the 2.7.0 record is left intact. Report: `build/release-check.json` |
+| `scripts/check-copy.ps1` | PASS (8 modules, 3,124 resources, 1,556 refs; AR/EN parity, claim bans) |
+| `scripts/claims.ps1 -Check` | PASS (5 endpoints; generated claim files and public copy agree) |
+| `scripts/validate-store.ps1` | PASS (79 checks, version 2.7.0) |
+| `scripts/validate-repo.ps1 -SkipLive` | PASS (26 checks, 0 failed; live URL checks not run here) |
+| `scripts/doctor.ps1` | PASS |
+| `scripts/ui-regression.ps1 -SelfCheck` | PASS (all 15 baselines) |
+| `docs/2.8-arabic-eval/score.ps1 -SelfTest` | PASS (correct answers pass, 20 mutations fail) |
+| `context/scripts/validate-context.ps1` | PASS (0 errors, 1 warning: `.gitignore` has no `context/.dev/`); `rotate-context.ps1 -Check` both regions within cap |
+
+Not run or not provable here: a full release cut (owner-gated) and with it the two artifact gates; a push and a
+green CI run (AC-6); a clean clone on Windows/Linux (AC-14); any Linux or macOS gate run beyond the CI matrix
+definition (step 16); a phone measurement (AC-7); first-use sessions and native-speaker rating (AC-8, AC-10).
 
 ## UI specification
 

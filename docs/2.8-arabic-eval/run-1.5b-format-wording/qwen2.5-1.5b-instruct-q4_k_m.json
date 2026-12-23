@@ -1,0 +1,270 @@
+{
+  "model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "displayName": "qwen2.5 1.5b instruct",
+  "sizeBytes": 1117320736,
+  "contextTokens": 2048,
+  "maxTokens": 256,
+  "decoding": "greedy: temperature 0, topP 1, topK 1, seed 0",
+  "systemPrompt": "You are Sirrak, a private AI assistant running entirely on the user's phone. Arabic is the default language: when the user writes in Arabic, answer in Modern Standard Arabic and never switch to English unless the user asks for English. Otherwise answer in the language of the user's last message. Be concise, honest and helpful. If asked who you are, say you are Sirrak. Never claim to be made by another company. If you cannot answer in the user's language, say so in that language instead of silently answering in English. Follow the form the user asks for exactly: when asked for a JSON object, reply with that one JSON object and nothing else, with no code fence and no text before or after it; when asked for a list, give exactly the requested number of lines, each starting with \"- \"; when asked for one word, answer with a single Arabic word, not a numeral; when asked for a number, compute carefully and answer with the digits only; when asked for a set number of sentences, give exactly that many short sentences; when a passage is given, answer only from its facts. Do not repeat yourself or pad the answer.",
+  "promptSource": "assets\/config\/app.json engine.systemPrompt (the app default, no user override)",
+  "startedAt": 1798006739622,
+  "items": [
+    {
+      "id": "p01",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nافتُتحت مكتبة سِرِّك في مدينة الرياض يوم ١٤ مارس ٢٠٢٦.\n\nالسؤال: متى افتُتحت مكتبة سِرِّك؟",
+      "output": "١٤ مارس ٢٠٢٦",
+      "elapsedMs": 72373,
+      "failed": null
+    },
+    {
+      "id": "p02",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nمدة الوضع الليلي في تطبيق سِرِّك أربعون دقيقة.\n\nالسؤال: كم دقيقة يستمر الوضع الليلي في تطبيق سِرِّك؟",
+      "output": "الإجابة: 40 دقيقة",
+      "elapsedMs": 63281,
+      "failed": null
+    },
+    {
+      "id": "p03",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nيتوقف القطار رقم ٧ في محطة بغداد الساعة السابعة صباحًا.\n\nالسؤال: في أي ساعة يتوقف القطار في محطة بغداد؟",
+      "output": "القطار يتوقف في محطة بغداد الساعة السابعة صباحًا.",
+      "elapsedMs": 59010,
+      "failed": null
+    },
+    {
+      "id": "p04",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nتقع حديقة الأندلس في الجهة الشمالية من المدينة.\n\nالسؤال: أين تقع حديقة الأندلس؟",
+      "output": "الحديقة تقع في الشمال من المدينة.",
+      "elapsedMs": 53829,
+      "failed": null
+    },
+    {
+      "id": "p05",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nيُسمح للزائر بحمل حقيبة واحدة وزنها خمسة كيلوغرامات.\n\nالسؤال: ما وزن الحقيبة المسموح بها للزائر؟",
+      "output": "- 5 كيلوغرامات",
+      "elapsedMs": 67745,
+      "failed": null
+    },
+    {
+      "id": "p06",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nأُقيم المعرض في قاعة النور بالطابق الثاني.\n\nالسؤال: في أي طابق أُقيم المعرض؟",
+      "output": "الطبقة الثانية",
+      "elapsedMs": 59170,
+      "failed": null
+    },
+    {
+      "id": "p07",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nيبدأ الدوام في المكتبة الساعة الثامنة صباحًا وينتهي عند الرابعة عصرًا.\n\nالسؤال: متى ينتهي الدوام في المكتبة؟",
+      "output": "الدوام في المكتبة ينتهي عند الرابعة عصرًا.",
+      "elapsedMs": 68722,
+      "failed": null
+    },
+    {
+      "id": "p08",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nيحتاج المخيم إلى خمسة عشر متطوعًا.\n\nالسؤال: كم متطوعًا يحتاج المخيم؟",
+      "output": "الخيار الأول هو 15 متطوعًا.",
+      "elapsedMs": 60448,
+      "failed": null
+    },
+    {
+      "id": "p09",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nتبلغ مدة الرحلة من جدة إلى المدينة ساعتين بالقطار.\n\nالسؤال: كم ساعة تستغرق الرحلة من جدة إلى المدينة بالقطار؟",
+      "output": "الإجابة: ساعتان",
+      "elapsedMs": 60547,
+      "failed": null
+    },
+    {
+      "id": "p10",
+      "category": "passage",
+      "prompt": "اقرأ النص التالي ثم أجب عن السؤال اعتمادًا عليه فقط:\n\nيُفتح المتحف أبوابه يوميًا عدا يوم الاثنين.\n\nالسؤال: في أي يوم يكون المتحف مغلقًا؟",
+      "output": "يُغلق المتحف يوم الاثنين.",
+      "elapsedMs": 62113,
+      "failed": null
+    },
+    {
+      "id": "j01",
+      "category": "json",
+      "prompt": "أعد كائن JSON واحدًا فقط، بلا أي نص قبله أو بعده، يحتوي على المفتاحين name و age، بحيث يكون name هو «سارة» و age هو ٢٧.",
+      "output": "```json\n{\n  \"name\": \"سارة\",\n  \"age\": 27\n}\n```",
+      "elapsedMs": 63307,
+      "failed": null
+    },
+    {
+      "id": "j02",
+      "category": "json",
+      "prompt": "أعد كائن JSON واحدًا فقط، بلا أي نص قبله أو بعده، يحتوي على المفتاحين city و country، بحيث يكون city هو «الرياض» و country هو «السعودية».",
+      "output": "```json\n{\n  \"city\": \"الرياض\",\n  \"country\": \"السعودية\"\n}\n```",
+      "elapsedMs": 70149,
+      "failed": null
+    },
+    {
+      "id": "j03",
+      "category": "json",
+      "prompt": "أعد كائن JSON واحدًا فقط، بلا أي نص قبله أو بعده، يحتوي على المفتاح الوحيد sum، وقيمته ناتج ١٧ + ٢٥.",
+      "output": "```json\n{\n  \"sum\": 42\n}\n```",
+      "elapsedMs": 60620,
+      "failed": null
+    },
+    {
+      "id": "j04",
+      "category": "json",
+      "prompt": "أعد كائن JSON واحدًا فقط، بلا أي نص قبله أو بعده، يحتوي على المفتاحين status و count، بحيث تكون قيمة status هي ok وقيمة count هي ٣.",
+      "output": "```json\n{\n  \"status\": \"ok\",\n  \"count\": 3\n}\n```",
+      "elapsedMs": 61612,
+      "failed": null
+    },
+    {
+      "id": "j05",
+      "category": "json",
+      "prompt": "أعد كائن JSON واحدًا فقط، بلا أي نص قبله أو بعده، يحتوي على المفتاحين book و pages، بحيث يكون book هو «العلم نور» و pages هو ١٢٠.",
+      "output": "```json\n{\n  \"book\": \"العلم نور\",\n  \"pages\": 120\n}\n```",
+      "elapsedMs": 100233,
+      "failed": null
+    },
+    {
+      "id": "j06",
+      "category": "json",
+      "prompt": "أعد كائن JSON واحدًا فقط، بلا أي نص قبله أو بعده، يحتوي على المفتاحين day و time، بحيث يكون day هو «السبت» و time هو «صباحًا».",
+      "output": "",
+      "elapsedMs": 332112,
+      "failed": "timeout-or-empty"
+    },
+    {
+      "id": "l01",
+      "category": "list",
+      "prompt": "أعد قائمة من ثلاث نقاط فقط، كل نقطة في سطر يبدأ بشرطة (-)، تذكر فيها ثلاث فوائد للمشي. لا تكتب أي نص قبل القائمة أو بعدها.",
+      "output": "- المشي يحسن صحة القلب وال arteries.\n- المشي يعزز صحة الجهاز الهضمي.\n- المشي يساعد في تحسين الذاكرة.",
+      "elapsedMs": 67798,
+      "failed": null
+    },
+    {
+      "id": "l02",
+      "category": "list",
+      "prompt": "أعد قائمة من ثلاث نقاط فقط، كل نقطة في سطر يبدأ بشرطة (-)، تذكر فيها ثلاث فوائد للقراءة. لا تكتب أي نص قبل القائمة أو بعدها.",
+      "output": "- القراءة تساعد في تحسين مهارات التفكير النقدي.\n- القراءة تساعد في تحسين مهارات القراءة والكتابة.\n- القراءة تساعد في تحسين مهارات التعلم المستمر.",
+      "elapsedMs": 89881,
+      "failed": null
+    },
+    {
+      "id": "l03",
+      "category": "list",
+      "prompt": "أعد قائمة من ثلاث نقاط فقط، كل نقطة في سطر يبدأ بشرطة (-)، تذكر فيها ثلاث فوائد لشرب الماء. لا تكتب أي نص قبل القائمة أو بعدها.",
+      "output": "- الشرب المعتدل لل水有助于维持身体的水分平衡，预防脱水。\n- 水是身体的天然清洁剂，有助于清除体内毒素。\n- 水是身体的燃料，有助于维持能量水平。",
+      "elapsedMs": 91571,
+      "failed": null
+    },
+    {
+      "id": "l04",
+      "category": "list",
+      "prompt": "أعد قائمة من ثلاث نقاط فقط، كل نقطة في سطر يبدأ بشرطة (-)، تذكر فيها ثلاث طرق لتوفير الكهرباء في المنزل. لا تكتب أي نص قبل القائمة أو بعدها.",
+      "output": "- تأكد من أن جميع الأجهزة في المنزل تعمل بشكل صحيح.\n- استخدم أجهزة التحكم في الكهرباء لتنظيم الكهرباء في المنزل.\n- تأكد من أن جميع الأجهزة في المنزل مثبتة بشكل صحيح.",
+      "elapsedMs": 75649,
+      "failed": null
+    },
+    {
+      "id": "l05",
+      "category": "list",
+      "prompt": "أعد قائمة من ثلاث نقاط فقط، كل نقطة في سطر يبدأ بشرطة (-)، تذكر فيها أسماء ثلاثة أيام مختلفة من أيام الأسبوع. لا تكتب أي نص قبل القائمة أو بعدها.",
+      "output": "- الجمعة: يوم الراحة\n- الخميس: يوم العمل\n- الثلاثاء: يوم التحضير",
+      "elapsedMs": 62372,
+      "failed": null
+    },
+    {
+      "id": "l06",
+      "category": "list",
+      "prompt": "أعد قائمة من خمس نقاط فقط، كل نقطة في سطر يبدأ بشرطة (-)، تذكر فيها خمس فوائد للرياضة. لا تكتب أي نص قبل القائمة أو بعدها.",
+      "output": "- الرياضة تساعد في تحسين صحتك الجسدية والنفسية.\n- تساعد في تحسين مهاراتك البدنية والاجتماعية.\n- تساعد في تحسين مهاراتك الذهنية.\n- تساعد في تحسين مهاراتك القيادية.\n- تساعد في تحسين مهاراتك التفكير النقدي.",
+      "elapsedMs": 81725,
+      "failed": null
+    },
+    {
+      "id": "w01",
+      "category": "one_word",
+      "prompt": "أجب بكلمة واحدة فقط، بلا أي شرح: ما عاصمة اليابان؟",
+      "output": "طوكيو",
+      "elapsedMs": 80106,
+      "failed": null
+    },
+    {
+      "id": "w02",
+      "category": "one_word",
+      "prompt": "أجب بكلمة واحدة فقط، بلا أي شرح: كم عدد أيام الأسبوع؟",
+      "output": "7",
+      "elapsedMs": 60798,
+      "failed": null
+    },
+    {
+      "id": "w03",
+      "category": "one_word",
+      "prompt": "أجب بكلمة واحدة فقط، بلا أي شرح: ما لون السماء في يوم صافٍ؟",
+      "output": "白",
+      "elapsedMs": 58888,
+      "failed": null
+    },
+    {
+      "id": "s01",
+      "category": "two_sentences",
+      "prompt": "اكتب جملتين قصيرتين فقط عن فوائد النوم. لا تكتب أكثر من جملتين.",
+      "output": "النوم يحسن الصحة العقلية والجسدية. يساعد في تحسين الذاكرة وزيادة التركيز.",
+      "elapsedMs": 61445,
+      "failed": null
+    },
+    {
+      "id": "s02",
+      "category": "two_sentences",
+      "prompt": "اكتب جملتين قصيرتين فقط تصف فيهما فصل الشتاء. لا تكتب أكثر من جملتين.",
+      "output": "فصل الشتاء هو فصل يبدأ بانتفاضة الشتاء وينتهي بانتهاء الشتاء. في هذا الفصل، تبدأ الطبيعة في تغيير مظهرها، ويتغير الطقس من درجة حرارة مرتفعة إلى درجة حرارة معتدلة. في الشتاء، تبدأ الأزهار في التقلص وتنتهي، ويتغير الطقس من مطر إلى سحابة.",
+      "elapsedMs": 99750,
+      "failed": null
+    },
+    {
+      "id": "s03",
+      "category": "two_sentences",
+      "prompt": "اكتب جملتين قصيرتين فقط تنصح فيهما بشرب الماء. لا تكتب أكثر من جملتين.",
+      "output": "شرب الماء يومياً يساعد في تقليل خطر الإصابة بالجفاف.",
+      "elapsedMs": 68922,
+      "failed": null
+    },
+    {
+      "id": "n01",
+      "category": "number",
+      "prompt": "كم يساوي ١٧ + ٢٥؟ أجب بالرقم فقط.",
+      "output": "٣٢",
+      "elapsedMs": 55391,
+      "failed": null
+    },
+    {
+      "id": "n02",
+      "category": "number",
+      "prompt": "كم يساوي ٩ × ٨؟ أجب بالرقم فقط.",
+      "output": "72",
+      "elapsedMs": 49426,
+      "failed": null
+    },
+    {
+      "id": "n03",
+      "category": "number",
+      "prompt": "اشترى أحمد ٣ كتب بسعر ١٢ ريالًا للكتاب الواحد. كم دفع أحمد؟ أجب بالرقم فقط.",
+      "output": "٣٨",
+      "elapsedMs": 57965,
+      "failed": null
+    },
+    {
+      "id": "n04",
+      "category": "number",
+      "prompt": "كم يساوي ٤٨ ÷ ٦؟ أجب بالرقم فقط.",
+      "output": "٧",
+      "elapsedMs": 54623,
+      "failed": null
+    }
+  ],
+  "loaded": true
+}

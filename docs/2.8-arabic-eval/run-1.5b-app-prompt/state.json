@@ -1,0 +1,12 @@
+{
+  "phase": "done",
+  "done": true,
+  "taskCount": 36,
+  "modelCount": 1,
+  "startedAt": 1798003850943,
+  "model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "modelIndex": 0,
+  "taskIndex": 35,
+  "taskId": "a02",
+  "finishedAt": 1798006575666
+}
