@@ -400,6 +400,22 @@ fun UserNote(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun InkingMark() {
+    // AC-5: the star still marks "an answer is arriving", but under reduced motion it stays still
+    // and no infinite transition is started at all. The stream is also announced in text.
+    val reduced = LocalReducedMotion.current
+    val animated = rememberInkingDegrees(reduced)
+    GirihMark(
+        modifier = Modifier.size(12.dp).rotate(
+            ReducedMotion.inkingRotationDegrees(reduced, animated),
+        ),
+        tint = LocalSirrakTokens.current.decorations.brassText,
+    )
+}
+
+/** The star's live angle. Reduced motion returns 0° and never starts the endless rotation. */
+@Composable
+private fun rememberInkingDegrees(reduced: Boolean): Float {
+    if (reduced) return 0f
     val transition = rememberInfiniteTransition(label = "inking")
     val rotation by transition.animateFloat(
         initialValue = 0f,
@@ -407,10 +423,7 @@ private fun InkingMark() {
         animationSpec = infiniteRepeatable(tween(2600), RepeatMode.Restart),
         label = "inkingRotation",
     )
-    GirihMark(
-        modifier = Modifier.size(12.dp).rotate(rotation),
-        tint = LocalSirrakTokens.current.decorations.brassText,
-    )
+    return rotation
 }
 
 /** A suggested question: one row, reading-size prompt plus a quiet gloss. */

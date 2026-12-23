@@ -505,7 +505,8 @@
     <string name="backup_restore_rollback_failed">The restore could not be written and the previous data could not be put back; do not close Sirrak, check free space and try again.</string>
     <string name="backup_failed">The action could not finish; nothing changed.</string>
     <string name="settings_updates">Updates</string>
-    <string name="update_door_off">Off</string>
+    <!-- V-13: "Off" did not say what was off; the door and the Check-now row name the setting. -->
+    <string name="update_door_off">Automatic checks off</string>
     <string name="update_door_checking">Checking…</string>
     <string name="update_door_available">Version %1$s available</string>
     <string name="update_door_current">On the newest release</string>

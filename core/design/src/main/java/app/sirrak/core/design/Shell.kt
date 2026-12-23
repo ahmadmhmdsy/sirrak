@@ -27,6 +27,8 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -62,6 +64,10 @@ fun SirrakShell(
      */
     pageContent: (@Composable (PageRoute) -> Unit)? = null,
 ) {
+    // AC-5: read the system reduced-motion preference once for the shell and hand it to every
+    // destination below (the chat surface's inking star is the other reader). Called before the
+    // empty-destinations early return so the composable call order stays stable.
+    val reducedMotion = rememberReducedMotion()
     if (destinations.isEmpty()) {
         Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         return
@@ -132,20 +138,28 @@ fun SirrakShell(
         },
     ) { innerPadding ->
         Box(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
-            if (page != null && pageContent != null) {
-                Box(Modifier.fillMaxSize()) { pageContent.invoke(page) }
-            } else {
-            AnimatedContent(
-                targetState = current,
-                transitionSpec = {
-                    (fadeIn(tween(motion.standard)) +
-                        slideInVertically(tween(motion.standard)) { height -> height / 28 })
-                        .togetherWith(fadeOut(tween(motion.quick)))
-                },
-                label = "destination",
-            ) { destination ->
-                Box(Modifier.fillMaxSize()) { destination.content() }
-            }
+            CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+                if (page != null && pageContent != null) {
+                    Box(Modifier.fillMaxSize()) { pageContent.invoke(page) }
+                } else if (ReducedMotion.destinationTransition(reducedMotion) == MotionTransition.NONE) {
+                    // AC-5: reduced motion swaps destinations with no fade and no slide. Keyed by
+                    // destination so a switch still disposes the old screen's state.
+                    key(current.id) {
+                        Box(Modifier.fillMaxSize()) { current.content() }
+                    }
+                } else {
+                    AnimatedContent(
+                        targetState = current,
+                        transitionSpec = {
+                            (fadeIn(tween(motion.standard)) +
+                                slideInVertically(tween(motion.standard)) { height -> height / 28 })
+                                .togetherWith(fadeOut(tween(motion.quick)))
+                        },
+                        label = "destination",
+                    ) { destination ->
+                        Box(Modifier.fillMaxSize()) { destination.content() }
+                    }
+                }
             }
         }
     }

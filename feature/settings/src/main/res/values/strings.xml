@@ -10,6 +10,9 @@
     <string name="settings_theme_pack">حزمة الألوان</string>
     <string name="settings_theme_pack_note">الألوان فقط تتغير: الشكل والخطوط والحركة تبقى كما هي. يُطبَّق فورًا ويُحفظ.</string>
     <string name="settings_language">اللغة</string>
+    <!-- V-11: the language page labels its two cards by the choice each row makes, so the row does
+         not repeat the page title ("اللغة") that the app bar already prints. -->
+    <string name="settings_app_language">لغة التطبيق</string>
     <string name="language_arabic">العربية</string>
     <string name="language_english">English</string>
     <string name="settings_language_note">تغيير اللغة يعيد تحميل الواجهة ويحفظ اختيارك.</string>

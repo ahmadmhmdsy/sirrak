@@ -746,11 +746,15 @@ fun ChatScreen(
                                             .statusLiveRegion(),
                                     )
                                     Row {
+                                        // V-09: the two actions were «متابعة» and «إعادة المحاولة» at
+                                        // the same weight, with nothing saying what differed. Now
+                                        // the words state the difference: keep the partial answer, or
+                                        // discard it and start the turn again.
                                         TextButton(onClick = { store.continueStopped(scope) }) {
-                                            Text(stringResource(R.string.action_continue))
+                                            Text(stringResource(R.string.action_continue_answer))
                                         }
                                         TextButton(onClick = { store.retry(scope) }) {
-                                            Text(stringResource(R.string.action_retry))
+                                            Text(stringResource(R.string.action_start_over))
                                         }
                                         // P1-08: the answer this regenerate replaced is recoverable.
                                         if (store.canUndoRegenerate) {
@@ -910,12 +914,11 @@ fun ChatScreen(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
                 )
             }
+            // V-10: speed appears once, in the answer's stats line (or the wait line while it
+            // writes); the meter shows only how full the context window is and stays visible
+            // throughout the stream.
             PromptMeter(
                 budget = store.tokenBudget,
-                // P0-6: while an answer streams show the live generation speed; the settled number
-                // (preferring the engine's own measurement) replaces it when the stream ends. The
-                // meter itself stays visible throughout the stream.
-                speed = if (store.streaming) store.liveSpeed() else store.lastSpeed,
                 modifier = Modifier.padding(bottom = 6.dp),
             )
         }

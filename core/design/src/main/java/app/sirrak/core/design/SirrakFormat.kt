@@ -71,6 +71,14 @@ object SirrakFormat {
     }
 
     /**
+     * A size in decimal megabytes with fixed fraction digits, for copy that already says "ميغابايت"
+     * / "MB" (the Lab's OCR engine package is 7.5 MB). The number keeps the locale's decimal mark
+     * with ASCII digits, matching [bytes].
+     */
+    fun megabytes(value: Long, decimals: Int = 1, locale: Locale = Locale.getDefault()): String =
+        scaled(value / 1_000_000.0, decimals, locale)
+
+    /**
      * A short date+time for ledgers (the privacy audit rows): the platform's SHORT date and SHORT
      * time in [locale], with ASCII digits. Localised month names and field order are kept.
      */

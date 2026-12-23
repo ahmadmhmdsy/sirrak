@@ -32,7 +32,6 @@
     <string name="meter_tokens">%1$d / %2$d tokens (est.)</string>
     <string name="meter_near">Context nearly full; the oldest messages may be dropped soon.</string>
     <string name="meter_overflow">This conversation is longer than the context window; the oldest messages are not sent.</string>
-    <string name="meter_speed">≈ %1$s tokens/s</string>
     <!-- AC-2/C2-C3: the meter names the two numbers it already uses, so the error message and the
          meter cannot disagree about what "context" means. -->
     <string name="chat_budget_total">Total context: %1$d tokens</string>
@@ -152,7 +151,10 @@
     <!-- C1: the one labelled acquisition action in Chat; the chip stays a status pill beside it. -->
     <string name="engine_download_cta">Get a model</string>
     <string name="action_continue">Continue</string>
-    <string name="action_export">Export</string>
+    <!-- V-09: the stopped-answer block names the difference between keeping the partial answer and
+         starting the turn again. The shared action_continue stays for the truncated-answer case. -->
+    <string name="action_continue_answer">Continue answer</string>
+    <string name="action_start_over">Start over</string>
     <string name="answer_stopped_partial">This answer was stopped and is incomplete.</string>
     <string name="chat_jump_to_latest">Latest answers</string>
     <string name="wait_loading_model">Loading the model…</string>

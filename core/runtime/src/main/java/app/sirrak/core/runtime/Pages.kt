@@ -28,6 +28,8 @@ object PageIds {
     const val HF_SEARCH = "library.hf-search"
     const val HF_REPO = "library.hf-repo"
     const val SETTINGS_APPEARANCE = "settings.appearance"
+    // V-11: the language door pushes this page instead of unfolding inside the doors card.
+    const val SETTINGS_LANGUAGE = "settings.language"
     const val SETTINGS_PRIVACY = "settings.privacy"
     const val SETTINGS_VOICE = "settings.voice"
     const val SETTINGS_TOOLS = "settings.tools"

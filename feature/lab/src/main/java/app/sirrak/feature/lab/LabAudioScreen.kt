@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
+import app.sirrak.core.design.SirrakFormat
 import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioFailure
 import app.sirrak.core.lab.LabAudioLimits
@@ -51,6 +52,7 @@ import app.sirrak.core.lab.LabAudioPhase
 import app.sirrak.core.lab.LabAudioResult
 import app.sirrak.core.lab.LabAudioService
 import app.sirrak.core.lab.LabDraft
+import app.sirrak.core.lab.LabDraftKind
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabRunService
 import kotlinx.coroutines.Job
@@ -135,6 +137,26 @@ fun LabAudioScreen(
         runner.reset()
     }
 
+    // P1-I-1 / P2-I-9: reopening the page attaches to the live audio run, and with no run live it
+    // reopens the newest stored finished transcription in the editor (with its file name and text).
+    LaunchedEffect(runs, liveDrafts, activeId) {
+        if (runs != null && activeId == null) {
+            val attach = LabAttachRules.attach(liveDrafts, setOf(LabDraftKind.AUDIO), LabDraftKind.AUDIO)
+            if (attach != null) {
+                activeId = attach.id
+                if (uri == null) {
+                    val source = attach.source
+                    if (source != null) {
+                        uri = source
+                        displayName = displayNameOf(context, Uri.parse(source))
+                            ?: Uri.parse(source).lastPathSegment
+                            ?: source
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(state) {
         if (state !is LabAudioUiState.Working) cancelling = false
         val done = state as? LabAudioUiState.Done ?: return@LaunchedEffect
@@ -208,7 +230,12 @@ fun LabAudioScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(
+                    start = LabPageRhythm.horizontal,
+                    end = LabPageRhythm.horizontal,
+                    top = LabPageRhythm.top,
+                    bottom = LabPageRhythm.bottom,
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (availability) {
@@ -238,10 +265,11 @@ fun LabAudioScreen(
                             Text(stringResource(R.string.lab_audio_pick))
                         }
                         Text(
+                            // P2-07: limits go through SirrakFormat, so the digits stay ASCII.
                             text = stringResource(
                                 R.string.lab_audio_limits,
-                                LabAudioLimits.MAX_DURATION_MS / 60_000L,
-                                LabAudioLimits.MAX_BYTES / (1024L * 1024L),
+                                SirrakFormat.count(LabAudioLimits.MAX_DURATION_MS / 60_000L),
+                                SirrakFormat.count(LabAudioLimits.MAX_BYTES / (1024L * 1024L)),
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -277,8 +305,8 @@ fun LabAudioScreen(
                                     Text(
                                         text = stringResource(
                                             R.string.lab_audio_chunk_progress,
-                                            current.done,
-                                            current.total,
+                                            SirrakFormat.count(current.done.toLong()),
+                                            SirrakFormat.count(current.total.toLong()),
                                         ),
                                         style = MaterialTheme.typography.bodyLarge,
                                     )

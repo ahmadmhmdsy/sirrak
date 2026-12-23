@@ -1,6 +1,5 @@
 package app.sirrak.feature.lab
 
-import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioService
 import app.sirrak.core.lab.LabDraftStore
 import app.sirrak.core.lab.LabOcrPackages
@@ -10,7 +9,6 @@ import app.sirrak.core.lab.LabTextTask
 import app.sirrak.core.runtime.AppNavigator
 import app.sirrak.core.runtime.DestinationIds
 import app.sirrak.core.runtime.Destination
-import app.sirrak.core.runtime.EngineStatus
 import app.sirrak.core.runtime.InferenceEngine
 import app.sirrak.core.runtime.NavIcon
 import app.sirrak.core.runtime.PageContribution
@@ -74,8 +72,8 @@ class LabPlugin : Plugin {
                     val engineStatus by engine.status.collectAsStateWithLifecycle()
                     LabScreen(
                         tasks = LabImplementedTasks,
-                        audioReady = audio.availability() == LabAudioAvailability.Ready,
-                        textReady = engineStatus is EngineStatus.Ready,
+                        engineStatus = engineStatus,
+                        audioAvailability = audio.availability(),
                         drafts = liveDrafts,
                         onDiscardDraft = runs::discard,
                         onStopDraft = runs::cancel,

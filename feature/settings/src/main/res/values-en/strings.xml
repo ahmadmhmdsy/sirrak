@@ -10,6 +10,9 @@
     <string name="settings_theme_pack">Theme pack</string>
     <string name="settings_theme_pack_note">Only colours change: layout, type and motion stay. Applies instantly and is remembered.</string>
     <string name="settings_language">Language</string>
+    <!-- V-11: the language page labels its two cards by the choice each row makes, so the row does
+         not repeat the page title ("Language") that the app bar already prints. -->
+    <string name="settings_app_language">App language</string>
     <string name="language_arabic">العربية</string>
     <string name="language_english">English</string>
     <string name="settings_language_note">Changing the language reloads the interface and remembers your choice.</string>

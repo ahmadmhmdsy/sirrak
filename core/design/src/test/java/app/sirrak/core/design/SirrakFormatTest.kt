@@ -87,6 +87,21 @@ class SirrakFormatTest {
     }
 
     @Test
+    fun `megabytes uses fixed decimals with Latin digits and no unit suffix`() {
+        // P2-07 / F-5: the Lab's OCR engine copy says "ميغابايت"/"MB" itself, so this returns the
+        // number only — 7.5 for a 7.5 MB package, 7.0 when the decimals are fixed at one.
+        assertEquals("7.5", SirrakFormat.megabytes(7_500_000L, locale = Locale.US))
+        assertEquals("7.0", SirrakFormat.megabytes(7_000_000L, locale = Locale.US))
+        assertEquals("12", SirrakFormat.megabytes(12_400_000L, decimals = 0, locale = Locale.US))
+        assertEquals("0.0", SirrakFormat.megabytes(0L, locale = Locale.US))
+
+        val arabicText = SirrakFormat.megabytes(7_500_000L, locale = arabic)
+        assertLatinDigits(arabicText)
+        assertEquals("75", arabicText.filter { it.isDigit() })
+        assertTrue("the copy carries the unit, not this formatter: " + arabicText, arabicText.none { it.isLetter() })
+    }
+
+    @Test
     fun `short timestamps keep the localised pattern with Latin digits`() {
         val us = SirrakFormat.shortTimestamp(epoch, Locale.US)
         assertEquals(

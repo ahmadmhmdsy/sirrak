@@ -60,7 +60,10 @@ private data class LabDraftFile(
 object LabDraftRules {
     const val SCHEMA_VERSION: Int = 1
 
-    /** Newest first; a tail past this is dropped so the file the Lab list reads stays small. */
+    /**
+     * Newest first; history past this is dropped so the file the Lab list reads stays small.
+     * UI-9: a RUNNING draft is the live job, not history, so [cap] never drops it.
+     */
     const val MAX_DRAFTS: Int = 20
 
     /** A run found RUNNING in a freshly loaded file cannot still be alive: the old process is gone. */
@@ -73,11 +76,36 @@ object LabDraftRules {
             }
         }
 
-    /** Replaces [draft] by id, newest first, capped. */
+    /**
+     * Replaces [draft] by id, newest first, capped. The oldest finished record goes when the list is
+     * full; a RUNNING draft is never removed (UI-9). Only if more than [MAX_DRAFTS] records were all
+     * RUNNING — a state a single-process Lab cannot reach — does the list exceed the cap, because
+     * losing the live job would be worse than a long file.
+     */
     fun upsert(drafts: List<LabDraft>, draft: LabDraft): List<LabDraft> =
-        (listOf(draft) + drafts.filterNot { it.id == draft.id })
-            .sortedByDescending { it.createdAtEpochMs }
-            .take(MAX_DRAFTS)
+        cap(listOf(draft) + drafts.filterNot { it.id == draft.id })
+
+    /**
+     * Newest first, at most [MAX_DRAFTS], keeping every RUNNING draft and evicting the oldest
+     * non-running records first. This is the one cap used by upsert, the file codec and startup trim.
+     */
+    fun cap(drafts: List<LabDraft>): List<LabDraft> {
+        val sorted = drafts.sortedByDescending { it.createdAtEpochMs }
+        if (sorted.size <= MAX_DRAFTS) return sorted
+        val running = sorted.filter { it.status == LabDraftStatus.RUNNING }.mapTo(HashSet()) { it.id }
+        val keep = HashSet<String>(running)
+        for (draft in sorted) {
+            if (keep.size >= MAX_DRAFTS) break
+            keep.add(draft.id)
+        }
+        return sorted.filter { it.id in keep }
+    }
+
+    /**
+     * UI-9: the list states its limit once it holds [MAX_DRAFTS] records, so the reader knows the
+     * next start removes the oldest finished one before it happens.
+     */
+    fun showsLimitNotice(drafts: List<LabDraft>): Boolean = drafts.size >= MAX_DRAFTS
 
     fun remove(drafts: List<LabDraft>, id: String): List<LabDraft> = drafts.filterNot { it.id == id }
 }
@@ -94,7 +122,7 @@ object LabDraftCodec {
     }
 
     fun encode(drafts: List<LabDraft>): String = json.encodeToString(
-        LabDraftFile(drafts = drafts.sortedByDescending { it.createdAtEpochMs }.take(LabDraftRules.MAX_DRAFTS)),
+        LabDraftFile(drafts = LabDraftRules.cap(drafts)),
     )
 
     fun decode(raw: String?): List<LabDraft> {
@@ -110,9 +138,8 @@ object LabDraftCodec {
                 runCatching { json.decodeFromJsonElement(LabDraft.serializer(), element) }.getOrNull()
             }
             .filter { it.id.isNotBlank() && seen.add(it.id) }
-            .sortedByDescending { it.createdAtEpochMs }
-            .take(LabDraftRules.MAX_DRAFTS)
             .toList()
+            .let(LabDraftRules::cap)
     }
 }
 

@@ -53,8 +53,10 @@ class LabRuns(
     init {
         // A RUNNING record found here belongs to a process that no longer exists. Saying so is the
         // honest state; pretending it is still working would be a lie no one could clear.
-        val loaded = store.load().sortedByDescending { it.createdAtEpochMs }.take(LabDraftRules.MAX_DRAFTS)
-        mutable = MutableStateFlow(LabDraftRules.interruptStale(loaded, clock()))
+        // Interrupt first, then cap: a stale RUNNING record is history now, so the cap may replace it
+        // with a newer record, while a live RUNNING record (never present here) would be kept.
+        val loaded = LabDraftRules.cap(LabDraftRules.interruptStale(store.load(), clock()))
+        mutable = MutableStateFlow(loaded)
         drafts = mutable.asStateFlow()
         store.save(mutable.value)
     }

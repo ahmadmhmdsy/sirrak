@@ -140,8 +140,13 @@ fun UpdateSection(service: UpdateService, settings: UpdateSettings) {
                 checked = enabled,
                 onCheckedChange = { on ->
                     settings.setEnabled(on)
-                    // Turning it on asks once immediately; turning it off stops both triggers and
-                    // cancels a request that is already in flight (P2-I-4).
+                    // I-13: this asks whenever it is turned on while POST_NOTIFICATIONS is not
+                    // granted; there is no remembered "asked once" flag, and Android itself stops
+                    // showing the dialog after repeated denials. The copy makes no "asked once"
+                    // claim (update_check_description names only the 12-hour cadence), and the
+                    // update_notifications_blocked note explains the outcome when it is off.
+                    // Turning it off stops both triggers and cancels a request that is already in
+                    // flight (P2-I-4).
                     if (on) {
                         requestNotificationPermissionIfNeeded(context, permissionLauncher::launch)
                         service.check()

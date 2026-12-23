@@ -12,7 +12,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,22 +20,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.sirrak.core.design.statusLiveRegion
 import kotlinx.coroutines.delay
 
 /**
- * The editable result both Lab tasks end with. The page chrome stays right-to-left (the label and the
- * buttons around the field are Arabic UI), but the paragraph follows its own content: an English page
- * laid out as RTL put its punctuation on the wrong edge (A11Y-P1-06). [TextDirection.Content] gives
- * each paragraph the direction of its first strong character, the policy the chat prose already uses
- * (DESIGN.md:227,246), so Arabic, English and mixed results each read correctly.
+ * The editable result both Lab tasks end with. The page's own direction applies (the app is
+ * right-to-left, the shell already provides it) and nothing forces a layout direction on the page or
+ * on the field; P2-02 removed the forced RTL provider that swallowed the content direction. The
+ * paragraph follows its own content: an English result laid out as RTL put its punctuation on the
+ * wrong edge (A11Y-P1-06). [TextDirection.Content] gives each paragraph the direction of its first
+ * strong character, the policy the chat prose already uses (DESIGN.md:227,246).
+ *
+ * P2-03: the field label is the name «النص» / "Text"; the instruction is supporting text under the
+ * field instead of the label, so a screen reader calls the field by its name.
  */
 @Composable
 internal fun LabResultEditor(
@@ -44,24 +45,18 @@ internal fun LabResultEditor(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.lab_result_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth().testTag(LAB_RESULT_FIELD_TAG),
-                minLines = 6,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                    textDirection = TextDirection.Content,
-                ),
-                label = { Text(stringResource(R.string.lab_result_hint)) },
-            )
-        }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().testTag(LAB_RESULT_FIELD_TAG),
+            minLines = 6,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                textDirection = TextDirection.Content,
+            ),
+            label = { Text(stringResource(R.string.lab_result_label)) },
+            supportingText = { Text(stringResource(R.string.lab_result_hint)) },
+        )
     }
 }
 

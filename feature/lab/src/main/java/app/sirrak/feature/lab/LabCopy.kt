@@ -1,6 +1,7 @@
 package app.sirrak.feature.lab
 
 import androidx.annotation.StringRes
+import app.sirrak.core.lab.LabDraftKind
 import app.sirrak.core.lab.LabTasks
 
 /**
@@ -8,6 +9,14 @@ import app.sirrak.core.lab.LabTasks
  * Android R class, so the mapping lives here and [LabCopyTest] proves every registered task has one.
  */
 internal object LabCopy {
+
+    /** The registry task id a draft of [kind] belongs to, for titles in rows and dialogs. */
+    fun taskId(kind: LabDraftKind): String = when (kind) {
+        LabDraftKind.OCR -> LabTasks.OCR_ID
+        LabDraftKind.AUDIO -> LabTasks.AUDIO_TRANSCRIBE_ID
+        LabDraftKind.TASHKEEL -> LabTasks.TASHKEEL_ID
+        LabDraftKind.TRANSLATION -> LabTasks.TRANSLATE_EN_AR_ID
+    }
 
     @StringRes
     fun title(taskId: String): Int = when (taskId) {

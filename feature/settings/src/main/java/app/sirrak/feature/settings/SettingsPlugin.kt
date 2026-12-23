@@ -17,10 +17,10 @@ import app.sirrak.core.runtime.ThemeMode
 import app.sirrak.core.design.FontScales
 
 /**
- * Settings as a feature plugin: it owns one destination and contributes its own doors and page. The
- * appearance door is this module's; the language door expands in place. The other four doors come from
- * the features that own their state (privacy, voice, RAG/advanced, about), so nothing here hardcodes
- * another feature's section.
+ * Settings as a feature plugin: it owns one destination and contributes its own doors and pages. The
+ * appearance and language doors are this module's, and each pushes its own page (V-11 moved language
+ * onto a page like the rest). The other four doors come from the features that own their state
+ * (privacy, voice, RAG/advanced, about), so nothing here hardcodes another feature's section.
  */
 class SettingsPlugin : Plugin {
     override val id: String = "settings"
@@ -88,8 +88,18 @@ class SettingsPlugin : Plugin {
                         },
                     )
                 },
-                expandedContent = { LanguageChoices(settings) },
+                onClick = { navigator.push(PageIds.SETTINGS_LANGUAGE) },
             ),
+        )
+        scope.page(
+            PageContribution(PageIds.SETTINGS_LANGUAGE, labelRes = R.string.settings_language) {
+                SettingsPageScaffold(
+                    title = stringResource(R.string.settings_language),
+                    onBack = { navigator.back() },
+                ) {
+                    LanguageSection(settings)
+                }
+            },
         )
     }
 }

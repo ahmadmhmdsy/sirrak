@@ -1,6 +1,7 @@
 package app.sirrak.core.lab
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -91,6 +92,65 @@ class LabDraftTest {
         )
         assertEquals(LabDraftStatus.CANCELLED, cancelled.single().status)
         assertEquals(1_000L, cancelled.single().updatedAtEpochMs)
+    }
+
+    @Test
+    fun upsertAtTheLimitRemovesTheOldestFinishedAndKeepsARunningDraft() {
+        // UI-9: the 20 stored records are d1 (oldest, still running) .. d20. Starting d21 must drop
+        // the oldest finished record (d2), not the running one.
+        val stored = (1..20).map {
+            draft(
+                "d$it",
+                status = if (it == 1) LabDraftStatus.RUNNING else LabDraftStatus.DONE,
+                at = it.toLong(),
+            )
+        }
+        val next = LabDraftRules.upsert(stored, draft("d21", at = 21L))
+        assertEquals(LabDraftRules.MAX_DRAFTS, next.size)
+        assertEquals("d21", next.first().id)
+        assertTrue("the running draft must survive the cap", next.any { it.id == "d1" })
+        assertFalse("the oldest finished record is the one removed", next.any { it.id == "d2" })
+        assertTrue(next.any { it.id == "d20" })
+        // A running draft arriving when the list is already full is kept as well.
+        val withNewRunning = LabDraftRules.upsert(
+            (1..20).map { draft("e$it", at = it.toLong()) },
+            draft("e21", status = LabDraftStatus.RUNNING, at = 21L),
+        )
+        assertEquals(LabDraftRules.MAX_DRAFTS, withNewRunning.size)
+        assertEquals("e21", withNewRunning.first().id)
+        assertFalse(withNewRunning.any { it.id == "e1" })
+    }
+
+    @Test
+    fun codecAndManualCapNeverDropARunningDraft() {
+        val withRunningAtTheBottom = (1..21).map {
+            draft(
+                "d$it",
+                status = if (it == 1) LabDraftStatus.RUNNING else LabDraftStatus.DONE,
+                at = it.toLong(),
+            )
+        }
+        val capped = LabDraftRules.cap(withRunningAtTheBottom)
+        assertEquals(LabDraftRules.MAX_DRAFTS, capped.size)
+        assertTrue(capped.any { it.id == "d1" })
+        assertFalse(capped.any { it.id == "d2" })
+        val decoded = LabDraftCodec.decode(LabDraftCodec.encode(withRunningAtTheBottom))
+        assertEquals(LabDraftRules.MAX_DRAFTS, decoded.size)
+        assertTrue(decoded.any { it.id == "d1" })
+        assertFalse(decoded.any { it.id == "d2" })
+        // More than 20 records all RUNNING is unreachable in the app; if it is handed in, no live
+        // job is sacrificed to the cap.
+        val allRunning = (1..21).map { draft("r$it", status = LabDraftStatus.RUNNING, at = it.toLong()) }
+        assertEquals(21, LabDraftRules.cap(allRunning).size)
+    }
+
+    @Test
+    fun theLimitNoticeAppearsOnlyWhenTheListHasReachedTwenty() {
+        val nineteen = (1..19).map { draft("d$it", at = it.toLong()) }
+        assertFalse(LabDraftRules.showsLimitNotice(nineteen))
+        val twenty = nineteen + draft("d20", at = 20L)
+        assertTrue(LabDraftRules.showsLimitNotice(twenty))
+        assertTrue(LabDraftRules.showsLimitNotice(twenty + draft("d21", at = 21L)))
     }
 
     @Test

@@ -37,11 +37,11 @@ import app.sirrak.core.runtime.ThemeMode
 import app.sirrak.core.runtime.findActivity
 
 /**
- * Settings is a root of six doors, not one long scroll (P4). The root owns the card, the dividers and
- * the single expanded door; every door's label, live summary and destination come from the plugin
- * that owns the state, so this module never imports another feature. Tapping a door pushes its page
- * through [app.sirrak.core.runtime.AppNavigator]; the language door expands in place because switching
- * language recreates the activity, and a push would make that feel like a lost page.
+ * Settings is a root of six doors, not one long scroll (P4). The root owns the card and the dividers;
+ * every door's label, live summary and destination come from the plugin that owns the state, so this
+ * module never imports another feature. Tapping a door pushes its page through
+ * [app.sirrak.core.runtime.AppNavigator]; a door that supplied [app.sirrak.core.runtime.SettingsDoor.expandedContent]
+ * would expand in place instead, though none does since V-11 moved language onto its own page.
  */
 @Composable
 fun SettingsScreen(settings: SettingsService, modifier: Modifier = Modifier) {
@@ -142,54 +142,59 @@ fun AppearanceSection(settings: SettingsService) {
 }
 
 /**
- * The language door's inline body. It is not a [SettingsSection]: the root renders it inside the
- * doors card under the language row, so it reads as one expanded row rather than a second card.
+ * Language page body: interface language and answer language, one card each. The app bar already
+ * names the page, so the cards carry no group title (V-05) and each row names its own choice.
+ * Switching interface language still recreates the activity; the pushed page is where the choice
+ * lives now (V-11), so it is not an inline expansion under the other five doors.
  */
 @Composable
-fun LanguageChoices(settings: SettingsService) {
+fun LanguageSection(settings: SettingsService) {
     val language by settings.language.collectAsStateWithLifecycle()
     val responseLanguage by settings.responseLanguage.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    Column {
-        SettingsChoiceRow(
-            label = stringResource(R.string.settings_language),
-            options = listOf(
-                stringResource(R.string.language_arabic),
-                stringResource(R.string.language_english),
-            ),
-            selectedIndex = if (language == AppLanguage.ARABIC) 0 else 1,
-            onSelect = { index ->
-                val target = if (index == 0) AppLanguage.ARABIC else AppLanguage.ENGLISH
-                if (target != language) {
-                    settings.setLanguage(target)
-                    context.findActivity()?.recreate()
-                }
-            },
-        )
-        SettingsNote(stringResource(R.string.settings_language_note))
-        SettingsDivider()
-        SettingsChoiceRow(
-            label = stringResource(R.string.settings_response_language),
-            options = listOf(
-                stringResource(R.string.response_language_auto),
-                stringResource(R.string.language_arabic),
-                stringResource(R.string.language_english),
-            ),
-            selectedIndex = when (responseLanguage) {
-                ResponseLanguage.AUTO -> 0
-                ResponseLanguage.ARABIC -> 1
-                ResponseLanguage.ENGLISH -> 2
-            },
-            onSelect = { index ->
-                settings.setResponseLanguage(
-                    when (index) {
-                        0 -> ResponseLanguage.AUTO
-                        1 -> ResponseLanguage.ARABIC
-                        else -> ResponseLanguage.ENGLISH
-                    },
-                )
-            },
-        )
-        SettingsNote(stringResource(R.string.settings_response_language_note))
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+        SettingsSection(title = null) {
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_app_language),
+                options = listOf(
+                    stringResource(R.string.language_arabic),
+                    stringResource(R.string.language_english),
+                ),
+                selectedIndex = if (language == AppLanguage.ARABIC) 0 else 1,
+                onSelect = { index ->
+                    val target = if (index == 0) AppLanguage.ARABIC else AppLanguage.ENGLISH
+                    if (target != language) {
+                        settings.setLanguage(target)
+                        context.findActivity()?.recreate()
+                    }
+                },
+            )
+            SettingsNote(stringResource(R.string.settings_language_note))
+        }
+        SettingsSection(title = null) {
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_response_language),
+                options = listOf(
+                    stringResource(R.string.response_language_auto),
+                    stringResource(R.string.language_arabic),
+                    stringResource(R.string.language_english),
+                ),
+                selectedIndex = when (responseLanguage) {
+                    ResponseLanguage.AUTO -> 0
+                    ResponseLanguage.ARABIC -> 1
+                    ResponseLanguage.ENGLISH -> 2
+                },
+                onSelect = { index ->
+                    settings.setResponseLanguage(
+                        when (index) {
+                            0 -> ResponseLanguage.AUTO
+                            1 -> ResponseLanguage.ARABIC
+                            else -> ResponseLanguage.ENGLISH
+                        },
+                    )
+                },
+            )
+            SettingsNote(stringResource(R.string.settings_response_language_note))
+        }
     }
 }

@@ -18,17 +18,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,15 +43,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PageScaffold
+import app.sirrak.core.design.SirrakFormat
 import app.sirrak.core.design.headingSemantics
 import app.sirrak.core.design.statusLiveRegion
 import app.sirrak.core.lab.LabDraft
@@ -68,7 +66,6 @@ import app.sirrak.core.lab.LabOcrResult
 import app.sirrak.core.lab.LabOcrService
 import app.sirrak.core.lab.LabRunService
 import java.io.File
-import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -126,10 +123,11 @@ fun LabOcrScreen(
 
     // P1-I-1: leaving the page is invited, so reopening it must attach to the OCR run that is still
     // alive instead of showing the picker again (and allowing a second extraction on the same engine).
+    // P2-I-9: with no run live, the newest stored finished OCR result opens again in the editor,
+    // with its editable text and copy/share actions, instead of only being readable in the list.
     LaunchedEffect(runs, liveDrafts, activeId) {
         if (runs != null && activeId == null) {
-            liveDrafts.firstOrNull { it.kind == LabDraftKind.OCR && it.status == LabDraftStatus.RUNNING }
-                ?.let { activeId = it.id }
+            LabAttachRules.attach(liveDrafts, setOf(LabDraftKind.OCR), LabDraftKind.OCR)?.let { activeId = it.id }
         }
     }
 
@@ -284,7 +282,12 @@ fun LabOcrScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(
+                    start = LabPageRhythm.horizontal,
+                    end = LabPageRhythm.horizontal,
+                    top = LabPageRhythm.top,
+                    bottom = LabPageRhythm.bottom,
+                ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // After rotation the picked image (a Bitmap) is gone, but the run and its result are not:
@@ -473,17 +476,20 @@ private fun OcrEngineSection(
     }
     var previous by remember { mutableStateOf<LabOcrPackageState?>(null) }
     var spoken by remember { mutableStateOf<String?>(null) }
+    // P2-I-10: a cancelled download used to keep its bytes silently and announce the resume fact
+    // once; the ruled row now stays visible while the package is absent, so the reader can see that
+    // the next attempt resumes. It speaks itself through LabNotice's AnnounceOnce.
+    var cancelledVisible by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
     LaunchedEffect(state) {
         val prior = previous
         previous = state
-        spoken = when {
-            prior == null -> null
-            state is LabOcrPackageState.Installed && prior !is LabOcrPackageState.Installed -> installedText
-            state is LabOcrPackageState.Absent && prior is LabOcrPackageState.Installed -> removedText
-            state is LabOcrPackageState.Absent &&
-                (prior is LabOcrPackageState.Downloading || prior is LabOcrPackageState.Verifying) -> cancelledText
-            state is LabOcrPackageState.Failed -> failureText
-            else -> null
+        cancelledVisible = LabOcrEngineNotices.showsResumeNotice(prior, state)
+        spoken = when (LabOcrEngineNotices.notice(prior, state)) {
+            LabOcrEngineNotice.INSTALLED -> installedText
+            LabOcrEngineNotice.REMOVED -> removedText
+            LabOcrEngineNotice.FAILED -> failureText
+            null -> null
         }
     }
     spoken?.let { AnnounceOnce(it) }
@@ -494,10 +500,13 @@ private fun OcrEngineSection(
     )
     when (state) {
         LabOcrPackageState.Absent -> {
+            if (cancelledVisible) {
+                LabNotice(text = cancelledText)
+            }
             Text(
                 text = stringResource(
                     R.string.lab_ocr_engine_absent,
-                    megabytes(downloadBytes),
+                    SirrakFormat.megabytes(downloadBytes, decimals = 1),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -530,9 +539,10 @@ private fun OcrEngineSection(
                 modifier = Modifier.statusLiveRegion(),
             )
             Text(
+                // P2-07: the percent is built by SirrakFormat (ASCII digits, ASCII "%").
                 text = stringResource(
                     R.string.lab_ocr_engine_downloading,
-                    (fraction.coerceIn(0f, 1f) * 100f).toInt(),
+                    SirrakFormat.percent(fraction.coerceIn(0f, 1f), decimals = 0),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -547,6 +557,10 @@ private fun OcrEngineSection(
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.statusLiveRegion(),
             )
+            // P2-I-10: the files are already on disk; cancelling keeps them for the next attempt.
+            TextButton(onClick = onCancel) {
+                Text(stringResource(R.string.lab_ocr_engine_cancel))
+            }
         }
         LabOcrPackageState.Installed -> {
             Text(
@@ -558,7 +572,9 @@ private fun OcrEngineSection(
                 TextButton(onClick = onOpenSource) {
                     Text(stringResource(R.string.lab_ocr_engine_source))
                 }
-                TextButton(onClick = onRemove, enabled = enabled) {
+                // P2-I-10: removing the downloaded package is confirmed, with its size, instead of
+                // happening on one tap.
+                TextButton(onClick = { confirmRemove = true }, enabled = enabled) {
                     Text(stringResource(R.string.lab_ocr_engine_remove))
                 }
             }
@@ -585,6 +601,31 @@ private fun OcrEngineSection(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(R.string.lab_ocr_engine_remove_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.lab_ocr_engine_remove_body,
+                        SirrakFormat.megabytes(downloadBytes, decimals = 1),
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemove = false
+                    onRemove()
+                }) { Text(stringResource(R.string.lab_ocr_engine_remove_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemove = false }) {
+                    Text(stringResource(R.string.lab_ocr_engine_remove_keep))
+                }
+            },
+        )
+    }
 }
 
 private fun engineFailureMessage(failure: LabOcrPackageFailure): Int = when (failure) {
@@ -593,8 +634,6 @@ private fun engineFailureMessage(failure: LabOcrPackageFailure): Int = when (fai
     LabOcrPackageFailure.STORAGE -> R.string.lab_ocr_engine_failed_storage
     LabOcrPackageFailure.CHECKSUM -> R.string.lab_ocr_engine_failed_checksum
 }
-
-private fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f", bytes / 1_000_000.0)
 
 private fun failureMessage(failure: LabOcrFailure): Int = when (failure) {
     LabOcrFailure.MODEL_MISSING -> R.string.lab_ocr_error_model

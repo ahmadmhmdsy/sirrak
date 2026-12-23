@@ -28,11 +28,16 @@
     <string name="lab_audio_leave_background_keep">Stay here</string>
     <string name="lab_draft_cancelled">The work was cancelled. You can try again from the task.</string>
     <string name="lab_draft_source">File: %1$s</string>
+    <string name="lab_draft_source_text">Text: %1$s</string>
     <string name="lab_draft_close">Close</string>
     <string name="lab_audio_working_background">You can leave the page; the work continues and appears under Recent work.</string>
     <string name="lab_ready">Ready</string>
+    <string name="lab_loading">Loading…</string>
+    <string name="lab_load_failed">Couldn\'t load</string>
     <string name="lab_needs_model">Needs a model</string>
+    <string name="lab_needs_engine">Needs an engine</string>
     <string name="lab_task_open">Open task</string>
+    <string name="lab_drafts_limit">We keep the last 20 items. The next one removes the oldest.</string>
 
     <string name="lab_task_ocr_title">Extract text from an image</string>
     <string name="lab_task_ocr_summary">Read a printed page from a photo and edit the text before copying it.</string>
@@ -41,7 +46,7 @@
     <string name="lab_back">Back</string>
     <string name="lab_task_audio_title">Turn an audio file into text</string>
     <string name="lab_task_audio_summary">Turn a saved recording into editable text.</string>
-    <string name="lab_task_audio_limits">One file, up to %1$d minutes and %2$d MB. Typical formats: wav, m4a, mp3, ogg.</string>
+    <string name="lab_task_audio_limits">One file, up to %1$s minutes and %2$s MB. Typical formats: wav, m4a, mp3, ogg.</string>
     <string name="lab_ocr_title">Extract text</string>
     <string name="lab_ocr_pick_gallery">Choose image</string>
     <string name="lab_ocr_pick_camera">Take photo</string>
@@ -74,13 +79,13 @@
     <string name="lab_audio_pick">Choose audio file</string>
     <string name="lab_audio_pick_another">Another file</string>
     <string name="lab_audio_empty">Choose a saved recording to turn into text.</string>
-    <string name="lab_audio_limits">One file, up to %1$d minutes and %2$d MB. Typical formats: wav, m4a, mp3, ogg.</string>
+    <string name="lab_audio_limits">One file, up to %1$s minutes and %2$s MB. Typical formats: wav, m4a, mp3, ogg.</string>
     <string name="lab_audio_need_model">Speech recognition needs a speech model. Download one from Settings › Voice first.</string>
     <string name="lab_audio_open_settings">Open voice settings</string>
     <string name="lab_audio_engine_missing">Speech recognition is not available in this build.</string>
     <string name="lab_audio_transcribe">Turn into text</string>
     <string name="lab_audio_decoding">Decoding the audio…</string>
-    <string name="lab_audio_chunk_progress">Part %1$d of %2$d</string>
+    <string name="lab_audio_chunk_progress">Part %1$s of %2$s</string>
     <string name="lab_audio_transcribing">Turning speech into text…</string>
     <string name="lab_audio_cancel">Cancel</string>
     <string name="lab_audio_cancelling">Cancelling…</string>
@@ -107,13 +112,17 @@
     <string name="lab_ocr_engine_absent">The built-in Tesseract engine reads pages without a download. You can add Arabic OCR Nano for Arabic printed pages: it is %1$s MB and works offline once downloaded.</string>
     <string name="lab_ocr_engine_download">Download engine</string>
     <string name="lab_ocr_engine_downloading_phase">Downloading the engine…</string>
-    <string name="lab_ocr_engine_downloading">Downloading engine: %1$d%%</string>
+    <string name="lab_ocr_engine_downloading">Downloading engine: %1$s</string>
     <string name="lab_ocr_engine_verifying">Checking the downloaded files…</string>
     <string name="lab_ocr_engine_download_cancelled">The download was cancelled. The bytes already received are kept for the next attempt.</string>
     <string name="lab_ocr_engine_removed">The engine was removed; the Lab uses the built-in Tesseract engine again.</string>
     <string name="lab_ocr_engine_installed">Arabic OCR Nano is installed and is tried first when extracting text. If it cannot run, the Lab falls back to the built-in engine.</string>
     <string name="lab_ocr_engine_remove">Remove engine</string>
     <string name="lab_ocr_engine_cancel">Cancel download</string>
+    <string name="lab_ocr_engine_remove_title">Remove the engine?</string>
+    <string name="lab_ocr_engine_remove_body">The installed engine (%1$s MB) will be deleted. You can download it again later.</string>
+    <string name="lab_ocr_engine_remove_confirm">Remove</string>
+    <string name="lab_ocr_engine_remove_keep">Keep</string>
     <string name="lab_ocr_engine_retry">Try again</string>
     <string name="lab_ocr_engine_failed_offline">The download is paused because the app is in offline-only mode. Turn that off in Privacy, then try again.</string>
     <string name="lab_ocr_engine_failed_network">The engine could not be downloaded. Check the connection and try again.</string>
@@ -125,13 +134,15 @@
 
     <string name="lab_task_tashkeel_title">Add diacritics to Arabic</string>
     <string name="lab_task_tashkeel_summary">Add diacritics to Arabic text before copying it.</string>
-    <string name="lab_task_tashkeel_limits">Up to %1$d characters. Diacritics are the model\'s judgement, not a deterministic rule, and can be wrong; edit before copying.</string>
+    <string name="lab_task_tashkeel_limits">Up to %1$s characters. Diacritics are the model\'s judgement, not a deterministic rule, and can be wrong; edit before copying.</string>
     <string name="lab_task_translate_title">Translate English into Arabic</string>
     <string name="lab_task_translate_summary">Translate English text into Modern Standard Arabic before copying it.</string>
-    <string name="lab_task_translate_limits">Up to %1$d characters. The translation is the model\'s judgement, not an approved text; review it before copying.</string>
-    <string name="lab_text_needs_model">This task needs a loaded chat model. Add a model from the Library, then come back.</string>
+    <string name="lab_task_translate_limits">Up to %1$s characters. The translation is the model\'s judgement, not an approved text; review it before copying.</string>
+    <string name="lab_text_needs_model">This task needs a loaded chat model. Add a model from the Library, then open the task from the Lab.</string>
+    <string name="lab_text_engine_loading">The model is still loading. Wait for it to finish, then start the task.</string>
+    <string name="lab_text_engine_failed">The model couldn\'t load. Open the Library to see why, then try again.</string>
     <string name="lab_text_open_library">Open Library</string>
-    <string name="lab_text_counter">%1$d / %2$d characters</string>
+    <string name="lab_text_counter">%1$s / %2$s characters</string>
     <string name="lab_text_working">Running…</string>
     <string name="lab_text_working_note">You can leave the page; the run continues in the background and is kept under Recent work.</string>
     <string name="lab_text_other_running">Another text task is using the same engine. Stop it first, then start this task.</string>
@@ -149,4 +160,9 @@
     <string name="lab_text_input_hint_tashkeel">Paste Arabic text without diacritics.</string>
     <string name="lab_text_input_label_translate">English text</string>
     <string name="lab_text_input_hint_translate">Paste English text to translate into Arabic.</string>
+    <string name="lab_text_sample_tashkeel">العلم نور والجهل ظلام.</string>
+    <string name="lab_text_sample_translate">Knowledge is light and ignorance is darkness.</string>
+    <string name="lab_text_sample_action">Try a sample</string>
+    <string name="lab_text_paste_action">Paste</string>
+    <string name="lab_text_paste_empty">The clipboard is empty or has no text.</string>
 </resources>

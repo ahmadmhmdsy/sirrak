@@ -528,7 +528,8 @@
     <string name="backup_restore_rollback_failed">تعذّرت الكتابة وتعذّرت إعادة البيانات السابقة؛ لا تغلق سِرِّك، وتأكّد من المساحة الحرّة ثم أعد المحاولة.</string>
     <string name="backup_failed">تعذّر إكمال العملية؛ لم يتغيّر شيء.</string>
     <string name="settings_updates">التحديثات</string>
-    <string name="update_door_off">متوقف</string>
+    <!-- V-13: "Off" did not say what was off; the door and the Check-now row name the setting. -->
+    <string name="update_door_off">التحقق التلقائي متوقف</string>
     <string name="update_door_checking">جارٍ التحقق…</string>
     <string name="update_door_available">الإصدار %1$s متاح</string>
     <string name="update_door_current">لديك أحدث إصدار</string>

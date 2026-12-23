@@ -27,7 +27,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,17 +38,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.sirrak.core.design.AnnounceOnce
 import app.sirrak.core.design.PillTone
 import app.sirrak.core.design.ReadingColumn
 import app.sirrak.core.design.ScreenHeader
-import app.sirrak.core.design.StatusPill
+import app.sirrak.core.design.SirrakFormat
+import app.sirrak.core.design.bidiIsolated
+import app.sirrak.core.design.headingSemantics
+import app.sirrak.core.lab.LabAudioAvailability
 import app.sirrak.core.lab.LabAudioLimits
 import app.sirrak.core.lab.LabDraft
 import app.sirrak.core.lab.LabDraftKind
+import app.sirrak.core.lab.LabDraftRules
 import app.sirrak.core.lab.LabDraftStatus
 import app.sirrak.core.lab.LabTask
 import app.sirrak.core.lab.LabTasks
 import app.sirrak.core.lab.LabTextRules
+import app.sirrak.core.runtime.EngineStatus
 
 /**
  * The Lab root: a vertical list of complete tasks, not a grid, because Arabic task names are long and
@@ -63,11 +71,11 @@ fun LabScreen(
     tasks: List<String>,
     onOpenTask: (String) -> Unit,
     modifier: Modifier = Modifier,
-    // 2.2.1 (a11y P1-01): the audio card said «جاهز» even when no speech model was installed.
-    // The caller passes the service's own availability so the pill cannot promise a dead task.
-    audioReady: Boolean = true,
-    // 2.5.0: the two text tasks need a loaded chat model, and the card says so when there is none.
-    textReady: Boolean = true,
+    // UI-8: the caller passes the engine's own state and the audio service's own availability, so a
+    // row names the real readiness (ready, loading, couldn't load, needs a model, needs an engine)
+    // instead of collapsing every non-ready case into one pill (P2-I-11).
+    engineStatus: EngineStatus = EngineStatus.Unloaded,
+    audioAvailability: LabAudioAvailability = LabAudioAvailability.MissingModel,
     drafts: List<LabDraft> = emptyList(),
     onDiscardDraft: (String) -> Unit = {},
     // P1-I-1: a run that survives navigation must be stoppable from the one surface that always
@@ -78,7 +86,25 @@ fun LabScreen(
     var pendingDiscard by remember { mutableStateOf<LabDraft?>(null) }
     var openDraft by remember { mutableStateOf<LabDraft?>(null) }
     val shareTitle = stringResource(R.string.lab_result_share_title)
+
+    // UI-8: one announcement per readiness change, naming the task. The first snapshot is silent;
+    // the pills themselves are not live regions (LabStatusPill), so nothing is spoken twice or bare.
+    val readiness = visible.associate {
+        it.id to LabReadinessRules.of(it.id, engineStatus, audioAvailability)
+    }
+    val taskTitles = visible.associate { it.id to stringResource(LabCopy.title(it.id)) }
+    val stateLabels = LabReadiness.entries.associateWith { state -> stringResource(state.labelRes) }
+    val shownReadiness = remember { mutableStateOf<Map<String, LabReadiness>>(emptyMap()) }
+    val readinessChanges = LabReadinessRules.announcements(
+        previous = shownReadiness.value,
+        current = readiness,
+        title = { taskId -> taskTitles.getValue(taskId) },
+        state = { state -> stateLabels.getValue(state) },
+    )
+    LaunchedEffect(readiness) { shownReadiness.value = readiness }
+
     ReadingColumn(modifier = modifier) {
+        readinessChanges.forEach { message -> key(message) { AnnounceOnce(message) } }
         ScreenHeader(title = stringResource(R.string.lab_title))
         Column(
             modifier = Modifier
@@ -96,8 +122,7 @@ fun LabScreen(
             visible.forEach { task ->
                 LabTaskCard(
                     task = task,
-                    audioReady = audioReady,
-                    textReady = textReady,
+                    readiness = readiness.getValue(task.id),
                     onClick = { onOpenTask(task.id) },
                 )
             }
@@ -106,15 +131,21 @@ fun LabScreen(
                     text = stringResource(R.string.lab_drafts_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = 10.dp),
+                    modifier = Modifier.padding(top = 10.dp).headingSemantics(),
                 )
+                // UI-9 / P2-I-8: the list states its limit before the next start evicts the oldest.
+                if (LabDraftRules.showsLimitNotice(drafts)) {
+                    LabNotice(text = stringResource(R.string.lab_drafts_limit))
+                }
                 drafts.forEach { draft ->
-                    LabDraftRow(
-                        draft = draft,
-                        onOpen = { openDraft = draft },
-                        onDiscard = { pendingDiscard = draft },
-                        onStop = { onStopDraft(draft.id) },
-                    )
+                    key(draft.id) {
+                        LabDraftRow(
+                            draft = draft,
+                            onOpen = { openDraft = draft },
+                            onDiscard = { pendingDiscard = draft },
+                            onStop = { onStopDraft(draft.id) },
+                        )
+                    }
                 }
             }
             // V-07: this used to end the list with the team's QA gate («A new task is added only
@@ -127,32 +158,25 @@ fun LabScreen(
     openDraft?.let { draft ->
         AlertDialog(
             onDismissRequest = { openDraft = null },
-            title = {
-                Text(
-                    stringResource(
-                        when (draft.kind) {
-                            LabDraftKind.OCR -> R.string.lab_task_ocr_title
-                            LabDraftKind.AUDIO -> R.string.lab_task_audio_title
-                            LabDraftKind.TASHKEEL -> R.string.lab_task_tashkeel_title
-                            LabDraftKind.TRANSLATION -> R.string.lab_task_translate_title
-                        },
-                    ),
-                )
-            },
+            title = { Text(stringResource(LabCopy.title(LabCopy.taskId(draft.kind)))) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        StatusPill(
+                        LabStatusPill(
                             text = stringResource(draftStatusText(draft.status)),
                             tone = draftTone(draft.status),
                         )
-                        draft.source?.let { source ->
-                            val name = source.substringAfterLast('/').ifBlank { source }
+                        // P2-I-6: label by kind; text is shown whole, a file by its name; the name is
+                        // bidi-isolated inside the Arabic sentence (P2-04).
+                        LabDraftSourceCopy.value(draft)?.let { value ->
                             Text(
-                                text = stringResource(R.string.lab_draft_source, name),
+                                text = stringResource(
+                                    LabDraftSourceCopy.labelRes(draft.kind),
+                                    bidiIsolated(value),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = if (draft.kind == LabDraftKind.AUDIO) 1 else 3,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(start = 10.dp),
                             )
@@ -162,7 +186,7 @@ fun LabScreen(
                         SelectionContainer { Text(text = draft.text, style = MaterialTheme.typography.bodyMedium) }
                     } else {
                         Text(
-                            text = stringResource(draftPreviewText(draft)),
+                            text = draftPreviewText(draft),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -232,6 +256,13 @@ private fun LabDraftRow(
     onDiscard: () -> Unit,
     onStop: () -> Unit,
 ) {
+    val taskTitle = stringResource(LabCopy.title(LabCopy.taskId(draft.kind)))
+    val statusLabel = stringResource(draftStatusText(draft.status))
+    // P2-04: a background run finishing is announced once with the task name; the pill is silent.
+    var previousStatus by remember { mutableStateOf<LabDraftStatus?>(null) }
+    val statusAnnouncement = draftStatusAnnouncement(previousStatus, draft.status, taskTitle, statusLabel)
+    LaunchedEffect(draft.status) { previousStatus = draft.status }
+    statusAnnouncement?.let { message -> key(message) { AnnounceOnce(message) } }
     Surface(
         onClick = onOpen,
         modifier = Modifier.fillMaxWidth(),
@@ -259,20 +290,13 @@ private fun LabDraftRow(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(
-                            when (draft.kind) {
-                                LabDraftKind.OCR -> R.string.lab_task_ocr_title
-                                LabDraftKind.AUDIO -> R.string.lab_task_audio_title
-                                LabDraftKind.TASHKEEL -> R.string.lab_task_tashkeel_title
-                                LabDraftKind.TRANSLATION -> R.string.lab_task_translate_title
-                            },
-                        ),
+                        text = taskTitle,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    StatusPill(
-                        text = stringResource(draftStatusText(draft.status)),
+                    LabStatusPill(
+                        text = statusLabel,
                         tone = draftTone(draft.status),
                     )
                 }
@@ -304,21 +328,23 @@ private fun LabDraftRow(
     }
 }
 
+/** P2-I-5: a failed row names the reason its failureId carries, not just "the work did not finish". */
 @Composable
 private fun draftPreview(draft: LabDraft): String = when (draft.status) {
     LabDraftStatus.RUNNING -> stringResource(R.string.lab_draft_running)
     LabDraftStatus.INTERRUPTED -> stringResource(R.string.lab_draft_interrupted)
-    LabDraftStatus.FAILED -> stringResource(R.string.lab_draft_failed)
+    LabDraftStatus.FAILED -> stringResource(LabFailureCopy.message(draft.failureId, draft.kind))
     LabDraftStatus.CANCELLED -> stringResource(R.string.lab_draft_cancelled)
     LabDraftStatus.DONE -> draft.text.ifBlank { stringResource(R.string.lab_draft_empty) }
 }
 
-private fun draftPreviewText(draft: LabDraft): Int = when (draft.status) {
-    LabDraftStatus.RUNNING -> R.string.lab_draft_running
-    LabDraftStatus.INTERRUPTED -> R.string.lab_draft_interrupted
-    LabDraftStatus.FAILED -> R.string.lab_draft_failed
-    LabDraftStatus.CANCELLED -> R.string.lab_draft_cancelled
-    LabDraftStatus.DONE -> R.string.lab_draft_empty
+@Composable
+private fun draftPreviewText(draft: LabDraft): String = when (draft.status) {
+    LabDraftStatus.RUNNING -> stringResource(R.string.lab_draft_running)
+    LabDraftStatus.INTERRUPTED -> stringResource(R.string.lab_draft_interrupted)
+    LabDraftStatus.FAILED -> stringResource(LabFailureCopy.message(draft.failureId, draft.kind))
+    LabDraftStatus.CANCELLED -> stringResource(R.string.lab_draft_cancelled)
+    LabDraftStatus.DONE -> stringResource(R.string.lab_draft_empty)
 }
 
 private fun draftTone(status: LabDraftStatus): PillTone = when (status) {
@@ -338,7 +364,7 @@ private fun draftStatusText(status: LabDraftStatus): Int = when (status) {
 }
 
 @Composable
-private fun LabTaskCard(task: LabTask, audioReady: Boolean, textReady: Boolean, onClick: () -> Unit) {
+private fun LabTaskCard(task: LabTask, readiness: LabReadiness, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -371,15 +397,7 @@ private fun LabTaskCard(task: LabTask, audioReady: Boolean, textReady: Boolean, 
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    val ready = when (task.id) {
-                        LabTasks.AUDIO_TRANSCRIBE_ID -> audioReady
-                        LabTasks.TASHKEEL_ID, LabTasks.TRANSLATE_EN_AR_ID -> textReady
-                        else -> true
-                    }
-                    StatusPill(
-                        text = stringResource(if (ready) R.string.lab_ready else R.string.lab_needs_model),
-                        tone = if (ready) PillTone.OK else PillTone.WARN,
-                    )
+                    LabReadinessPill(readiness)
                 }
                 Text(
                     text = stringResource(LabCopy.summary(task.id)),
@@ -389,15 +407,20 @@ private fun LabTaskCard(task: LabTask, audioReady: Boolean, textReady: Boolean, 
                 // A11Y-P2-01: the audio limit string carries the real numbers as format
                 // arguments from the one limits owner; before this the card printed the raw
                 // "%1$d / %2$d" placeholders at the user.
+                // P2-07: every number in the row goes through SirrakFormat, so the Arabic screen
+                // keeps ASCII digits instead of the platform's Arabic-Indic ones.
                 val limits = when (task.id) {
                     LabTasks.AUDIO_TRANSCRIBE_ID -> stringResource(
                         LabCopy.limits(task.id),
-                        LabAudioLimits.MAX_DURATION_MS / 60_000,
-                        LabAudioLimits.MAX_BYTES / (1024 * 1024),
+                        SirrakFormat.count(LabAudioLimits.MAX_DURATION_MS / 60_000L),
+                        SirrakFormat.count(LabAudioLimits.MAX_BYTES / (1024L * 1024L)),
                     )
                     // 2.5.0: the two text tasks print the same character cap the field enforces.
                     LabTasks.TASHKEEL_ID, LabTasks.TRANSLATE_EN_AR_ID ->
-                        stringResource(LabCopy.limits(task.id), LabTextRules.MAX_INPUT_CHARS)
+                        stringResource(
+                            LabCopy.limits(task.id),
+                            SirrakFormat.count(LabTextRules.MAX_INPUT_CHARS.toLong()),
+                        )
                     else -> stringResource(LabCopy.limits(task.id))
                 }
                 Text(

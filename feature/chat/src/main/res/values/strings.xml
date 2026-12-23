@@ -32,7 +32,6 @@
     <string name="meter_tokens">%1$d / %2$d رمز تقديري</string>
     <string name="meter_near">السياق يقترب من الامتلاء؛ قد تُحذف أقدم الرسائل قريبًا.</string>
     <string name="meter_overflow">المحادثة أطول من نافذة السياق؛ أقدم الرسائل لا تُرسل.</string>
-    <string name="meter_speed">‎≈ %1$s رمز/ث</string>
     <!-- AC-2/C2-C3: the meter names the two numbers it already uses, so the error message and the
          meter cannot disagree about what "context" means. -->
     <string name="chat_budget_total">إجمالي السياق: %1$d رمز</string>
@@ -152,7 +151,10 @@
     <!-- C1: the one labelled acquisition action in Chat; the chip stays a status pill beside it. -->
     <string name="engine_download_cta">احصل على نموذج</string>
     <string name="action_continue">متابعة</string>
-    <string name="action_export">تصدير</string>
+    <!-- V-09: the stopped-answer block names the difference between keeping the partial answer and
+         starting the turn again. The shared action_continue stays for the truncated-answer case. -->
+    <string name="action_continue_answer">أكمل الإجابة</string>
+    <string name="action_start_over">ابدأ من جديد</string>
     <string name="answer_stopped_partial">توقّفت الإجابة هنا، فهي غير مكتملة.</string>
     <string name="chat_jump_to_latest">أحدث الردود</string>
     <string name="wait_loading_model">جارٍ تحميل النموذج…</string>
