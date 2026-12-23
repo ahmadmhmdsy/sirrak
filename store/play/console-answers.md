@@ -43,4 +43,4 @@ The pin below is the SHA-256 of the generated claim set (`store/claims/endpoints
 `scripts/claims.ps1`). When the endpoint registry changes the pin changes, `scripts/claims.ps1 -Check`
 fails, and these answers must be re-read against the new claim set before the next submission.
 
-<!-- claim-set-sha256: 30f8059fe43de79846f4cd00d850f2647af3922c486ed6c58c5712f162892175 -->
+<!-- claim-set-sha256: ae3cbff7a43bdeb48213f6429cdc325dafa5729a36acb7208af3e6c393afd045 -->

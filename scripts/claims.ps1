@@ -44,7 +44,9 @@ $canonical = [ordered]@{
     endpointCount = $n
     endpoints = @($rows)
 }
-$jsonText = ($canonical | ConvertTo-Json -Depth 10) + [char]10
+# ConvertTo-Json indents with the platform newline (CRLF on Windows, LF elsewhere); strip CR so the
+# pinned claim-set hash is the same on every machine and the committed file stays LF.
+$jsonText = (($canonical | ConvertTo-Json -Depth 10) -replace [char]13, '') + [char]10
 
 $sb = New-Object System.Text.StringBuilder
 [void] $sb.AppendLine('# Network endpoints - generated claim set')

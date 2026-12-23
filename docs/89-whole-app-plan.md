@@ -1,7 +1,7 @@
 <!-- /autoplan restore point: ~/.gstack/projects/ahmadmhmdsy-sirrak/main-autoplan-restore-20261222-182814.md -->
 # Plan: Sirrak whole-app, releases 2.7.1 to 2.10
 
-**Status:** released as 2.10.0 (versionCode 44) on 2026-12-23 — record [docs/94](94-2.10.0-release-record.md); AC-1–AC-5, AC-9, AC-11–AC-13 pass; AC-3 and AC-12 pass on the emulator; AC-14's Windows clean-clone walk passes; CI green (AC-6) and AC-14's Linux half await the pushed run; step 16's full Linux/macOS gate capture, AC-7, AC-8 and AC-10 stay open — see Progress and Verification (2026-12-23)
+**Status:** released as 2.10.0 (versionCode 44) on 2026-12-23 — record [docs/94](94-2.10.0-release-record.md); AC-1–AC-6, AC-9, AC-11–AC-14 pass (AC-3 and AC-12 on the emulator; AC-14 on Windows and on the ubuntu CI build); step 16's full Linux/macOS signed-gate capture, AC-7, AC-8 and AC-10 stay open — see Progress and Verification (2026-12-23)
 **Owner:** lead
 **Last updated:** 2026-12-23 (release cut of 2.10.0; base commit `4efeb83` plus the 2026-12-23 follow-ups)
 
@@ -98,7 +98,11 @@ State after the implementation session and the 2.10.0 release cut of 2026-12-23,
 both x86_64 emulators; no phone and no testers were available. The release cut bumped the version to
 2.10.0 / versionCode 44, rebuilt the signed artifacts, recorded them in `store/store-spec.json` and
 `store/README.md`, refreshed the UI baselines and store/site screenshots from the signed build, and
-ran `scripts/release-check.ps1 -Serial emulator-5558` to **14/14 PASS**.
+ran `scripts/release-check.ps1 -Serial emulator-5558` to **14/14 PASS**. The release commit `0dc1945` was
+tagged `v2.10.0`, pushed and released on GitHub; its CI run `51409863063` had all four required jobs
+green and `debug-apk` green on ubuntu, while the non-required `claim-set` job exposed a Linux-only
+claim-pin newline bug (fixed in the publication commit; the green run and the 36-check live
+`validate-repo.ps1` are recorded in docs/94 §5).
 
 ### Steps
 
@@ -111,8 +115,8 @@ ran `scripts/release-check.ps1 -Serial emulator-5558` to **14/14 PASS**.
 | 2.8 | 5 | F-5/F-6 findings, UI-8/UI-9, reduced motion (AC-5) | PASS | `2c0b4fe`; tests per finding; `scripts/ui-regression.ps1` 5/5 screens PASS on `emulator-5558` (distances 3, 3, 0, 2, 2 against the 2.7.0 baseline); release cut: baselines refreshed at 1.0×/1.3×/2.0× from the signed 2.10.0 build and 5/5 at distance 0 |
 | 2.8 | 6 | tests for under-covered modules | PASS | `2c0b4fe` and the full JVM suite; privacy, whisper, settings, models, llamacpp and engine-isolation modules gained tests |
 | 2.8 | 12 | Arabic task set and machine checks (AC-11) | PASS, with a recorded wording change | `docs/2.8-arabic-eval/`: 36 tasks and marks fixed before any run, `score.ps1 -SelfTest` (correct answers pass, 20 mutations fail), saved runs under `baseline-no-system-prompt/`, `baseline-system-prompt/`, `run-1.5b-app-prompt/` and `run-1.5b-format-wording/`. Qwen 0.5B was BELOW MARK with and without the app prompt; the recommended Qwen 1.5B was BELOW MARK with the shipped prompt (overall 19/36, 0.528; format 15/22, content 12/26, three JSON tasks timed out). Follow-up per the step: one form-following paragraph was added to the app default system prompt and the 1.5B run repeated; it was BELOW MARK again (17/36, 0.472; all five answered JSON tasks fenced; 32 of 36 tasks recorded before the 180-minute harness deadline cut the run short, missing tasks scoring as failures — even if all four missing tasks had passed every check the verdict stays below: overall 0.583, arabic 0.923, format 0.636, content 0.654). On the 32 tasks both 1.5B runs answered, 17 passed in each, so the wording trial was reverted; the shipped prompt is the run-3 one. Verdict and records in `docs/2.8-arabic-eval/README.md`; runs archived in `baseline-no-system-prompt/`, `baseline-system-prompt/`, `run-1.5b-app-prompt/`, `run-1.5b-format-wording/`; `score.ps1 -SelfTest` PASS. Machine checks only; AC-10 stays open |
-| 2.8 | 7 | checks in CI as non-required jobs (AC-6) | PARTIAL | `.github/workflows/ci.yml` adds `copy-check`, `claims-check`, `store-validation`, `repo-validation`, `debug-apk`, `gate-portability` (ubuntu + macos) and the context check is deliberately absent (the context pack is untracked; docs/90 lines in the workflow header); local runs of the same scripts PASS and the 2.10.0 release cut ran `release-check.ps1` 14/14; the owner approved the push on 2026-12-23, so **AC-6 is OPEN only until the pushed run is green** (recorded in docs/94 §5) |
-| 2.8 | 14 | contributor path (AC-14) | PARTIAL | `scripts/doctor.ps1`, `docs/91-emulator-and-device-testing.md`, `docs/92-adding-a-model.md`, `docs/93-example-plugin.md`, `docs/05-architecture.md` (current state) and the non-required `debug-apk` CI job; `doctor.ps1` PASS locally. A fresh `git clone` of `1ed23ea` in an empty folder, with only the documented commands, built the debug APK (2m 30s) and ran `AuxEngineWireTest` 4/4 (10 s) on Windows — see Verification; a Linux clean-clone run still needs the pushed CI (the `debug-apk` job builds the debug APK on ubuntu and `jvm-tests` passes the suite there), so **AC-14 stays PARTIAL until that run is green** (Windows half PASS, Linux half awaiting CI; recorded in docs/94 §5) |
+| 2.8 | 7 | checks in CI as non-required jobs (AC-6) | PASS | `.github/workflows/ci.yml` adds `copy-check`, `claims-check`, `store-validation`, `repo-validation`, `debug-apk`, `gate-portability` (ubuntu + macos) and the context check is deliberately absent (the context pack is untracked; docs/90 lines in the workflow header); local runs of the same scripts PASS. On the release commit `0dc1945` CI run `51409863063`: all four required jobs green, `debug-apk`, `store-validation`, `copy-lint` green; `claim-set`/ubuntu found a Linux-only claim-pin newline bug, fixed in the publication commit — the green run, Pages deploy, `validate-repo.ps1` 36 checks and non-required outcomes are recorded in docs/94 §5 |
+| 2.8 | 14 | contributor path (AC-14) | PASS | `scripts/doctor.ps1`, `docs/91-emulator-and-device-testing.md`, `docs/92-adding-a-model.md`, `docs/93-example-plugin.md`, `docs/05-architecture.md` (current state); `doctor.ps1` PASS locally. A fresh `git clone` of `1ed23ea` in an empty folder, with only the documented commands, built the debug APK (2m 30s) and ran `AuxEngineWireTest` 4/4 (10 s) on Windows. Linux half: on `0dc1945` CI run `51409863063`, the ubuntu `Debug APK build` job built the debug APK from a clean checkout with the documented command and `JVM unit tests` passed the suite on ubuntu (see Verification and docs/94 §5) |
 | 2.9 | 4a | isolated-engine protocol and interface (AC-3 contract half) | PASS | `docs/90-isolated-engine-protocol.md`; `EnginePayloadTest` 7 JVM tests; device `EngineContractTest` PASS on `emulator-5558` against both the in-process and isolated engine (1 test, 45.063 s in the combined run; the earlier isolated run took 185 s) |
 | 2.9 | 4b | isolated engine in production, chosen at app start; UI-7 (AC-3) | PASS, default OFF | `4efeb83`; `EngineIsolationDeviceTest` 5/5 PASS on `emulator-5558` (73.887 s), including a real `SIGKILL` of the engine process while status was `Loading` and after 2 streamed tokens: `PROCESS_LOST` reported, UI process alive, retry loads and answers in a fresh process; UI-7 notice JVM tests. Default stays **off**: docs/89 §9 turns isolation on only after AC-3 and AC-7 pass, and AC-7 (phone) is open; `EngineIsolationPreference.DEFAULT_ENABLED = false` is the one line to flip. AC-3's crash device tests pass on the emulator |
 | 2.9 | 11 | split `ChatStore.kt` | PASS | `b21f596`: `ChatStore` split into `ChatDocuments`, `ChatPersistence`, `ChatTurnClock`; full JVM suite green, no behaviour change |
@@ -132,7 +136,7 @@ ran `scripts/release-check.ps1 -Serial emulator-5558` to **14/14 PASS**.
 | AC-3 | PASS on emulator device tests | `EngineIsolationDeviceTest` 5/5: real `SIGKILL` during load and after 2 tokens → named `PROCESS_LOST`, UI process alive, retry answers; `HeldModelDeviceTest` 4/4 for the in-process crash-hold and retry UI. The shipped default is still the in-process engine (docs/89 §9, AC-7 open): an in-process native crash closes the app and the hold notice appears on the next start |
 | AC-4 | PASS | `EngineCrashGuardTest` + `CrashHoldRulesTest` (JVM) and `HeldModelDeviceTest` 4/4 (device, production guard/engine/UI) |
 | AC-5 | PASS | `2c0b4fe` tests per finding; `ui-regression.ps1` 5/5 screens on `emulator-5558`; release cut: 5/5 at distance 0 against the refreshed 2.10.0 baselines |
-| AC-6 | OPEN until the pushed run is green | workflow committed; the owner approved the push on 2026-12-23; the green run ids are recorded in [docs/94](94-2.10.0-release-record.md) §5 |
+| AC-6 | PASS | workflow on `0dc1945`; all four required jobs green in CI run `51409863063`; non-required `claim-set`/ubuntu exposed a Linux-only claim-pin newline bug, fixed in the publication commit whose green run, Pages deploy and live `validate-repo.ps1` 36 checks are recorded in [docs/94](94-2.10.0-release-record.md) §5 |
 | AC-7 | OPEN (no phone) | — |
 | AC-8 | OPEN (no testers) | — |
 | AC-9 | PASS | rewritten `docs/05-architecture.md`; checks listed under step 8 |
@@ -140,7 +144,7 @@ ran `scripts/release-check.ps1 -Serial emulator-5558` to **14/14 PASS**.
 | AC-11 | PASS, below marks recorded | saved runs in `docs/2.8-arabic-eval/`; both models below the pre-registered marks; one form-following wording trial run and reverted (not better); machine checks only |
 | AC-12 | PASS on emulator device tests, limits recorded | `AuxEngineIsolationDeviceTest` 4/4 on `emulator-5558`: process death in `:engine` during a Whisper load, an OCR extraction and an embedding open leaves the app open with a named reason and a retry that reconnects; OCR retries with real extraction, Whisper/embeddings only reach a normal load failure (no model staged). Death induced by a debug-only hook; native abort not reproduced; UI switch-ON path not driven end-to-end. `docs/90` §12 |
 | AC-13 | PASS | `LongChatPersistenceTest` (JVM) + `LongChatStrictModeDeviceTest` 1/1 on `emulator-5558` (StrictMode, 0 main-thread disk writes, 202 turns among 1,000 chats) |
-| AC-14 | PARTIAL: Windows clean-clone walk PASS, Linux half awaiting the pushed CI | contributor path and CI job exist; a fresh `git clone` of `1ed23ea` with only the documented commands built the debug APK and ran `AuxEngineWireTest` 4/4 on Windows (2026-12-23, Verification); the Linux clean-clone half is the `debug-apk` + `jvm-tests` jobs on ubuntu, recorded in docs/94 §5 |
+| AC-14 | PASS (Windows clean-clone walk + Linux CI build) | a fresh `git clone` of `1ed23ea` with only the documented commands built the debug APK and ran `AuxEngineWireTest` 4/4 on Windows (Verification); on Linux, CI run `51409863063`'s ubuntu `debug-apk` job built the debug APK from a clean checkout and `jvm-tests` passed the suite on ubuntu |
 
 ### Verification (2026-12-23, hand-off and release cut)
 
@@ -163,18 +167,20 @@ cut was needed.
 | `scripts/check-copy.ps1` | PASS (8 modules, 3,124 resources, 1,556 refs; AR/EN parity, claim bans) |
 | `scripts/claims.ps1 -Check` | PASS (5 endpoints; generated claim files and public copy agree) |
 | `scripts/validate-store.ps1` | PASS (79 checks, version 2.7.0 before the cut; **(release cut)** 79 checks, version 2.10.0) |
-| `scripts/validate-repo.ps1` (full, live — before the cut) | PASS (36 checks, 0 failed): GitHub repo settings and branch protection on `main`, the published 2.7.0 release with every required asset whose GitHub-computed digests and sizes match `store/store-spec.json`, and all live site URLs returning 200 |
+| `scripts/validate-repo.ps1` (full, live) | PASS (36 checks, 0 failed) on the 2.7.0 release before the cut, and **(release cut)** PASS (36 checks, 0 failed) on 2.10.0 after the release push: GitHub repo settings and branch protection on `main`, the published `v2.10.0` release with every required asset whose GitHub-computed digests and sizes match `store/store-spec.json` (APK 165,446,959 B `sha256:2f92dda9…`, AAB 74,222,019 B `sha256:22ea8ca9…`, `SHA256SUMS` 177 B `sha256:876f872a…`), and all live site URLs returning 200 (site serves 2.10.0) |
+| GitHub Actions CI, release commit `0dc1945` **(release cut)** | run [51409863063](https://github.com/ahmadmhmdsy/sirrak/actions/runs/51409863063): required jobs **JVM unit tests (libre debug)**, **Android lint (libre debug)**, **Arabic eval**, **Public site (build, validate, committed output)** all succeeded; non-required `Debug APK build` succeeded on ubuntu (Linux half of AC-14), `Store assets` and `Copy lint` succeeded; `Claim set` and ubuntu `Release/UI gate portability` failed on a Linux-only claim-pin newline and were fixed in the publication commit; `Repo metadata` (advisory) fails without `REPO_AUDIT_TOKEN`; macOS portability was still queued when the publication push superseded the run. Pages deploy run [51409862947](https://github.com/ahmadmhmdsy/sirrak/actions/runs/51409862947) succeeded; live `llms.txt` says "Version 2.10.0 · release date 2026-12-23" |
 | `scripts/doctor.ps1` | PASS |
 | `scripts/ui-regression.ps1 -SelfCheck` | PASS (all 15 baselines) |
 | `docs/2.8-arabic-eval/score.ps1 -SelfTest` | PASS (correct answers pass, 20 mutations fail) |
 | clean-clone walk on Windows (AC-14, step 14) | PASS: `git clone` of `1ed23ea` into an empty folder (0 untracked files), then the documented `gradlew :app:assembleLibreDebug` → BUILD SUCCESSFUL 2m 30s, `app-libre-debug.apk` 225,295,504 B, and `gradlew :app:testLibreDebugUnitTest --tests app.sirrak.isolation.AuxEngineWireTest` → BUILD SUCCESSFUL 10s, 4 tests 0 failures; JDK 21/SDK 36 from the environment as documented. Outside the checkout (`E:\android_apps\sirrak-clean-walk`, removed after the walk) |
 | `context/scripts/validate-context.ps1` | PASS (0 errors, 1 warning: `.gitignore` has no `context/.dev/`); `rotate-context.ps1 -Check` both regions within cap |
 
-Not run or not provable here: a push and a green CI run (AC-6; the owner approved the push on 2026-12-23 — the
-run ids are in [docs/94](94-2.10.0-release-record.md) §5); a clean clone on Linux (AC-14's Linux half is the
-pushed CI's ubuntu jobs); a full `release-check.ps1`/`ui-regression.ps1` capture on Linux or macOS (step 16); a
-phone measurement (AC-7); first-use sessions and native-speaker rating (AC-8, AC-10). The release cut itself is
-done: version 2.10.0, artifacts recorded, gates 14/14, [docs/94](94-2.10.0-release-record.md).
+Not run or not provable here: a full signed `release-check.ps1`/`ui-regression.ps1` capture (and screenshot
+comparison) on Linux or macOS (step 16 stays PARTIAL; the CI matrix runs the platform-independent checks and
+`-SelfCheck` only); a phone measurement (AC-7); first-use sessions and native-speaker rating (AC-8, AC-10). The
+release cut, tag, GitHub release, CI (AC-6), the Linux clean-clone build (AC-14) and the live repository
+validation (36 checks) are done: version 2.10.0, artifacts recorded, gates 14/14 —
+[docs/94](94-2.10.0-release-record.md) §5.
 
 ## UI specification
 

@@ -68,8 +68,9 @@ until physical-phone evidence exists; when the isolated engine dies the app stay
 and keeps what was written. 2.10 puts dictation, OCR, document-search and embedding engines under the same
 crash protection when that option is on, with restart/retry and user-facing notices, and logs engine-exit
 diagnostics (reason only, no content). No feature, permission or network endpoint was added: the offline
-promise and the five declared network features are unchanged, the release gate can also run on Linux and macOS
-through CI (pending the pushed run), and F-Droid is prepared but not published while Google Play is not
+promise and the five declared network features are unchanged, the platform-independent release gates can also
+run on Linux and macOS through CI (the ubuntu portability job passed on the 2.10.0 release; the signed gate
+still runs locally), and F-Droid is prepared but not published while Google Play is not
 pursued this cycle because there is no account (owner decision, 2026-12-13) — see [Limits](#limits-honest).
 2.5.0 gave the Lab its two text tasks (**Arabic tashkeel** and **English→Arabic translation**) on the imported
 chat model, offline; 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by
