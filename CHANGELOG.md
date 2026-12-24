@@ -5,12 +5,19 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
-## [Unreleased] - planned as 2.10.1
+## [2.10.1] - 2026-12-24
 
-Fixes found by reviewing 2.10.0. No permission, network endpoint or setting is added.
+A repair release (versionCode 45): fixes found by reviewing 2.10.0. No permission, network endpoint or
+setting is added. Full record: [docs/95](docs/95-2.10.1-release-record.md).
 
 ### Fixed
 
+- **The optional Arabic OCR package installs again.** Its recogniser was replaced on Hugging Face on
+  2026-12-14 under the same file name, so every new install since then stopped with a verification error.
+  The app now downloads the exact revision it was tested with. The curated chat models that carry a published
+  checksum are pinned the same way, so a later change by a publisher cannot break them.
+- **A model download that fills up the device says so.** It used to blame the connection; it now asks for
+  free space, and Retry continues from the part already downloaded.
 - **A slow model load no longer writes into the wrong chat.** "Ask again", "Continue" and "Retry with another
   model" could replace a finished answer in a chat opened while the model was loading, or run two answers at
   once. They now finish in their own chat or do nothing. "Ask again" in a chat whose answer is finished only
@@ -28,6 +35,12 @@ Fixes found by reviewing 2.10.0. No permission, network endpoint or setting is a
 - **Retry works while a model is paused:** it loads the model and answers, instead of failing again.
 - **The model button names the paused model** instead of showing "on hold" twice.
 - **With the separate model process on,** Android no longer restarts an unused engine process after a crash.
+
+### Removed
+
+- **Llama 3.2 1B from the suggested models.** The repository it named cannot be reached, so its download
+  could never start. The other five suggestions are unchanged, and any GGUF file can still be found through
+  search, a link or import.
 
 ## [2.10.0] - 2026-12-23
 

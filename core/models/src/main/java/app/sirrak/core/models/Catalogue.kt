@@ -15,7 +15,12 @@ data class CatalogueProjector(
     val fileName: String,
     val sizeBytes: Long = 0L,
     val sha256: String? = null,
+    /** Repository commit the size and digest were read from; see [CatalogueEntry.revision]. */
+    val revision: String = DEFAULT_REVISION,
 )
+
+/** The moving branch: right only for a file that carries no pinned digest. */
+const val DEFAULT_REVISION = "main"
 
 /**
  * A curated model the user can install without a browser or a sideload. Every field is display or
@@ -34,6 +39,11 @@ data class CatalogueEntry(
     val fileName: String,
     val sizeBytes: Long,
     val sha256: String? = null,
+    /**
+     * Repository commit [sizeBytes] and [sha256] were read from. A pinned digest needs a pinned
+     * commit: a publisher who replaces a file on `main` would otherwise break every new install.
+     */
+    val revision: String = DEFAULT_REVISION,
     val parameterLabel: String = "",
     val quantization: String = "",
     val contextTokens: Int = 0,
@@ -67,7 +77,7 @@ data class CatalogueEntry(
     val visionProjector: CatalogueProjector? = null,
 ) {
     /** Public Hugging Face resolver URL for this file; the only network request the app makes. */
-    val downloadUrl: String get() = "https://huggingface.co/$repo/resolve/main/$fileName"
+    val downloadUrl: String get() = "https://huggingface.co/$repo/resolve/$revision/$fileName"
 
     val sizeLabel: String get() = GgufFile.formatSize(sizeBytes)
 

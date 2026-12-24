@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.sirrak.core.runtime.UpdateRelease
@@ -43,7 +44,13 @@ class UpdateNotificationDeviceTest {
 
         UpdateNotifications.available(context, release)
         val manager = context.getSystemService(NotificationManager::class.java)
-        val posted = manager.activeNotifications.firstOrNull { it.id == UpdateNotifications.AVAILABLE_ID }
+        // Posting is asynchronous: the system may list the notification a moment after notify() returns.
+        val deadline = SystemClock.elapsedRealtime() + 5_000L
+        var posted = manager.activeNotifications.firstOrNull { it.id == UpdateNotifications.AVAILABLE_ID }
+        while (posted == null && SystemClock.elapsedRealtime() < deadline) {
+            SystemClock.sleep(50)
+            posted = manager.activeNotifications.firstOrNull { it.id == UpdateNotifications.AVAILABLE_ID }
+        }
         assertNotNull("the update notification was not posted", posted)
         assertEquals(UpdateNotifications.CHANNEL, posted!!.notification.channelId)
         assertNotNull("the announcement has no tap target", posted.notification.contentIntent)

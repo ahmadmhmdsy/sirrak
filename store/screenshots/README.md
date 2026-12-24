@@ -1,6 +1,11 @@
-# Listing screenshots (2.10.0 set)
+# Listing screenshots (2.10.0 set, `06` from 2.10.1)
 
-**Status (2026-12-23):** all eight frames are from the **signed 2.10.0 libre release build**
+**Status (2026-12-24):** `06` was recaptured from the **signed 2.10.1 libre release build** (versionCode 45,
+SHA-256 `E687D1ADF68250767FE55205A3C8C2EC0E3B81A98BD240A2761D38085154D06A`), on a fresh install with onboarding
+skipped, because it shows the version and the licence count. The other seven screens did not change in 2.10.1,
+so their 2.10.0 frames stay. What follows describes the 2.10.0 capture.
+
+**2.10.0 capture (2026-12-23):** all eight frames were from the **signed 2.10.0 libre release build**
 (versionName 2.10.0, versionCode 44), captured on the API 36 emulator `emulator-5558` (`sirrak36`,
 1080×2400 px, portrait, 420 dpi through the runtime display override on a 720×1280 panel) on 23 Dec
 2026 (Asia/Baghdad). None is a mockup. The artifact is
@@ -39,8 +44,8 @@ Two frames need their acquisition stated (no number in them is fabricated):
 with the app's meter reading 80 tokens · 0.5 tok/s · prep 12.5 s. The frame is unedited and
 includes the «إعادة المحاولة بنموذج آخر» action.
 
-The frames that carry the version number show 2.10.0: `06` has About open behind the licences
-sheet (version row 2.10.0, GitHub (APK) channel, 33 components). `03` shows the engine card and
+The frame that carries the version number shows 2.10.1: `06` has About open behind the licences
+sheet (version row 2.10.1, GitHub (APK) channel, 32 components). `03` shows the engine card and
 the two installed models (LFM2.5 350M, 229 MB, selected, and qwen2.5 0.5b instruct, 491 MB) plus
 the «للتنزيل» catalogue header and the top of the SmolVLM 500M Instruct card. `08` is the English
 Language page (App language: English selected; Answer language: Automatic) — the 2.8 release
@@ -56,7 +61,7 @@ the five-feature network note. The set keeps the same eight frame slots as the 2
 | `03-model-manager-ar.png` | Library → Models: the engine card (LFM2.5 350M, ready on device, 229 MB), the import-GGUF action, the two installed model cards and the «للتنزيل» catalogue header | phone 3 |
 | `04-background-download.png` | Library → Downloads with a real running download (SmolVLM 500M Instruct, 24%, 105 MB of 437 MB, 3.9 MB/s, ~2 min), pause/cancel actions and the queue policy — see the acquisition note above | phone 4 |
 | `05-privacy-ar.png` | Privacy & data: offline-only switch, on-device network log (1 record), AI-output reports (0), the policy and security-disclosure links, and the note naming the five network features | phone 5 |
-| `06-licences-ar.png` | Licences and credits sheet over About: version 2.10.0, GitHub (APK) channel, 33 components, bundled Apache-2.0 entries and offline licence texts | phone 6 |
+| `06-licences-ar.png` | Licences and credits sheet over About: version 2.10.1, GitHub (APK) channel, 32 components, bundled Apache-2.0 entries and offline licence texts | phone 6 |
 | `07-dictation-ar.png` | The dictation microphone rationale on a new chat without a Whisper model (no meter, no fake recording) — see the acquisition note above | phone 7 |
 | `08-settings-en.png` | English LTR Language page: App language (English selected, «العربية» available) and Answer language (Automatic / العربية / English) with helper copy — see the note above | phone 8 |
 
@@ -69,7 +74,7 @@ Current digests of the store originals (1080×2400):
 | `03-model-manager-ar.png` | 199,615 | `CAE77AD992341889F6C38D9430016AE648FCC88B766FADE0609B942E7A2B42CA` |
 | `04-background-download.png` | 153,624 | `CFB2920F062C1F9241B19E994369C47F5860B4BDA85EAD22C4A88851EE9D067A` |
 | `05-privacy-ar.png` | 161,408 | `9551533B344BC293A7DC1D0E80B2362709AC3756EE2E640A067D3994AB930E04` |
-| `06-licences-ar.png` | 222,024 | `832C767660166C0E166E94B0844FA2A756BE482E94518833B6FB9336AC7F3EFB` |
+| `06-licences-ar.png` | 217,481 | `FE4E7203FD149C027FD45D42D51EFFC740135363036D9249B3B70C9257C3D7AF` |
 | `07-dictation-ar.png` | 196,959 | `F9810CB6E41FF4B63172A8D56FE5F91979433E8954A42FEC2295FD8DDF55B340` |
 | `08-settings-en.png` | 93,434 | `8A9C5C38A5F5256B1804D91807B04ED6325351585A68429886C523DC52A24B28` |
 

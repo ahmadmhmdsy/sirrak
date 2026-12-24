@@ -45,6 +45,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -84,12 +85,14 @@ class UnsavedChatDeviceTest {
     private val discardTitle = context.getString(ChatR.string.history_discard_title)
     private val cancelLabel = context.getString(ChatR.string.action_cancel)
 
-    private class AnswerEngine : InferenceEngine {
+    /** Answers at once, or only after [beforeAnswer] when a test needs the question written first. */
+    private class AnswerEngine(private val beforeAnswer: () -> Unit = {}) : InferenceEngine {
         override val id = "answer"
         override val displayName = "Answer"
         override val status = MutableStateFlow<EngineStatus>(EngineStatus.Ready("Qwen"))
 
         override fun stream(prompt: String, history: List<ChatTurn>): Flow<EngineChunk> = flow {
+            withContext(Dispatchers.IO) { beforeAnswer() }
             emit(EngineChunk.Delta("هذا جواب عربي واضح."))
             emit(EngineChunk.Completed(emptyList()))
         }
@@ -200,7 +203,9 @@ class UnsavedChatDeviceTest {
         val library = BlockingFailingLibrary()
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val store = ChatStore(
-            engine = AnswerEngine(),
+            // The saver skips a snapshot that a newer one overtakes before its write starts, so an instant
+            // answer could replace the question-only write this test is about.
+            engine = AnswerEngine { library.firstWriteEntered.await(15, TimeUnit.SECONDS) },
             library = EmptyContent(),
             appScope = appScope,
             conversations = library,
@@ -212,6 +217,7 @@ class UnsavedChatDeviceTest {
             // The question is written before the answer is generated; the write is in flight.
             assertTrue("the first write never started", library.firstWriteEntered.await(15, TimeUnit.SECONDS))
             assertEquals("the question must be the first snapshot written", 1, library.snapshots[0].size)
+            compose.waitUntil(timeoutMillis = 15_000L) { !store.streaming }
 
             // Leaving now must wait for that write instead of asking at once.
             compose.onAllNodesWithContentDescription(newChat).onFirst().performClick()

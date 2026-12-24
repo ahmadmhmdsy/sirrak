@@ -31,6 +31,17 @@ class CatalogueOrderTest {
     private val fitEngine = ModelFitEngine()
 
     @Test
+    fun `every shipped digest is read from a pinned commit and never from a moving branch`() {
+        val commit = Regex("[0-9a-f]{40}")
+        catalogue().models.forEach { entry ->
+            if (entry.sha256 != null) assertTrue(entry.id, commit.matches(entry.revision))
+            entry.visionProjector?.let { projector ->
+                if (projector.sha256 != null) assertTrue(entry.id + " projector", commit.matches(projector.revision))
+            }
+        }
+    }
+
+    @Test
     fun `the fixture really is the 795 MB budget the change brief names`() {
         assertEquals(795, capacity.usableRamMb)
     }
@@ -64,10 +75,9 @@ class CatalogueOrderTest {
                 "qwen2.5-0.5b-instruct-q4_k_m",
                 "smolvlm-500m-instruct-q8_0",
                 // The curated 28M entry is runnable on this budget and appended last, so it lands
-                // after the other runnable cards and before the two blocked ones.
+                // after the other runnable cards and before the blocked one.
                 "arabic-char-chat-28m-q8_0",
                 "qwen2.5-1.5b-instruct-q4_k_m",
-                "llama-3.2-1b-instruct-q4_k_m",
             ),
             order.entries.drop(1).map { it.id },
         )

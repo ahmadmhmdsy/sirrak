@@ -72,6 +72,15 @@ class CatalogueJsonTest {
     }
 
     @Test
+    fun aPinnedRevisionReplacesTheMovingBranchInTheDownloadUrl() {
+        val entry = CatalogueJson.parse(validJson).getOrThrow().models.single().copy(revision = "abc123")
+        assertEquals(
+            "https://huggingface.co/org/tiny-GGUF/resolve/abc123/tiny-q4_k_m.gguf",
+            entry.downloadUrl,
+        )
+    }
+
+    @Test
     fun rejectsMalformedJson() {
         assertTrue(CatalogueJson.parse("{ not json").isFailure)
         assertTrue(CatalogueJson.parse("""{"schemaVersion": 1}""").getOrThrow().models.isEmpty())

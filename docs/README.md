@@ -1,6 +1,6 @@
 # Sirrak docs — product and build records
 
-These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.10.0`
+These are the public build records for Sirrak (from the `1.1.0` UX rework through the `2.10.1`
 release): what was built, how it was verified, what was rejected and which limits are still open. They
 are shipped in the repository because a launch claim is only worth what its evidence is worth.
 
@@ -94,6 +94,7 @@ are shipped in the repository because a launch claim is only worth what its evid
 | [91-emulator-and-device-testing.md](91-emulator-and-device-testing.md) | current cross-platform emulator/device runbook: doctor, SDK packages, AVD geometry, model staging table per suite, screenshot gate, instrumentation commands, honest limits |
 | [92-adding-a-model.md](92-adding-a-model.md) | adding a catalogue model: exact GGUF facts, catalogue row, model licence entry, bilingual card copy, tests and refusal rules |
 | [93-example-plugin.md](93-example-plugin.md) | one complete copyable plugin example (Settings door + page, slot strip, AR/EN copy, wiring, tests) |
+| [95-2.10.1-release-record.md](95-2.10.1-release-record.md) | 2.10.1 release record: fixes found by reviewing 2.10.0 — the Arabic OCR package installs again from a pinned revision, late model loads and imports stay in their own chat, finished answers are no longer marked incomplete, the crash pause works on Android 9/10 and names a repeated crash, Retry works while a model is paused; the gates and the open items |
 | [94-2.10.0-release-record.md](94-2.10.0-release-record.md) | 2.10.0 release record: the whole-app plan (2.7.1–2.10) in one cut — honest saves and recovery, the remaining 2.6.0 audit/a11y fixes and reduced motion, Arabic task-set machine checks, the isolated-engine path for chat and the auxiliary engines (off by default), the recaptured store/site screenshots and UI baselines, the gates and the open phone/tester items |
 | [review-1.5/](review-1.5/README.md) | the committed source record of the 1.5.0 review: the nine reviewer reports, the dedupe, an independent plan audit and the five-role review-room session, ruling and transcript |
 

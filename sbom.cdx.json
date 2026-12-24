@@ -6,8 +6,8 @@
     "component": {
       "type": "application",
       "name": "Sirrak",
-      "version": "2.10.0",
-      "purl": "pkg:generic/sirrak@2.10.0",
+      "version": "2.10.1",
+      "purl": "pkg:generic/sirrak@2.10.1",
       "licenses": [
         {
           "id": "Apache-2.0",
@@ -673,38 +673,6 @@
         {
           "name": "sirrak:licenceClass",
           "value": "permissive"
-        }
-      ]
-    },
-    {
-      "type": "machine-learning-model",
-      "name": "Llama 3.2 Instruct",
-      "scope": "excluded",
-      "purl": "pkg:generic/llama-3.2",
-      "licenses": [
-        {
-          "name": "Llama 3.2 Community Licence",
-          "url": "https://www.llama.com/llama3_2/license/"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://www.llama.com"
-        }
-      ],
-      "properties": [
-        {
-          "name": "sirrak:kind",
-          "value": "model"
-        },
-        {
-          "name": "sirrak:bundled",
-          "value": "false"
-        },
-        {
-          "name": "sirrak:licenceClass",
-          "value": "custom"
         }
       ]
     },

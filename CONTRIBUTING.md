@@ -11,7 +11,7 @@ that introduced it is the argument for it.
 ## Before you write code
 
 - **Bug fix or small improvement:** open an issue or send the pull request directly.
-- **New feature, or a change to existing behaviour:** open an issue first. `2.10.0` is the whole-app-plan release (releases 2.7.1–2.10 in one cut); the feature set is frozen for this cycle;
+- **New feature, or a change to existing behaviour:** open an issue first. `2.10.1` fixes bugs found in `2.10.0`, the whole-app-plan release (releases 2.7.1–2.10 in one cut); the feature set is frozen for this cycle;
   scope changes are decisions, not drive-bys. The scope is in [PRODUCT.md](PRODUCT.md).
 - **Security problem:** stop and read [SECURITY.md](SECURITY.md). Never open a public issue for it.
 - **Translation or wording:** both locales move together (see [Arabic, RTL and accessibility](#arabic-rtl-and-accessibility)).

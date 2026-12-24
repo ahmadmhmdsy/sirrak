@@ -37,6 +37,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# adb prints UTF-8. Under another console code page the Arabic labels are misread, no label matches and
+# every tap silently uses its fallback position.
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $pngHashSource = @'
 using System;
 using System.IO;
@@ -404,7 +407,7 @@ $screens = @(
     } },
     @{ Name = "library-media"; Capture = {
         # Left segment of the Library segmented control; the empty shelf names the accepted formats (C10).
-        Tap-Text "الوسائط" 0.17 0.20 | Out-Null
+        Tap-Text "الوسائط" 0.17 0.133 | Out-Null
         Start-Sleep -Seconds 2
         Save-Screenshot (Join-Path $CurrentDir "library-media.png")
     } },

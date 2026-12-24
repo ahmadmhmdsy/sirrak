@@ -215,6 +215,8 @@ class ModelManagerDeviceTest {
         val server = serveFile(file)
         val downloader = downloader()
         val store = FileModelStore(context)
+        // Every run would otherwise leave one more 491 MB copy, until the device is full.
+        val alreadyInstalled = store.models.value.any { it.sizeBytes == entry.sizeBytes }
         val startedAt = System.currentTimeMillis()
         try {
             downloader.start(entry, url = server.url)
@@ -225,6 +227,7 @@ class ModelManagerDeviceTest {
             assertEquals(imported.id, store.selected.value?.id)
             SharedPrefsOnboardingStore(context).complete(skipped = false)
             Log.i(TAG, "REAL_MODEL installed bytes=" + imported.sizeBytes + " downloadMs=" + downloadMs + " path=" + imported.path)
+            if (alreadyInstalled) store.delete(imported)
         } finally {
             downloader.cancel()
         }

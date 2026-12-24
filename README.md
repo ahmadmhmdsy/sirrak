@@ -14,7 +14,7 @@
   <a href="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml"><img src="https://github.com/ahmadmhmdsy/sirrak/actions/workflows/pages.yml/badge.svg" alt="Site deploy status"></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0">
   <img src="https://img.shields.io/badge/Android-9%2B%20(API%2028)-3ddc84.svg" alt="Android 9 or newer">
-  <img src="https://img.shields.io/badge/JVM%20tests-1%2C723%20green-brightgreen.svg" alt="1,723 green JVM tests">
+  <img src="https://img.shields.io/badge/JVM%20tests-1%2C749%20green-brightgreen.svg" alt="1,749 green JVM tests">
   <img src="https://img.shields.io/badge/telemetry-none-success.svg" alt="No telemetry">
 </p>
 
@@ -47,10 +47,13 @@ Amiri and IBM Plex Sans Arabic typography, Arabic and English dictation, and fiv
 instead of a stock Material palette.
 
 **Status:** the [repository](https://github.com/ahmadmhmdsy/sirrak) and the bilingual site are public, the
-privacy and security policies are published in both languages, and the signed **2.10.0** libre APK is served from
-[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.10.0
-(versionCode 44, published 2026-12-23): it ships the [whole-app plan](docs/89-whole-app-plan.md) — releases
-2.7.1, 2.8, 2.9 and 2.10 — in one cut. 2.7.1 makes saving honest: one shared atomic writer for the JSON stores,
+privacy and security policies are published in both languages, and the signed **2.10.1** libre APK is served from
+[GitHub Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest). The current release is 2.10.1
+(versionCode 45, published 2026-12-24): it repairs bugs found by reviewing 2.10.0 — the
+optional Arabic OCR package installs again, a slow model load can no
+longer write into another chat, a finished answer is no longer marked incomplete when a new chat is opened, and
+the pause after repeated crashes also works on Android 9 and 10 ([changelog](CHANGELOG.md)). 2.10.0 shipped the
+[whole-app plan](docs/89-whole-app-plan.md) — releases 2.7.1, 2.8, 2.9 and 2.10 — in one cut. 2.7.1 makes saving honest: one shared atomic writer for the JSON stores,
 every chat write (save, create, rename, index, import) returns saved/gone/failed on an IO thread, a failed save
 shows the "not saved" banner and Retry saves it without the in-memory list pretending it worked, leaving an
 unsaved chat asks, low storage warns, chats an earlier process left half-saved are offered for recovery, and
@@ -75,8 +78,8 @@ pursued this cycle because there is no account (owner decision, 2026-12-13) — 
 2.5.0 gave the Lab its two text tasks (**Arabic tashkeel** and **English→Arabic translation**) on the imported
 chat model, offline; 2.4.0 added the optional out-of-Play update watcher (**Settings → Updates**, off by
 default, no account or device data); 2.3.0 added ONNX Runtime behind the OCR seam and the optional 7.5 MB Arabic
-OCR Nano. The release APK is 165,446,959 B (157.78 MiB); the Play AAB is 74,222,019 B (70.78 MiB)
-but has no store listing. Full evidence: [docs/94](docs/94-2.10.0-release-record.md), plan
+OCR Nano. The release APK is 165,446,147 B (157.78 MiB); the Play AAB is 74,228,247 B (70.79 MiB)
+but has no store listing. Full evidence: [docs/95](docs/95-2.10.1-release-record.md), [docs/94](docs/94-2.10.0-release-record.md), plan
 [docs/89](docs/89-whole-app-plan.md), audits in [docs/audit-2.6](docs/audit-2.6/), earlier ruling in
 [docs/72](docs/72-audit-2.2-council.md).
 
@@ -90,7 +93,7 @@ but has no store listing. Full evidence: [docs/94](docs/94-2.10.0-release-record
   42-case deterministic retrieval evaluation on every JVM test run (model-free, not a model-quality score).
 - **Consistent Arabic terminology.** A Qiyas-reviewed glossary fixes the shipped wording: an AI model is **نموذج**
   (not طراز), prompts are **تعليمات**, and the vision projector is **ملحق الرؤية** — [docs/30](docs/30-arabic-terminology.md).
-- **Honest licences.** A bundled licence and credits registry (33 entries, full texts offline) feeds
+- **Honest licences.** A bundled licence and credits registry (32 entries, full texts offline) feeds
   Settings → About, [NOTICE](NOTICE) and a drift-tested [CycloneDX SBOM](sbom.cdx.json); every catalogue model
   shows its licence before download.
 - **Small and inspectable.** 19 Gradle modules, typed UI slots, a dependency-ordered plugin runtime — a feature
@@ -117,7 +120,7 @@ but has no store listing. Full evidence: [docs/94](docs/94-2.10.0-release-record
 ## Install
 
 1. Open [Releases](https://github.com/ahmadmhmdsy/sirrak/releases/latest) and download the signed **libre** APK
-   (157.78 MiB / 165,446,959 B, universal arm64-v8a + x86_64). GitHub Releases is the only download path; the Play build is a
+   (157.78 MiB / 165,446,147 B, universal arm64-v8a + x86_64). GitHub Releases is the only download path; the Play build is a
    separate signed bundle with no listing.
 2. Install it on **Android 9+ (API 28)**. Android may ask you to allow installing from this source; the APK is
    signed with the project certificate (SHA-256 <code>4537ECEB9952AC9020EFFCEB8B50CB10AEB795772792D632CFC3D0B9F7106806</code>,
@@ -218,7 +221,7 @@ pwsh -File scripts/doctor.ps1
 # the same for a phone: without this flag a debug build has no arm64 chat engine
 .\gradlew :app:assembleLibreDebug -PsirrakArm64Debug=true
 
-# 1,723 JVM tests (the same selection CI runs)
+# 1,749 JVM tests (the same selection CI runs)
 .\gradlew :app:testLibreDebugUnitTest testDebugUnitTest
 
 # signed release APK + Play bundle (reads the git-ignored keystore.properties; unsigned without it)
@@ -277,23 +280,23 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 
 ## Quality and evidence
 
-| Gate | Result on <code>2.10.0</code> |
+| Gate | Result on <code>2.10.1</code> |
 |---|---|
-| JVM unit tests | **1,723 tests, 0 failures, 0 errors, 2 skipped** |
+| JVM unit tests | **1,749 tests, 0 failures, 0 errors, 2 skipped** |
 | Arabic retrieval eval | **42/42** deterministic cases (model-free; normalisation, sentence splitting, BM25, negative controls) |
 | Android lint | **0 errors**, 61 reviewed warnings |
-| Screenshot regression | **5/5 screens, distance 0** against refreshed baselines |
+| Screenshot regression | **5/5 screens, distance 0** on the signed 2.10.1 build |
 | Store validator | **79/79 checks** (copy limits, graphics hashes, launch docs) |
-| Release gate | **14/14 gates PASS** — [<code>scripts/release-check.ps1</code>](scripts/release-check.ps1) builds, verifies v2 signature + certificate, checks the AAB, validates store assets and runs the screenshot gate |
-| SBOM | CycloneDX 1.5, 32 components + the app subject (33 licence-registry entries), drift-tested |
+| Release gate | **13/13 gates PASS** — [<code>scripts/release-check.ps1</code>](scripts/release-check.ps1) builds, verifies v2 signature + certificate, checks the AAB, validates store assets and runs the screenshot gate |
+| SBOM | CycloneDX 1.5, 31 components + the app subject (32 licence-registry entries), drift-tested |
 | Accessibility | 48 dp targets, 200% text, RTL mirroring, TalkBack labels, WCAG contrast gate |
 
 ## Limits (honest)
 
 - **Performance** is measured on an emulator (API 36 x86_64), not a physical phone; arm64 builds are provided
   but not benchmarked here.
-- The signed `2.10.0` release is a universal APK (arm64-v8a + x86_64, 157.78 MiB); the Play AAB is
-  70.78 MiB. No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
+- The signed `2.10.1` release is a universal APK (arm64-v8a + x86_64, 157.78 MiB); the Play AAB is
+  70.79 MiB. No ABI splits yet, and release signing is **v2 only** (v3/v4 key rotation not configured).
 - **Model quality varies.** The catalogue ships no bilingual vision model; Arabic vision questions are a known
   limitation. Small models can ignore citations; a deterministic fallback covers that.
 - **Media and Hugging Face are V1.** Images are view-only; audio is transcribed on the device and the audio
@@ -308,13 +311,13 @@ The rules are written down in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/17-cu
 - CI's four required jobs run JVM tests, the Arabic eval, lint and the public site; non-required advisory
   jobs run copy/claims/store/repo validation, a debug APK build with NDK/CMake, and the emulator-free checks
   on Ubuntu (the macOS leg is opt-in via `SIRRAK_MACOS_CI`). Device tests, screenshot capture and the full signed release gate stay local (they
-  need an emulator or signing keys) — see [docs/94](docs/94-2.10.0-release-record.md) and
+  need an emulator or signing keys) — see [docs/95](docs/95-2.10.1-release-record.md) and
   [docs/91](docs/91-emulator-and-device-testing.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — every public build record, indexed.
-- [docs/94-2.10.0-release-record.md](docs/94-2.10.0-release-record.md) — the current release record, including unproven items and the gate log.
+- [docs/95-2.10.1-release-record.md](docs/95-2.10.1-release-record.md) — the current release record, including unproven items and the gate log.
 - [docs/72-audit-2.2-council.md](docs/72-audit-2.2-council.md) — the audit ruling and the ranked 2.2.2 program.
 - [docs/27-sirrak-launch-checklist.md](docs/27-sirrak-launch-checklist.md) — historical gate records through 1.1.0.
 - [docs/26-sirrak-p3-polish-launch.md](docs/26-sirrak-p3-polish-launch.md) — launch candidate record.

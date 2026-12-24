@@ -3,6 +3,7 @@ package app.sirrak
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.sirrak.core.models.DownloadHttpException
 import app.sirrak.core.models.DownloadReasons
 import app.sirrak.core.privacy.AiReportQueue
 import app.sirrak.core.privacy.AiReportReason
@@ -65,7 +66,9 @@ class PrivacyDeviceTest {
         val server = LoopbackServer(payload = null, status = 404)
         try {
             val transport = HttpDownloadTransport(audit = audit, endpointId = "model_download")
-            assertNull("a 404 must not produce a response", transport.open(server.url, offset = 0L, authorization = null))
+            val rejection = runCatching { transport.open(server.url, offset = 0L, authorization = null) }
+                .exceptionOrNull()
+            assertTrue("a 404 must be reported as the server's answer: $rejection", rejection is DownloadHttpException)
             val call = audit.events().single()
             assertEquals(NetworkOutcome.FAILED, call.outcome)
             assertEquals(0L, call.bytes)

@@ -1,6 +1,7 @@
-2.10.0 — honest saves and engine protection.
-- A failed save says so; Retry saves that chat, and an unsaved chat never looks saved.
-- Chats left half-saved by an earlier run can be recovered; low storage is flagged.
-- Lab names loading, failure, readiness; keeps the last 20 works, reopens saved results, confirms OCR delete; reduced motion.
-- A crashed model waits for your choice; isolated engines ship off by default.
+2.10.1 — repairs after a full review of 2.10.0.
+- A slow model load no longer writes into another chat or replaces a finished answer.
+- Opening a new chat no longer marks a finished answer as incomplete; old wrong marks are repaired.
+- The pause after repeated crashes works on Android 9 and 10, and says when a crash repeats.
+- The Arabic OCR package installs again.
+- Retry works while a model is paused.
 - No new permission or network feature; offline promise unchanged.

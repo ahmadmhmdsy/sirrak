@@ -38,6 +38,14 @@ class LabOcrPackageInstallerTest {
     }
 
     @Test
+    fun publishedPackageIsFetchedFromAPinnedCommit() {
+        assertTrue(Regex("[0-9a-f]{40}").matches(ArabicOcrNanoPackage.REVISION))
+        ArabicOcrNanoPackage.files.forEach { file ->
+            assertTrue(file.url, file.url.contains("/resolve/" + ArabicOcrNanoPackage.REVISION + "/"))
+        }
+    }
+
+    @Test
     fun installsVerifiedFilesAndReportsInstalled() {
         val payloads = mapOf(
             "https://example.test/det.bin" to "detector bytes".toByteArray(),

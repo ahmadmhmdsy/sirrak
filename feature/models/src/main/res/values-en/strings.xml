@@ -137,6 +137,5 @@
     <string name="catalogue_lfm25_350m">The smallest model in the catalogue: 219 MB and runs on 2 GB phones. Short answers; Arabic is weaker than in the larger models.</string>
     <string name="catalogue_qwen15b">The best Arabic answers in the catalogue; needs 6 GB of RAM or more.</string>
     <string name="catalogue_smolvlm">A small vision model that reads images in chat.</string>
-    <string name="catalogue_llama1b">Gated-licence model for newer devices.</string>
     <string name="catalogue_arabic_char_chat">Our experimental short-chat model: 28 million parameters answering in short Arabic sentences. Not for knowledge questions, and not the default model.</string>
 </resources>

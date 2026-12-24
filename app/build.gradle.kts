@@ -48,8 +48,8 @@ android {
         applicationId = "app.sirrak"
         minSdk = 28
         targetSdk = 36
-        versionCode = 44
-        versionName = "2.10.0"
+        versionCode = 45
+        versionName = "2.10.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 2.9 step 15: false only when -PsirrakNativeEngine=false; AppComposition then falls back
         // to the demo engine instead of composing a native engine that is not in the APK.

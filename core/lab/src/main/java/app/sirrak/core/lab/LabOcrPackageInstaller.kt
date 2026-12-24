@@ -47,7 +47,15 @@ object ArabicOcrNanoPackage {
 
     const val LICENCE_LABEL = "CC BY-SA 4.0"
 
-    private const val BASE = "https://huggingface.co/" + REPO + "/resolve/main/arabic_ocr_nano/weights/"
+    /**
+     * The repository commit the sizes and digests below were read from. The files are fetched from this
+     * commit and never from `main`: when `main` was retrained under the same file names, every install
+     * failed its digest check. Moving to newer weights means changing this and the digests together.
+     */
+    const val REVISION = "106d5ed45afb0e384c35172f36d7074131563ddd"
+
+    private const val BASE =
+        "https://huggingface.co/" + REPO + "/resolve/" + REVISION + "/arabic_ocr_nano/weights/"
 
     val files: List<OcrPackageFile> = listOf(
         OcrPackageFile(

@@ -144,6 +144,42 @@ class ModelDownloaderTest {
     }
 
     @Test
+    fun namesTheDiskWhenItFillsUpDuringTheTransferInsteadOfTheNetwork() = runBlocking {
+        val failed = failWhileWriting(freeAfterOpen = 0L)
+        assertEquals(DownloadReasons.STORAGE_LOW, failed.reason)
+    }
+
+    @Test
+    fun namesAnUnwritableFileInsteadOfTheNetworkWhenSpaceIsLeft() = runBlocking {
+        val failed = failWhileWriting(freeAfterOpen = 1024L * 1024 * 1024)
+        assertEquals(DownloadReasons.IO, failed.reason)
+    }
+
+    /** Opens the transfer normally, then makes the staging file refuse every byte. */
+    private suspend fun failWhileWriting(freeAfterOpen: Long): DownloadProgress {
+        var free = 1024L * 1024 * 1024
+        val opened = mutableListOf<Long>()
+        val source = FakeTransport(payload)
+        val transport = object : DownloadTransport {
+            override suspend fun open(url: String, offset: Long, authorization: String?): TransportResponse? {
+                opened += offset
+                staging.mkdirs()
+                File(staging, "test-model.gguf.part").apply { createNewFile(); assertTrue(setReadOnly()) }
+                free = freeAfterOpen
+                return source.open(url, offset, authorization)
+            }
+        }
+        val storage = object : StorageProbe {
+            override fun freeBytes(): Long = free
+        }
+        val downloader = downloader(transport, storage = storage)
+        downloader.start(entry(size = payload.size.toLong(), sha = shaOf(payload)))
+        val failed = await(downloader, DownloadPhase.FAILED)
+        assertEquals("a full disk is not retried like a dropped connection", 1, opened.size)
+        return failed
+    }
+
+    @Test
     fun pausesAndResumesFromTheBytesAlreadyOnDisk() = runBlocking {
         val transport = SlowTransport(payload, chunk = 2048, delayMs = 15)
         val downloader = downloader(transport)
@@ -186,12 +222,13 @@ class ModelDownloaderTest {
             fileName = "mmproj-vision.gguf",
             sizeBytes = payload.size.toLong(),
             sha256 = shaOf(payload),
+            revision = "abc123",
         )
         downloader.startProjector(entry, projector)
         val installed = await(downloader, DownloadPhase.INSTALLED)
         assertArrayEquals(payload, installed.file!!.readBytes())
         assertTrue(installed.file!!.name.endsWith(".mmproj.gguf"))
-        assertEquals("https://huggingface.co/org/vision-GGUF/resolve/main/mmproj-vision.gguf", transport.urls.last())
+        assertEquals("https://huggingface.co/org/vision-GGUF/resolve/abc123/mmproj-vision.gguf", transport.urls.last())
     }
 
     @Test

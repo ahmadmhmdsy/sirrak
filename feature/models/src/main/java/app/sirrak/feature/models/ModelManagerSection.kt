@@ -147,7 +147,8 @@ fun ModelManagerSection(
     }
     val retry: (CatalogueEntry) -> Unit = { entry ->
         val reason = progress?.reason
-        if (reason == DownloadReasons.NETWORK || reason == DownloadReasons.HTTP) {
+        // These keep the bytes already on disk; anything else starts the file again.
+        if (reason in setOf(DownloadReasons.NETWORK, DownloadReasons.HTTP, DownloadReasons.STORAGE_LOW)) {
             downloader.resume()
         } else {
             downloader.cancel()

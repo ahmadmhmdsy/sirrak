@@ -54,7 +54,7 @@ install, then 5/5 PASS at distances 3/3/0/2/2).
 Navigation taps by accessibility text (`Tap-Text`): the Library, Lab and Settings tab labels and the
 Library media segment. A screen fraction is only the fallback, because the bar and the segmented control
 move at large font scales (`A11Y-P1-03`); the fraction fallbacks remain 0.625 / 0.375 / 0.125 at
-`y = 0.91` and 0.17 / 0.20 for the media segment, with the four tab centres at 0.125 / 0.375 / 0.625 /
+`y = 0.91` and 0.17 / 0.133 for the media segment, with the four tab centres at 0.125 / 0.375 / 0.625 /
 0.875 of the width in RTL order (Chat, Library, Lab, Settings). No chip tap and no Back are used, so a
 root-tab Back can never leave the app mid-run.
 

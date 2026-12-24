@@ -216,7 +216,7 @@ class ModelDownloader(
         enqueue(
             Request(
                 entry,
-                "https://huggingface.co/$repo/resolve/main/${projector.fileName}",
+                "https://huggingface.co/$repo/resolve/${projector.revision}/${projector.fileName}",
                 authorization,
                 projector,
             ),
@@ -353,13 +353,13 @@ class ModelDownloader(
                 var windowBytes = 0L
                 var windowStartedAt = System.currentTimeMillis()
                 var lastEmit = 0L
-                FileOutputStream(part, true).use { output ->
+                onDisk(response) { FileOutputStream(part, true) }.use { output ->
                     val buffer = ByteArray(BUFFER_BYTES)
                     while (isActive && runId == id) {
                         val read = response.body.read(buffer)
                         if (read < 0) break
                         if (read == 0) continue
-                        output.write(buffer, 0, read)
+                        onDisk(response) { output.write(buffer, 0, read) }
                         offset += read
                         windowBytes += read
                         val now = System.currentTimeMillis()
@@ -407,6 +407,11 @@ class ModelDownloader(
                     continue
                 }
                 fail(request, DownloadReasons.http(answer.status), id)
+                return@withContext
+            } catch (error: StagingWriteException) {
+                // The connection is fine: asking for it again cannot free space on this device.
+                val full = storage.freeBytes() < (expectedSize - part.length()).coerceAtLeast(1L)
+                fail(request, if (full) DownloadReasons.STORAGE_LOW else DownloadReasons.IO, id)
                 return@withContext
             } catch (error: IOException) {
                 if (attempt >= maxAttempts) {
@@ -492,6 +497,16 @@ class ModelDownloader(
         runCatching { onActiveChanged(active) }
     }
 
+    /** Marks a failure of the staging file, which would otherwise look like a dropped connection. */
+    private class StagingWriteException(cause: IOException) : IOException(cause)
+
+    private inline fun <T> onDisk(response: TransportResponse, block: () -> T): T = try {
+        block()
+    } catch (error: IOException) {
+        runCatching { response.body.close() }
+        throw StagingWriteException(error)
+    }
+
     private fun partFile(request: Request): File {
         val suffix = if (request.projector != null) PROJECTOR_SUFFIX else MODEL_SUFFIX
         return File(stagingDir, stagingName(request.entry.id) + suffix + PART_SUFFIX)
@@ -538,7 +553,7 @@ class ModelDownloader(
         private const val MODEL_SUFFIX = ".gguf"
         private const val PROJECTOR_SUFFIX = ".mmproj.gguf"
         private const val PART_SUFFIX = ".part"
-        private val RETRYABLE_REASONS = setOf(DownloadReasons.NETWORK, DownloadReasons.HTTP)
+        private val RETRYABLE_REASONS = setOf(DownloadReasons.NETWORK, DownloadReasons.HTTP, DownloadReasons.STORAGE_LOW)
 
         /** Lowercase hex SHA-256 of a file, streamed so a 1 GB model never sits in memory. */
         fun sha256(file: File): String {
