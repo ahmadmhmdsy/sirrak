@@ -2,10 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        ADR-4 process-isolation spike (M8.8): the llama.cpp engine runs in its own process so a
-        native abort cannot take the UI process down. The service is app-internal (exported=false) and
-        not yet wired into the production composition; see IsolatedEngineService and
-        docs/22-sirrak-m8-document-rag.md (ADR-4).
+        ADR-4 process isolation: the llama.cpp engine can run in its own process so a native abort
+        cannot take the UI process down. The service is app-internal (exported=false) and is used in
+        production when "run the model separately" is on (off by default); see IsolatedEngineService
+        and docs/90-isolated-engine-protocol.md.
     -->
     <application>
         <service

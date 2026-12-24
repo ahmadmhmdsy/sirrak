@@ -1,5 +1,6 @@
 package app.sirrak
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.os.Process
@@ -19,6 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -98,6 +100,12 @@ class EngineIsolationDeviceTest {
             val failed = engine.status.value as EngineStatus.Failed
             Log.i(TAG, "engine pid=" + enginePid + " died; reported=" + failed.reason + "; UI pid=" + uiPid + " alive=" + (uiPid == Process.myPid()))
             assertEquals(EngineReasons.PROCESS_LOST, failed.reason)
+
+            // 2.10.1: the dead binding is released, so the system does not restart an engine nobody uses.
+            delay(RESTART_WINDOW_MS)
+            val manager = context.getSystemService(ActivityManager::class.java)
+            val leftOver = manager.runningAppProcesses.orEmpty().filter { it.processName.endsWith(":engine") }
+            assertTrue("an unused engine process was restarted: " + leftOver.map { it.pid }, leftOver.isEmpty())
 
             // The UI process obviously survived to reach this line; a retry must recover in a fresh process.
             engine.close()
@@ -304,6 +312,8 @@ class EngineIsolationDeviceTest {
     private companion object {
         const val TAG = "SirrakIsolation"
         const val GGUF_FILE = "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+        /** The system restarts a still-bound service after about one second. */
+        const val RESTART_WINDOW_MS = 5_000L
         const val DEATH_TIMEOUT_MS = 15_000L
         const val GENERATION_TIMEOUT_MS = 180_000L
         const val CONTEXT_TOKENS = 2048

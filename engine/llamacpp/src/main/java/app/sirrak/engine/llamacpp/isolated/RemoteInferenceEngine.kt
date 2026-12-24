@@ -528,6 +528,8 @@ class RemoteInferenceEngine(
     }
 
     private fun onRemoteLost() {
+        // Without this the system keeps the dead binding and restarts an engine process nobody uses.
+        connection?.let { lost -> runCatching { appContext.unbindService(lost) } }
         connection = null
         bound = false
         remote = null

@@ -22,7 +22,7 @@ enum class EngineHoldCause {
     /** The process was killed for memory while a load or an answer was running. */
     LOW_MEMORY,
 
-    /** No exit reason was available twice in a row (Android 9 and 10, or no matching record). */
+    /** Twice in a row, no exit reason was available (Android 9 and 10) or only that it was killed. */
     UNEXPLAINED,
 }
 
@@ -40,7 +40,21 @@ data class EngineHold(
 )
 
 /** What the system says happened to a previous process, mapped from ApplicationExitInfo by the host. */
-enum class EngineExitReason { NATIVE_CRASH, LOW_MEMORY, USER_CLOSED, KOTLIN_CRASH, ANR, UPDATED, OTHER }
+enum class EngineExitReason {
+    NATIVE_CRASH,
+    LOW_MEMORY,
+
+    /**
+     * 2.10.1: killed on a phone that cannot report memory kills. Memory is the likely cause but not
+     * certain, so it counts like an unexplained closure: two in a row hold the model.
+     */
+    KILLED,
+    USER_CLOSED,
+    KOTLIN_CRASH,
+    ANR,
+    UPDATED,
+    OTHER,
+}
 
 /** One exit record of a process of this app, with the platform's process id. */
 data class EngineExit(val pid: Int, val reason: EngineExitReason, val timestampMs: Long)
@@ -53,6 +67,8 @@ data class EngineCallMarker(
     val pid: Int,
     val appVersion: String,
     val startedAt: Long,
+    /** The device's boot counter at the call, or null when the platform would not say. */
+    val bootCount: Int? = null,
 )
 
 /** The outcome of reading one marker against the system's exit records. */
@@ -63,7 +79,7 @@ sealed interface HoldDecision {
     /** Hold the model; [EngineHold.repeated] is added by the guard from the hold it already had. */
     data class Hold(val hold: EngineHold) : HoldDecision
 
-    /** No usable exit record once: count it, hold only when the next one is also unexplained. */
+    /** No usable reason once: count it, hold only when the next one is also unexplained. */
     data class Strike(val strikes: Int) : HoldDecision
 }
 
@@ -92,7 +108,7 @@ object CrashHoldRules {
         // crash: clear the marker without blame, as the exit table says.
         if (deviceRebooted) return HoldDecision.Clear
         val exit = matchingExit(marker, exits)
-        if (exit != null) {
+        if (exit != null && exit.reason != EngineExitReason.KILLED) {
             return when (exit.reason) {
                 EngineExitReason.NATIVE_CRASH, EngineExitReason.LOW_MEMORY -> HoldDecision.Hold(
                     EngineHold(
@@ -107,6 +123,7 @@ object CrashHoldRules {
                     ),
                 )
                 // Swiped away, stopped, updated, not responding, a Kotlin crash: clear, no blame.
+                EngineExitReason.KILLED,
                 EngineExitReason.USER_CLOSED,
                 EngineExitReason.KOTLIN_CRASH,
                 EngineExitReason.ANR,

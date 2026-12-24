@@ -5,6 +5,30 @@ All notable changes to Sirrak are recorded here. The format follows
 `1.0.0-rcN` is a release candidate for `1.0.0`, not a stable release, and pre-release suffixes are never
 reused for different content.
 
+## [Unreleased] - planned as 2.10.1
+
+Fixes found by reviewing 2.10.0. No permission, network endpoint or setting is added.
+
+### Fixed
+
+- **A slow model load no longer writes into the wrong chat.** "Ask again", "Continue" and "Retry with another
+  model" could replace a finished answer in a chat opened while the model was loading, or run two answers at
+  once. They now finish in their own chat or do nothing. "Ask again" in a chat whose answer is finished only
+  loads the model.
+- **Opening a new chat no longer marks the last finished answer as incomplete.** The wrong mark (present since
+  at least 2.5.0) hid Copy, offered "Continue" and left the answer out of what the model remembers of that
+  chat. Answers already marked by mistake are shown as finished again when the chat is opened.
+- **A document whose import ends after you open another chat** joins the chat it was picked in.
+- **The crash pause works on Android 9 and 10.** The count of closures was reset at every start and by every
+  successful load, so a model that kept closing the app was never paused there.
+- **A repeated crash is now described as repeated** when the model loads well and closes the app while
+  answering. The count ends when an answer completes, or with another model or app version.
+- **Memory kills on phones that cannot report them** count towards the pause: two in a row pause the model.
+- **Moving the device clock forward** is no longer mistaken for a restart, which skipped the crash notice.
+- **Retry works while a model is paused:** it loads the model and answers, instead of failing again.
+- **The model button names the paused model** instead of showing "on hold" twice.
+- **With the separate model process on,** Android no longer restarts an unused engine process after a crash.
+
 ## [2.10.0] - 2026-12-23
 
 The whole-app release: it ships the [whole-app plan](docs/89-whole-app-plan.md) — releases 2.7.1, 2.8, 2.9

@@ -8,9 +8,9 @@ import app.sirrak.engine.llamacpp.LlamaCppEngine
  * (off) and the isolated engine process (on). The composition reads it once at startup; switching
  * takes effect the next time the app opens, never live.
  *
- * [DEFAULT_ENABLED] is **false** because docs/89 step 4b allows on-by-default only when the engine
- * contract suite passes on both engines on a device, and that device run has not happened yet
- * (AC-3 open). Flip this one line with the contract-suite evidence.
+ * [DEFAULT_ENABLED] is **false**: the contract suite passes on both engines on an emulator, but the
+ * extra memory has not been measured on a phone yet (docs/89 §9, AC-7). Flip this one line with that
+ * measurement.
  */
 class EngineIsolationPreference(context: Context) {
 

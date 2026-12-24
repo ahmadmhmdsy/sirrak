@@ -28,6 +28,10 @@ import java.util.Properties
  * own file and is cleared only by a successful load or a model change, so a failed retry keeps the
  * notice. Diagnostics receive one [engine_exit] reason per evaluated marker and nothing else.
  *
+ * 2.10.1: a successful load ends the hold, because the model is usable again, but not the memory of
+ * the closure. A model that loads well and closes the app while answering would otherwise look new
+ * every time. That memory ([suspectKey]) ends when an answer returns, or with another model or version.
+ *
  * Thread-safe: [beforeLoad]/[afterLoad] run on the engine's load thread, [beforeAnswer]/[afterAnswer]
  * on its generation thread, and the load/answer paths share the engine's own mutexes, so the
  * synchronized sections here never wait on each other.
@@ -42,6 +46,8 @@ class EngineCrashGuard(
     private val files: AtomicFiles = AtomicFiles(sync = true),
     /** Wall-clock time of the last device boot, or null when unknown; a later boot clears the marker. */
     private val bootedAt: () -> Long? = { null },
+    /** The device's boot counter, or null when unreadable. Unlike [bootedAt], a clock change cannot move it. */
+    private val bootCount: () -> Int? = { null },
 ) : NativeCallGuard {
 
     private val directory = File(filesDir, DIR_NAME)
@@ -52,11 +58,14 @@ class EngineCrashGuard(
     /** The hold persisted from the last evaluation, or null. */
     private var hold: EngineHold? = null
 
-    /** The app version that recorded [hold]; a hold does not survive an app upgrade. */
-    private var holdVersion: String? = null
+    /** The model that last closed the app and has not finished an answer since, or null. */
+    private var suspectKey: String? = null
 
-    /** Unexplained closures counted in a row; only meaningful while no hold exists. */
+    /** Unexplained closures of [suspectKey] counted in a row. */
     private var strikes: Int = 0
+
+    /** True when [suspectKey] was already held once: the next closure is a repeat. */
+    private var heldBefore: Boolean = false
 
     /** The last model a native load was started for; the answer marker names it. */
     private var currentLoad: InstalledModel? = null
@@ -82,10 +91,12 @@ class EngineCrashGuard(
             return@synchronized hold
         }
         val exits = runCatching { exitFacts() }.getOrNull()
-        val rebooted = runCatching { bootedAt() }.getOrNull()
-            ?.let { bootTime -> bootTime > marker.startedAt } == true
-        val decision = CrashHoldRules.decide(marker, exits, appVersion, strikes, rebooted)
-        val prior = hold
+        val rebooted = rebootedSince(marker)
+        val sameSuspect = suspectKey == marker.modelKey
+        val repeated = sameSuspect && heldBefore
+        // One more unexplained closure is enough for a model that was already held.
+        val priorStrikes = if (repeated) CrashHoldRules.STRIKES_TO_HOLD - 1 else if (sameSuspect) strikes else 0
+        val decision = CrashHoldRules.decide(marker, exits, appVersion, priorStrikes, rebooted)
         val event: String?
         when (decision) {
             HoldDecision.Clear -> {
@@ -97,8 +108,7 @@ class EngineCrashGuard(
                 } else if (marker.appVersion != appVersion) {
                     // Another app version wrote the marker: the engine may have changed, so nothing
                     // is blamed and an old hold does not survive an upgrade.
-                    hold = null
-                    strikes = 0
+                    forget()
                     event = REASON_VERSION_CHANGED
                 } else {
                     // Swiped away, stopped, updated, not responding, a Kotlin crash: no blame. An
@@ -109,14 +119,17 @@ class EngineCrashGuard(
                 writeState()
             }
             is HoldDecision.Strike -> {
+                suspectKey = marker.modelKey
                 strikes = decision.strikes
-                event = REASON_NO_EXIT_INFO
+                heldBefore = false
+                event = CrashHoldRules.matchingExit(marker, exits)?.reason?.name?.lowercase() ?: REASON_NO_EXIT_INFO
                 writeState()
             }
             is HoldDecision.Hold -> {
-                val repeated = prior != null && prior.modelKey == decision.hold.modelKey
                 hold = decision.hold.copy(repeated = repeated)
+                suspectKey = decision.hold.modelKey
                 strikes = 0
+                heldBefore = true
                 event = when (decision.hold.cause) {
                     EngineHoldCause.NATIVE_CRASH -> REASON_NATIVE_CRASH
                     EngineHoldCause.LOW_MEMORY -> REASON_LOW_MEMORY
@@ -136,28 +149,43 @@ class EngineCrashGuard(
 
     /** The user moved to another model or to none: a hold for another model is a model change. */
     fun onModelChanged(modelKey: String?) = synchronized(lock) {
-        val changed = hold != null && hold?.modelKey != modelKey
-        if (changed) hold = null
-        // Moving on is also a deliberate end to an unexplained-closure chain.
-        if (changed || strikes != 0) {
-            strikes = 0
-            writeState()
-        }
+        // The host also calls this at every start with the model already selected: that is no change,
+        // and the closures counted so far must survive it.
+        forgetOthers(modelKey)
     }
 
     override fun onLoadStarted(modelKey: String) = synchronized(lock) {
-        if (hold != null && hold?.modelKey != modelKey) {
+        forgetOthers(modelKey)
+    }
+
+    override fun onLoadSucceeded(modelKey: String) = synchronized(lock) {
+        if (hold != null) {
             hold = null
             writeState()
         }
     }
 
-    override fun onLoadSucceeded(modelKey: String) = synchronized(lock) {
-        if (hold != null || strikes != 0) {
-            hold = null
-            strikes = 0
+    private fun forgetOthers(modelKey: String?) {
+        val otherHeld = hold != null && hold?.modelKey != modelKey
+        val otherSuspect = suspectKey != null && suspectKey != modelKey
+        if (otherHeld || otherSuspect) {
+            forget()
             writeState()
         }
+    }
+
+    private fun forget() {
+        hold = null
+        suspectKey = null
+        strikes = 0
+        heldBefore = false
+    }
+
+    private fun rebootedSince(marker: EngineCallMarker): Boolean {
+        val then = marker.bootCount
+        val now = runCatching { bootCount() }.getOrNull()
+        if (then != null && now != null) return then != now
+        return runCatching { bootedAt() }.getOrNull()?.let { it > marker.startedAt } == true
     }
 
     override fun beforeLoad(model: InstalledModel) {
@@ -171,6 +199,7 @@ class EngineCrashGuard(
                     pid = processId(),
                     appVersion = appVersion,
                     startedAt = clock(),
+                    bootCount = runCatching { bootCount() }.getOrNull(),
                 ),
             )
         }
@@ -194,13 +223,21 @@ class EngineCrashGuard(
                     pid = processId(),
                     appVersion = appVersion,
                     startedAt = clock(),
+                    bootCount = runCatching { bootCount() }.getOrNull(),
                 ),
             )
         }
     }
 
     override fun afterAnswer() {
-        synchronized(lock) { deleteMarker() }
+        synchronized(lock) {
+            deleteMarker()
+            // The native answer came back, so this model is not closing the app any more.
+            if (hold == null && suspectKey != null) {
+                forget()
+                writeState()
+            }
+        }
     }
 
     // ---- marker file --------------------------------------------------------------------------
@@ -213,6 +250,7 @@ class EngineCrashGuard(
             "pid" to marker.pid.toString(),
             "appVersion" to marker.appVersion,
             "startedAt" to marker.startedAt.toString(),
+            "bootCount" to marker.bootCount?.toString().orEmpty(),
         )
         runCatching { files.write(markerFile, text) }
             .onFailure { error -> Log.w(TAG, "could not write the engine crash marker", error) }
@@ -229,6 +267,7 @@ class EngineCrashGuard(
                 pid = props.getProperty("pid")?.toIntOrNull() ?: return@runCatching null,
                 appVersion = props.getProperty("appVersion") ?: return@runCatching null,
                 startedAt = props.getProperty("startedAt")?.toLongOrNull() ?: return@runCatching null,
+                bootCount = props.getProperty("bootCount")?.toIntOrNull(),
             )
         }.getOrNull()
     }
@@ -243,17 +282,18 @@ class EngineCrashGuard(
         if (!stateFile.isFile) return
         runCatching {
             val props = Properties().also { it.load(StringReader(stateFile.readText())) }
-            strikes = props.getProperty("strikes")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+            // Nothing recorded by another app version survives the upgrade: the engine may have
+            // changed, so the model gets a clean start. A missing version is an older state file,
+            // treated the same way.
+            if (props.getProperty("appVersion") != appVersion) return
             val key = props.getProperty("modelKey")
             val name = props.getProperty("modelName")
             val cause = props.getProperty("cause")
             val phase = props.getProperty("phase")
-            val version = props.getProperty("appVersion")
-            // A hold recorded by another app version does not survive the upgrade: the engine may
-            // have changed, so the model gets a clean start. A missing version is an older state
-            // file, treated the same way.
-            if (key != null && name != null && cause != null && phase != null && version == appVersion) {
-                holdVersion = version
+            suspectKey = props.getProperty("suspectKey") ?: key
+            strikes = props.getProperty("strikes")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+            heldBefore = props.getProperty("heldBefore")?.toBooleanStrictOrNull() ?: (key != null)
+            if (key != null && name != null && cause != null && phase != null) {
                 hold = EngineHold(
                     modelKey = key,
                     modelName = name,
@@ -261,17 +301,17 @@ class EngineCrashGuard(
                     phase = EngineCallPhase.valueOf(phase),
                     repeated = props.getProperty("repeated")?.toBooleanStrictOrNull() ?: false,
                 )
-            } else if (key != null) {
-                strikes = 0
             }
         }
     }
 
     private fun writeState() {
         val props = LinkedHashMap<String, String>()
+        props["appVersion"] = appVersion
         props["strikes"] = strikes.toString()
+        suspectKey?.let { props["suspectKey"] = it }
+        props["heldBefore"] = heldBefore.toString()
         hold?.let { current ->
-            props["appVersion"] = appVersion
             props["modelKey"] = current.modelKey
             props["modelName"] = current.modelName
             props["cause"] = current.cause.name

@@ -474,7 +474,6 @@
     <string name="engine_passport_loading_body">يجري تحميل النموذج في الذاكرة…</string>
     <string name="engine_chip_unloaded_body">النموذج محدَّد لكنه غير محمّل. حمّله للبدء.</string>
     <string name="engine_chip_failed">تعذّر التحميل</string>
-    <string name="engine_chip_on_hold">موقوف مؤقتًا</string>
     <string name="engine_hold_retry">جرّبه مرة أخرى</string>
     <string name="engine_hold_choose_other">اختر نموذجًا آخر</string>
     <string name="engine_hold_sheet_body">أُغلق التطبيق أثناء تشغيل هذا النموذج، فلم يُحمَّل تلقائيًا. جرّبه مرة أخرى أو اختر نموذجًا آخر.</string>

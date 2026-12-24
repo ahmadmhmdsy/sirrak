@@ -290,6 +290,7 @@ class ChatStore(
         currentConversationId = { conversationId },
         media = conversationMedia,
         onScopeChanged = ::onDocumentScopeChanged,
+        addToStoredScope = ::addToStoredScope,
     )
 
     /** The RAG library as last observed; empty when no [RagService] is composed. */
@@ -607,7 +608,9 @@ class ChatStore(
                 citations = turn.citations,
                 // B2/B3: a persisted partial, truncation notice and citation numbering come back
                 // exactly as they were shown before the app closed.
-                stopped = turn.stopped,
+                // 2.10.1: statistics are recorded only when an answer finishes by itself, so with them
+                // the mark is the one earlier versions put on finished answers by mistake.
+                stopped = turn.stopped && turn.stats == null,
                 truncated = turn.truncated,
                 citationsRetrieved = turn.citationsRetrieved,
                 citationNumbers = turn.citationNumbers,
@@ -692,6 +695,28 @@ class ChatStore(
         current = current?.copy(documentIds = ids)
         if (conversations != null) persist()
     }
+
+    /** 2.10.1: a document whose import ended after the reader moved to another chat joins its own chat. */
+    private suspend fun addToStoredScope(conversationId: String, documentId: String) {
+        amendStored(conversationId) { stored ->
+            if (documentId in stored.documentIds) null else stored.copy(documentIds = stored.documentIds + documentId)
+        }
+        // The reader may have come back while the write ran; the chat on screen must know it too.
+        if (conversationId == this.conversationId) docs.add(documentId)
+    }
+
+    /**
+     * 2.10.1: changes a chat that is not on screen, for work that outlived the reader's visit to it.
+     * [change] returns null when there is nothing to write. A deleted chat stays deleted.
+     */
+    private suspend fun amendStored(id: String, change: (Conversation) -> Conversation?) =
+        withContext(NonCancellable) {
+            val library = conversations ?: return@withContext
+            saver.idle(id)
+            val stored = offMain { library.find(id) } ?: return@withContext
+            if (id == conversationId) return@withContext
+            change(stored)?.let { saver.saveNow(it) }
+        }
 
     /** Re-reads library state for callers outside the observed flow (tests, one-shot refreshes). */
     fun refreshRagState() = docs.refresh()
@@ -931,16 +956,46 @@ class ChatStore(
      * 2.7.1 (UI-3): "Ask again" after the app closed while answering. The question already sits in
      * the transcript when it reached disk; once the model is ready [retry] reuses that turn, so the
      * question is never duplicated on screen.
+     *
+     * The notice belongs to the model, not to one chat, so it can be tapped where nothing is waiting
+     * for an answer: then the model is only loaded, and a finished answer is never replaced.
      */
     fun retryHeldAnswer(callerScope: CoroutineScope) {
+        val unanswered = when (val last = items.lastOrNull()) {
+            is Item.User -> true
+            is Item.Assistant -> last.failed
+            null -> false
+        }
+        loadHeldModel(callerScope, thenRetry = unanswered)
+    }
+
+    /** Loads the held model by the user's choice, then asks the chat's last question again if [thenRetry]. */
+    private fun loadHeldModel(callerScope: CoroutineScope, thenRetry: Boolean) {
         if (streaming) return
         val host = retryHost ?: return
         val scope = appScope ?: callerScope
+        val askedFrom = place()
         scope.launch {
             val loaded = runCatching { host.loadSelected() }.getOrDefault(false)
-            if (loaded && engine.status.value is EngineStatus.Ready) retry(scope)
+            if (!loaded || engine.status.value !is EngineStatus.Ready) return@launch
+            if (!thenRetry || !isStillAt(askedFrom)) return@launch
+            interruptedTurn = false
+            retry(scope)
         }
     }
+
+    /** 2.10.1: the chat and its last turn when a slow model load began. */
+    private class Place(val conversationId: String?, val last: Item?)
+
+    private fun place() = Place(conversationId, items.lastOrNull())
+
+    /**
+     * 2.10.1: false when, while the model loaded, the reader opened another chat, sent something else
+     * or started an answer. Work that waited for the load must then not touch the screen: it would
+     * land in the wrong chat or run beside another answer.
+     */
+    private fun isStillAt(place: Place): Boolean =
+        !streaming && conversationId == place.conversationId && items.lastOrNull() === place.last
 
     /**
      * 2.9 (UI-7): «متابعة» after the model process stopped. Reloads the selected model, then resumes
@@ -969,8 +1024,11 @@ class ChatStore(
         val partial = if (resumePartial && assistant.text.isNotBlank()) assistant.text else null
         val scope = appScope ?: callerScope
         processLost = lost.copy(recovering = true)
+        val askedFrom = place()
         scope.launch {
             val loaded = runCatching { host.loadSelected() }.getOrDefault(false)
+            // The partial text is saved with its own chat, where it can still be continued.
+            if (!isStillAt(askedFrom)) return@launch
             if (!loaded || engine.status.value !is EngineStatus.Ready) {
                 processLost = lost.copy(recovering = false)
                 return@launch
@@ -996,6 +1054,11 @@ class ChatStore(
 
     fun retry(callerScope: CoroutineScope) {
         if (streaming) return
+        // 2.10.1: with the model on hold, Retry is the user's choice to load it again, not a dead end.
+        if (engine.status.value is EngineStatus.OnHold) {
+            loadHeldModel(callerScope, thenRetry = true)
+            return
+        }
         // AC-4/M3: retry is legal only when a model is Ready. From Unloaded or a failed load it
         // re-sends the question into the same missing model and produces the same failure, which is
         // the dead end the no-model surface must not offer.
@@ -1102,8 +1165,15 @@ class ChatStore(
         val originalModelId = host.currentModelId()
         val scope = appScope ?: callerScope
         retryState = RetryState.Switching(candidate.displayName)
+        val askedFrom = place()
         scope.launch {
             val switched = runCatching { host.switchTo(candidate.modelId) }.getOrDefault(false)
+            if (!isStillAt(askedFrom)) {
+                // The old answer was not touched yet; only the model goes back.
+                retryState = RetryState.Idle
+                restoreModel(host, originalModelId)
+                return@launch
+            }
             if (!switched || engine.status.value !is EngineStatus.Ready) {
                 retryState = RetryState.Failed(RETRY_SWITCH_FAILED)
                 restoreModel(host, originalModelId)
@@ -1117,6 +1187,14 @@ class ChatStore(
             val history = history().dropLast(1)
             dispatch(lastUser, history, callerScope)
             job?.join()
+            if (items.none { it === lastUser }) {
+                // The reader left while the attempt ran: the old answer goes back to its own chat.
+                pendingPreviousAttempt = null
+                retryState = RetryState.Idle
+                askedFrom.conversationId?.let { putBackAnswer(it, previousItem) }
+                restoreModel(host, originalModelId)
+                return@launch
+            }
             val settled = items.lastOrNull() as? Item.Assistant
             if (settled == null || settled.failed || settled.stopped || settled.text.isBlank()) {
                 if (settled != null) items.remove(settled)
@@ -1130,6 +1208,19 @@ class ChatStore(
             }
             retryState = RetryState.Done(candidate.displayName)
             restoreModel(host, originalModelId)
+        }
+    }
+
+    /** 2.10.1: restores an answer to a chat that is no longer on screen, when it was left without one. */
+    private suspend fun putBackAnswer(id: String, answer: Item.Assistant) {
+        val turn = turnOf(answer) ?: return
+        amendStored(id) { stored ->
+            if (stored.turns.lastOrNull()?.role == Role.USER) stored.copy(turns = stored.turns + turn) else null
+        }
+        if (id == conversationId && items.lastOrNull() is Item.User && !streaming) {
+            restore(turn)
+            interruptedTurn = false
+            persist()
         }
     }
 
@@ -1265,7 +1356,9 @@ class ChatStore(
         engine.stop()
         job?.cancel()
         job = null
-        val lastAssistant = items.lastOrNull() as? Item.Assistant
+        // 2.10.1: only an answer still being written is stopped. This also runs when a new chat is
+        // opened, and there it used to mark the finished answer as incomplete.
+        val lastAssistant = (items.lastOrNull() as? Item.Assistant)?.takeIf { it.streaming || it.waitingForModel }
         if (lastAssistant != null) {
             update(lastAssistant.id) {
                 when {
@@ -2263,6 +2356,10 @@ class ChatStore(
      */
     fun retryInterrupted(callerScope: CoroutineScope) {
         if (streaming) return
+        if (engine.status.value is EngineStatus.OnHold) {
+            loadHeldModel(callerScope, thenRetry = true)
+            return
+        }
         val lastUser = items.lastOrNull() as? Item.User
         interruptedTurn = false
         if (lastUser == null) return

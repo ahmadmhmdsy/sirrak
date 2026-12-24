@@ -76,7 +76,7 @@ fun EngineModelChip(
         is EngineStatus.Ready -> current.label
         is EngineStatus.Loading -> current.label ?: engine.displayName
         is EngineStatus.Failed -> stringResource(R.string.engine_chip_failed)
-        is EngineStatus.OnHold -> stringResource(R.string.engine_chip_on_hold)
+        is EngineStatus.OnHold -> current.hold.modelName
         is EngineStatus.Unloaded -> if (selected != null) {
             stringResource(R.string.engine_chip_unloaded)
         } else {
@@ -230,7 +230,7 @@ private fun ModelDoorwaySheet(
                 is EngineStatus.OnHold -> {
                     // 2.7.1 (UI-2): the chip's doorway for a held model: the same two choices the
                     // chat notice offers, and never an automatic load.
-                    ScreenTitle(stringResource(R.string.engine_status_on_hold))
+                    ScreenTitle(status.hold.modelName)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.engine_hold_sheet_body),

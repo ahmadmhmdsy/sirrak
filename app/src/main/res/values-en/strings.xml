@@ -451,7 +451,6 @@
     <string name="engine_passport_loading_body">The model is loading into memory…</string>
     <string name="engine_chip_unloaded_body">A model is selected but not loaded. Load it to start.</string>
     <string name="engine_chip_failed">Load failed</string>
-    <string name="engine_chip_on_hold">On hold</string>
     <string name="engine_hold_retry">Try it again</string>
     <string name="engine_hold_choose_other">Choose another model</string>
     <string name="engine_hold_sheet_body">The app closed while this model was running, so it was not reloaded automatically. Try it again or choose another model.</string>

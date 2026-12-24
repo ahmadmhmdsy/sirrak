@@ -3,8 +3,9 @@
 The local support report (docs/59 §5 A-4). One tap in Settings → التشخيص builds a bounded JSON
 report and hands it to the system share sheet; the app never sends it and holds no network path.
 
-- `DiagnosticsSchema` — the whole vocabulary. Only `app_start`, `process_exit` and
-  `uncaught_exception` exist, each with an exact field list. A prompt, chat, document, path or token
+- `DiagnosticsSchema` — the whole vocabulary. Only `app_start`, `process_exit`,
+  `uncaught_exception`, `save_failed` (which store, which exception class) and `engine_exit` (one reason
+  code) exist, each with an exact field list. A prompt, chat, document, path or token
   has no field here, and an unknown code/field is dropped on write **and** on read.
 - `DiagnosticsLog` — a bounded ring (200 events / 32,000 chars) persisted as one small text file;
   a crash handler can call it (it never throws) and the oldest entries are trimmed first.

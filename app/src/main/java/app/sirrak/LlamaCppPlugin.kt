@@ -79,6 +79,7 @@ class LlamaCppPlugin(
                 exitFacts = { AndroidExitFacts.read(context) },
                 onEngineExit = onEngineExit,
                 bootedAt = { AndroidExitFacts.bootTimeMs() },
+                bootCount = { AndroidExitFacts.bootCount(context) },
             )
         }
         val persistedHold = crashGuard?.evaluate()

@@ -6,6 +6,7 @@ import app.sirrak.core.runtime.EngineExitReason
 import app.sirrak.core.runtime.EngineHoldCause
 import app.sirrak.core.runtime.InstalledModel
 import app.sirrak.core.runtime.NativeCallGuard
+import app.sirrak.diagnostics.AndroidExitFacts
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -335,5 +336,113 @@ class EngineCrashGuardTest {
         NativeCallGuard.None.beforeLoad(model)
         NativeCallGuard.None.beforeAnswer()
         NativeCallGuard.None.afterAnswer()
+    }
+
+    /** One run of the app as the host drives it: read the marker, load, and close mid-answer. */
+    private fun runThatClosesWhileAnswering(exits: List<EngineExit>?) {
+        val run = guard(exits = exits)
+        run.evaluate()
+        run.onModelChanged(model.id) // the host names the selected model at every start
+        run.onLoadStarted(model.id)
+        run.beforeLoad(model)
+        run.afterLoad(model)
+        run.onLoadSucceeded(model.id)
+        run.beforeAnswer()
+        nextProcess()
+    }
+
+    @Test
+    fun `a model that loads well but closes the app at every answer is held without exit history`() {
+        repeat(2) { runThatClosesWhileAnswering(exits = null) }
+        val hold = guard(exits = null).evaluate()
+        assertEquals(EngineHoldCause.UNEXPLAINED, hold?.cause)
+        assertEquals(EngineCallPhase.ANSWERING, hold?.phase)
+    }
+
+    @Test
+    fun `naming the selected model at start does not reset the closures counted while loading`() {
+        repeat(2) {
+            val run = guard(exits = null)
+            run.evaluate()
+            run.onModelChanged(model.id)
+            run.beforeLoad(model)
+            nextProcess()
+        }
+        assertNotNull(guard(exits = null).evaluate())
+    }
+
+    @Test
+    fun `a second answer crash after a good reload says it happened again`() {
+        runThatClosesWhileAnswering(exits = emptyList())
+        val crash = crash(EngineExitReason.NATIVE_CRASH, atPid = pid - 1)
+        assertFalse(guard(exits = crash).evaluate()!!.repeated)
+        runThatClosesWhileAnswering(exits = emptyList())
+        val again = guard(exits = crash(EngineExitReason.NATIVE_CRASH, atPid = pid - 1)).evaluate()
+        assertTrue(again!!.repeated)
+        assertTrue("the repeat survives a restart", guard().evaluate()!!.repeated)
+    }
+
+    @Test
+    fun `an answer that returns ends the memory of the crash`() {
+        runThatClosesWhileAnswering(exits = emptyList())
+        val run = guard(exits = crash(EngineExitReason.NATIVE_CRASH, atPid = pid - 1))
+        assertNotNull(run.evaluate())
+        run.beforeLoad(model)
+        run.afterLoad(model)
+        run.onLoadSucceeded(model.id)
+        run.beforeAnswer()
+        run.afterAnswer()
+        nextProcess()
+        runThatClosesWhileAnswering(exits = emptyList())
+        assertFalse(guard(exits = crash(EngineExitReason.NATIVE_CRASH, atPid = pid - 1)).evaluate()!!.repeated)
+    }
+
+    @Test
+    fun `closures of two different models are not added together`() {
+        guard(exits = null).beforeLoad(model)
+        nextProcess()
+        val second = guard(exits = null)
+        assertNull(second.evaluate())
+        second.onLoadStarted(other.id)
+        second.beforeLoad(other)
+        nextProcess()
+        assertNull(guard(exits = null).evaluate())
+    }
+
+    @Test
+    fun `a kill the phone cannot explain holds the model only the second time`() {
+        guard().beforeLoad(model)
+        nextProcess()
+        val events = mutableListOf<String>()
+        val second = guard(exits = crash(EngineExitReason.KILLED, atPid = pid - 1), events = events)
+        assertNull(second.evaluate())
+        assertEquals(listOf("killed"), events)
+        second.beforeLoad(model)
+        nextProcess()
+        val hold = guard(exits = crash(EngineExitReason.KILLED, atPid = pid - 1)).evaluate()
+        assertEquals(EngineHoldCause.UNEXPLAINED, hold?.cause)
+    }
+
+    @Test
+    fun `a clock moved forward is not a reboot when the boot counter says otherwise`() {
+        fun booted(count: Int, exits: List<EngineExit>) = EngineCrashGuard(
+            filesDir = root, appVersion = "2.7.1", exitFacts = { exits }, clock = { now++ },
+            processId = { pid }, bootedAt = { 50_000L }, bootCount = { count },
+        )
+        booted(7, emptyList()).beforeLoad(model)
+        nextProcess()
+        val same = booted(7, crash(EngineExitReason.NATIVE_CRASH, atPid = pid - 1))
+        assertNotNull(same.evaluate())
+        same.onModelChanged(null)
+        same.beforeLoad(model)
+        nextProcess()
+        assertNull(booted(8, emptyList()).evaluate())
+    }
+
+    @Test
+    fun `a kill signal counts only where memory kills are not reported by name`() {
+        assertEquals(EngineExitReason.KILLED, AndroidExitFacts.signalReason(9, memoryKillsReported = false))
+        assertEquals(EngineExitReason.OTHER, AndroidExitFacts.signalReason(9, memoryKillsReported = true))
+        assertEquals(EngineExitReason.NATIVE_CRASH, AndroidExitFacts.signalReason(11, memoryKillsReported = false))
     }
 }

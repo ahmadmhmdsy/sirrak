@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.annotation.RequiresApi
 import app.sirrak.core.runtime.EngineExit
 import app.sirrak.core.runtime.EngineExitReason
@@ -35,12 +36,24 @@ internal object AndroidExitFacts {
     /** Wall-clock time of the last boot; a marker older than this belongs to a previous boot. */
     fun bootTimeMs(): Long = System.currentTimeMillis() - SystemClock.elapsedRealtime()
 
+    /** How often the device has booted; steady when the user or the network changes the clock. */
+    fun bootCount(context: Context): Int? = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT)
+    }.getOrNull()
+
+    /** A SIGKILL says "memory" only by elimination, and only where the phone cannot report it by name. */
+    internal fun signalReason(signal: Int, memoryKillsReported: Boolean): EngineExitReason = when {
+        signal in NATIVE_CRASH_SIGNALS -> EngineExitReason.NATIVE_CRASH
+        signal == SIGKILL && !memoryKillsReported -> EngineExitReason.KILLED
+        else -> EngineExitReason.OTHER
+    }
+
     @RequiresApi(Build.VERSION_CODES.R)
     private fun reasonOf(info: ApplicationExitInfo): EngineExitReason = when (info.reason) {
         // A native crash or abort in the engine, or a signal that is a crash rather than a kill.
         ApplicationExitInfo.REASON_CRASH_NATIVE -> EngineExitReason.NATIVE_CRASH
         ApplicationExitInfo.REASON_SIGNALED ->
-            if (info.status in NATIVE_CRASH_SIGNALS) EngineExitReason.NATIVE_CRASH else EngineExitReason.OTHER
+            signalReason(info.status, ActivityManager.isLowMemoryKillReportSupported())
         ApplicationExitInfo.REASON_LOW_MEMORY -> EngineExitReason.LOW_MEMORY
         // A managed-code crash: the engine did not crash the process natively, so the model is not blamed.
         ApplicationExitInfo.REASON_CRASH -> EngineExitReason.KOTLIN_CRASH
@@ -54,6 +67,7 @@ internal object AndroidExitFacts {
 
     private const val MAX_RECORDS = 32
 
-    /** SIGILL, SIGTRAP, SIGABRT, SIGBUS, SIGFPE, SIGSEGV; a SIGKILL stays OTHER (a kill, not a crash). */
+    /** SIGILL, SIGTRAP, SIGABRT, SIGBUS, SIGFPE, SIGSEGV. */
     private val NATIVE_CRASH_SIGNALS = setOf(4, 5, 6, 7, 8, 11)
+    private const val SIGKILL = 9
 }

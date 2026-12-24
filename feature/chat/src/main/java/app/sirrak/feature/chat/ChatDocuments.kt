@@ -31,6 +31,8 @@ internal class ChatDocuments(
     private val currentConversationId: () -> String?,
     private val media: ConversationMediaGateway?,
     private val onScopeChanged: (List<String>) -> Unit,
+    /** Adds a document to a conversation that is no longer on screen: (conversation id, document id). */
+    private val addToStoredScope: suspend (String, String) -> Unit = { _, _ -> },
 ) {
     /** The RAG library as last observed; empty when no [RagService] is composed. */
     private val libraryDocuments = mutableStateListOf<RagDocument>()
@@ -170,12 +172,12 @@ internal class ChatDocuments(
             }.getOrNull()
             importingDocument = false
             when (outcome) {
-                is RagImportResult.Imported -> add(outcome.document.id)
+                is RagImportResult.Imported -> addTo(owner, outcome.document.id)
                 is RagImportResult.Rejected -> documentImportRejection = outcome.reason.name
                 is ConversationMediaGateway.Result.Imported -> {
                     val documentId = outcome.documentId
                     if (documentId != null) {
-                        add(documentId)
+                        addTo(owner, documentId)
                     } else {
                         documentImportRejection = "media-index-failed"
                     }
@@ -185,6 +187,11 @@ internal class ChatDocuments(
             }
         }
         return true
+    }
+
+    /** An import can outlast the reader's visit: the document joins the chat it was picked in. */
+    private suspend fun addTo(owner: String?, documentId: String) {
+        if (owner == null || owner == currentConversationId()) add(documentId) else addToStoredScope(owner, documentId)
     }
 
     /** Dismisses the last import rejection; the picker keeps the user in place to try again. */
